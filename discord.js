@@ -60,17 +60,18 @@
       ${window.CCT_dcBack === 'bottom' ? '' : `<button class="dc-back" id="dcBack" type="button">‹ ${window.CCT_dcBack === 'notifView' ? 'Avisos' : window.CCT_dcBack === 'botLabView' ? 'Nova Bot Lab' : 'Configuración'}</button>`}
       <div class="dc-card"><h3>Únete al servidor Nova Nexus</h3><p>Entra a la comunidad. Las señales del Screener de Nova Nexus (LONG, SHORT y RANGO) llegan solas al canal <b>#vortex</b> cada hora y cada 4 horas, aunque no tengas la app abierta.</p>
         <div class="dc-row"><a class="dc-btn pri" href="${esc(D.invite || DEFAULT_INVITE)}" target="_blank" rel="noopener">Unirme a Nova Nexus</a><a class="dc-btn" href="https://discord.com/login" target="_blank" rel="noopener">Iniciar sesión en Discord</a></div></div>
-      <div class="dc-card"><h3>Mis avisos en mi propio Discord <small>(opcional)</small></h3>
+      ${window.CCTPlans && !CCTPlans.can('discord') ? `<div class="dc-card dc-lock"><h3>Mis avisos en mi propio Discord <small>(plan Plus)</small></h3><p>Con el plan Plus tus alertas, movimientos bruscos y señales llegan a un canal tuyo de Discord, aunque la app esté cerrada.</p><div class="dc-row"><button class="dc-btn pri" type="button" data-plans-open>Ver planes</button></div></div>` : `<div class="dc-card"><h3>Mis avisos en mi propio Discord <small>(opcional)</small></h3>
         <p>Si quieres recibir tus movimientos bruscos y alertas en un canal tuyo: Ajustes del canal → <b>Integraciones</b> → <b>Webhooks</b> → <b>Nuevo webhook</b> → <b>Copiar URL</b>, y pégala aquí.</p>
         <input class="dc-input" id="dcHook" type="password" placeholder="https://discord.com/api/webhooks/…" value="${esc(D.url || '')}" autocomplete="off" spellcheck="false">
         <div class="dc-row"><button class="dc-btn pri" id="dcSave" type="button">Guardar</button><button class="dc-btn" id="dcTest" type="button" ${has ? '' : 'disabled'}>Enviar prueba</button>${has ? '<button class="dc-btn" id="dcDel" type="button">Desconectar</button>' : ''}</div>
         <div class="dc-st ${status.cls}">${esc(status.t || (has ? 'Conectado' : 'Sin conectar'))}</div>
-        <small>La URL es como una llave del canal: quien la tenga puede escribir ahí. Se guarda solo en tu cuenta y en este dispositivo; no la compartas ni subas tu exportación JSON.</small></div>`;
+        <small>La URL es como una llave del canal: quien la tenga puede escribir ahí. Se guarda solo en tu cuenta y en este dispositivo; no la compartas ni subas tu exportación JSON.</small></div>`}`;
   }
   const flash = (t, cls) => { status = {t, cls}; paint(); if (!$('#discordBox') || !$('#discordBox').offsetParent) { try { window.CCT_toast && CCT_toast(t); } catch {} } };
   document.addEventListener('click', async e => {
     const id = (e.target.closest('button') || {}).id;
     if (id === 'dcSave') {
+      if (window.CCTPlans && !CCTPlans.can('discord')) { flash('Tu propio canal de avisos es del plan Plus', 'err'); return; }
       const url = ($('#dcHook') || {}).value.trim();
       if (url && !HOOK.test(url)) { flash('Esa URL no parece un webhook de Discord (debe empezar con https://discord.com/api/webhooks/…)', 'err'); return; }
       store().set({url}); flash(url ? 'Guardado · usa «Enviar prueba». Elige qué te llega en Configuración › Notificaciones' : 'Guardado', 'ok');

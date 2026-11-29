@@ -404,6 +404,15 @@ function indRoom(n = 1) {
   toast(`Tu plan ${name} permite hasta ${lim} indicadores en el gráfico · ${t === 'plus' ? 'Infinity: sin límite' : 'Plus: hasta 10 · Infinity: sin límite'}`);
   if (window.CCTPlans) setTimeout(() => CCTPlans.open(t === 'plus' ? 'infinity' : 'plus'), 700); return false;
 }
+/* Alertas activas al mismo tiempo según tu plan: Gratis 3, Plus 10, Infinity sin límite (las disparadas o apagadas no cuentan) */
+const AL_LIMIT = {free: 3, plus: 10, infinity: Infinity};
+function alRoom() {
+  const t = window.CCTPlans ? CCTPlans.current() : 'free', lim = AL_LIMIT[t] != null ? AL_LIMIT[t] : 3;
+  if (state.alerts.filter(a => a.on).length < lim) return true;
+  if (!fbUser) { toast(`Sin cuenta puedes tener hasta ${lim} alertas activas · inicia sesión para más`); showWelcome(true); return false; }
+  toast(`Tu plan ${t === 'plus' ? 'Plus' : 'Gratis'} permite ${lim} alertas activas a la vez · ${t === 'plus' ? 'Infinity: sin límite' : 'Plus: 10 · Infinity: sin límite'}. Borra o espera a que se disparen otras.`);
+  if (window.CCTPlans) setTimeout(() => CCTPlans.open(t === 'plus' ? 'infinity' : 'plus'), 900); return false;
+}
 function pineFull() { if (activePine().length >= PINE_MAX) { toast(`Máximo ${PINE_MAX} scripts activos a la vez`); return true; } return !indRoom(); }
 const VIS_MAX = 2000; // velas visibles al alejar el gráfico al máximo (antes 400)
 const HIST_MAX = 120000; // tope de velas guardadas en memoria al ir hacia atrás en el historial
@@ -422,7 +431,7 @@ const isDesktop = () => deskMQ.matches;
 const SUB_VIEWS = ['alertsView', 'discordView', 'customView', 'notifView']; let alBackTo = ''; // a dónde regresa el botón ‹ de Alertas
 /* Seguridad de planes: cada sección premium se revisa AQUÍ, en el único lugar por donde se abren todas (PC, celular, tablet, Nexus Pixel, atajos).
    Antes solo se bloqueaban los botones conocidos; el dock de la tablet abría Bots, Lens, IA y Screener sin sesión. Sin sesión = plan Gratis. */
-const VIEW_FEAT = {screenerView: 'screener', lensView: 'lens', botLabView: 'botlab', aiView: 'aiChart', discordView: 'discord'};
+const VIEW_FEAT = {screenerView: 'screener', lensView: 'lens', botLabView: 'botlab', aiView: 'aiChart'}; // Discord: el panel es para todos (unirse al servidor); tu propio canal de avisos es Plus
 function viewAllowed(id) {
   if (id === 'devView') return !!(window.CCTPlans && CCTPlans.dev); // modo desarrollador: solo tu cuenta, con la sesión comprobada
   const f = VIEW_FEAT[id]; if (!f) return true;
@@ -907,7 +916,7 @@ const alertPrice = {}; // último precio conocido por símbolo (para alertas fue
 let trHit = [], trDrag = null, trOpen = ''; // trOpen: en el celular, la operación cuyos botones (+TP, +SL, ✕) están desplegados
  // operaciones demo: zonas tocables y arrastre en curso
 let selAlertId = null, alDrag = null, alConfirm = null; // alerta seleccionada en el gráfico, arrastre en curso y confirmación pendiente
-const alDiscordReady = () => { try { return !!(window.CCT_discordStore && CCT_discordStore.get().url); } catch { return false; } };
+const alDiscordReady = () => { try { return !!(window.CCT_discordStore && CCT_discordStore.get().url) && planOk('discord'); } catch { return false; } }; // tu canal propio: plan Plus
 const TONE_SEQ = {beep: [[880, 0, .6, 'sine']], chime: [[988, 0, .35, 'sine'], [1319, .16, .55, 'sine']], pulse: [[440, 0, .14, 'triangle'], [440, .22, .14, 'triangle'], [440, .44, .14, 'triangle']], alarm: [[780, 0, .18, 'square'], [620, .2, .18, 'square'], [780, .4, .18, 'square']]};
 function alertBeep(force, tone) { // el sonido elegido en Configuración; force = prueba
   if (!force && (PR.sound === 'off' || quietNow())) return;
@@ -1041,6 +1050,7 @@ async function openAlertDialog(o) {
     if (cond === 'down' && price > p) { toast(`Cruce descendente: el valor debe estar por debajo de ${fmt(p)}`); return; }
     const dir = price > p ? 'up' : 'down', f = {price, dir, note, repeat: rep, notify: nt, exp: exp || 0}; if (cond === 'cross') delete f.cond; else f.cond = cond;
     if (nt !== 'app' && !alDiscordReady()) toast('Aún no conectas Discord (barra derecha): el aviso llegará solo a la app');
+    if (!(ed && (state.alerts.find(x => x.id === ed.id) || {}).on) && !alRoom()) return; // editar una que ya está activa no cuenta como nueva
     if (ed) { const a = state.alerts.find(x => x.id === ed.id); if (!a) return close(); for (const k of ['cond', 'wait', 'expired']) delete a[k]; Object.assign(a, f, {on: true, firedAt: 0, firedPrice: null}); if (!f.cond) delete a.cond; if (rep !== 'every') delete a.repeat; }
     else { const a = {id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: sym, on: true, created: Date.now(), firedAt: 0, firedPrice: null, ...f}; if (rep !== 'every') delete a.repeat; state.alerts.unshift(a); }
     alertPrice[sym] = p; save(); renderAlerts(); scheduleRender(); close(); toast(ed ? 'Alerta actualizada' : 'Alerta creada');
@@ -1056,6 +1066,7 @@ $('#alertsView').addEventListener('click', e => {
     const what = a.kind === 'ind' ? `${base(a.symbol)} · ${a.label || 'indicador'}` : `${base(a.symbol)} ${a.dir === 'up' ? '≥' : '≤'} ${fmt(a.price)}`;
     vxAsk({title: '¿Borrar esta alerta?', text: what + (a.note ? ' · ' + a.note : ''), ok: 'Borrar', danger: true}).then(yes => { if (!yes) return; state.alerts = state.alerts.filter(x => x.id !== id); save(); renderAlerts(); scheduleRender(); toast('Alerta borrada'); });
   }
+  if (r && !alRoom()) return;
   if (r) { const a = state.alerts.find(x => x.id === r.dataset.alRe), p = curPrice(a?.symbol); if (a && a.kind === 'ind') { a.on = true; a.firedAt = 0; a.firedInfo = ''; lastClosedBar(a.symbol, a.interval).then(t => { if (t != null) a.lastBar = t; save(); renderAlerts(); }); } else if (a) { if (!a.cond) a.dir = Number.isFinite(p) ? (a.price > p ? 'up' : 'down') : a.dir; a.on = true; a.firedAt = 0; a.firedPrice = null; a.wait = false; if (a.expired) { a.expired = false; a.exp = 0; } save(); renderAlerts(); checkAlertsPoll(); } }
 });
 
@@ -1282,6 +1293,7 @@ function openIndAlertDialog() {
     if (kind === 'std') label = 'Indicador · ' + label;
     const sym = $e('#aiSym').value, itv = $e('#aiTf').value; if ($e('#aiNot').value !== 'app' && !alDiscordReady()) toast('Aún no conectas Discord (barra derecha): el aviso llegará solo a la app');
     if (state.alerts.length >= 50) { toast('Máximo 50 alertas'); return; }
+    if (!alRoom()) return;
     let lc; try { lc = await lastClosedBar(sym, itv); } catch {}
     if (lc == null) { toast('No pude leer las velas; revisa tu conexión'); return; }
     state.alerts.unshift({id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'ind', src: kind, sid: kind === 'pine' ? src.slice(5) : '', spec, label, symbol: sym, interval: itv, repeat: $e('#aiRep').value, notify: $e('#aiNot').value, on: true, note: $e('#aiNote').value.trim().slice(0, 140), created: Date.now(), firedAt: 0, lastBar: lc, firedInfo: ''});
@@ -2871,6 +2883,7 @@ function sbAlert() {
   if (!(price > 0) || !Number.isFinite(last)) { toast('No se pudo calcular el precio de la línea'); return; }
   if (!/^[A-Z0-9][A-Z0-9_-]{1,24}(@[a-z]{2,12})?$/.test(sym)) { toast('Este activo no admite alertas de precio'); return; }
   if (state.alerts.length >= 50) { toast('Máximo 50 alertas'); return; }
+  if (!alRoom()) return;
   if (price === last) { toast('El precio ya está en ese nivel'); return; }
   state.alerts.unshift({id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: sym, price, dir: price > last ? 'up' : 'down', on: true, note: ('Línea ' + (d.label || d.text || '')).trim().slice(0, 80), created: Date.now(), firedAt: 0, firedPrice: null});
   alertPrice[sym] = last; save(); renderAlerts(); toast(`Alerta creada en ${fmt(price)}`);
@@ -7486,7 +7499,7 @@ window.CCT_pixel = {
   addAlert(f) { // misma lógica que el diálogo de crear alerta
     const a = {id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: f.symbol, on: true, created: Date.now(), firedAt: 0, firedPrice: null, price: f.price, dir: f.dir, note: String(f.note || '').slice(0, 140), notify: ['app', 'discord', 'both'].includes(f.notify) ? f.notify : 'app'};
     if (f.cond === 'up' || f.cond === 'down') a.cond = f.cond; if (f.repeat === 'every') a.repeat = 'every'; if (f.exp > Date.now()) a.exp = f.exp;
-    if (!sanAlert(a)) return null; state.alerts.unshift(a); alertPrice[f.symbol] = f.last; save(); renderAlerts(); scheduleRender(); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {} return a;
+    if (!sanAlert(a)) return null; if (!alRoom()) return null; state.alerts.unshift(a); alertPrice[f.symbol] = f.last; save(); renderAlerts(); scheduleRender(); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {} return a;
   },
   removeAlert(id) { const n = state.alerts.length; state.alerts = state.alerts.filter(a => a.id !== id); if (state.alerts.length !== n) { save(); renderAlerts(); scheduleRender(); return true; } return false; },
   alerts: () => state.alerts.map(a => ({symbol: a.symbol, price: a.price, dir: a.dir, cond: a.cond, on: a.on, kind: a.kind, label: a.label, note: a.note})),

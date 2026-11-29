@@ -21,6 +21,12 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
       return {n: document.getElementById('indicatorCount').textContent}; });
     const n = +(/\((\d+)\)/.exec(r.n) || [])[1]; ok(n === 5, `Gratis: se para en 5 indicadores (${r.n})`);
     ok(await page.evaluate(() => !!document.querySelector('.vw-ov')), 'sin cuenta: al pasar el límite sale la ventana para iniciar sesión');
+    await page.evaluate(() => document.querySelectorAll('.vw-ov').forEach(x => x.remove()));
+    const al = await page.evaluate(() => { const r = []; for (let i = 0; i < 4; i++) r.push(!!CCT_pixel.addAlert({symbol: 'BTCUSDT', price: 100000 + i * 1000, dir: 'up', last: 95000})); return r; });
+    ok(al.join() === 'true,true,true,false', `Gratis: hasta 3 alertas activas (${al.join()})`);
+    const dc = await page.evaluate(() => { CCT_switchView('discordView'); CCTDiscord.paint(); const b = document.getElementById('discordBox'); return {open: document.body.dataset.side === 'discordView' || document.getElementById('discordView').classList.contains('active'), join: !!(b && /Unirme a Nova Nexus/.test(b.textContent)), hookLocked: !!(b && b.querySelector('.dc-lock')) && !document.getElementById('dcHook')}; });
+    ok(dc.open && dc.join, 'Gratis: el panel de Discord abre y se puede unir al servidor');
+    ok(dc.hookLocked, 'Gratis: el canal propio de avisos sale como plan Plus (sin campo para pegar el webhook)');
     ok(!errs.length, 'sin errores' + (errs.length ? ' → ' + errs.slice(0, 2).join(' | ') : '')); await ctx.close(); }
 
   for (const [vp, q, name] of [[{width: 400, height: 860}, '', 'celular'], [{width: 1180, height: 820}, '?tablet=1', 'tablet']]) {

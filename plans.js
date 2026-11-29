@@ -28,11 +28,11 @@
 
   const TIERS = {
     free: {n: 'Gratis', c: 'free', sub: 'Para todos · con o sin cuenta', ic: '<path d="M12 3.5 14.6 9l6 .7-4.5 4.1 1.2 5.9L12 16.8 6.7 19.7l1.2-5.9L3.4 9.7l6-.7z"/>',
-      f: ['Gráfico completo con todas las herramientas de dibujo', 'Hasta 5 indicadores a la vez en el gráfico', 'Indicadores gratuitos y Nova LITE · Smart Money Concepts', 'Pega tus indicadores de Pine Script', 'Repetición del mercado y calculadora de riesgo', 'Operar desde el gráfico (cuenta demo)', 'Mi seguimiento, noticias, calendario y panel macro', 'Alertas de precio y de indicador', 'Un solo gráfico en pantalla', 'Con tu cuenta de Google: todo guardado en todos tus dispositivos']},
+      f: ['Gráfico completo con todas las herramientas de dibujo', 'Hasta 5 indicadores a la vez en el gráfico', 'Indicadores gratuitos y Nova LITE · Smart Money Concepts', 'Pega tus indicadores de Pine Script', 'Repetición del mercado y calculadora de riesgo', 'Operar desde el gráfico (cuenta demo)', 'Mi seguimiento, noticias, calendario y panel macro', 'Alertas de precio y de indicador', 'Hasta 3 alertas activas a la vez', 'Un solo gráfico en pantalla', 'Comunidad de Discord Nova Nexus (señales del Screener en #vortex)', 'Con tu cuenta de Google: todo guardado en todos tus dispositivos']},
     plus: {n: 'Plus', c: 'plus', sub: 'Screener, liquidaciones y más gráficos', ic: '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
-      f: ['Todo lo de Gratis', 'Hasta 10 indicadores a la vez en el gráfico', 'Screener de señales (1h y 4h)', 'Mapa de calor de liquidaciones', 'VPVR, canales dinámicos, patrones y Fibonacci automático', 'Varios gráficos a la vez en una pantalla', 'Avisos a Discord y comunidad Nova Nexus']},
+      f: ['Todo lo de Gratis', 'Hasta 10 indicadores a la vez en el gráfico', 'Hasta 10 alertas activas a la vez', 'Screener de señales (1h y 4h)', 'Mapa de calor de liquidaciones', 'VPVR, canales dinámicos, patrones y Fibonacci automático', 'Varios gráficos a la vez en una pantalla', 'Tus avisos en tu propio canal de Discord']},
     infinity: {n: 'Infinity', c: 'inf', sub: 'Todo VORTEX desbloqueado', ic: '<path d="M6.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 7.5-7 11-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-7.5-7-11-7z"/>',
-      f: ['Todo lo de Plus', 'Indicadores sin límite de plan', 'IA: análisis del gráfico, briefing del día y laboratorio de indicadores', 'Todos los indicadores Nova Nexus (Señales, Cloud, Screener…)', 'Nexus Pixel, tu asistente dentro del gráfico', 'Nexus Lens: tu cuenta del exchange analizada', 'Nova Bot Lab: crea y prueba tus propios bots', 'Todas las herramientas nuevas']}
+      f: ['Todo lo de Plus', 'Indicadores y alertas sin límite de plan', 'IA: análisis del gráfico, briefing del día y laboratorio de indicadores', 'Todos los indicadores Nova Nexus (Señales, Cloud, Screener…)', 'Nexus Pixel, tu asistente dentro del gráfico', 'Nexus Lens: tu cuenta del exchange analizada', 'Nova Bot Lab: crea y prueba tus propios bots', 'Todas las herramientas nuevas']}
   };
   // qué plan necesita cada herramienta
   const RANK = {free: 0, plus: 1, infinity: 2};
@@ -48,7 +48,7 @@
 
   /* Qué botón necesita qué función: [lo que se bloquea al tocar, función, lo que lleva el fondo de galaxia (si es otro)].
      Bloqueado = fondo de galaxia (clase gx-lock) y al tocarlo se abren los planes. Desbloqueado = se ve normal. */
-  const GATE = [['#liqBtn', 'liq'], ['button[data-side="screenerView"], .bottom-nav [data-view="screenerView"], #tabDock [data-v="screenerView"], #scrOpen', 'screener'], ['#rrDiscord, #dcOpenFromSettings, #alDiscord', 'discord'],
+  const GATE = [['#liqBtn', 'liq'], ['button[data-side="screenerView"], .bottom-nav [data-view="screenerView"], #tabDock [data-v="screenerView"], #scrOpen', 'screener'], ['#alDiscord', 'discord'],
     ['button[data-side="lensView"], .bottom-nav [data-view="lensView"], #tabDock [data-v="lensView"]', 'lens'], ['#rrBotLab, button[data-side="botLabView"], .bottom-nav [data-view="botLabView"], #tabDock [data-v="botLabView"]', 'botlab'], ['button[data-side="aiView"], .bottom-nav [data-view="aiView"], #tabDock [data-v="aiView"]', 'aiChart'], ['#layoutBtn', 'layouts'],
     ['.ib-card[data-pl="plus"] .ib-act', 'proInd', '.ib-card[data-pl="plus"]'],
     ['[data-feat="novaNexus"] .script-btns, .nova-card:has(.prem-tag) .script-btns, .ib-card:has(.prem-tag) .ib-act', 'novaNexus', '[data-feat="novaNexus"], .nova-card:has(.prem-tag), .ib-card:has(.prem-tag)']];

@@ -22,7 +22,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
     await page.goto(`http://localhost:${port}/${q || ''}`); await page.waitForTimeout(6000);
     return {page, errs, ctx, loads: () => loads};
   };
-  const PREM = '#rrBotLab, .right-rail [data-side="screenerView"], .right-rail [data-side="lensView"], .right-rail [data-side="aiView"], #liqBtn, #rrDiscord, .bottom-nav [data-view="screenerView"], .bottom-nav [data-view="lensView"], .bottom-nav [data-view="aiView"]';
+  const PREM = '#rrBotLab, .right-rail [data-side="screenerView"], .right-rail [data-side="lensView"], .right-rail [data-side="aiView"], #liqBtn, .bottom-nav [data-view="screenerView"], .bottom-nav [data-view="lensView"], .bottom-nav [data-view="aiView"]';
   const visPrem = page => page.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length && getComputedStyle(e).display !== 'none').map(e => e.id || e.dataset.side || e.dataset.view), PREM);
 
   // 1) visitante nuevo: no se recarga de más y lo premium no se ve

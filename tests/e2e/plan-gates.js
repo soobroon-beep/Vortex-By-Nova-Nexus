@@ -31,7 +31,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
     ok(await page.evaluate(() => window.CCT_authReady === true && !CCTPlans.user && CCTPlans.current() === 'free'), 'tablet: sin sesión = Gratis');
     const vis = await page.evaluate(() => [...document.querySelectorAll('#tabDock .td-btn')].filter(b => !b.hidden && getComputedStyle(b).display !== 'none').map(b => b.dataset.v || b.dataset.a));
     ok(!['screenerView', 'botLabView', 'lensView', 'aiView', 'devView'].some(v => vis.includes(v)), 'tablet sin sesión: no salen Screener, Bots, Lens, IA ni Dev en el dock (' + vis.join(', ') + ')');
-    for (const v of ['screenerView', 'botLabView', 'lensView', 'aiView', 'devView', 'discordView']) ok(await blocked(page, v), `tablet sin sesión: ${v} no se abre aunque se llame directo`);
+    for (const v of ['screenerView', 'botLabView', 'lensView', 'aiView', 'devView']) ok(await blocked(page, v), `tablet sin sesión: ${v} no se abre aunque se llame directo`);
     ok(await page.evaluate(() => { CCTExchange.open(); const o = document.querySelector('.xc-ov'); return !o || o.hidden; }), 'tablet sin sesión: «Conectar exchange» no se abre');
     ok(await page.evaluate(() => !!document.querySelector('.vw-ov')), 'sin sesión: al tocar algo de tu cuenta sale la ventana para iniciar sesión');
     await page.evaluate(() => document.querySelectorAll('.vw-ov').forEach(x => x.remove()));
