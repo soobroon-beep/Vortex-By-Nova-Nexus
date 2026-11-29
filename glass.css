@@ -2576,3 +2576,18 @@ body:not(.signed-in) #settingsView .sg:not(:has(.sg-row:not(.needs-login))){disp
 .favbar.fb-mobile .fb-all::before{content:'';position:absolute;left:-4px;top:8px;bottom:8px;width:1px;background:rgba(255,255,255,.14)}
 .light .favbar.fb-mobile .fb-all::before{background:rgba(0,0,0,.14)}
 .pl-top-free{color:#ffd36b;font-weight:750}.light .pl-top-free{color:#a76a00}
+
+/* Planes · pago mensual o anual (2 meses gratis) */
+.pl-per{display:inline-flex;gap:2px;padding:3px;margin:0 0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+.pl-per button{border:0;background:none;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:650;line-height:1;padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.pl-per button[aria-pressed="true"]{background:rgba(255,255,255,.12);color:#fff}
+.pl-per em{font-style:normal;font-size:10.5px;font-weight:800;color:#20bf9f;background:rgba(32,191,159,.14);padding:3px 6px;border-radius:999px}
+.pl-price:has(.pl-save){flex-wrap:wrap;row-gap:2px}.pl-price .pl-save{flex-basis:100%;max-width:max-content;white-space:nowrap;display:inline-block;margin-top:4px;font-style:normal;font-size:11px;font-weight:800;color:#20bf9f;background:rgba(32,191,159,.14);padding:3px 8px;border-radius:999px}
+.light .pl-per{border-color:rgba(0,0,0,.12);background:rgba(0,0,0,.03)}.light .pl-per button[aria-pressed="true"]{background:rgba(0,0,0,.08);color:#0d1424}
+/* Prueba de Infinity 7 días */
+.pl-trial{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:11px 13px;border-radius:14px;text-align:left;cursor:pointer;color:#fff;
+  border:1px solid rgba(180,123,255,.6);background:linear-gradient(135deg,rgba(124,77,255,.35),rgba(94,160,255,.18));box-shadow:0 8px 26px -10px rgba(140,100,255,.8)}
+.pl-trial svg{flex:none;color:#e3d4ff}.pl-trial span{display:flex;flex-direction:column;gap:2px}.pl-trial b{font-size:14px}.pl-trial small{font-size:11.5px;opacity:.85}
+.pl-trial:not(.on):hover{filter:brightness(1.12)}.pl-trial.on{cursor:default;border-color:rgba(32,191,159,.55);background:rgba(32,191,159,.12)}
+.pl-trial:disabled{opacity:.7}
+.vw-trial{margin-top:-4px!important;font-size:13px;color:#e3d4ff}.vw-trial b{color:#fff}

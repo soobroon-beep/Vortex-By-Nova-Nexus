@@ -7015,7 +7015,7 @@ function showWelcome(force) { // force: al tocar algo que necesita tu cuenta (sa
   const ov = document.createElement('div'); ov.className = 'vw-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Bienvenido a VORTEX');
   ov.innerHTML = `<div class="vw-box"><canvas class="vw-fx" aria-hidden="true"></canvas><button type="button" class="vw-x" data-wl="close" aria-label="Cerrar y seguir gratis">✕</button>
     <img class="vw-logo" src="icons/vortex-mark.png" alt="VORTEX">
-    <h2>Bienvenido a VORTEX</h2><p>Inicia sesión con Google para guardar tu gráfico, tus dibujos e indicadores en todos tus dispositivos. Es gratis.</p>
+    <h2>Bienvenido a VORTEX</h2><p>Inicia sesión con Google para guardar tu gráfico, tus dibujos e indicadores en todos tus dispositivos. Es gratis.</p><p class="vw-trial">Y con tu cuenta nueva: <b>prueba Infinity 7 días gratis</b>, sin tarjeta.</p>
     <button type="button" class="google-btn vw-go" data-wl="login"><span class="g">G</span> Iniciar sesión con Google</button>
     <div class="vw-alt"><button type="button" data-wl="close">Seguir sin iniciar sesión</button></div></div>`;
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('open'));

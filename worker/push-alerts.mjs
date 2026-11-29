@@ -602,7 +602,7 @@ export default {
     const raw = await req.text(); if (raw.length > 60000) return json({error: 'Demasiado grande'}, 413);
     let b; try { b = JSON.parse(raw); } catch { return json({error: 'JSON inválido'}, 400); }
     if (!b || typeof b !== 'object') return json({error: 'JSON inválido'}, 400);
-    if (path === '/plan/bingx') return planRoute(req, env, path, b, json);
+    if (path === '/plan/bingx' || path === '/plan/trial') return planRoute(req, env, path, b, json);
     if (path === '/vault/seal' || path === '/vault/open') return vaultRoute(env, path, b, json);
     const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{16,64}$/.test(id)) return json({error: 'id inválido'}, 400); // id aleatorio del dispositivo (hace de contraseña)
     const S = storeOf(env);
@@ -691,6 +691,19 @@ export async function planRoute(req, env, path, b, json, fetchFn = fetch) {
   if (!allowHit('plan:' + who.uid, 6, 60e3)) return json({ok: false, error: 'Demasiados intentos; espera un minuto'}, 429);
   const sa = saOf(env); if (!sa) return json({ok: false, setup: true, error: 'El servidor aún no puede guardar planes'}, 503);
   const S = storeOf(env);
+  /* Prueba de Infinity: 7 días gratis, UNA vez por cuenta y solo si nunca tuvo un plan (ni pagado, ni por BingX, ni otra prueba).
+     Para evitar abusos con muchas cuentas: máximo 2 pruebas por red al mes. Se guarda como trialTier/trialEnd (lo que ya entienden la app y planTier). */
+  if (path === '/plan/trial') {
+    const now = Date.now(), cur = (await fsGet(sa, 'plans/' + who.uid, fetchFn)) || {}, prev = await S.mget('itrial:' + who.uid);
+    if (prev) return json({ok: false, used: true, trialEnd: +prev.end || 0, error: 'Tu prueba de Infinity ya se usó en esta cuenta'});
+    if (cur.by === 'creador' || cur.payTier || cur.refTier || cur.trialTier || cur.trialEnd) return json({ok: false, used: true, error: 'La prueba es para cuentas nuevas'});
+    const iph = (await sha256('vx-ip:' + (req.headers.get('cf-connecting-ip') || ''))).slice(0, 24), ipk = 'itrial-ip:' + iph, ipv = (await S.mget(ipk)) || {n: [], };
+    const recent = (ipv.n || []).filter(t => now - t < 30 * 864e5); if (recent.length >= 2) return json({ok: false, error: 'Ya se activaron pruebas desde tu red este mes'}, 429);
+    const trialEnd = now + 7 * 864e5;
+    await S.mset('itrial:' + who.uid, {end: trialEnd, at: now}); await S.mset(ipk, {n: [...recent, now]});
+    const tier = await syncPlan(sa, who.uid, {trialTier: 'infinity', trialEnd, trialKind: 'infinity7'}, fetchFn);
+    return json({ok: true, tier, trialEnd});
+  }
   if (path === '/plan/bingx') {
     const bx = String(b.uid == null ? '' : b.uid).replace(/\D/g, ''); if (!/^\d{6,14}$/.test(bx)) return json({ok: false, error: 'UID inválido'}, 400);
     const claim = await S.mget('bx:' + bx); if (claim && claim.uid && claim.uid !== who.uid) return json({ok: false, invited: false, taken: true, error: 'Ese UID de BingX ya activó Infinity en otra cuenta'}, 409);
@@ -716,7 +729,7 @@ export async function planRoute(req, env, path, b, json, fetchFn = fetch) {
       return json({ok: true, invited: true, tier, bal, min: MIN, refEnd: now + 31 * 864e5});
     }
     if (bal == null) return json({ok: false, invited: true, error: 'BingX no dio el saldo de tu cuenta; inténtalo en un rato'}, 502);
-    const tr = await S.mget('trial:' + who.uid), used = !!(tr || (claim && claim.trial)), trialEnd = tr ? +tr.end || 0 : used ? 0 : now + 7 * 864e5; // la prueba se da una vez por cuenta y por UID
+    const tr = await S.mget('trial:' + who.uid), itr = await S.mget('itrial:' + who.uid), used = !!(tr || (claim && claim.trial) || (itr && +itr.end > now)) /* con la prueba de Infinity activa no se pisa con la de Plus */, trialEnd = tr ? +tr.end || 0 : used ? 0 : now + 7 * 864e5; // la prueba se da una vez por cuenta y por UID
     if (!used) await S.mset('trial:' + who.uid, {end: trialEnd, bx});
     await S.mset('bx:' + bx, {uid: who.uid, at: (claim && claim.at) || now, chk: now, bal, trial: (claim && claim.trial) || now});
     const tier = await syncPlan(sa, who.uid, Object.assign({refTier: 'free', bx, bxBal: bal, refEnd: 0}, used ? {} : {trialTier: 'plus', trialEnd}), fetchFn);

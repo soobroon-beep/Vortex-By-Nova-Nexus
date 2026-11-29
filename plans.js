@@ -13,7 +13,12 @@
   const curP = () => LOC && LOC.plus > 0 ? LOC : {currency: 'mxn', plus: PRICE.plus, infinity: PRICE.infinity};
   const fmtAmt = (n, c) => { c = String(c || 'mxn').toUpperCase(); const dec = Number(n) % 1 ? 2 : 0; try { return new Intl.NumberFormat('es-MX', {style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', minimumFractionDigits: dec, maximumFractionDigits: dec}).format(n); } catch { return '$' + Number(n).toLocaleString('es-MX'); } };
   const money = k => { const c = curP(); return fmtAmt(c[k], c.currency) + ' ' + c.currency.toUpperCase(); };
-  function setLoc(l) { if (!l || !l.currency || !(l.plus > 0)) return; const ch = !LOC || LOC.currency !== l.currency || LOC.plus !== l.plus || LOC.infinity !== l.infinity; LOC = {currency: l.currency, plus: +l.plus, infinity: +l.infinity, at: Date.now()}; try { localStorage.setItem(LOC_LS, JSON.stringify(LOC)); } catch {} if (ch && ov && !ov.hidden) render(); }
+  /* Plan anual (prueba en dev): se paga una vez al año y cuesta 10 meses (2 meses gratis). El precio exacto lo da el servidor de pagos. */
+  let period = 'month';
+  const yearAmt = k => { const c = curP(); return c.year && c.year[k] > 0 ? c.year[k] : Math.round(c[k] * 10 * 100) / 100; };
+  const moneyY = k => fmtAmt(yearAmt(k), curP().currency) + ' ' + curP().currency.toUpperCase();
+  const perMonthY = k => fmtAmt(Math.round(yearAmt(k) / 12 * 100) / 100, curP().currency);
+  function setLoc(l) { if (!l || !l.currency || !(l.plus > 0)) return; const ch = !LOC || LOC.currency !== l.currency || LOC.plus !== l.plus || LOC.infinity !== l.infinity; LOC = {currency: l.currency, plus: +l.plus, infinity: +l.infinity, year: l.year && l.year.plus > 0 ? {plus: +l.year.plus, infinity: +l.year.infinity} : null, at: Date.now()}; try { localStorage.setItem(LOC_LS, JSON.stringify(LOC)); } catch {} if (ch && ov && !ov.hidden) render(); }
   async function loadLoc() { if (LOC && Date.now() - (LOC.at || 0) < 12 * 3600e3) return; try { const r = await fetch(PAY + '/'); const j = await r.json(); setLoc(j.local); } catch {} }
   const OWNER = 'a8d56a29aa7c5208d7748a84e75e4b14c713c521136174e8a652b7a76ac19b28'; // sha-256 del correo del dueño (no se publica el correo)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -112,7 +117,7 @@
     const t = TIERS[current()];
     const pv = pvOn(), dev = isOwn() && !pv; document.querySelectorAll('[data-plan-badge]').forEach(el => { el.className = 'pl-badge ' + (dev ? 'dev' : t.c); el.innerHTML = dev ? svg(DEV_IC, 13) + 'Desarrollador' : svg(t.ic, 13) + esc(t.n); });
     document.querySelectorAll('[data-plan-tag]').forEach(el => { const k = pvOn() || real(), tt = TIERS[k] || TIERS.free; el.className = 'prof-tag pl-badge ' + (dev ? 'dev' : tt.c); el.innerHTML = dev ? svg(DEV_IC, 13) + 'Desarrollador' : svg(tt.ic, 13) + esc(tt.n); el.title = dev ? 'Acceso total como creador de VORTEX' : 'Tu plan de VORTEX'; }); // perfil (Configuración › Cuenta): tu plan real (Desarrollador si eres el creador)
-    document.querySelectorAll('[data-plan-sub]').forEach(el => { el.innerHTML = pv ? 'Vista previa de ' + tx(pv) + ' · Salir en Vista de membresía' : isOwn() ? '<span class="pl-tx dev">Desarrollador</span> · acceso total' : !user ? 'Inicia sesión con Google para ver tu plan' : paidTier() !== 'free' ? 'Plan ' + tx(paidTier()) + (pay.cancel ? ' · termina el ' : ' · se renueva el ') + fdate(pay.end) : real() !== 'free' ? 'Plan ' + tx(real()) + ' verificado' : st.bx ? 'UID de BingX pendiente de verificar' : 'Gratis, Plus o Infinity'; });
+    document.querySelectorAll('[data-plan-sub]').forEach(el => { el.innerHTML = pv ? 'Vista previa de ' + tx(pv) + ' · Salir en Vista de membresía' : isOwn() ? '<span class="pl-tx dev">Desarrollador</span> · acceso total' : !user ? 'Inicia sesión con Google para ver tu plan' : paidTier() !== 'free' ? 'Plan ' + tx(paidTier()) + (pay.cancel ? ' · termina el ' : ' · se renueva el ') + fdate(pay.end) : trialOn() && real() === 'infinity' && paidTier() === 'free' ? 'Prueba de ' + tx('infinity') + ' · quedan ' + Math.max(1, Math.ceil((st.trialEnd - Date.now()) / 864e5)) + ' días' : real() !== 'free' ? 'Plan ' + tx(real()) + ' verificado' : st.bx ? 'UID de BingX pendiente de verificar' : 'Gratis, Plus o Infinity'; });
   }
 
   const fdate = t => new Date(t).toLocaleDateString('es-MX', {day: 'numeric', month: 'long'});
@@ -125,7 +130,7 @@
   function payBtn(k) {
     const up = k === 'infinity' && paidTier() === 'plus';
     if (!user) return `<button type="button" class="pl-btn ghost" data-pl-login>Inicia sesión con Google para pagar</button>`;
-    return `<button type="button" class="pl-btn ${TIERS[k].c}" data-pl-pay="${k}">${svg('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>', 16)} ${up ? 'Mejorar a Infinity' : 'Pagar ' + money(k) + ' al mes'}</button>
+    return `<button type="button" class="pl-btn ${TIERS[k].c}" data-pl-pay="${k}">${svg('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>', 16)} ${up ? 'Mejorar a Infinity' : period === 'year' ? 'Pagar ' + moneyY(k) + ' al año' : 'Pagar ' + money(k) + ' al mes'}</button>
       <small class="pl-note">${up ? 'Se cambia tu suscripción y hoy solo se cobra la diferencia.' : 'Tarjeta de crédito o débito · pago seguro con Stripe · cancela cuando quieras'}</small><small class="pl-msg" data-pl-paymsg="${k}"></small>`;
   }
   function col(k) {
@@ -137,18 +142,40 @@
     if (k === 'infinity') {
       if (pd === 'infinity') act = manage('infinity');
       else if (rl === 'infinity') act = on(tx('infinity') + ' activo');
-      else act = `<div class="pl-act">${payBtn('infinity')}</div><div class="pl-or pl-free"><span class="pl-free-b">${svg('<path d="M20 12v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V12M2.5 7.5h19v4.5h-19zM12 21.5V7.5M12 7.5H7.8a2.3 2.3 0 1 1 0-4.6C11 2.9 12 7.5 12 7.5zM12 7.5h4.2a2.3 2.3 0 1 0 0-4.6C13 2.9 12 7.5 12 7.5z"/>', 17)}<span><b>O GRATIS</b><small>sin pagar nada, con mi código de BingX</small></span><i class="pl-spark" aria-hidden="true"></i></span></div>
+      else act = `${trialBox()}<div class="pl-act">${payBtn('infinity')}</div><div class="pl-or pl-free"><span class="pl-free-b">${svg('<path d="M20 12v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V12M2.5 7.5h19v4.5h-19zM12 21.5V7.5M12 7.5H7.8a2.3 2.3 0 1 1 0-4.6C11 2.9 12 7.5 12 7.5zM12 7.5h4.2a2.3 2.3 0 1 0 0-4.6C13 2.9 12 7.5 12 7.5z"/>', 17)}<span><b>O GRATIS</b><small>sin pagar nada, con mi código de BingX</small></span><i class="pl-spark" aria-hidden="true"></i></span></div>
         <ol class="pl-steps"><li><b>Crea tu cuenta en BingX con mi código</b><small>Código de referido <button type="button" class="pl-code" data-pl-copy title="Copiar código">${BX_CODE} ${svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', 13)}</button></small><a class="pl-btn ghost" href="${BX}" target="_blank" rel="noopener noreferrer">${svg(TIERS.infinity.ic, 16)} Abrir cuenta en BingX</a></li>
         <li><b>Ten al menos $100 USD en tu cuenta de BingX</b><small>Ese dinero es tuyo, para que hagas trading. Solo lo pedimos para evitar que se creen cuentas vacías una y otra vez. Cada mes se revisa que tu cuenta siga activa (al menos una operación en los últimos 7 días).</small></li>
         <li><b>Escribe tu UID de BingX</b><small>Lo ves en tu perfil de BingX. Con él comprobamos que entraste con el código y el saldo mínimo. Si aún no llegas a $100, tienes 7 días del plan Plus mientras recargas.</small>${!user ? `<button type="button" class="pl-btn ghost" data-pl-login>Inicia sesión con Google primero</button>` : `<div class="pl-uid"><input inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Ej. 123456789" value="${esc(st.bx || '')}" data-pl-uid aria-label="UID de BingX"><button type="button" class="pl-btn ghost" data-pl-uidok>Verificar</button></div>`}<small class="pl-msg" data-pl-uidmsg>${st.bxNeed ? needMsg(st.bxBal, st.trialEnd) : st.bx ? 'UID guardado: pendiente de verificar.' : ''}</small></li></ol>`;
     }
-    const price = k === 'free' ? '<div class="pl-price"><b>$0</b><span>para siempre</span></div>' : `<div class="pl-price"><b>${fmtAmt(curP()[k], curP().currency)}</b><span>${curP().currency.toUpperCase()} / mes${k === 'infinity' ? ' · <em class="pl-free-i">o GRATIS con BingX</em>' : ''}</span></div>`;
+    const price = k === 'free' ? '<div class="pl-price"><b>$0</b><span>para siempre</span></div>' : period === 'year'
+      ? `<div class="pl-price"><b>${fmtAmt(yearAmt(k), curP().currency)}</b><span>${curP().currency.toUpperCase()} / año · equivale a ${perMonthY(k)} al mes${k === 'infinity' ? ' · <em class="pl-free-i">o GRATIS con BingX</em>' : ''}</span><em class="pl-save">2 meses gratis</em></div>`
+      : `<div class="pl-price"><b>${fmtAmt(curP()[k], curP().currency)}</b><span>${curP().currency.toUpperCase()} / mes${k === 'infinity' ? ' · <em class="pl-free-i">o GRATIS con BingX</em>' : ''}</span></div>`;
     return `<section class="pl-col ${t.c}${cur ? ' cur' : ''}"><canvas class="pl-bg" data-fx="${k}" aria-hidden="true"></canvas><header><span class="pl-ic">${svg(t.ic, 22)}</span><div><b>${k === 'free' ? t.n : tx(k)}</b><small>${t.sub}</small></div>${cur ? '<em class="pl-now">Tu plan</em>' : ''}</header>
       ${price}<ul class="pl-f">${t.f.map(x => `<li>${svg(CHK, 14)}${esc(x)}</li>`).join('')}</ul>${act}</section>`;
   }
 
+  /* Prueba de Infinity: 7 días gratis, una vez por cuenta nueva (la activa el servidor; aquí solo se ofrece) */
+  const trialOn = () => !!(user && st.trialEnd > Date.now() && st.trialTier === 'infinity');
+  const trialOk = () => !!(user && !st.itUsed && !st.trialEnd && !st.refEnd && paidTier() === 'free' && !isOwn());
+  function trialBox() {
+    if (trialOn()) return `<div class="pl-trial on">${svg(TIERS.infinity.ic, 18)}<span><b>Prueba de Infinity activa</b><small>Te quedan ${Math.max(1, Math.ceil((st.trialEnd - Date.now()) / 864e5))} días · termina el ${fdate(st.trialEnd)}</small></span></div>`;
+    if (!user) return `<button type="button" class="pl-trial" data-pl-login>${svg(TIERS.infinity.ic, 18)}<span><b>Prueba Infinity 7 días gratis</b><small>Inicia sesión con Google · sin tarjeta</small></span></button>`;
+    if (!trialOk()) return '';
+    return `<button type="button" class="pl-trial" data-pl-trial>${svg(TIERS.infinity.ic, 18)}<span><b>Prueba Infinity 7 días gratis</b><small>Sin tarjeta · al terminar vuelves a tu plan solo</small></span></button><small class="pl-msg" data-pl-trialmsg></small>`;
+  }
+  async function startTrial(btn) {
+    if (!user) return; const m = ov && ov.querySelector('[data-pl-trialmsg]'); if (btn) { btn.disabled = true; btn.querySelector('b').textContent = 'Activando…'; }
+    try {
+      const r = await fetch(SRV + '/plan/trial', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({idToken: await idToken()})}); const j = await r.json().catch(() => ({}));
+      if (j.ok) { st.trialEnd = +j.trialEnd || Date.now() + 7 * 864e5; st.trialTier = 'infinity'; grant(j.tier || 'infinity', {}); toast('Prueba de Infinity activada: 7 días con todo VORTEX'); await refreshServer(); render(); return; }
+      if (j.used) { st.itUsed = 1; save(st); }
+      if (m) { m.textContent = j.error || 'No se pudo activar la prueba ahora.'; m.classList.add('bad'); }
+    } catch { if (m) { m.textContent = 'No se pudo conectar con el servidor; inténtalo en un rato.'; m.classList.add('bad'); } }
+    if (btn && btn.isConnected) { btn.disabled = false; btn.querySelector('b').textContent = 'Prueba Infinity 7 días gratis'; }
+  }
   function render() {
     if (!ov) return;
+    { const sw = ov.querySelector('.pl-per'); if (sw) sw.querySelectorAll('[data-pl-per]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.plPer === period))); }
     ov.querySelector('.pl-cols').innerHTML = col('free') + col('plus') + col('infinity');
     fxStart();
   }
@@ -224,10 +251,12 @@
     loadLoc();
     if (!ov) {
       ov = document.createElement('div'); ov.className = 'pl-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Planes de VORTEX');
-      ov.innerHTML = `<div class="pl-box"><div class="pl-top"><div><small>VORTEX</small><h2>Elige tu plan</h2><p>Gratis para siempre, con o sin cuenta. Plus e Infinity se pagan mes a mes con tarjeta y los cancelas cuando quieras. <b class="pl-top-free">Infinity también es GRATIS si abres tu cuenta de BingX con mi código.</b> Tu plan es de tu cuenta: se ve igual en tu PC, celular y tablet. Lo que tiene fondo de galaxia se desbloquea con un plan.</p></div><button type="button" class="pl-x" data-pl-close aria-label="Cerrar">✕</button></div><div class="pl-cols"></div></div>`;
+      ov.innerHTML = `<div class="pl-box"><div class="pl-top"><div><small>VORTEX</small><h2>Elige tu plan</h2><div class="pl-per" role="group" aria-label="Forma de pago"><button type="button" data-pl-per="month" aria-pressed="true">Mensual</button><button type="button" data-pl-per="year" aria-pressed="false">Anual <em>2 meses gratis</em></button></div><p>Gratis para siempre, con o sin cuenta. Plus e Infinity se pagan mes a mes con tarjeta y los cancelas cuando quieras. <b class="pl-top-free">Infinity también es GRATIS si abres tu cuenta de BingX con mi código.</b> Tu plan es de tu cuenta: se ve igual en tu PC, celular y tablet. Lo que tiene fondo de galaxia se desbloquea con un plan.</p></div><button type="button" class="pl-x" data-pl-close aria-label="Cerrar">✕</button></div><div class="pl-cols"></div></div>`;
       ov.addEventListener('click', e => {
         if (e.target === ov || e.target.closest('[data-pl-close]')) return close();
         if (e.target.closest('[data-pl-login]')) { close(); if (root.CCT_signIn) root.CCT_signIn(); return; }
+        { const pp = e.target.closest('[data-pl-per]'); if (pp) { period = pp.dataset.plPer === 'year' ? 'year' : 'month'; render(); return; } }
+        if (e.target.closest('[data-pl-trial]')) { startTrial(e.target.closest('[data-pl-trial]')); return; }
         const pb = e.target.closest('[data-pl-pay]'); if (pb) { checkout(pb.dataset.plPay, pb); return; }
         if (e.target.closest('[data-pl-cancel]')) { if (confirm(`¿Cancelar la renovación? No se volverá a cobrar y conservas el plan hasta el ${fdate(pay.end)}.`)) payAct('/pay/cancel', 'Renovación cancelada'); return; }
         if (e.target.closest('[data-pl-resume]')) { payAct('/pay/resume', 'Tu plan se renovará normalmente'); return; }
@@ -265,7 +294,7 @@
     const fb = root.firebase; if (!user || !fb || !fb.firestore) return;
     try {
       const sn = await fb.firestore().doc('plans/' + user.uid).get(), d = sn.exists ? sn.data() || {} : {}, t = docTier(d);
-      st.trialEnd = +d.trialEnd || 0; st.refEnd = +d.refEnd || 0;
+      st.trialEnd = +d.trialEnd || 0; st.refEnd = +d.refEnd || 0; st.trialTier = d.trialTier || ''; if (d.trialEnd || d.payTier || d.refTier) st.itUsed = 1;
       // Infinity por BingX se revisa cada mes: unos días antes de vencer (o si estás en la prueba de Plus esperando recargar) se vuelve a verificar solo
       const now = Date.now(), bx = d.bx || st.bx; if (bx && (now - (st.autoChk || 0)) > 6 * 36e5 && ((d.refTier === 'infinity' && (!d.refEnd || d.refEnd - now < 5 * 864e5)) || (+d.trialEnd > now && d.refTier !== 'infinity'))) { st.autoChk = now; save(st); setTimeout(() => verifyBingx(String(bx), true), 1200); }
       if (st.uid !== user.uid || st.tier !== t || !st.srv) { st = Object.assign(st, {tier: t, uid: user.uid, at: Date.now(), srv: 1}); save(st); badge(); if (ov && !ov.hidden) render(); }
@@ -303,10 +332,10 @@
   }
   async function checkout(k, btn) {
     if (payBusy || !TIERS[k]) return; if (!user) { close(); if (root.CCT_signIn) root.CCT_signIn(); return; }
-    if (k === 'infinity' && paidTier() === 'plus' && !confirm(`Tu suscripción cambia a Infinity (${money('infinity')} al mes). Hoy se cobra solo la diferencia de lo que queda del mes. ¿Continuar?`)) return;
+    if (k === 'infinity' && paidTier() === 'plus' && !confirm(`Tu suscripción cambia a Infinity (${period === 'year' ? moneyY('infinity') + ' al año' : money('infinity') + ' al mes'}). Hoy se cobra solo la diferencia de lo que queda del mes. ¿Continuar?`)) return;
     payBusy = true; const lbl = btn && btn.innerHTML; if (btn) { btn.disabled = true; btn.textContent = 'Abriendo el pago seguro…'; } payMsg(k, '');
     try {
-      const j = await payCall('/pay/checkout', {plan: k});
+      const j = await payCall('/pay/checkout', period === 'year' ? {plan: k, period: 'year'} : {plan: k});
       if (j.setup) { payMsg(k, 'Los pagos se activan muy pronto. Vuelve a intentarlo en un rato.', true); return; }
       if (j.url) { try { sessionStorage.setItem('cct_pay_wait', k); } catch {} location.href = j.url; return; } // página de pago de Stripe (al terminar regresa a VORTEX)
       if (j.changed) toast(`Plan ${TIERS[k].n} activado`);

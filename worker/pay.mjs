@@ -44,10 +44,14 @@ async function fxRates(env, fetchFn) {
   } catch {}
   return FX0;
 }
+/* Plan anual: se paga una vez al año y cuesta 10 meses (2 meses gratis). */
+export const YEAR_MONTHS = 10;
 export function localPrices(env, cur, fx) {
-  const pr = prices(env); if (!cur || cur === 'mxn' || !fx || !fx[cur]) return {currency: 'mxn', plus: pr.plus, infinity: pr.infinity};
-  return {currency: cur, plus: nice(cur, pr.plus / fx[cur]), infinity: nice(cur, pr.infinity / fx[cur])};
+  const pr = prices(env); if (!cur || cur === 'mxn' || !fx || !fx[cur]) return {currency: 'mxn', plus: pr.plus, infinity: pr.infinity, year: {plus: pr.plus * YEAR_MONTHS, infinity: pr.infinity * YEAR_MONTHS}};
+  const m = {plus: nice(cur, pr.plus / fx[cur]), infinity: nice(cur, pr.infinity / fx[cur])};
+  return {currency: cur, plus: m.plus, infinity: m.infinity, year: {plus: nice(cur, m.plus * YEAR_MONTHS), infinity: nice(cur, m.infinity * YEAR_MONTHS)}};
 }
+const yearLine = (cur, loc, prod, plan) => ({price_data: {currency: cur, product: prod, unit_amount: unitAmount(cur, loc.year[plan]), recurring: {interval: 'year'}}});
 
 /* ───────── sesión de Google (token de Firebase) ───────── */
 const unb64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const b = atob(s + '='.repeat((4 - s.length % 4) % 4)); const o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
@@ -109,10 +113,11 @@ export function fromSub(s) { // suscripción de Stripe → lo que guarda VORTEX
   const md = s.metadata || {}, item = s.items && s.items.data && s.items.data[0], pmd = (item && item.price && item.price.metadata) || {};
   const plan = PLANS.includes(md.plan) ? md.plan : PLANS.includes(pmd.plan) ? pmd.plan : 'plus';
   const end = (+s.current_period_end || (item && +item.current_period_end) || 0) * 1000;
-  return {sub: s.id, cus: typeof s.customer === 'string' ? s.customer : s.customer && s.customer.id || '', plan, status: s.status, end, cancel: !!s.cancel_at_period_end, uid: md.uid || ''};
+  const period = item && item.price && item.price.recurring && item.price.recurring.interval === 'year' ? 'year' : 'month';
+  return {sub: s.id, cus: typeof s.customer === 'string' ? s.customer : s.customer && s.customer.id || '', plan, status: s.status, end, cancel: !!s.cancel_at_period_end, uid: md.uid || '', period};
 }
 export function tierOf(rec, now = Date.now()) { return rec && OK_STATUS.has(rec.status) && rec.end > now - 864e5 ? rec.plan : 'free'; } // 1 día de gracia por el horario del cobro
-const pub = (rec, env, loc) => ({...(loc ? {local: loc} : {}), ok: true, ready: !!env.STRIPE_SECRET_KEY, tier: tierOf(rec), status: rec ? rec.status : '', end: rec ? rec.end : 0, cancel: !!(rec && rec.cancel), plan: rec ? rec.plan : '', prices: prices(env)});
+const pub = (rec, env, loc) => ({...(loc ? {local: loc} : {}), ok: true, ready: !!env.STRIPE_SECRET_KEY, tier: tierOf(rec), period: rec && rec.period || 'month', status: rec ? rec.status : '', end: rec ? rec.end : 0, cancel: !!(rec && rec.cancel), plan: rec ? rec.plan : '', prices: prices(env)});
 const best = list => list.map(fromSub).filter(Boolean).sort((a, b) => (OK_STATUS.has(b.status) - OK_STATUS.has(a.status)) || RANK[b.plan] - RANK[a.plan] || b.end - a.end)[0] || null;
 
 async function refresh(env, S, uid, rec, sid) {
@@ -130,7 +135,7 @@ async function refresh(env, S, uid, rec, sid) {
   if (!out.cus && rec && rec.cus) out.cus = rec.cus;
   return out;
 }
-const same = (a, b) => a && b && ['sub', 'cus', 'plan', 'status', 'end', 'cancel'].every(k => a[k] === b[k]);
+const same = (a, b) => a && b && ['sub', 'cus', 'plan', 'status', 'end', 'cancel', 'period'].every(k => a[k] === b[k]);
 async function store(env, uid, rec, prev) {
   if (!same(rec, prev) || !prev || Date.now() - (prev.at || 0) > STALE) await env.KV.put('pay:' + uid, JSON.stringify(rec)); // pocas escrituras
   // el plan pagado también va a plans/{uid} de Firestore: con eso Infinity puede abrir el código Nova Nexus PRO (lo exigen las reglas)
@@ -186,13 +191,15 @@ export default {
       }
       if (path === '/pay/checkout') {
         const plan = b.plan; if (!PLANS.includes(plan)) return json({error: 'Plan inválido'}, 400);
+        const yearly = b.period === 'year'; // anual: 10 meses por 12 (2 gratis)
         const ids = await ensurePrices(env, S);
         let rec = prev && prev.sub ? await refresh(env, S, me.uid, prev, '') : prev;
         if (rec && rec.sub && OK_STATUS.has(rec.status)) { // ya paga: se cambia de plan en la misma suscripción (Stripe cobra o abona la diferencia)
-          if (rec.plan === plan) { if (rec.cancel) { await S.post('/subscriptions/' + rec.sub, {cancel_at_period_end: 'false'}); rec.cancel = false; } await store(env, me.uid, Object.assign(rec, {at: Date.now()}), prev); return json(Object.assign(pub(rec, env, loc), {changed: true})); }
+          if (rec.plan === plan && (rec.period || 'month') === (yearly ? 'year' : 'month')) { if (rec.cancel) { await S.post('/subscriptions/' + rec.sub, {cancel_at_period_end: 'false'}); rec.cancel = false; } await store(env, me.uid, Object.assign(rec, {at: Date.now()}), prev); return json(Object.assign(pub(rec, env, loc), {changed: true})); }
           const s = await S.get('/subscriptions/' + rec.sub), it = s.items.data[0];
           const scur = String(s.currency || 'mxn').toLowerCase(), sl = localPrices(env, scur, scur === 'mxn' ? null : await fxRates(env, fetchFn)); // misma moneda con la que ya pagas
-          const item = scur === 'mxn' || !ids.prod[plan] || sl.currency !== scur ? {id: it.id, price: ids[plan]} : {id: it.id, price_data: {currency: scur, product: ids.prod[plan], unit_amount: unitAmount(scur, sl[plan]), recurring: {interval: 'month'}}};
+          const item = yearly && ids.prod[plan] ? Object.assign({id: it.id}, yearLine(scur, sl.currency === scur ? sl : localPrices(env, 'mxn'), ids.prod[plan], plan))
+            : scur === 'mxn' || !ids.prod[plan] || sl.currency !== scur ? {id: it.id, price: ids[plan]} : {id: it.id, price_data: {currency: scur, product: ids.prod[plan], unit_amount: unitAmount(scur, sl[plan]), recurring: {interval: 'month'}}};
           const up = await S.post('/subscriptions/' + rec.sub, {items: [item], proration_behavior: 'always_invoice', cancel_at_period_end: 'false', metadata: {uid: me.uid, plan}});
           rec = Object.assign(fromSub(up), {uid: me.uid, at: Date.now()}); await store(env, me.uid, rec, prev);
           return json(Object.assign(pub(rec, env, loc), {changed: true}));
@@ -200,10 +207,11 @@ export default {
         const back = allowed.includes(origin) ? origin + '/' : 'https://vortex-nexus.pages.dev/';
         let ccur = loc.currency, cl = loc; // si ya pagaste antes, Stripe exige la misma moneda para tu cliente
         if (rec && rec.cus) { try { const cu = await S.get('/customers/' + rec.cus); if (cu && cu.currency && cu.currency !== ccur) { ccur = String(cu.currency).toLowerCase(); cl = localPrices(env, ccur, ccur === 'mxn' ? null : await fxRates(env, fetchFn)); } } catch {} }
-        const line = ccur === 'mxn' || !ids.prod[plan] || cl.currency !== ccur ? {price: ids[plan], quantity: 1} : {price_data: {currency: ccur, product: ids.prod[plan], unit_amount: unitAmount(ccur, cl[plan]), recurring: {interval: 'month'}}, quantity: 1};
+        const line = yearly && ids.prod[plan] ? Object.assign(yearLine(cl.currency === ccur ? ccur : 'mxn', cl.currency === ccur ? cl : localPrices(env, 'mxn'), ids.prod[plan], plan), {quantity: 1})
+          : ccur === 'mxn' || !ids.prod[plan] || cl.currency !== ccur ? {price: ids[plan], quantity: 1} : {price_data: {currency: ccur, product: ids.prod[plan], unit_amount: unitAmount(ccur, cl[plan]), recurring: {interval: 'month'}}, quantity: 1};
         const cs = await S.post('/checkout/sessions', {mode: 'subscription', line_items: [line], client_reference_id: me.uid, locale: 'es-419', allow_promotion_codes: 'true',
           ...(rec && rec.cus ? {customer: rec.cus} : me.email ? {customer_email: me.email} : {}),
-          metadata: {uid: me.uid, plan}, subscription_data: {metadata: {uid: me.uid, plan}, description: 'VORTEX ' + (plan === 'plus' ? 'Plus' : 'Infinity')},
+          metadata: {uid: me.uid, plan}, subscription_data: {metadata: {uid: me.uid, plan}, description: 'VORTEX ' + (plan === 'plus' ? 'Plus' : 'Infinity') + (yearly ? ' · anual' : '')},
           success_url: back + '?pay=ok&sid={CHECKOUT_SESSION_ID}', cancel_url: back + '?pay=back'});
         return json({ok: true, url: cs.url});
       }
