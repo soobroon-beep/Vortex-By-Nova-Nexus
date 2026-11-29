@@ -169,7 +169,7 @@
       const r = await fetch(SRV + '/plan/trial', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({idToken: await idToken()})}); const j = await r.json().catch(() => ({}));
       if (j.ok) { st.trialEnd = +j.trialEnd || Date.now() + 7 * 864e5; st.trialTier = 'infinity'; grant(j.tier || 'infinity', {}); toast('Prueba de Infinity activada: 7 días con todo VORTEX'); await refreshServer(); render(); return; }
       if (j.used) { st.itUsed = 1; save(st); }
-      if (m) { m.textContent = j.error || 'No se pudo activar la prueba ahora.'; m.classList.add('bad'); }
+      if (m) { m.textContent = j.used || j.ok === false ? (j.error || 'No se pudo activar la prueba ahora.') : 'La prueba de 7 días aún no está activa en el servidor: se activa cuando la publiquemos.'; m.classList.add('bad'); }
     } catch { if (m) { m.textContent = 'No se pudo conectar con el servidor; inténtalo en un rato.'; m.classList.add('bad'); } }
     if (btn && btn.isConnected) { btn.disabled = false; btn.querySelector('b').textContent = 'Prueba Infinity 7 días gratis'; }
   }
@@ -333,6 +333,7 @@
   async function checkout(k, btn) {
     if (payBusy || !TIERS[k]) return; if (!user) { close(); if (root.CCT_signIn) root.CCT_signIn(); return; }
     if (k === 'infinity' && paidTier() === 'plus' && !confirm(`Tu suscripción cambia a Infinity (${period === 'year' ? moneyY('infinity') + ' al año' : money('infinity') + ' al mes'}). Hoy se cobra solo la diferencia de lo que queda del mes. ¿Continuar?`)) return;
+    if (period === 'year' && !(curP().year && curP().year[k] > 0)) { payMsg(k, 'El pago anual aún no está activo en el servidor de pagos: se activa cuando lo publiquemos. Por ahora puedes pagar mes a mes.', true); return; } // nunca cobrar mensual pensando que es anual
     payBusy = true; const lbl = btn && btn.innerHTML; if (btn) { btn.disabled = true; btn.textContent = 'Abriendo el pago seguro…'; } payMsg(k, '');
     try {
       const j = await payCall('/pay/checkout', period === 'year' ? {plan: k, period: 'year'} : {plan: k});
