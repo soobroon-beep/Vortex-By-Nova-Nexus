@@ -163,7 +163,7 @@ const STD_SCHEMA = new Proxy(STD_SCHEMA_BASE, {get: (t, k) => typeof k === 'stri
 const COPY_COLS = ['#ff7ab6', '#4dd0e1', '#9ccc65', '#ffb74d', '#b39ddb', '#4fc3f7', '#f06292', '#aed581'];
 const copyKeys = b => Object.keys(state.indicators || {}).filter(k => baseOf(k) === b && isCopy(k)).sort((x, y) => +x.split('_c')[1] - +y.split('_c')[1]);
 function addCopy(b) { // agrega otra copia del indicador con su propio color (y para la EMA, otro período) y la deja encendida
-  if (!COPYABLE[b]) return null; const have = copyKeys(b); if (have.length >= MAX_COPIES) { toast(`Máximo ${MAX_COPIES + 1} ${COPYABLE[b]}`); return null; }
+  if (!COPYABLE[b]) return null; if (!indRoom()) return null; const have = copyKeys(b); if (have.length >= MAX_COPIES) { toast(`Máximo ${MAX_COPIES + 1} ${COPYABLE[b]}`); return null; }
   let n = 2; while (state.indicators[`${b}_c${n}`] !== undefined) n++; const k = `${b}_c${n}`;
   const q = Object.assign({}, (state.stdParams || {})[b]); q.color = COPY_COLS[(n - 2) % COPY_COLS.length];
   if (b !== 'bollinger') q.len = [50, 100, 200, 9, 21, 34, 89, 144][(n - 2) % 8];
@@ -391,7 +391,20 @@ async function getJSON(url, signal) { const r = await fetch(url, {signal}); if (
 let tickers = {}, candles = [], ind = {}, visible = 70, pan = 0, fetchCtl = null, botMarks = null, botSigs = []; // botMarks: operaciones de Nova Bot Lab dibujadas sobre el gráfico
 let currentView = 'watchView', sheetMode = 'select', editMode = false;
 let pineLastMs = 0, pineRes = {}, pineBusy = {}, pineDirty = {}, pineLast = 0, pineTimer = 0, pineKey = '', pineDraft = {name: '', code: ''}, pineSetSid = null, pineWorker = null, pineNoWorker = false, pineSeq = 0;
-const PINE_MAX = 6;
+const PINE_MAX = 12; // tope técnico de scripts activos a la vez (rendimiento); el límite de cada plan lo pone indRoom()
+/* Indicadores en el gráfico según tu plan: Gratis hasta 5, Plus hasta 10, Infinity sin límite de plan.
+   Solo se revisa al AGREGAR o encender uno: si bajas de plan, lo que ya tenías puesto no se apaga, solo no puedes sumar más. */
+const IND_LIMIT = {free: 5, plus: 10, infinity: Infinity};
+const indLimit = () => { const t = window.CCTPlans ? CCTPlans.current() : 'free'; return IND_LIMIT[t] != null ? IND_LIMIT[t] : 5; };
+function indCount() { return Object.entries(state.indicators).filter(([k, v]) => v && !k.startsWith('nn') && k !== 'derivs').length + (typeof activePine === 'function' ? activePine().length : 0); }
+function indRoom(n = 1) {
+  const lim = indLimit(); if (indCount() + n <= lim) return true;
+  const t = window.CCTPlans ? CCTPlans.current() : 'free', name = t === 'plus' ? 'Plus' : 'Gratis';
+  if (!fbUser) { toast(`Sin cuenta puedes tener hasta ${lim} indicadores · inicia sesión para más`); showWelcome(true); return false; }
+  toast(`Tu plan ${name} permite hasta ${lim} indicadores en el gráfico · ${t === 'plus' ? 'Infinity: sin límite' : 'Plus: hasta 10 · Infinity: sin límite'}`);
+  if (window.CCTPlans) setTimeout(() => CCTPlans.open(t === 'plus' ? 'infinity' : 'plus'), 700); return false;
+}
+function pineFull() { if (activePine().length >= PINE_MAX) { toast(`Máximo ${PINE_MAX} scripts activos a la vez`); return true; } return !indRoom(); }
 const VIS_MAX = 2000; // velas visibles al alejar el gráfico al máximo (antes 400)
 const HIST_MAX = 120000; // tope de velas guardadas en memoria al ir hacia atrás en el historial
 let drawTool = '', pending = null, pending2 = null, preview = null, selectedId = null, cross = null, geo = null, multi = [];
@@ -2149,7 +2162,7 @@ function indBrowser() {
 document.addEventListener('input', e => { if (e.target.id !== 'ibQ') return; ibQ = e.target.value; const l = e.target.closest('.ib').querySelector('.ib-list'); if (l) { l.innerHTML = ibList(); l.scrollTop = 0; } e.target.closest('.ib').querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', !ibQ && b.dataset.ibcat === ibCat)); });
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-ibcat]'); if (c) { ibCat = c.dataset.ibcat; ibQ = ''; const box = c.closest('.ib'); const qi = box.querySelector('#ibQ'); if (qi) qi.value = ''; box.querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', b === c)); const l = box.querySelector('.ib-list'); l.innerHTML = ibList(); l.scrollTop = 0; return; }
-  const f = e.target.closest('[data-free]'); if (f) { const sid = 'free:' + f.dataset.free, p = state.pine.find(x => x.sid === sid); if (p) p.on = !p.on; else { if (activePine().length >= PINE_MAX) { toast(`Máximo ${PINE_MAX} scripts activos`); return; } state.pine.push({sid, on: true, inputs: {}}); } save(); countIndicators(); pineKey = ''; schedulePine(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); scheduleRender(); return; }
+  const f = e.target.closest('[data-free]'); if (f) { const sid = 'free:' + f.dataset.free, p = state.pine.find(x => x.sid === sid); if (p) { if (!p.on && pineFull()) return; p.on = !p.on; } else { if (pineFull()) return; state.pine.push({sid, on: true, inputs: {}}); } save(); countIndicators(); pineKey = ''; schedulePine(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); scheduleRender(); return; }
   const cv = e.target.closest('[data-pine-conv]'); if (cv) { const x = scripts.find(y => y.id === cv.dataset.pineConv); if (x && window.CCTConvert) { closeSheet(); if (!candles.length) { toast('Abre un gráfico y espera a que carguen las velas'); return; } CCTConvert.open(x.code, x.name, {replaceId: x.id}); } return; }
   const v = e.target.closest('[data-ib-view]'); if (v) { viewScriptId = v.dataset.ibView; openSheet('script'); return; }
   const fl = e.target.closest('[data-ib-file]'); if (fl) { $('#scriptFile').click(); return; }
@@ -2167,7 +2180,7 @@ document.addEventListener('click', e => { // «＋» en EMA, SMA, WMA y Bollinge
 function countIndicators() { syncLiqBtn(); const n = Object.entries(state.indicators).filter(([k, v]) => v && !k.startsWith('nn') && k !== 'derivs').length + (novaOn() ? 1 : 0); $('#indicatorCount').textContent = n ? `Indicadores (${n})` : 'Indicadores'; }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ind]'); if (!b) return;
-  if (isCopy(b.dataset.ind)) removeCopy(b.dataset.ind); else { state.indicators[b.dataset.ind] = !state.indicators[b.dataset.ind]; if (state.stdHide) delete state.stdHide[b.dataset.ind]; }
+  if (isCopy(b.dataset.ind)) removeCopy(b.dataset.ind); else { if (!state.indicators[b.dataset.ind] && b.dataset.ind !== 'derivs' && !indRoom()) return; state.indicators[b.dataset.ind] = !state.indicators[b.dataset.ind]; if (state.stdHide) delete state.stdHide[b.dataset.ind]; }
   save(); renderIndicators(); countIndicators(); if (candles.length) { calcNova(); calcExtra(); }
   if (/^(derivs|oi|funding|lsr|taker)$/.test(b.dataset.ind)) dvRefresh(true);
   if (['indicators', 'novaSet'].includes(sheetMode) && $('#sheet').classList.contains('open')) renderSheet();
@@ -2334,7 +2347,7 @@ const TOOL_GROUPS = [
 ];
 /* Favoritos: la estrella de cada herramienta la sube a la sección «Favoritos» (arriba de la barra y de la hoja del celular) */
 const FAV_KEY = 'cct_favtools_v1';
-let FAVS = ['brush']; try { const f = JSON.parse(lsGet(FAV_KEY) || 'null'); if (Array.isArray(f)) FAVS = f.filter(x => typeof x === 'string').slice(0, 24); } catch {}
+let FAVS = deskMQ.matches ? ['brush'] : []; /* celular/tablet nuevos: sin favoritas → la barra trae las herramientas básicas */ try { const f = JSON.parse(lsGet(FAV_KEY) || 'null'); if (Array.isArray(f)) FAVS = f.filter(x => typeof x === 'string').slice(0, 24); } catch {}
 let FB = Object.assign({show: true, x: null, y: null, mx: null, my: null, mode: 'fija'}, (state.ui && state.ui.favBar) || {}); // (mx,my: posición del botón estrella en celular) barra flotante de favoritos: visible y posición (fracciones del gráfico)
 /* Caja del precio minimizable (triangulito): minimizada solo deja el nombre de la moneda y el precio (sin exchange, %, ni derivados) */
 let SYMMIN = !!((state.ui || {}).symMin); try { const v = localStorage.getItem('vx_symmin'); if (v != null && (state.ui || {}).symMin === undefined) SYMMIN = v === '1'; } catch {}
@@ -2351,6 +2364,8 @@ if (state.ui && Array.isArray(state.ui.favs)) FAVS = state.ui.favs.slice(0, 24);
 let MYCOL = state.ui && Array.isArray(state.ui.myColors) ? state.ui.myColors.slice(0, 20) : []; // tus colores guardados (máx. 20)
 window.CCTColors = {pal: () => SB_PAL, get: () => MYCOL.slice(), has: c => MYCOL.includes(String(c).toLowerCase()), add(c) { c = String(c || '').toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(c)) return false; if (MYCOL.includes(c)) return true; if (MYCOL.length >= 20) return 'full'; MYCOL = [...MYCOL, c]; syncUi(); return true; }, remove(c) { c = String(c || '').toLowerCase(); MYCOL = MYCOL.filter(x => x !== c); syncUi(); }};
 const favTools = () => FAVS.map(k => toolOf(k)).filter(Boolean);
+window.CCT_favTools = {get: () => FAVS.slice(), set: a => { FAVS = (Array.isArray(a) ? a : []).filter(x => typeof x === 'string').slice(0, 24); try { localStorage.setItem(FAV_KEY, JSON.stringify(FAVS)); } catch {} if (typeof syncUi === 'function') syncUi(); renderFavBar(); }};
+const MOB_BASIC = ['trend', 'horizontal', 'rect', 'fib', 'long', 'short', 'brush', 'text']; // celular/tablet sin favoritas: las de siempre
 function toggleFav(k) {
   FAVS = FAVS.includes(k) ? FAVS.filter(x => x !== k) : [...FAVS, k];
   try { localStorage.setItem(FAV_KEY, JSON.stringify(FAVS)); } catch {}
@@ -3404,9 +3419,13 @@ function renderFavBar() {
   if (false) { fab = document.createElement('button'); fab.id = 'favFab'; fab.type = 'button'; fab.className = 'fav-fab'; fab.title = 'Herramientas favoritas'; fab.setAttribute('aria-label', 'Herramientas favoritas'); fab.setAttribute('aria-expanded', 'false'); fab.innerHTML = I('star', 22); ar.appendChild(fab); wireFab(fab); }
   if (!mob && fab) { fab.remove(); fab = null; }
   bar.classList.toggle('fb-mobile', mob); bar.classList.toggle('fb-stack', mob && favStack()); if (!(mob && favStack())) bar.style.maxHeight = '';
-  const tools = favTools();
+  /* Celular y tablet: si aún no tienes favoritas, la barra trae las herramientas básicas (antes salía vacía) y un botón para ver TODAS
+     y marcar tus ★; cuando ya tienes favoritas salen ellas. El botón de la cápsula es un lápiz sin favoritas y una estrella con favoritas. */
+  const favs0 = favTools(), basic = mob && !favs0.length, tools = basic ? MOB_BASIC.map(toolOf).filter(Boolean) : favs0;
+  { const pb = $('#favPillBtn'); if (pb && pb.dataset.kind !== (basic ? 'draw' : 'fav')) { pb.dataset.kind = basic ? 'draw' : 'fav'; const sv = pb.querySelector('svg'); if (sv) sv.innerHTML = basic ? '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/>' : '<path d="M12 3.5 14.6 9l6 .7-4.5 4.1 1.2 5.9L12 16.8 6.7 19.7l1.2-5.9L3.4 9.7l6-.7z"/>'; const t = basic ? 'Herramientas de dibujo' : 'Herramientas favoritas'; pb.title = t; pb.setAttribute('aria-label', t); bar.setAttribute('aria-label', t); } }
   bar.innerHTML = (mob ? '' : '<span class="fb-grip" title="Arrastra para mover · clic derecho: ocultar" aria-label="Mover barra"><svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.2"/><circle cx="7.5" cy="3" r="1.2"/><circle cx="2.5" cy="8" r="1.2"/><circle cx="7.5" cy="8" r="1.2"/><circle cx="2.5" cy="13" r="1.2"/><circle cx="7.5" cy="13" r="1.2"/></g></svg></span>')
     + (tools.length ? tools.map(t => `<button type="button" class="fb-btn${drawTool === t[0] ? ' on' : ''}" data-fav-tool="${t[0]}" title="${esc(t[1])}" aria-label="${esc(t[1])}">${SV(t[3], 22)}</button>`).join('') : '<span class="fb-empty">Marca ★ en las herramientas para tenerlas aquí</span>')
+    + (mob ? `<button type="button" class="fb-btn fb-all" data-fav-x="tools" title="${basic ? 'Todas las herramientas · marca ★ las que más uses para tenerlas aquí' : 'Todas las herramientas'}" aria-label="Todas las herramientas">${SV('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/>', 20)}</button>` : '')
     ;
   if (mob) { setFbOpen(fbOpen); if (fab) fab.classList.toggle('active', !!drawTool); const pb = $('#favPillBtn'); if (pb) pb.classList.toggle('active', !!drawTool); placeFab(); } else { bar.classList.remove('open'); bar.inert = false; }
   placeFavBar();
@@ -6530,7 +6549,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cat-add]'); if (!b) return;
   const c = (window.CCTCatalog || []).find(x => x.id === b.dataset.catAdd); if (!c) return;
   if (!c.code) { if (fbUser) { toast('Cargando el indicador desde tu cuenta…'); loadProCode(); } else { toast('Inicia sesión con tu cuenta Infinity para usar este indicador'); if (window.CCT_signIn) CCT_signIn(); } return; }
-  if (activePine().length >= PINE_MAX) { toast(`Máximo ${PINE_MAX} scripts activos`); return; }
+  if (!state.pine.some(p => p.sid === 'cat:' + c.id && p.on) && pineFull()) return;
   const sid = 'cat:' + c.id;
   const inputs = {};
   if (c.id === 'nova-scr') { const r = await pineRunRaw(c.code, {interval: state.interval, symbol: symOf(state.symbol), timeLimitMs: 12000}); if (r && r.ok) r.inputs.filter(i => i.type === 'symbol').forEach((i, k) => { inputs[i.key] = CAT_SYMS[k] || ''; }); }
@@ -6673,7 +6692,7 @@ function renderPineEditor(list) {
     if (!res.ok) return;
     const sid = addScript(code, pineDraft.name.trim() || 'Script de Pine'); if (!sid) return;
     res._key = key; pineRes[sid] = res;
-    const ex = state.pine.find(p => p.sid === sid); if (ex) ex.on = true; else state.pine.push({sid, on: true, inputs: {}});
+    const ex = state.pine.find(p => p.sid === sid); if (ex && ex.on) {} else if (pineFull()) { renderScripts(); toast('Se guardó en Mis indicadores (sin ponerlo en el gráfico)'); return; } else if (ex) ex.on = true; else state.pine.push({sid, on: true, inputs: {}});
     save(); renderIndicators(); countIndicators(); scheduleRender(); toast('Script añadido al gráfico');
     if (res.complete && !res.warnings.length) closeSheet();
   };
@@ -6709,12 +6728,12 @@ document.addEventListener('click', e => {
   if (d.pineSet) { pineSetSid = d.pineSet; openPineDialog(d.pineSet); return; }
   if (d.pineAdd) {
     if (state.pine.some(p => p.sid === d.pineAdd)) { toast('Ya está en el gráfico'); return; }
-    if (activePine().length >= PINE_MAX) { toast(`Máximo ${PINE_MAX} scripts activos`); return; }
+    if (pineFull()) return;
     state.pine.push({sid: d.pineAdd, on: true, inputs: {}}); save(); renderIndicators(); pineKey = ''; schedulePine(); toast('Añadido al gráfico: revisa Indicadores'); return;
   }
   const p = state.pine.find(x => x.sid === (d.pineDel || d.pineTog)); if (!p) return;
   if (d.pineDel) { state.pine = state.pine.filter(x => x !== p); delete pineRes[p.sid]; }
-  else { if (!p.on && activePine().length >= PINE_MAX) { toast(`Máximo ${PINE_MAX} scripts activos`); return; } p.on = !p.on; if (p.on) { pineKey = ''; schedulePine(); } }
+  else { if (!p.on && pineFull()) return; p.on = !p.on; if (p.on) { pineKey = ''; schedulePine(); } }
   save(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); scheduleRender();
 });
 function drawPinePane(x, top0, H, lo, hi, o) {
@@ -6943,10 +6962,32 @@ $('#accountBtn').onclick = () => { if (fbUser) toggleAcctMenu($('#accountBtn'));
 window.CCT_acct = anchor => { if (fbUser) toggleAcctMenu(anchor); else signIn(); }; // cuenta desde otro botón (dock de la tablet)
 window.CCT_view = () => currentView;
 window.addEventListener('resize', () => placeAcctMenu());
+/* iPad/iPhone con VORTEX instalada (y algunos navegadores): la ventana de Google inicia la sesión, pero la app no se entera
+   hasta cerrarla y abrirla (la sesión ya quedó guardada en el dispositivo). Mientras inicias sesión se revisa esa sesión guardada
+   y, en cuanto aparece, la app se vuelve a abrir sola ya con tu cuenta. */
+function fbSavedUser() {
+  return new Promise(res => { try { const r = indexedDB.open('firebaseLocalStorageDb'); r.onupgradeneeded = () => { try { r.transaction.abort(); } catch {} res(false); };
+    r.onsuccess = () => { const db0 = r.result; try { if (!db0.objectStoreNames.contains('firebaseLocalStorage')) { db0.close(); return res(false); }
+      const q = db0.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').getAll(); q.onsuccess = () => { db0.close(); res((q.result || []).some(x => /^firebase:authUser:/.test(String(x && x.fbase_key || '')) && x.value && x.value.uid)); }; q.onerror = () => { db0.close(); res(false); }; } catch { try { db0.close(); } catch {} res(false); } };
+    r.onerror = () => res(false); } catch { res(false); } });
+}
+let signWatch = 0;
+function watchSignIn() {
+  clearInterval(signWatch); const t0 = Date.now();
+  const tick = async () => {
+    if (fbUser || Date.now() - t0 > 180000) { clearInterval(signWatch); return; }
+    if (auth && auth.currentUser) { clearInterval(signWatch); onUser(auth.currentUser); return; } // la sesión ya está en la app pero no avisó
+    if (await fbSavedUser()) { clearInterval(signWatch); toast('Sesión iniciada · abriendo tu cuenta…'); try { if (document.getElementById('vxSplash')) sessionStorage.setItem('vx_splash_resume', String(Date.now())); } catch {} setTimeout(() => location.reload(), 300); }
+  };
+  signWatch = setInterval(tick, 1200);
+  const back = () => { if (document.visibilityState === 'visible') setTimeout(tick, 400); }; document.addEventListener('visibilitychange', back); addEventListener('focus', back);
+  setTimeout(() => { document.removeEventListener('visibilitychange', back); removeEventListener('focus', back); }, 180000);
+}
 async function signIn() {
   if (!auth) { toast('El servicio de cuentas no está disponible'); return; }
   const provider = new firebase.auth.GoogleAuthProvider(); provider.setCustomParameters({prompt: 'select_account'});
-  try { await auth.signInWithPopup(provider); }
+  watchSignIn();
+  try { const r = await auth.signInWithPopup(provider); if (r && r.user) setTimeout(() => { if (!fbUser && auth.currentUser) onUser(auth.currentUser); }, 1500); } // si onAuthStateChanged tarda, se entra con la cuenta que regresó la ventana
   catch (e) {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) { auth.signInWithRedirect(provider); return; }
     if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) toast('No se pudo iniciar sesión: ' + (e.code || e.message));
@@ -7018,9 +7059,9 @@ function acctGuard(user) { // true = se limpia y se vuelve a abrir la app (no se
   window.__vxAcctSwitch = true; // nada de lo que hay en memoria se guarda ni se sube a la cuenta nueva
   try { document.dispatchEvent(new CustomEvent('vx:account', {detail: user ? user.uid : ''})); } catch {}
   wipeDevice(); try { localStorage.setItem(ACCT_KEY, now); if (user) localStorage.setItem(LASTUID, user.uid); else localStorage.removeItem(LASTUID); } catch {}
-  let again = false; try { again = sessionStorage.getItem('cct_acct_rl') === now; sessionStorage.setItem('cct_acct_rl', now); } catch {}
+  let again = false; try { const [pa, pt] = String(sessionStorage.getItem('cct_acct_rl') || '').split('|'); again = pa === now && Date.now() - (+pt || 0) < 15000; sessionStorage.setItem('cct_acct_rl', now + '|' + Date.now()); } catch {} // solo es «ciclo» si se repite en segundos
   if (again) { window.__vxAcctSwitch = false; return false; } // por si el navegador no deja recargar: no entrar en un ciclo
-  try { sessionStorage.removeItem('cct_welcome'); } catch {}
+  try { sessionStorage.removeItem('cct_welcome'); if (document.getElementById('vxSplash')) sessionStorage.setItem('vx_splash_resume', String(Date.now())); } catch {} // la animación de apertura sigue donde iba
   location.reload(); return true;
 }
 async function onUser(user) {
@@ -7383,7 +7424,7 @@ window.CCT_ai = {
   list: () => scripts.filter(x => x.ai).map(x => ({id: x.id, name: x.name, code: x.code, temp: !!x.temp, on: state.pine.some(p => p.sid === x.id && p.on)})),
   tryOnChart(code, name, res, replaceId) { // pone el indicador en el gráfico sin guardarlo (temp); reemplaza la prueba anterior
     if (replaceId) this.remove(replaceId, true);
-    if (activePine().length >= PINE_MAX) { toast(`Máximo ${PINE_MAX} scripts activos`); return null; }
+    if (pineFull()) return null;
     const m = code.match(/indicator\s*\(\s*(?:title\s*=\s*)?["']([^"']+)["']/), sid = 'ai' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
     scripts.push({id: sid, name: (m ? m[1] : name || 'Indicador IA').slice(0, 80), code, size: new Blob([code]).size, lines: code.split('\n').length, addedAt: Date.now(), temp: true, ai: true});
     if (res && res.ok && candles.length) { res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; pineRes[sid] = res; }
@@ -7395,7 +7436,7 @@ window.CCT_ai = {
     const x = scripts.find(y => y.id === sid); if (!x) return false; const m = code.match(/indicator\s*\(\s*(?:title\s*=\s*)?["']([^"']+)["']/);
     x.code = code; x.size = new Blob([code]).size; x.lines = code.split('\n').length; if (m) x.name = m[1].slice(0, 80);
     if (res && res.ok && candles.length) { res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; pineRes[sid] = res; } else delete pineRes[sid];
-    if (!x.temp) saveScripts(); if (!state.pine.some(p => p.sid === sid)) state.pine.push({sid, on: true, inputs: {}}); else state.pine.find(p => p.sid === sid).on = true;
+    if (!x.temp) saveScripts(); { const q = state.pine.find(p => p.sid === sid); if (!(q && q.on) && !pineFull()) { if (q) q.on = true; else state.pine.push({sid, on: true, inputs: {}}); } }
     save(); renderIndicators(); countIndicators(); if (!x.temp) renderScripts(); pineKey = ''; schedulePine(); scheduleRender(); return true;
   },
   saveConverted(code, name, res, onChart, replaceId) { // lo usa el convertidor: guarda en «Mis indicadores» (cuenta + imagen) y, si funciona, lo pone en el gráfico
@@ -7405,12 +7446,12 @@ window.CCT_ai = {
     const x = scripts.find(y => y.id === sid); if (x && name && x.name !== name && !/indicator\s*\(/.test(code)) x.name = name;
     if (onChart) {
       if (res && res.ok && candles.length) { res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; pineRes[sid] = res; }
-      const ex = state.pine.find(p => p.sid === sid); if (ex) ex.on = true; else if (activePine().length < PINE_MAX) state.pine.push({sid, on: true, inputs: {}}); else toast(`Máximo ${PINE_MAX} scripts activos: se guardó pero no se puso en el gráfico`);
+      const ex = state.pine.find(p => p.sid === sid); if (ex && ex.on) {} else if (!pineFull()) { if (ex) ex.on = true; else state.pine.push({sid, on: true, inputs: {}}); }
       save(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); scheduleRender();
     }
     return sid;
   },
-  toggle(sid, on) { const p = state.pine.find(q => q.sid === sid); if (p) p.on = on; else if (on) state.pine.push({sid, on: true, inputs: {}}); save(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); scheduleRender(); },
+  toggle(sid, on) { const p = state.pine.find(q => q.sid === sid); if (on && !(p && p.on) && pineFull()) return false; if (p) p.on = on; else if (on) state.pine.push({sid, on: true, inputs: {}}); save(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); scheduleRender(); },
   res: sid => pineRes[sid] || null
 };
 /* ───────── Instantánea del mercado para el «Brief del día» de la IA (las 25 monedas con más volumen en Binance Spot) ───────── */
@@ -7456,7 +7497,7 @@ window.CCT_pixel = {
   indName: k => stdName(k),
   setInd(k, on, len) {
     if (!indicatorMeta.some(m => m[0] === k)) return 'no';
-    if (on && PLUS_IND.includes(k) && !planOk('proInd')) return 'plan'; if (on && k === 'liqmap' && !planOk('liq')) return 'plan';
+    if (on && PLUS_IND.includes(k) && !planOk('proInd')) return 'plan'; if (on && !state.indicators[k] && k !== 'derivs' && !indRoom()) return 'plan'; if (on && k === 'liqmap' && !planOk('liq')) return 'plan';
     state.indicators[k] = !!on; if (state.stdHide) delete state.stdHide[k];
     if (on && len && STD_SCHEMA[k] && STD_SCHEMA[k].some(x => x[0] === 'len')) state.stdParams = sanStdParams(Object.assign({}, state.stdParams, {[k]: Object.assign({}, (state.stdParams || {})[k], {len})}));
     save(); renderIndicators(); countIndicators(); if (candles.length) { recalc(); calcNova(); calcExtra(); } if (/^(derivs|oi|funding|lsr|taker)$/.test(k)) dvRefresh(true); scheduleRender(); return 'ok';

@@ -1,11 +1,13 @@
 /* Animación de apertura (splash.js) */
 #vxSplash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#000;overflow:hidden;transition:opacity .55s ease .3s,visibility 0s linear .9s}
-#vxSplash canvas{position:absolute;inset:0}
+#vxSplash canvas{position:absolute;inset:0;background:#000}
 #vxSplash .vxs-neb{display:none;position:absolute;inset:-20%;pointer-events:none;background:radial-gradient(38% 30% at 35% 42%,rgba(124,77,255,.28),transparent 70%),radial-gradient(34% 28% at 66% 60%,rgba(40,140,255,.22),transparent 70%),radial-gradient(22% 18% at 52% 50%,rgba(255,120,200,.12),transparent 70%);filter:blur(24px);animation:vxsNeb 14s linear infinite;mix-blend-mode:screen}
-#vxSplash .vxs-core{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;transition:transform .8s cubic-bezier(.6,0,.2,1),opacity .5s ease .15s}
+#vxSplash .vxs-core{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;will-change:transform,opacity;transition:transform .8s cubic-bezier(.6,0,.2,1),opacity .5s ease .15s}
 #vxSplash .vxs-orb{position:relative;width:min(44vw,190px);aspect-ratio:1;display:grid;place-items:center}
-#vxSplash .vxs-halo{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),rgba(200,215,255,.05) 45%,transparent 70%);animation:vxsHalo 2.4s ease-in-out infinite;opacity:0;animation-delay:.35s}
-#vxSplash .vxs-logo{position:relative;width:72%;height:72%;object-fit:contain;opacity:0;transform:scale(.55) rotate(-8deg);filter:blur(10px) drop-shadow(0 0 14px rgba(255,255,255,.35));animation:vxsIn .95s cubic-bezier(.2,.9,.25,1.15) .15s forwards}
+#vxSplash .vxs-halo{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,rgba(200,215,255,.09),rgba(160,180,255,.03) 45%,transparent 70%);animation:vxsHalo 2.4s ease-in-out infinite;opacity:0;animation-delay:.35s;will-change:transform,opacity}
+/* Logo: sin filtros (en Safari el desenfoque dejaba ver un cuadro blanco). Solo aparece cuando ya cargó (clase logo-ok), con escala y opacidad (fluido) */
+#vxSplash .vxs-logo{position:relative;width:72%;height:72%;object-fit:contain;opacity:0;transform:scale(.6) rotate(-8deg);background:transparent;will-change:transform,opacity;backface-visibility:hidden}
+#vxSplash.logo-ok .vxs-logo{animation:vxsIn .9s cubic-bezier(.2,.9,.25,1.12) .05s forwards}
 #vxSplash svg.vxs-ring{position:absolute;inset:-14%;width:128%;height:128%;overflow:visible;transform:rotate(-14deg)}
 #vxSplash .vxs-ring ellipse{fill:none;stroke-linecap:round}
 #vxSplash .vxs-ring .tr{stroke:rgba(255,255,255,.08);stroke-width:1}
@@ -18,20 +20,20 @@
 #vxSplash.out{opacity:0;visibility:hidden}
 #vxSplash.out .vxs-core{transform:scale(1.6);opacity:0}
 #vxSplash.out .vxs-neb{opacity:0;transition:opacity .4s}
-@keyframes vxsIn{to{opacity:1;transform:none;filter:blur(0) drop-shadow(0 0 14px rgba(255,255,255,.35))}}
+@keyframes vxsIn{0%{opacity:0;transform:scale(.6) rotate(-8deg)}55%{opacity:1}100%{opacity:1;transform:none}}
 @keyframes vxsHalo{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
 @keyframes vxsDraw{to{stroke-dashoffset:0}}
 @keyframes vxsOrbit{0%{offset-distance:0%;opacity:0}8%{opacity:1}92%{opacity:1}100%{offset-distance:100%;opacity:0}}
-@keyframes vxsWord{from{opacity:0;letter-spacing:1.1em;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+@keyframes vxsWord{from{opacity:0;transform:scale(1.18)}to{opacity:1;transform:none}}
 @keyframes vxsShine{to{background-position:-220% 0}}
 @keyframes vxsFade{to{opacity:1}}
 @keyframes vxsBar{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
 @keyframes vxsNeb{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#vxSplash *{animation-duration:.01s!important;animation-iteration-count:1!important}#vxSplash .vxs-logo{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){#vxSplash *{animation-duration:.01s!important;animation-iteration-count:1!important}#vxSplash .vxs-logo{opacity:1;transform:none}}
 /* La app se recargó durante la apertura (llegaron ajustes de tu cuenta): todo aparece ya en su lugar, sin repetir la entrada */
 #vxSplash.resume *{animation-delay:-2.2s!important}
 /* Modo ligero: sin nebulosa ni brillo que recorre el texto */
 .vx-lite #vxSplash .vxs-neb{display:none}
 .vx-lite #vxSplash .vxs-word{animation:vxsWord .6s ease .4s forwards}
-.vx-lite #vxSplash .vxs-logo{filter:none;animation-duration:.6s}
+.vx-lite #vxSplash.logo-ok .vxs-logo{animation-duration:.6s}
 .vx-lite #vxSplash .vxs-halo{animation:none;opacity:.7}

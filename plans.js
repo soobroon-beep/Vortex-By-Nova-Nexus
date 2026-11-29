@@ -27,16 +27,16 @@
   let pv = (() => { try { const v = localStorage.getItem(PV_LS) || ''; return ['free', 'plus', 'infinity'].includes(v) ? v : ''; } catch { return ''; } })();
 
   const TIERS = {
-    free: {n: 'Gratis', c: 'free', sub: 'Para todos', ic: '<path d="M12 3.5 14.6 9l6 .7-4.5 4.1 1.2 5.9L12 16.8 6.7 19.7l1.2-5.9L3.4 9.7l6-.7z"/>',
-      f: ['Gráfico completo con todas las herramientas de dibujo', 'Indicadores gratuitos', 'Nova LITE · Smart Money Concepts', 'Repetición del mercado y calculadora de riesgo', 'Operar desde el gráfico (cuenta demo)', 'Mi seguimiento, noticias, calendario y panel macro', 'Alertas de precio y de indicador', 'Diseño de un solo gráfico']},
-    plus: {n: 'Plus', c: 'plus', sub: 'IA, Screener y más gráficos', ic: '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
-      f: ['Todo lo de Gratis', 'Análisis del gráfico con IA', 'Briefing del día con IA', 'Laboratorio de indicadores con IA', 'Screener', 'VPVR, canales dinámicos, patrones y Fibonacci automático', 'Varios gráficos a la vez', 'Discord Nova Nexus']},
+    free: {n: 'Gratis', c: 'free', sub: 'Para todos · con o sin cuenta', ic: '<path d="M12 3.5 14.6 9l6 .7-4.5 4.1 1.2 5.9L12 16.8 6.7 19.7l1.2-5.9L3.4 9.7l6-.7z"/>',
+      f: ['Gráfico completo con todas las herramientas de dibujo', 'Hasta 5 indicadores a la vez en el gráfico', 'Indicadores gratuitos y Nova LITE · Smart Money Concepts', 'Pega tus indicadores de Pine Script', 'Repetición del mercado y calculadora de riesgo', 'Operar desde el gráfico (cuenta demo)', 'Mi seguimiento, noticias, calendario y panel macro', 'Alertas de precio y de indicador', 'Un solo gráfico en pantalla', 'Con tu cuenta de Google: todo guardado en todos tus dispositivos']},
+    plus: {n: 'Plus', c: 'plus', sub: 'Screener, liquidaciones y más gráficos', ic: '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
+      f: ['Todo lo de Gratis', 'Hasta 10 indicadores a la vez en el gráfico', 'Screener de señales (1h y 4h)', 'Mapa de calor de liquidaciones', 'VPVR, canales dinámicos, patrones y Fibonacci automático', 'Varios gráficos a la vez en una pantalla', 'Avisos a Discord y comunidad Nova Nexus']},
     infinity: {n: 'Infinity', c: 'inf', sub: 'Todo VORTEX desbloqueado', ic: '<path d="M6.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 7.5-7 11-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-7.5-7-11-7z"/>',
-      f: ['Todo lo de Plus', 'Todos los indicadores Nova Nexus', 'Mapa de calor de liquidaciones', 'Nexus Pixel', 'Nexus Lens', 'Nova Bot Lab', 'Todas las herramientas nuevas']}
+      f: ['Todo lo de Plus', 'Indicadores sin límite de plan', 'IA: análisis del gráfico, briefing del día y laboratorio de indicadores', 'Todos los indicadores Nova Nexus (Señales, Cloud, Screener…)', 'Nexus Pixel, tu asistente dentro del gráfico', 'Nexus Lens: tu cuenta del exchange analizada', 'Nova Bot Lab: crea y prueba tus propios bots', 'Todas las herramientas nuevas']}
   };
   // qué plan necesita cada herramienta
   const RANK = {free: 0, plus: 1, infinity: 2};
-  const FEATURES = {chart: 'free', drawings: 'free', freeInd: 'free', replay: 'free', risk: 'free', trade: 'free', watch: 'free', news: 'free', alerts: 'free', layouts: 'plus', novaLite: 'plus', aiChart: 'plus', aiBrief: 'plus', aiLab: 'plus', screener: 'plus', discord: 'plus', novaNexus: 'infinity', proInd: 'plus', liq: 'infinity', pixel: 'infinity', lens: 'infinity', botlab: 'infinity'};
+  const FEATURES = {chart: 'free', drawings: 'free', freeInd: 'free', replay: 'free', risk: 'free', trade: 'free', watch: 'free', news: 'free', alerts: 'free', layouts: 'plus', novaLite: 'free', aiChart: 'infinity', aiBrief: 'infinity', aiLab: 'infinity', screener: 'plus', discord: 'plus', novaNexus: 'infinity', proInd: 'plus', liq: 'plus', pixel: 'infinity', lens: 'infinity', botlab: 'infinity'};
   const can = f => RANK[current()] >= RANK[FEATURES[f] || 'free'];
   const lastUid = () => { try { return localStorage.getItem('cct_last_uid') || ''; } catch { return ''; } };
   const paidTier = () => (user && pay && pay.uid === user.uid && TIERS[pay.tier] && pay.end > Date.now() - 864e5 ? pay.tier : 'free'); // plan pagado vigente (1 día de gracia por el horario del cobro)
@@ -95,7 +95,7 @@
     const b = document.body; if (!b) return; const cur = current();
     b.dataset.tier = cur; const pp = pvOn(); if (pp) b.dataset.pv = pp; else delete b.dataset.pv;
     const liq = document.getElementById('liqBtn'); // bloqueado: fondo de galaxia (lo pone markLocks); desbloqueado: botón normal
-    if (liq) { const prem = !can('liq'); liq.classList.remove('prem-btn'); const tg = liq.querySelector('.prem-tag'); if (tg) tg.hidden = true; liq.title = prem ? 'Mapa de calor de liquidaciones · plan Infinity' : 'Mapa de calor de liquidaciones'; }
+    if (liq) { const prem = !can('liq'); liq.classList.remove('prem-btn'); const tg = liq.querySelector('.prem-tag'); if (tg) tg.hidden = true; liq.title = prem ? 'Mapa de calor de liquidaciones · plan Plus' : 'Mapa de calor de liquidaciones'; }
     markLocks(); if (root.CCT_planChanged) try { root.CCT_planChanged(cur); } catch {}
     document.querySelectorAll('[data-pv]').forEach(x => { if (x !== b) x.setAttribute('aria-pressed', String((x.dataset.pv || '') === pvOn())); });
     let bn = document.getElementById('pvBanner');
@@ -137,12 +137,12 @@
     if (k === 'infinity') {
       if (pd === 'infinity') act = manage('infinity');
       else if (rl === 'infinity') act = on(tx('infinity') + ' activo');
-      else act = `<div class="pl-act">${payBtn('infinity')}</div><div class="pl-or"><span>o gratis con mi código de BingX</span></div>
+      else act = `<div class="pl-act">${payBtn('infinity')}</div><div class="pl-or pl-free"><span class="pl-free-b">${svg('<path d="M20 12v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V12M2.5 7.5h19v4.5h-19zM12 21.5V7.5M12 7.5H7.8a2.3 2.3 0 1 1 0-4.6C11 2.9 12 7.5 12 7.5zM12 7.5h4.2a2.3 2.3 0 1 0 0-4.6C13 2.9 12 7.5 12 7.5z"/>', 17)}<span><b>O GRATIS</b><small>sin pagar nada, con mi código de BingX</small></span><i class="pl-spark" aria-hidden="true"></i></span></div>
         <ol class="pl-steps"><li><b>Crea tu cuenta en BingX con mi código</b><small>Código de referido <button type="button" class="pl-code" data-pl-copy title="Copiar código">${BX_CODE} ${svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', 13)}</button></small><a class="pl-btn ghost" href="${BX}" target="_blank" rel="noopener noreferrer">${svg(TIERS.infinity.ic, 16)} Abrir cuenta en BingX</a></li>
         <li><b>Ten al menos $100 USD en tu cuenta de BingX</b><small>Ese dinero es tuyo, para que hagas trading. Solo lo pedimos para evitar que se creen cuentas vacías una y otra vez. Cada mes se revisa que tu cuenta siga activa (al menos una operación en los últimos 7 días).</small></li>
         <li><b>Escribe tu UID de BingX</b><small>Lo ves en tu perfil de BingX. Con él comprobamos que entraste con el código y el saldo mínimo. Si aún no llegas a $100, tienes 7 días del plan Plus mientras recargas.</small>${!user ? `<button type="button" class="pl-btn ghost" data-pl-login>Inicia sesión con Google primero</button>` : `<div class="pl-uid"><input inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Ej. 123456789" value="${esc(st.bx || '')}" data-pl-uid aria-label="UID de BingX"><button type="button" class="pl-btn ghost" data-pl-uidok>Verificar</button></div>`}<small class="pl-msg" data-pl-uidmsg>${st.bxNeed ? needMsg(st.bxBal, st.trialEnd) : st.bx ? 'UID guardado: pendiente de verificar.' : ''}</small></li></ol>`;
     }
-    const price = k === 'free' ? '<div class="pl-price"><b>$0</b><span>para siempre</span></div>' : `<div class="pl-price"><b>${fmtAmt(curP()[k], curP().currency)}</b><span>${curP().currency.toUpperCase()} / mes${k === 'infinity' ? ' · o gratis con BingX' : ''}</span></div>`;
+    const price = k === 'free' ? '<div class="pl-price"><b>$0</b><span>para siempre</span></div>' : `<div class="pl-price"><b>${fmtAmt(curP()[k], curP().currency)}</b><span>${curP().currency.toUpperCase()} / mes${k === 'infinity' ? ' · <em class="pl-free-i">o GRATIS con BingX</em>' : ''}</span></div>`;
     return `<section class="pl-col ${t.c}${cur ? ' cur' : ''}"><canvas class="pl-bg" data-fx="${k}" aria-hidden="true"></canvas><header><span class="pl-ic">${svg(t.ic, 22)}</span><div><b>${k === 'free' ? t.n : tx(k)}</b><small>${t.sub}</small></div>${cur ? '<em class="pl-now">Tu plan</em>' : ''}</header>
       ${price}<ul class="pl-f">${t.f.map(x => `<li>${svg(CHK, 14)}${esc(x)}</li>`).join('')}</ul>${act}</section>`;
   }
@@ -224,7 +224,7 @@
     loadLoc();
     if (!ov) {
       ov = document.createElement('div'); ov.className = 'pl-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Planes de VORTEX');
-      ov.innerHTML = `<div class="pl-box"><div class="pl-top"><div><small>VORTEX</small><h2>Elige tu plan</h2><p>Gratis para siempre. Plus e Infinity se pagan mes a mes con tarjeta y los cancelas cuando quieras; Infinity también se desbloquea gratis abriendo tu cuenta de BingX con mi código. Lo que tiene fondo de galaxia se desbloquea con un plan.</p></div><button type="button" class="pl-x" data-pl-close aria-label="Cerrar">✕</button></div><div class="pl-cols"></div></div>`;
+      ov.innerHTML = `<div class="pl-box"><div class="pl-top"><div><small>VORTEX</small><h2>Elige tu plan</h2><p>Gratis para siempre, con o sin cuenta. Plus e Infinity se pagan mes a mes con tarjeta y los cancelas cuando quieras. <b class="pl-top-free">Infinity también es GRATIS si abres tu cuenta de BingX con mi código.</b> Tu plan es de tu cuenta: se ve igual en tu PC, celular y tablet. Lo que tiene fondo de galaxia se desbloquea con un plan.</p></div><button type="button" class="pl-x" data-pl-close aria-label="Cerrar">✕</button></div><div class="pl-cols"></div></div>`;
       ov.addEventListener('click', e => {
         if (e.target === ov || e.target.closest('[data-pl-close]')) return close();
         if (e.target.closest('[data-pl-login]')) { close(); if (root.CCT_signIn) root.CCT_signIn(); return; }

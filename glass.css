@@ -2550,3 +2550,29 @@ body:not(.signed-in) #settingsView .sg:not(:has(.sg-row:not(.needs-login))){disp
 @keyframes pxScan{from{background-position:-50% 0}to{background-position:150% 0}}
 @media(max-width:1023px){.px-msg{font-size:12.8px;max-height:130px}}
 @media(prefers-reduced-motion:reduce){.px-bub,.px-msg,.px-bub.working::before{animation:none}}
+
+/* Infinity: «O GRATIS con mi código de BingX» bien visible (que se entienda que no hay que pagar) */
+.pl-or.pl-free{margin:14px 0 10px;font-size:inherit;color:inherit}
+.pl-or.pl-free:before,.pl-or.pl-free:after{background:linear-gradient(90deg,transparent,rgba(245,196,81,.55))}
+.pl-or.pl-free:after{background:linear-gradient(90deg,rgba(245,196,81,.55),transparent)}
+.pl-free-b{position:relative;display:inline-flex;align-items:center;gap:9px;padding:8px 14px 8px 11px;border-radius:999px;overflow:hidden;isolation:isolate;
+  color:#ffe7a3;background:linear-gradient(135deg,rgba(245,196,81,.20),rgba(255,140,60,.12));border:1px solid rgba(245,196,81,.6);
+  box-shadow:0 0 0 0 rgba(245,196,81,.45),0 6px 22px -8px rgba(245,196,81,.7);animation:plFreePulse 2.4s ease-in-out infinite}
+.pl-free-b svg{flex:none;color:#ffd36b;animation:plGift 2.4s ease-in-out infinite}
+.pl-free-b>span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left}
+.pl-free-b b{font-size:14px;font-weight:800;letter-spacing:.12em;color:transparent;background:linear-gradient(90deg,#fff3c4,#ffd36b 40%,#fff 50%,#ffd36b 60%,#fff3c4) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;animation:plFreeShine 3s linear infinite}
+.pl-free-b small{font-size:11.5px;font-weight:600;color:#fff;opacity:.92}
+.pl-free-b .pl-spark{position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 66%) -120% 0/60% 100% no-repeat;animation:plSweep 3.2s ease-in-out infinite}
+.pl-free-i{font-style:normal;font-weight:800;color:#ffd36b;text-shadow:0 0 10px rgba(245,196,81,.55)}
+@keyframes plFreePulse{0%,100%{box-shadow:0 0 0 0 rgba(245,196,81,.4),0 6px 22px -8px rgba(245,196,81,.7)}50%{box-shadow:0 0 0 6px rgba(245,196,81,0),0 6px 26px -6px rgba(245,196,81,.95)}}
+@keyframes plFreeShine{to{background-position:-250% 0}}
+@keyframes plSweep{0%{background-position:-120% 0}60%,100%{background-position:220% 0}}
+@keyframes plGift{0%,70%,100%{transform:none}78%{transform:rotate(-12deg) scale(1.12)}86%{transform:rotate(10deg) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.pl-free-b,.pl-free-b *{animation:none!important}}
+.light .pl-free-b{color:#7a4b00;background:linear-gradient(135deg,rgba(245,196,81,.28),rgba(255,140,60,.14))}.light .pl-free-b small{color:#4a3000}.light .pl-free-b b{background-image:linear-gradient(90deg,#a76a00,#e09a00 45%,#6b4200 50%,#e09a00 55%,#a76a00)}.light .pl-free-i{color:#b07400;text-shadow:none}
+
+/* Celular/tablet: botón «Todas las herramientas» al final de la barra de dibujo (separado de las herramientas) */
+.favbar.fb-mobile .fb-all{margin-left:4px;position:relative;color:var(--muted)}
+.favbar.fb-mobile .fb-all::before{content:'';position:absolute;left:-4px;top:8px;bottom:8px;width:1px;background:rgba(255,255,255,.14)}
+.light .favbar.fb-mobile .fb-all::before{background:rgba(0,0,0,.14)}
+.pl-top-free{color:#ffd36b;font-weight:750}.light .pl-top-free{color:#a76a00}
