@@ -57,8 +57,9 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
   { const {page, errs, ctx} = await open({width: 1500, height: 900});
     for (const v of ['screenerView', 'botLabView', 'lensView', 'aiView', 'devView']) ok(await blocked(page, v), `PC sin sesión: ${v} no se abre`);
     await page.evaluate(() => document.querySelectorAll('.vw-ov').forEach(x => x.remove()));
-    await page.click('#rrBotLab'); await page.waitForTimeout(300);
-    ok(await page.evaluate(() => document.body.dataset.side !== 'botLabView'), 'PC sin sesión: el icono de Nova Bot Lab no abre la sección');
+    ok(await page.evaluate(() => !document.getElementById('rrBotLab').getClientRects().length), 'PC sin sesión: el icono de Nova Bot Lab ni siquiera sale');
+    await page.evaluate(() => document.getElementById('rrBotLab').click()); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.body.dataset.side !== 'botLabView'), 'PC sin sesión: aunque se forzara el clic, Nova Bot Lab no se abre');
     ok(await page.evaluate(() => { const d = document.getElementById('rrDev'); return !d || d.hidden; }), 'PC sin sesión: sin icono de desarrollador');
     ok(!errs.length, 'PC: sin errores de JavaScript' + (errs.length ? ' → ' + errs.slice(0, 3).join(' | ') : ''));
     await ctx.close(); }
@@ -67,7 +68,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
   { const {page, errs, ctx} = await open({width: 400, height: 860});
     for (const v of ['screenerView', 'lensView', 'aiView', 'botLabView']) ok(await blocked(page, v), `celular sin sesión: ${v} no se abre`);
     await page.evaluate(() => document.querySelectorAll('.vw-ov').forEach(x => x.remove()));
-    const b = await page.$('.bottom-nav [data-view="lensView"]'); if (b && await b.isVisible()) { await b.click(); await page.waitForTimeout(300); ok(await page.evaluate(() => !document.getElementById('lensView').classList.contains('active')), 'celular sin sesión: tocar Lens no la abre'); }
+    ok(await page.evaluate(() => ['lensView', 'screenerView', 'aiView'].every(v => { const b = document.querySelector(`.bottom-nav [data-view="${v}"]`); return !b || !b.getClientRects().length; })), 'celular sin sesión: Lens, Screener e IA ni siquiera salen en la barra');
     ok(!errs.length, 'celular: sin errores de JavaScript' + (errs.length ? ' → ' + errs.slice(0, 3).join(' | ') : ''));
     await ctx.close(); }
   await br.close(); srv.close();

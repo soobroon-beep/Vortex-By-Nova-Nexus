@@ -19,7 +19,7 @@
   Storage.prototype.removeItem = function (k) { rem0.call(this, k); if (this === LS && !applying && KEYS.includes(k)) mark(k); };
 
   async function push() {
-    clearTimeout(timer); const c = C(); if (!pulled || !c || !c.ready()) return;
+    clearTimeout(timer); const c = C(); if (!pulled || !c || !c.ready() || window.__vxAcctSwitch) return;
     const v = {}, a = {};
     for (const k of KEYS) { if (!at[k]) continue; const x = LS.getItem(k); if (x != null && x.length > MAX_VAL) continue; v[k] = x; a[k] = at[k]; }
     try { await c.set('prefs', {v, at: a, upd: Date.now()}); } catch (e) { /* sin conexión: se reintenta en el siguiente cambio o al ocultar la app */ }

@@ -56,7 +56,9 @@
   let lockRaf = 0;
   function markLocks() { // pone o quita el fondo de galaxia en todo lo premium (también en lo que se dibuja después: lo vigila un observador)
     lockRaf = 0; if (typeof document === 'undefined' || !document.body) return;
-    for (const [sel, f, style] of GATE) { const lock = !can(f); let els = []; try { els = document.querySelectorAll(style || sel); } catch {} els.forEach(el => { if (el.classList.contains('gx-lock') !== lock) el.classList.toggle('gx-lock', lock); if (lock) el.dataset.gxNeed = TIERS[FEATURES[f]].n; else delete el.dataset.gxNeed; }); }
+    /* Sin sesión: lo premium NO sale (en PC, celular y tablet solo se ve lo gratis). Con sesión y sin el plan: sale con fondo de galaxia y abre los planes. */
+    for (const [sel, f, style] of GATE) { const no = !can(f), hide = no && !user, lock = no && !!user; let els = []; try { els = document.querySelectorAll(style || sel); } catch {}
+      els.forEach(el => { if (el.classList.contains('gx-lock') !== lock) el.classList.toggle('gx-lock', lock); if (el.classList.contains('gx-hide') !== hide) el.classList.toggle('gx-hide', hide); if (lock) el.dataset.gxNeed = TIERS[FEATURES[f]].n; else delete el.dataset.gxNeed; }); }
   }
   // Rendimiento: el observador ve TODOS los cambios de la página (la leyenda y el precio cambian en cada cuadro del gráfico).
   // Antes eso volvía a buscar todos los botones premium en cada cuadro (selectores :has() costosos) y trababa el zoom y las animaciones.
@@ -67,7 +69,7 @@
     if (lockRaf || lockT) return; lockT = setTimeout(() => { lockT = 0; lockRaf = requestAnimationFrame(markLocks); }, 160);
   };
   if (typeof document !== 'undefined') {
-    const css = below('infinity').map(t => `body[data-tier="${t}"] .px-layer`).join(',') + '{display:none!important}';
+    const css = below('infinity').map(t => `body[data-tier="${t}"] .px-layer`).join(',') + '{display:none!important}.gx-hide,html:not(#vx-x) body .gx-hide,html:not(#vx-x) body .bottom-nav button.gx-hide{display:none!important}';
     const el = document.createElement('style'); el.id = 'plGate'; el.textContent = css; (document.head || document.documentElement).appendChild(el);
     document.addEventListener('click', e => {
       for (const [sel, f] of GATE) {

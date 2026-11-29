@@ -338,7 +338,7 @@ let state = merge(withLocalLayout(readLocal(storeKey()))), stateUid = uid; // st
 let PR = CCTPrefs.sanitize((state.ui || {}).prefs); // preferencias: zona horaria, decimales, sonido y avisos (viajan a la cuenta)
 if (PANE) { document.body.classList.add('pane'); const q = new URLSearchParams(location.search); if (!lsGet(STORE)) { state.symbol = /^[A-Za-z0-9_.:-]{2,40}(@[a-z]{2,12})?$/.test(q.get('sym') || '') ? q.get('sym') : ['ETHUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'SUIUSDT'][PANE_N - 1]; } state.light = q.get('light') === '1'; }
 const dirtyKey = () => uid ? `${STORE}_dirty_${uid}` : null;
-const persistLocal = () => { try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch {} };
+const persistLocal = () => { if (window.__vxAcctSwitch) return; try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch {} };
 let remoteRev = 0; // versión (rev) más reciente que se sabe que hay en la nube
 /* listRev: cuándo se cambió por última vez la lista de seguimiento (orden de monedas y secciones, sección y color de cada una). Al mezclar con la nube gana la lista más reciente:
    antes se usaba siempre el orden de la nube, y si otro dispositivo guardaba al mismo tiempo, el orden que acababas de arrastrar se deshacía. */
@@ -351,7 +351,7 @@ const kSigOf = v => { let x; try { x = JSON.stringify(v); } catch { return ''; }
 let kSig = {}; const kBase = () => { kSig = {}; for (const k of Object.keys(state)) if (!K_SKIP.has(k)) kSig[k] = kSigOf(state[k]); }; kBase();
 const kTouch = () => { const now = Date.now(); if (!state.kAt || typeof state.kAt !== 'object' || Array.isArray(state.kAt)) state.kAt = {}; for (const k of Object.keys(state)) { if (K_SKIP.has(k)) continue; const g = kSigOf(state[k]); if (kSig[k] !== g) { kSig[k] = g; state.kAt[k] = now; } } };
 let cfgLive = false; // vista previa de una ventana de ajustes: se ve en el gráfico pero no se guarda hasta «Aceptar»
-const save = () => { if (cfgLive) return; tabTouch(); try { kTouch(); } catch {} const ls = listSigOf(state); if (ls !== listSig) { listSig = ls; state.listRev = Date.now(); } state.rev = Math.max(Date.now(), (+state.rev || 0) + 1, (+remoteRev || 0) + 1); try { localStorage.setItem(storeKey(), JSON.stringify(state)); const dk = dirtyKey(); if (dk) localStorage.setItem(dk, String(Date.now())); } catch {} cloudPush(); };
+const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); try { kTouch(); } catch {} const ls = listSigOf(state); if (ls !== listSig) { listSig = ls; state.listRev = Date.now(); } state.rev = Math.max(Date.now(), (+state.rev || 0) + 1, (+remoteRev || 0) + 1); try { localStorage.setItem(storeKey(), JSON.stringify(state)); const dk = dirtyKey(); if (dk) localStorage.setItem(dk, String(Date.now())); } catch {} cloudPush(); };
 
 /* ───────── Utilidades ───────── */
 const catalog = {BTC:['Bitcoin','₿'],ETH:['Ethereum','Ξ'],SOL:['Solana','◎'],BNB:['BNB','◆'],XRP:['XRP','✕'],DOGE:['Dogecoin','Ð'],ADA:['Cardano','₳'],AVAX:['Avalanche','▲'],LINK:['Chainlink','⬡'],DOT:['Polkadot','●'],LTC:['Litecoin','Ł'],TRX:['TRON','◈'],SUI:['Sui','≋'],NEAR:['NEAR','N'],ATOM:['Cosmos','A'],UNI:['Uniswap','U'],ARB:['Arbitrum','A'],OP:['Optimism','O'],APT:['Aptos','A'],PEPE:['Pepe','P']};
@@ -977,7 +977,7 @@ function renderAlerts() {
       return `<div class="setting-row alert-row ${a.on ? '' : 'dim'}"><div><b>${esc(a.label)}</b><small>${esc(base(a.symbol))} · ${a.interval} · ${a.repeat === 'every' ? 'cada vez' : 'una vez'}${missing ? ' · <span class="pine-err">el script ya no existe</span>' : ''}${a.firedAt ? ` · última: ${new Date(a.firedAt).toLocaleString()}${a.firedInfo ? ' (' + esc(a.firedInfo) + ')' : ''}` : ''}${a.note ? ' · ' + esc(a.note) : ''}</small></div><div class="alert-btns">${a.on ? '' : `<button class="small-button" data-al-re="${a.id}">Reactivar</button>`}<button class="small-button" data-al-del="${a.id}" aria-label="Eliminar">✕</button></div></div>`; }
     const p = curPrice(a.symbol), dist = Number.isFinite(p) ? ((a.price - p) / p * 100) : NaN;
     return `<div class="setting-row alert-row ${a.on ? '' : 'dim'}"><div><b>${esc(base(a.symbol))} ${a.dir === 'up' ? '≥' : '≤'} ${fmt(a.price)}</b><small>${a.on ? `Ahora ${fmt(p)}${Number.isFinite(dist) ? ` · a ${Math.abs(dist).toFixed(2)}%` : ''}` : a.expired ? 'Venció ' + new Date(a.exp).toLocaleString() : `Se disparó ${new Date(a.firedAt).toLocaleString()} a ${fmt(a.firedPrice)}`}${a.on && a.repeat === 'every' && a.firedAt ? ` · última: ${new Date(a.firedAt).toLocaleString()}` : ''} · ${alCondTxt(a)}${a.repeat === 'every' ? ' · todo el tiempo' : ''}${a.exp && a.on ? ' · vence ' + new Date(a.exp).toLocaleDateString() : ''}${alNotTxt(a) ? ' · ' + alNotTxt(a) : ''}${a.note ? ' · ' + esc(a.note) : ''}</small></div><div class="alert-btns"><button class="small-button" data-al-ed="${a.id}" aria-label="Editar">Editar</button>${a.on ? '' : `<button class="small-button" data-al-re="${a.id}">Reactivar</button>`}<button class="small-button" data-al-del="${a.id}" aria-label="Eliminar">✕</button></div></div>`; };
-  el.innerHTML = (act.length ? `<div class="section-label">ACTIVAS (${act.length})</div>` + act.map(row).join('') : `<div class="soon"><div class="soon-ic">${I('bell', 28)}</div><b>Sin alertas activas</b><small>Crea una abajo y te avisaremos cuando el precio llegue.</small></div>`) + (done.length ? `<div class="section-label">DISPARADAS</div>` + done.map(row).join('') : '');
+  el.innerHTML = (act.length ? `<div class="section-label">ACTIVAS (${act.length})</div>` + act.map(row).join('') : `<div class="soon"><div class="soon-ic">${I('bell', 28)}</div><b>Sin alertas activas</b><small>Crea una abajo, o en el gráfico con clic derecho (en el celular, mantén presionado) → «Añadir alerta». Te avisamos cuando el precio llegue.</small></div>`) + (done.length ? `<div class="section-label">DISPARADAS</div>` + done.map(row).join('') : '');
   const sel = $('#alSym'); if (sel && !sel.dataset.ready) { sel.dataset.ready = 1; sel.innerHTML = state.symbols.map(s => `<option value="${s}">${esc(pairLbl(s))}</option>`).join(''); }
   if (sel) { const s = state.symbols; if ([...sel.options].map(o => o.value).join() !== s.join()) { const v = sel.value; sel.innerHTML = s.map(x => `<option value="${x}">${esc(pairLbl(x))}</option>`).join(''); if (s.includes(v)) sel.value = v; } }
 }
@@ -6222,7 +6222,7 @@ function saveScriptsLocal() {
   catch { packStr(raw).then(p => { try { localStorage.setItem(scriptsKey(), JSON.stringify(p.startsWith('gz1:') ? {gz: p} : {items: userScripts()})); } catch { toast('No se pudo guardar en este dispositivo (almacenamiento lleno)'); } }); }
 }
 function pushScripts() {
-  if (!uid || !db || !fbUser) return;
+  if (!uid || !db || !fbUser || window.__vxAcctSwitch) return;
   clearTimeout(scriptsTimer);
   scriptsTimer = setTimeout(async () => {
     const str = JSON.stringify(userScripts()); if (str === scriptsRemote) return; scriptsRemote = str;
@@ -6992,7 +6992,39 @@ function acctChanged() {
   try { document.dispatchEvent(new CustomEvent('vx:account', {detail: (fbUser && fbUser.uid) || ''})); } catch {}
   setTimeout(() => { try { kickPremium(); } catch {} try { if (window.CCTPushSync) CCTPushSync(); } catch {} }, 0);
 }
+/* ───────── Cada cuenta, su VORTEX ─────────
+   Lo que se guarda en el dispositivo (ajustes, tema, Nexus Pixel, cuenta demo, Tu IA, filtros, plantillas, seguimiento sin sesión…) es de UNA cuenta.
+   Al entrar con otra cuenta o al cerrar sesión, este dispositivo se limpia y la app se vuelve a abrir: la cuenta nueva ve SOLO lo suyo
+   (de su nube) o VORTEX nuevo si es su primera vez, y sin sesión se ve VORTEX nuevo con lo gratis. Lo de cada cuenta sigue guardado en su nube.
+   Se conserva solo lo del aparato: icono instalado, registro de avisos, ancho de paneles, cachés públicas (noticias, macro) y el recorrido de bienvenida. */
+const ACCT_KEY = 'cct_dev_acct';
+const KEEP_DEV = new Set([ACCT_KEY, 'cct_last_uid', 'cct_app_icon_v1', 'cct_push_v1', 'cct_sw_reload', 'cct_layout_v1', 'cct_price_loc', 'cct_news_v1', 'cct_news_seen', 'cct_news_hi', 'cct_news_route', 'cct_macro_v1', 'vortex_tour_done', 'vx-perf', 'vx_dev_id', 'vx_dev_ok']);
+const devKeyOfAccount = k => /_[A-Za-z0-9]{20,40}$/.test(k); // cct_mobile_v1_<uid>, cct_scripts_v1_<uid>, cct_botlab_v1_<uid>: ya son de esa cuenta (se quedan como su copia local)
+function wipeDevice() {
+  const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^(cct_|vx[-_.]|px[-_])/.test(k) && !KEEP_DEV.has(k) && !devKeyOfAccount(k)) out.push(k); } } catch {}
+  for (const k of out) try { localStorage.removeItem(k); } catch {}
+  try { localStorage.removeItem('cct_prefs_at'); localStorage.removeItem('cct_prefs_uid'); } catch {} // al final: que nada se marque como «cambio nuevo» para subirlo a la cuenta nueva
+  return out.length;
+}
+function acctGuard(user) { // true = se limpia y se vuelve a abrir la app (no seguir)
+  if (PANE) return false;
+  const now = user ? user.uid : '-'; let prev = null; try { prev = localStorage.getItem(ACCT_KEY); } catch {}
+  if (prev === now) return false;
+  if (prev === null && user) { try { localStorage.setItem(ACCT_KEY, now); } catch {} return false; } // dispositivo que ya usabas con tu cuenta: no se toca
+  if (prev === null) { // primera vez con esta versión y sin sesión: si no hay nada guardado (visitante nuevo) no hace falta volver a abrir
+    const any = (window.__vxKeys0 || []).some(k => k && /^(cct_|vx[-_.]|px[-_])/.test(k) && !KEEP_DEV.has(k) && !devKeyOfAccount(k)); // lo que había ANTES de abrir (no lo que la app acaba de escribir)
+    if (!any) { try { localStorage.setItem(ACCT_KEY, now); } catch {} return false; }
+  }
+  window.__vxAcctSwitch = true; // nada de lo que hay en memoria se guarda ni se sube a la cuenta nueva
+  try { document.dispatchEvent(new CustomEvent('vx:account', {detail: user ? user.uid : ''})); } catch {}
+  wipeDevice(); try { localStorage.setItem(ACCT_KEY, now); if (user) localStorage.setItem(LASTUID, user.uid); else localStorage.removeItem(LASTUID); } catch {}
+  let again = false; try { again = sessionStorage.getItem('cct_acct_rl') === now; sessionStorage.setItem('cct_acct_rl', now); } catch {}
+  if (again) { window.__vxAcctSwitch = false; return false; } // por si el navegador no deja recargar: no entrar en un ciclo
+  try { sessionStorage.removeItem('cct_welcome'); } catch {}
+  location.reload(); return true;
+}
 async function onUser(user) {
+  if (acctGuard(user)) return;
   if (unsubCloud) { unsubCloud(); unsubCloud = null; }
   if (unsubScripts) { unsubScripts(); unsubScripts = null; }
   clearTimeout(pushTimer); fbUser = user;
@@ -7112,7 +7144,7 @@ function reconcile(local, remote) { // mezcla de dos dispositivos que cambiaron 
 }
 const CLOUD_MAX = 950000; // Firestore limita cada documento a 1 MiB
 async function cloudPushNow(force) {
-  if (!uid || !db || !fbUser) return;
+  if (!uid || !db || !fbUser || window.__vxAcctSwitch) return;
   const str = JSON.stringify(state);
   if (str === lastRemote && !force) { try { localStorage.removeItem(dirtyKey()); } catch {} return; }
   const mine = uid, ref = db.doc(CLOUD_DOC(mine)), myRev = +state.rev || Date.now();
