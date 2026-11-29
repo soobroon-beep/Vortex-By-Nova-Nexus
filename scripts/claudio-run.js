@@ -49,6 +49,8 @@ async function main() {
   // Claudia 5 minutos: gemela de Claudio en velas de 5 min, con su propia sesión (data/claudia_server). Agregarla no toca a Claudio ni a Felipe.
   const AGENTS = [{key: 'claudio', K, syms: R.symbols()}, {key: 'felipe', K: K.felipe, syms: K.FELIPE.symbols}, {key: 'claudia', K: K.claudia, syms: R.symbols()}];
   for (const u of await db.collection('users').listDocuments()) {
+    // Claudio, Felipe y Claudia son solo del creador de VORTEX (plans/{uid}.by = 'creador'): en ninguna otra cuenta corren ni avisan
+    try { const pd = await db.collection('plans').doc(u.id).get(); if (!(pd.exists && pd.data().by === 'creador')) continue; } catch { continue; }
     let items = null; try { const bd = await u.collection('data').doc('botlab').get(); if (bd.exists) items = JSON.parse(bd.data().items || '{}') || {}; } catch {}
     let claudioOn = false;
     for (const A of AGENTS) {

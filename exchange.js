@@ -348,6 +348,8 @@
     return `<div class="xc-cur">${lg(cfg.id)}<div class="xc-cur-t"><b>${esc(nameOf(cfg.id))} conectado</b><small>${s.err ? '⚠ ' + esc(s.err) : `Saldo ${eq} · ${cfg.market === 'spot' ? 'Spot' : 'Perpetuos'} · ${cfg.trade ? 'puede operar' : 'solo lectura'}`}</small>${permWarn() ? `<small class="xc-warn">⚠ ${esc(permWarn())}</small>` : ''}</div><button type="button" class="tr-mini" data-xc-pick="${esc(cfg.id)}">Editar</button><button type="button" class="tr-mini dn" data-xc-off>Desconectar</button></div><div class="sg-label">Cambiar de exchange</div>`;
   }
   function open() {
+    // Conectar tu exchange es de TU cuenta: sin sesión iniciada no se abre (antes se podía conectar como invitado y la clave quedaba en el dispositivo)
+    if (!(root.CCTPlans && root.CCTPlans.user)) { toast('Inicia sesión con Google para conectar tu exchange'); if (root.CCT_showWelcome) root.CCT_showWelcome(true); return; }
     if (!ov) {
       ov = document.createElement('div'); ov.className = 'xc-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Conectar exchange');
       ov.innerHTML = `<div class="xc-box"><div class="xc-top"><div><small>TU CUENTA</small><h2>Conectar exchange</h2></div><button type="button" class="xc-x" data-xc-close aria-label="Cerrar">✕</button></div><div class="xc-body"></div></div>`;

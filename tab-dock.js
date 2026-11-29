@@ -30,10 +30,10 @@
     {v: 'newsView', t: 'Noticias', ic: () => svgOf('.right-rail [data-side="newsView"]')},
     {v: 'alertsView', t: 'Alertas', ic: () => svgOf('.right-rail [data-side="alertsView"]')},
     {v: 'mapView', t: 'Radar', ic: () => svgOf('.right-rail [data-side="mapView"]')},
-    {v: 'screenerView', t: 'Screener', ic: () => svgOf('.right-rail [data-side="screenerView"]')},
-    {v: 'botLabView', t: 'Bots', ic: () => svgOf('.right-rail [data-side="botLabView"]')},
-    {v: 'lensView', t: 'Lens', ic: () => svgOf('.right-rail [data-side="lensView"]')},
-    {v: 'aiView', t: 'IA', ic: () => svgOf('.right-rail [data-side="aiView"]')},
+    {v: 'screenerView', t: 'Screener', prem: 1, ic: () => svgOf('.right-rail [data-side="screenerView"]')},
+    {v: 'botLabView', t: 'Bots', prem: 1, ic: () => svgOf('.right-rail [data-side="botLabView"]')},
+    {v: 'lensView', t: 'Lens', prem: 1, ic: () => svgOf('.right-rail [data-side="lensView"]')},
+    {v: 'aiView', t: 'IA', prem: 1, ic: () => svgOf('.right-rail [data-side="aiView"]')},
     {v: 'devView', t: 'Dev', dev: true, ic: () => svgOf('#rrDev')},
     'sep',
     {a: 'acct', t: 'Cuenta', ic: () => { const r = $('#rrAccount'); return r ? r.innerHTML : ''; }},
@@ -47,7 +47,7 @@
     const nav = $('.bottom-nav'); if (!nav || $('#tabDock')) return;
     dock = document.createElement('nav'); dock.id = 'tabDock'; dock.setAttribute('aria-label', 'Secciones');
     dock.innerHTML = '<i class="td-bub" aria-hidden="true"></i>' + ITEMS.map(it => it === 'sep' ? '<span class="td-sep" aria-hidden="true"></span>'
-      : `<button type="button" class="td-btn${it.dev ? ' td-dev' : ''}" ${it.v ? `data-v="${it.v}"` : `data-a="${it.a}"`} aria-label="${it.t}"><span class="td-ic">${it.ic()}</span><span class="td-lb">${it.t}</span></button>`).join('');
+      : `<button type="button" class="td-btn${it.dev ? ' td-dev' : ''}"${it.prem ? ' data-prem' : ''} ${it.v ? `data-v="${it.v}"` : `data-a="${it.a}"`} aria-label="${it.t}"><span class="td-ic">${it.ic()}</span><span class="td-lb">${it.t}</span></button>`).join('');
     nav.after(dock); bub = dock.querySelector('.td-bub');
     dock.addEventListener('click', e => {
       const b = e.target.closest('.td-btn'); if (!b) return;
@@ -62,8 +62,12 @@
     const ac = $('#rrAccount'); if (ac) new MutationObserver(syncIcons).observe(ac, {childList: true, subtree: true});
     const th = $('#rrTheme'); if (th) new MutationObserver(syncIcons).observe(th, {childList: true, subtree: true, attributes: true});
     addEventListener('resize', () => mark(cur, true));
+    /* Sin sesión iniciada no salen las secciones premium (Screener, Bots, Lens, IA) ni la de desarrollador; con sesión salen,
+       y si tu plan no las incluye llevan el fondo de galaxia y al tocarlas se abren los planes (como en la PC y el celular) */
+    let lastIn = null; const syncIn = () => { const on = document.body.classList.contains('signed-in'); if (on === lastIn) return; lastIn = on; dock.querySelectorAll('[data-prem]').forEach(b => { b.hidden = !on; }); syncDev(); mark(cur, true); };
+    new MutationObserver(syncIn).observe(document.body, {attributes: true, attributeFilter: ['class']}); syncIn();
   }
-  function syncDev() { const d = $('#rrDev'), b = dock && dock.querySelector('.td-dev'); if (b) b.hidden = !d || d.hidden; }
+  function syncDev() { const d = $('#rrDev'), b = dock && dock.querySelector('.td-dev'); if (b) b.hidden = !d || d.hidden || !(window.CCTPlans && CCTPlans.dev); }
   function syncIcons() {
     if (!dock) return;
     const a = dock.querySelector('[data-a="acct"] .td-ic'), r = $('#rrAccount'); if (a && r && a.innerHTML !== r.innerHTML) a.innerHTML = r.innerHTML;

@@ -407,7 +407,26 @@ const lastShown = {};
 const deskMQ = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : {matches: false};
 const isDesktop = () => deskMQ.matches;
 const SUB_VIEWS = ['alertsView', 'discordView', 'customView', 'notifView']; let alBackTo = ''; // a dónde regresa el botón ‹ de Alertas
+/* Seguridad de planes: cada sección premium se revisa AQUÍ, en el único lugar por donde se abren todas (PC, celular, tablet, Nexus Pixel, atajos).
+   Antes solo se bloqueaban los botones conocidos; el dock de la tablet abría Bots, Lens, IA y Screener sin sesión. Sin sesión = plan Gratis. */
+const VIEW_FEAT = {screenerView: 'screener', lensView: 'lens', botLabView: 'botlab', aiView: 'aiChart', discordView: 'discord'};
+function viewAllowed(id) {
+  if (id === 'devView') return !!(window.CCTPlans && CCTPlans.dev); // modo desarrollador: solo tu cuenta, con la sesión comprobada
+  const f = VIEW_FEAT[id]; if (!f) return true;
+  return !!(window.CCTPlans && CCTPlans.can(f)); // sin plans.js cargado: bloqueado (nunca abierto por defecto)
+}
+function viewDenied(id) {
+  if (id === 'devView') return;
+  const P = window.CCTPlans, need = P && P.FEATURES && P.TIERS ? P.TIERS[P.FEATURES[VIEW_FEAT[id]]] : null;
+  if (!fbUser) { toast('Inicia sesión con Google para usar ' + ({screenerView: 'el Screener', lensView: 'Nexus Lens', botLabView: 'Nova Bot Lab', aiView: 'la IA', discordView: 'Discord'}[id] || 'esta función')); showWelcome(true); return; }
+  toast(`Se desbloquea con el plan ${need ? need.n : 'Plus'}`); if (P) P.open(P.FEATURES[VIEW_FEAT[id]]);
+}
+function kickPremium() { // al cerrar sesión o bajar de plan: si estás dentro de una sección que ya no te toca, te saca de ahí
+  if (isDesktop()) { const sd = document.body.dataset.side; if (sd && !viewAllowed(sd)) setSide('watchView'); }
+  else if (!viewAllowed(currentView)) switchView('chartView');
+}
 function setSide(id) {
+  if (!viewAllowed(id)) { viewDenied(id); return; }
   { const cur = document.body.dataset.side; if (id === 'alertsView' && cur && !SUB_VIEWS.includes(cur)) alBackTo = cur; }
   document.body.dataset.side = id;
   if (id === 'lensView' && window.CCTLens) CCTLens.open(); // Nexus Lens (lens.js): se pinta y lee tu exchange al abrirlo
@@ -419,6 +438,7 @@ function chartOn() { return currentView === 'chartView' || document.body.classLi
 const tabSplitOk = () => document.documentElement.classList.contains('vx-tab') && innerWidth >= 960 && innerWidth > innerHeight;
 addEventListener('resize', () => { const sp = tabSplitOk() && currentView !== 'chartView'; if (document.body.classList.contains('tab-split') !== sp) { document.body.classList.toggle('tab-split', sp); requestAnimationFrame(() => render()); } });
 function switchView(id) {
+  if (!viewAllowed(id)) { viewDenied(id); if (!viewAllowed(currentView)) id = 'chartView'; else return; }
   if (isDesktop()) { // computadora: seguimiento + gráfico siempre visibles; Indicadores/Ajustes en el panel derecho
     if (id === 'watchView' || id === 'newsView' || id === 'aiView' || id === 'settingsView' || id === 'alertsView' || id === 'screenerView' || id === 'lensView' || id === 'mapView' || id === 'discordView' || id === 'botLabView' || id === 'customView' || id === 'notifView' || id === 'devView') { setSide(id); if (id === 'customView') renderCustom(); if (id === 'notifView') { renderPrefs(); if (window.VortexPush) VortexPush.render(); } if (id === 'watchView') { wlOpenSym = null; renderWatch(); } if (id === 'alertsView') { renderAlerts(); checkAlertsPoll(); } return; }
     id = 'chartView';
@@ -6935,9 +6955,9 @@ async function signIn() {
 async function signOut() { if (!auth) return; clearTimeout(pushTimer); try { await cloudPushNow(); } catch {} auth.signOut(); } // antes de salir se sube lo último que cambiaste (el envío tiene 1 s de espera)
 /* Bienvenida: al abrir VORTEX sin sesión aparece una ventana SOLO para iniciar sesión con Google (sin planes: esos salen al tocar algo premium o desde el perfil).
    Si la cierras sigues usando el gráfico con el plan Gratis. Sale una vez cada vez que abres la app. */
-function showWelcome() {
+function showWelcome(force) { // force: al tocar algo que necesita tu cuenta (sale aunque ya la hayas cerrado antes)
   if (PANE || fbUser || !cloudEnabled || document.querySelector('.vw-ov')) return;
-  try { if (sessionStorage.getItem('cct_welcome')) return; sessionStorage.setItem('cct_welcome', '1'); } catch {}
+  try { if (sessionStorage.getItem('cct_welcome') && !force) return; sessionStorage.setItem('cct_welcome', '1'); } catch {}
   const ov = document.createElement('div'); ov.className = 'vw-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Bienvenido a VORTEX');
   ov.innerHTML = `<div class="vw-box"><canvas class="vw-fx" aria-hidden="true"></canvas><button type="button" class="vw-x" data-wl="close" aria-label="Cerrar y seguir gratis">✕</button>
     <img class="vw-logo" src="icons/vortex-mark.png" alt="VORTEX">
@@ -6961,10 +6981,17 @@ function showWelcome() {
 window.CCT_signIn = () => signIn(); window.CCT_showWelcome = showWelcome;
 window.CCT_planSave = p => { if (PANE || !fbUser) return; state.plan = p; save(); }; // el plan verificado viaja en tu cuenta a tus otros dispositivos
 var planSeen = '';
-window.CCT_planChanged = t => { if (t === planSeen) return; const first = !planSeen; planSeen = t; if (first) return; // al cambiar de plan se recalcula lo que depende de él (liquidaciones, indicadores Nova Nexus)
+window.CCT_planChanged = t => { try { kickPremium(); } catch {} if (t === planSeen) return; const first = !planSeen; planSeen = t; if (first) return; // al cambiar de plan se recalcula lo que depende de él (liquidaciones, indicadores Nova Nexus)
   try { pineKey = ''; renderIndicators(); countIndicators(); if (candles.length) { calcExtra(); schedulePine(); } scheduleRender(); loadProCode(); } catch {} };
 function planOk(f) { return !window.CCTPlans || CCTPlans.can(f); }
 function proSid(sid) { return typeof sid === 'string' && sid.startsWith('cat:') && (window.CCTCatalog || []).some(c => 'cat:' + c.id === sid && c.tier === 'pro'); }
+/* Cambio de cuenta (iniciar o cerrar sesión): Nova Bot Lab, los agentes y los avisos del celular se vuelven a cargar con la cuenta nueva.
+   Así nada de una cuenta (bots, notificaciones) se queda en otra ni con la sesión cerrada. */
+function acctChanged() {
+  window.CCT_authReady = true;
+  try { document.dispatchEvent(new CustomEvent('vx:account', {detail: (fbUser && fbUser.uid) || ''})); } catch {}
+  setTimeout(() => { try { kickPremium(); } catch {} try { if (window.CCTPushSync) CCTPushSync(); } catch {} }, 0);
+}
 async function onUser(user) {
   if (unsubCloud) { unsubCloud(); unsubCloud = null; }
   if (unsubScripts) { unsubScripts(); unsubScripts = null; }
@@ -6972,9 +6999,9 @@ async function onUser(user) {
   if (!user) {
     try { localStorage.removeItem(LASTUID); } catch {}
     if (uid) { uid = null; stateUid = null; lastRemote = ''; scriptsRemote = ''; applyState(readLocal(STORE)); scripts = withCatalog(readScripts()); renderScripts(); } // vuelve al estado local sin sesión; los datos de la cuenta no se quedan visibles
-    proForget(); if (window.CCTExchange && CCTExchange.forget) CCTExchange.forget(); if (window.CCTOwnAI) CCTOwnAI.forget(); try { localStorage.removeItem('cct_lens_cache_v2'); } catch {} syncStatus = ''; renderAccount(); showWelcome(); return;
+    proForget(); if (window.CCTExchange && CCTExchange.forget) CCTExchange.forget(); if (window.CCTOwnAI) CCTOwnAI.forget(); try { localStorage.removeItem('cct_lens_cache_v2'); } catch {} syncStatus = ''; renderAccount(); acctChanged(); showWelcome(); return;
   }
-  const firstLogin = !uid; uid = user.uid; try { localStorage.setItem(LASTUID, uid); } catch {} setTimeout(loadProCode, 0);
+  const firstLogin = !uid; uid = user.uid; acctChanged(); try { localStorage.setItem(LASTUID, uid); } catch {} setTimeout(loadProCode, 0);
   if (firstLogin && !isDesktop() && !PANE) switchView('chartView'); // recién iniciaste sesión: directo al gráfico
   if (stateUid !== uid && lsGet(storeKey())) { try { applyState(readLocal(storeKey())); } catch {} } // cambios de esta cuenta guardados aquí que aún no subieron (no el estado de «sin sesión»)
   stateUid = uid;
@@ -7157,7 +7184,7 @@ window.addEventListener('pagehide', () => { clearTimeout(pushTimer); cloudPushNo
 async function initCloud() {
   if (PANE) return;
   renderAccount();
-  if (!cloudEnabled) return;
+  if (!cloudEnabled) { acctChanged(); return; } // sin servicio de cuentas: invitado (plan Gratis)
   try {
     const B = 'vendor/firebase/'; // Firebase 10.12.2 servido desde VORTEX (copia exacta del paquete oficial): no depende de un CDN externo con acceso a tu sesión
     await loadScript(B + 'firebase-app-compat.js');
@@ -7165,7 +7192,7 @@ async function initCloud() {
     firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore();
     auth.getRedirectResult().catch(e => toast('No se pudo iniciar sesión: ' + (e.code || e.message)));
     auth.onAuthStateChanged(onUser);
-  } catch { syncStatus = 'No se pudo contactar con el servicio de cuentas.'; renderAccount(); }
+  } catch { syncStatus = 'No se pudo contactar con el servicio de cuentas.'; renderAccount(); acctChanged(); }
 }
 
 /* ───────── Ancho de los paneles laterales (solo escritorio): arrastrar, doble clic para ocultar ───────── */

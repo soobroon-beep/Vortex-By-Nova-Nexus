@@ -19,7 +19,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const load = () => { try { return Object.assign({tier: 'free'}, JSON.parse(localStorage.getItem(LS) || '{}')); } catch { return {tier: 'free'}; } };
   const save = s => { try { localStorage.setItem(LS, JSON.stringify(s)); } catch {} };
-  let st = load(), owner = false, user = null, ov = null, payBusy = false;
+  let st = load(), owner = false, ownerUid = '', user = null, ov = null, payBusy = false;
+  const isOwn = () => !!(owner && user && ownerUid === user.uid); // el creador, comprobado para ESTA cuenta (al cambiar de cuenta no se hereda)
   let pay = (() => { try { return JSON.parse(localStorage.getItem(PAY_LS) || 'null'); } catch { return null; } })(); // último estado del plan pagado (lo confirma el servidor)
   if (pay && pay.prices) PRICE = Object.assign(PRICE, pay.prices); // owner: solo después de comprobar tu sesión con Google (antes se tomaba lo guardado en el dispositivo y otra cuenta podía ver lo de desarrollador un momento)
   const PV_LS = 'cct_plan_view'; // vista previa TEMPORAL: ver la app como Gratis, Plus o Infinity (solo en este dispositivo)
@@ -39,16 +40,16 @@
   const can = f => RANK[current()] >= RANK[FEATURES[f] || 'free'];
   const lastUid = () => { try { return localStorage.getItem('cct_last_uid') || ''; } catch { return ''; } };
   const paidTier = () => (user && pay && pay.uid === user.uid && TIERS[pay.tier] && pay.end > Date.now() - 864e5 ? pay.tier : 'free'); // plan pagado vigente (1 día de gracia por el horario del cobro)
-  const real = () => { if (!user) return 'free'; if (owner) return 'infinity'; const ref = TIERS[st.tier] && st.uid === user.uid ? st.tier : 'free', pd = paidTier(); return RANK[pd] > RANK[ref] ? pd : ref; }; // sin sesión iniciada: siempre Gratis (sin desarrollador ni planes guardados en el dispositivo) // sin sesión: Gratis (mientras carga la sesión se usa el último plan de esa cuenta)
-  const pvOn = () => (owner && user ? pv : ''); // la vista previa solo existe para el desarrollador (antes cualquiera podía activarla desde el navegador y ver Infinity)
+  const real = () => { if (!user) return 'free'; if (isOwn()) return 'infinity'; const ref = TIERS[st.tier] && st.uid === user.uid ? st.tier : 'free', pd = paidTier(); return RANK[pd] > RANK[ref] ? pd : ref; }; // sin sesión iniciada: siempre Gratis (sin desarrollador ni planes guardados en el dispositivo) // sin sesión: Gratis (mientras carga la sesión se usa el último plan de esa cuenta)
+  const pvOn = () => (isOwn() ? pv : ''); // la vista previa solo existe para el desarrollador (antes cualquiera podía activarla desde el navegador y ver Infinity)
   const current = () => pvOn() || real();
   const svg = (p, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const CHK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
 
   /* Qué botón necesita qué función: [lo que se bloquea al tocar, función, lo que lleva el fondo de galaxia (si es otro)].
      Bloqueado = fondo de galaxia (clase gx-lock) y al tocarlo se abren los planes. Desbloqueado = se ve normal. */
-  const GATE = [['#liqBtn', 'liq'], ['button[data-side="screenerView"], .bottom-nav [data-view="screenerView"], #scrOpen', 'screener'], ['#rrDiscord, #dcOpenFromSettings, #alDiscord', 'discord'],
-    ['button[data-side="lensView"], .bottom-nav [data-view="lensView"]', 'lens'], ['#rrBotLab', 'botlab'], ['button[data-side="aiView"], .bottom-nav [data-view="aiView"]', 'aiChart'], ['#layoutBtn', 'layouts'],
+  const GATE = [['#liqBtn', 'liq'], ['button[data-side="screenerView"], .bottom-nav [data-view="screenerView"], #tabDock [data-v="screenerView"], #scrOpen', 'screener'], ['#rrDiscord, #dcOpenFromSettings, #alDiscord', 'discord'],
+    ['button[data-side="lensView"], .bottom-nav [data-view="lensView"], #tabDock [data-v="lensView"]', 'lens'], ['#rrBotLab, button[data-side="botLabView"], .bottom-nav [data-view="botLabView"], #tabDock [data-v="botLabView"]', 'botlab'], ['button[data-side="aiView"], .bottom-nav [data-view="aiView"], #tabDock [data-v="aiView"]', 'aiChart'], ['#layoutBtn', 'layouts'],
     ['.ib-card[data-pl="plus"] .ib-act', 'proInd', '.ib-card[data-pl="plus"]'],
     ['[data-feat="novaNexus"] .script-btns, .nova-card:has(.prem-tag) .script-btns, .ib-card:has(.prem-tag) .ib-act', 'novaNexus', '[data-feat="novaNexus"], .nova-card:has(.prem-tag), .ib-card:has(.prem-tag)']];
   const below = k => Object.keys(RANK).filter(t => RANK[t] < RANK[k]);
@@ -73,14 +74,16 @@
         let hit = null; try { hit = e.target.closest(sel); } catch {}
         if (!hit || can(f)) continue;
         e.preventDefault(); e.stopImmediatePropagation();
-        const need = TIERS[FEATURES[f]]; toast(`Se desbloquea con el plan ${need.n}`); open(FEATURES[f]); return;
+        const need = TIERS[FEATURES[f]];
+        if (!user) { toast(`Inicia sesión con Google · se desbloquea con el plan ${need.n}`); if (root.CCT_showWelcome) root.CCT_showWelcome(true); return; } // sin sesión: primero tu cuenta (la ventana de iniciar sesión) (nada premium se abre sin sesión)
+        toast(`Se desbloquea con el plan ${need.n}`); open(FEATURES[f]); return;
       }
     }, true);
     const watch = () => { try { new MutationObserver(queueLocks).observe(document.body, {childList: true, subtree: true}); } catch {} queueLocks(); };
     if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
   }
   function setPreview(t) {
-    if (!(owner && user)) return;
+    if (!isOwn()) return;
     pv = ['free', 'plus', 'infinity'].includes(t) ? t : '';
     try { if (pv) localStorage.setItem(PV_LS, pv); else localStorage.removeItem(PV_LS); } catch {}
     badge(); if (ov && !ov.hidden) render();
@@ -105,9 +108,9 @@
   function badge() {
     applyTier();
     const t = TIERS[current()];
-    const pv = pvOn(), dev = owner && !!user && !pv; document.querySelectorAll('[data-plan-badge]').forEach(el => { el.className = 'pl-badge ' + (dev ? 'dev' : t.c); el.innerHTML = dev ? svg(DEV_IC, 13) + 'Desarrollador' : svg(t.ic, 13) + esc(t.n); });
+    const pv = pvOn(), dev = isOwn() && !pv; document.querySelectorAll('[data-plan-badge]').forEach(el => { el.className = 'pl-badge ' + (dev ? 'dev' : t.c); el.innerHTML = dev ? svg(DEV_IC, 13) + 'Desarrollador' : svg(t.ic, 13) + esc(t.n); });
     document.querySelectorAll('[data-plan-tag]').forEach(el => { const k = pvOn() || real(), tt = TIERS[k] || TIERS.free; el.className = 'prof-tag pl-badge ' + (dev ? 'dev' : tt.c); el.innerHTML = dev ? svg(DEV_IC, 13) + 'Desarrollador' : svg(tt.ic, 13) + esc(tt.n); el.title = dev ? 'Acceso total como creador de VORTEX' : 'Tu plan de VORTEX'; }); // perfil (Configuración › Cuenta): tu plan real (Desarrollador si eres el creador)
-    document.querySelectorAll('[data-plan-sub]').forEach(el => { el.innerHTML = pv ? 'Vista previa de ' + tx(pv) + ' · Salir en Vista de membresía' : owner && user ? '<span class="pl-tx dev">Desarrollador</span> · acceso total' : !user ? 'Inicia sesión con Google para ver tu plan' : paidTier() !== 'free' ? 'Plan ' + tx(paidTier()) + (pay.cancel ? ' · termina el ' : ' · se renueva el ') + fdate(pay.end) : real() !== 'free' ? 'Plan ' + tx(real()) + ' verificado' : st.bx ? 'UID de BingX pendiente de verificar' : 'Gratis, Plus o Infinity'; });
+    document.querySelectorAll('[data-plan-sub]').forEach(el => { el.innerHTML = pv ? 'Vista previa de ' + tx(pv) + ' · Salir en Vista de membresía' : isOwn() ? '<span class="pl-tx dev">Desarrollador</span> · acceso total' : !user ? 'Inicia sesión con Google para ver tu plan' : paidTier() !== 'free' ? 'Plan ' + tx(paidTier()) + (pay.cancel ? ' · termina el ' : ' · se renueva el ') + fdate(pay.end) : real() !== 'free' ? 'Plan ' + tx(real()) + ' verificado' : st.bx ? 'UID de BingX pendiente de verificar' : 'Gratis, Plus o Infinity'; });
   }
 
   const fdate = t => new Date(t).toLocaleDateString('es-MX', {day: 'numeric', month: 'long'});
@@ -355,12 +358,14 @@
       const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(u.email).trim().toLowerCase()));
       o = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('') === OWNER;
     } catch {}
-    owner = o; st.own = o; if (user && !st.srv) st.tier = 'free'; // un plan que no vino del servidor no cuenta
+    if ((user ? user.uid : '') !== (u ? u.uid : '')) return; // mientras se calculaba, cambió la cuenta: manda la llamada más nueva
+    owner = o; ownerUid = u ? u.uid : ''; st.own = o; if (user && !st.srv) st.tier = 'free'; // un plan que no vino del servidor no cuenta
     save(st); badge(); if (ov && !ov.hidden) render();
+    try { document.dispatchEvent(new CustomEvent('vx:owner', {detail: {uid: ownerUid, owner: o}})); } catch {}
     if (user) { refreshServer(); if (payReturn.pending) { const f = payReturn.pending; payReturn.pending = null; f(); } else refreshPay(); } // planes: los confirma el servidor (referido en plans/{uid}, pago en vortex-pay)
   }
   payReturn();
   document.addEventListener('click', e => { if (e.target.closest('[data-plans-open]')) open(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', badge); else badge();
-  root.CCTPlans = {badge, open, close, current, real, paid: () => paidTier(), can, setPreview, importSaved, refreshPay, refreshServer, get user() { return user; }, get owner() { return owner && !!user; }, get dev() { return owner && !!user && !pv; }, get previewOn() { return pvOn(); }, /* dev: herramientas de desarrollador (no en la vista previa de Gratis/Plus/Infinity) */ get preview() { return pvOn(); }, FEATURES, setUser, TIERS, get prices() { return Object.assign({}, PRICE); }, links: {bingx: BX, code: BX_CODE}};
+  root.CCTPlans = {badge, open, close, current, real, paid: () => paidTier(), can, setPreview, importSaved, refreshPay, refreshServer, get user() { return user; }, get owner() { return isOwn(); }, /* ya se comprobó si esta cuenta es o no la del creador */ get ownerKnown() { return !!user && ownerUid === user.uid; }, get dev() { return isOwn() && !pv; }, get previewOn() { return pvOn(); }, /* dev: herramientas de desarrollador (no en la vista previa de Gratis/Plus/Infinity) */ get preview() { return pvOn(); }, FEATURES, setUser, TIERS, get prices() { return Object.assign({}, PRICE); }, links: {bingx: BX, code: BX_CODE}};
 })(typeof self !== 'undefined' ? self : this);

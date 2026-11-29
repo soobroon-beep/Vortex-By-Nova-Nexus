@@ -15,6 +15,10 @@
   function makeAgent(A) {
   const K = A.K, NAME = K.NAME, SYMS = A.syms, LKEY = 'cct_' + A.key + '_local_v1', VSEL = `.cl-view[data-ag="${A.key}"]`;
   let st = {mode: null, cfg: null, s: null, at: null, busy: false, err: '', tab: 'live', loaded: 0}, root = null, head = null, timer = 0;
+  /* Claudio, Felipe y Claudia son los bots del CREADOR de VORTEX: solo existen en su cuenta (comprobada con su sesión de Google).
+     Antes salían en cualquier cuenta (y Felipe y Claudia hasta encendidos) y corrían en el navegador aunque no hubiera sesión. */
+  const OK = () => !!(window.CCTPlans && window.CCTPlans.owner);
+  document.addEventListener('vx:account', () => { clearInterval(timer); st = {mode: null, cfg: null, s: null, at: null, busy: false, err: '', tab: 'live', loaded: 0}; });
 
   /* ───────── Datos ─────────
      La configuración (encendido, interruptor, capital) y la sesión viven en tu documento de Nova Bot Lab (se guarda en tu cuenta igual que tus bots).
@@ -24,17 +28,17 @@
   const readLegacy = () => { try { return JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch { return null; } };
   function persist() { const L = LAB(); if (L) L[A.key]({cfg: st.cfg, s: K.slim(st.s)}); }
   async function load() {
-    if (st.loading) return; st.loading = true; st.err = '';
+    if (st.loading || !OK()) return; st.loading = true; st.err = '';
     const L = LAB(), saved = (L && L[A.key]()) || readLegacy() || {cfg: {enabled: !!A.defOn && !!(window.CCTClaudioUI && window.CCTClaudioUI.isOn()), capital: 10000, at: 0}, s: null};
     st.cfg = Object.assign({enabled: false, capital: 10000, at: 0}, saved.cfg); st.s = K.newer(st.s, saved.s);
     const c = cloud(); st.mode = c ? 'cuenta' : 'local';
     if (c) { try { const srv = await c.server(); if (srv && srv.s) { const n = K.newer(st.s, srv.s); if (n === srv.s) st.at = srv.at; st.s = n; } } catch {} }
     st.loaded = Date.now(); st.loading = false; persist(); paint(); if (!(root && root.querySelector(VSEL)) && typeof UI.onChange === 'function') UI.onChange();
-    if (st.cfg.enabled) tick();
+    if (st.cfg.enabled && OK()) tick();
   }
   const binBook = async sym => { const r = await fetch(`https://api.binance.com/api/v3/depth?symbol=${encodeURIComponent(sym)}&limit=20`); if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json(); return {t: Date.now(), bids: d.bids.map(x => [+x[0], +x[1]]), asks: d.asks.map(x => [+x[0], +x[1]])}; };
   const binCandles = async (sym, n) => { if (H().history) return H().history(sym, K.TF, n); const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(sym)}&interval=${K.TF}&limit=${Math.min(1000, n)}`); if (!r.ok) throw new Error('HTTP ' + r.status); const now = Date.now(); return (await r.json()).filter(d => d[6] < now).map(d => ({t: d[0], o: +d[1], h: +d[2], l: +d[3], c: +d[4], v: +d[5]})); };
-  async function tick() { // el mismo núcleo que el servidor, en tu navegador (solo PC)
+  async function tick() { if (!OK()) return; // el mismo núcleo que el servidor, en tu navegador (solo PC)
     if (st.busy || !st.cfg.enabled || !matchMedia('(min-width:1024px)').matches) return; st.busy = true; paint();
     try {
       const now = Date.now(), s = K.prepare(st.cfg, st.s, now, SYMS);
@@ -44,7 +48,7 @@
     } catch (e) { st.err = 'No se pudo leer el mercado: ' + e.message; }
     st.busy = false; paint(); if (!(root && root.querySelector(VSEL)) && typeof UI.onChange === 'function') UI.onChange();
   }
-  async function setCfg(patch) {
+  async function setCfg(patch) { if (!OK()) return;
     st.cfg = Object.assign({}, st.cfg, patch, {at: Date.now()}); persist(); paint();
     if (st.cfg.enabled) tick();
   }
@@ -62,6 +66,7 @@
   const AV = (size, live) => `<span class="bl-avw"><span class="bl-av" style="--av:${A.color};width:${size}px;height:${size}px"><img src="icons/bots/${A.img}.png" width="${size}" height="${size}" alt="" draggable="false"></span>${live == null ? '' : `<span class="bl-dot d-${live ? 'live' : 'draft'}"></span>`}</span>`;
   /* Claudio en la lista: un bot más, con el mismo aspecto que los demás */
   function card() {
+    if (!OK()) return '';
     const s = st.s, [k, label] = status(), stt = s ? K.stats(s) : null, on = k === 'on';
     if (!st.loaded || Date.now() - st.loaded > 6e4) setTimeout(load, 0);
     const pts = s && s.curve && s.curve.length > 1 ? s.curve.map(p => [p[0], (p[1] / s.capital - 1) * 100]) : null, col = stt && stt.retPct < 0 ? '#f06b79' : '#20bf9f';
@@ -71,6 +76,7 @@
     return `<div class="bl-row"><button type="button" class="bl-row-m" data-a="${A.key}">${AV(34, on)}<span class="bl-row-n"><b>${NAME}${openB}</b><small>${SYMS.length} monedas · ${K.TF} · ${esc(on ? 'En vivo' : label)}</small></span>${sp}<span class="bl-row-v ${stt ? cls(stt.retPct) : ''}">${stt ? pct(stt.retPct) : '—'}</span><span class="bl-row-go">›</span></button><button type="button" class="bl-tg ${(st.cfg || {}).enabled && !(st.cfg || {}).kill ? 'on' : ''}" data-a="clToggle" title="Encender / apagar" aria-pressed="${!!(st.cfg || {}).enabled}"><i></i></button></div>`;
   }
   function liveRow() { // para el Torneo de bots
+    if (!OK()) return null;
     const s = st.s; if (!s || !(st.cfg && st.cfg.enabled) || st.cfg.kill) return null; const x = K.stats(s);
     return {id: A.key, name: NAME, av: AV(30), col: A.color, ret: x.retPct, n: x.n, win: x.winRate, since: s.startT, curve: (s.curve || []).map(p => [p[0], (p[1] / s.capital - 1) * 100]), open: A.key};
   }
@@ -143,6 +149,7 @@
       + '<p class="bl-foot">Simulación con capital virtual: ' + NAME + ' no envía órdenes reales ni usa tus claves de exchange. Los resultados simulados no garantizan resultados reales. No es asesoría financiera.</p>';
   }
   function view(r, headFn) {
+    if (!OK()) { r.innerHTML = '<div class="bl-empty0"><p>Este bot no está en tu cuenta.</p></div>'; return; }
     root = r; head = headFn; r.innerHTML = headFn(NAME, `Bot · ${SYMS.length} monedas · ${K.TF}${A.key === 'felipe' ? ' · rupturas' : ''}`, 'lib', '', AV(36)) + `<div class="cl-view" data-ag="${A.key}"></div>`;
     if (!r['__cl_' + A.key]) { r['__cl_' + A.key] = true; r.addEventListener('click', onClick); }
     paint(); if (!st.loaded || Date.now() - st.loaded > 6e4) load();
@@ -161,9 +168,10 @@
     if (a === 'reload') return load();
   }
 
-  async function toggle() { if (!st.loaded) await load(); const on = !(st.cfg && st.cfg.enabled && !st.cfg.kill); await setCfg(on ? {enabled: true, kill: false, capital: (st.cfg && st.cfg.capital) || 10000} : {enabled: false}); if (typeof UI.onChange === 'function') UI.onChange(); }
+  async function toggle() { if (!OK()) return; if (!st.loaded) await load(); const on = !(st.cfg && st.cfg.enabled && !st.cfg.kill); await setCfg(on ? {enabled: true, kill: false, capital: (st.cfg && st.cfg.capital) || 10000} : {enabled: false}); if (typeof UI.onChange === 'function') UI.onChange(); }
   setInterval(() => { if (st.loaded) load(); }, 5 * 6e4); // sigue avanzando aunque el panel esté cerrado
   setTimeout(() => { if (!st.loaded) load(); }, 6000);
+  document.addEventListener('vx:owner', () => { if (OK() && !st.loaded) setTimeout(load, 300); }); // ya se comprobó que es tu cuenta
   const UI = {key: A.key, card, liveRow, view, state: () => st, load, toggle, isOn: () => !!(st.cfg && st.cfg.enabled && !st.cfg.kill), onChange: null};
   return UI;
   }

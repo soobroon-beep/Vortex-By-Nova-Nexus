@@ -31,7 +31,13 @@
 
   /* Token de sesión de Firebase: el servidor solo liga este celular a tu cuenta (avisos de tus bots, alertas con tus indicadores) si lo verifica */
   const lastTok = {t: '', at: 0};
-  async function idTok() { try { const P = window.CCTCloudPriv; if (!P || !P.ready() || !P.token) return ''; const t = await P.token(); if (t) { lastTok.t = t; lastTok.at = Date.now(); } return t || ''; } catch { return ''; } }
+  async function idTok() { try { const P = window.CCTCloudPriv; if (!P || !P.ready() || !P.token) return ''; const t = await P.token(); if (t) { lastTok.t = t; lastTok.at = Date.now(); lastTok.u = (B.uid && B.uid()) || ''; } return t || ''; } catch { return ''; } }
+  /* De quién es este dispositivo AHORA. Con la sesión cerrada se manda uid vacío y el servidor suelta el celular de la cuenta anterior:
+     antes seguían llegando los avisos de los bots del desarrollador aunque se hubiera cerrado la sesión. Mientras carga la sesión no se manda nada (no se suelta por error). */
+  const who = () => window.CCT_authReady ? {uid: (B.uid && B.uid()) || ''} : {uid: undefined};
+  /* El último token guardado solo vale para la MISMA cuenta: antes, al cerrar sesión, el aviso de «saliste de la app» mandaba el token
+     de la cuenta anterior (sigue vigente ~1 h) y el servidor volvía a ligar este dispositivo a esa cuenta: te seguían llegando sus avisos. */
+  document.addEventListener('vx:account', () => { lastTok.t = ''; lastTok.at = 0; lastTok.u = ''; });
   function applyBack(back) { // alertas que el servidor disparó mientras la app estaba cerrada
     let ch = false;
     for (const s of back || []) {
@@ -49,7 +55,7 @@
     try {
       const reg = await navigator.serviceWorker.ready, sub = await ensureSub(reg);
       if (!sub) { lastErr = Notification.permission === 'denied' ? 'El celular bloqueó las notificaciones de VORTEX: actívalas en Ajustes del sistema → Apps → VORTEX/Chrome → Notificaciones. El interruptor sigue encendido y se reanuda solo.' : 'Esperando el permiso de notificaciones del celular.'; return; } // NUNCA se apaga solo: solo tú lo apagas
-      const j = await api('/sync', {id: cfg.id, sub: sub.toJSON(), since: cfg.since || 0, ...p, idToken: await idTok()});
+      const j = await api('/sync', {id: cfg.id, sub: sub.toJSON(), since: cfg.since || 0, ...p, ...who(), idToken: await idTok()});
       applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); cfg.since = j.now || Date.now(); cfg.at = Date.now(); store(cfg); srv = j.srv || null; srvNow = j.now || Date.now();
       lastSig = JSON.stringify(payload()); lastErr = '';
     } catch (e) { lastErr = e.message || 'Sin conexión con el servidor de avisos'; }
@@ -151,9 +157,9 @@
   window.addEventListener('pagehide', () => flush());
   function flush() { // sin esperar: usa la suscripción que el servidor ya tiene
     if (!cfg.on) return; const p = payload(), sig = JSON.stringify(p); if (sig === lastSig) return;
-    try { fetch(url() + '/sync', {method: 'POST', keepalive: true, headers: {'content-type': 'application/json'}, body: JSON.stringify({id: cfg.id, since: cfg.since || 0, ...p, idToken: lastTok.t && Date.now() - lastTok.at < 50 * 6e4 ? lastTok.t : ''})}).then(() => { lastSig = sig; }).catch(() => {}); } catch {}
+    try { fetch(url() + '/sync', {method: 'POST', keepalive: true, headers: {'content-type': 'application/json'}, body: JSON.stringify({id: cfg.id, since: cfg.since || 0, ...p, ...who(), idToken: lastTok.t && Date.now() - lastTok.at < 50 * 6e4 && lastTok.u && lastTok.u === ((B.uid && B.uid()) || '') ? lastTok.t : ''})}).then(() => { lastSig = sig; }).catch(() => {}); } catch {}
   } // al volver a la app trae lo que disparó el servidor
-  window.CCTPushSync = () => sync(true);
+  window.CCTPushSync = () => { lastSig = ''; return sync(true); };
   setInterval(() => sync(false), 10000); // si cambian tus alertas, se mandan al servidor en ≤10 s
   window.addEventListener('pageshow', () => { if (cfg.on) sync(true); }); // al volver desde otra app (Android puede congelar la página)
   render(); if (cfg.on) { meta(true); sync(true); }

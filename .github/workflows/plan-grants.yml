@@ -1,0 +1,23 @@
+name: Planes de prueba (cuentas del creador)
+# Activa los planes de scripts/plan-grants.json (scripts/accounts-fix.js). Solo escribe plans/{uid} de esas cuentas.
+# Corre al subir cambios a esos archivos, a mano, y cada 6 horas (por si la cuenta inicia sesión por primera vez después).
+on:
+  push:
+    branches: [main, dev]
+    paths: ['scripts/accounts-fix.js', 'scripts/plan-grants.json', '.github/workflows/plan-grants.yml']
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: plan-grants, cancel-in-progress: false}
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm install --no-save --no-audit --no-fund firebase-admin@12 >/dev/null 2>&1
+      - run: node scripts/accounts-fix.js
+        env: {FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'}

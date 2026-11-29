@@ -15,7 +15,7 @@
 
   /* ───────── Almacenamiento (local + cuenta) ───────── */
   let S = {v: 1, bots: [], deleted: {}, risk: null}, cloudTimer = 0, cloudStr = '';
-  let cloudFn = null; // si cierras la app justo después de cambiar un bot, el cambio sube a tu cuenta al instante (no se pierde)
+  let cloudFn = null, acctEp = 0; // acctEp: sube cada vez que cambias de cuenta // si cierras la app justo después de cambiar un bot, el cambio sube a tu cuenta al instante (no se pierde)
   const flushCloud = () => { if (cloudTimer && cloudFn) { clearTimeout(cloudTimer); cloudTimer = 0; cloudFn(); } };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushCloud(); }); window.addEventListener('pagehide', flushCloud);
   const readLocal = () => { try { const o = JSON.parse(localStorage.getItem(H.key ? H.key() : 'cct_botlab_v1') || 'null'); if (o && Array.isArray(o.bots)) return o; } catch {} return {v: 1, bots: [], deleted: {}}; };
@@ -40,7 +40,7 @@
   function save() {
     try { const D = window.CCT_discordStore && window.CCT_discordStore.get(); const dcOff = !!(window.CCT_discordOn && !window.CCT_discordOn('bots')) || ((D && D.on) || {}).bots === false; S.notify = D && D.url && !dcOff ? {url: D.url, bots: true} : null; S.dcOff = dcOff; } catch {} /* dcOff: Discord apagado → ningún bot manda a Discord, ni a su canal propio */
     const str = JSON.stringify(S); try { localStorage.setItem(H.key ? H.key() : 'cct_botlab_v1', str); } catch { H.toast && H.toast('No se pudo guardar en este dispositivo (almacenamiento lleno)'); }
-    clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudFn = async () => { cloudTimer = 0; const c = H.cloud && H.cloud(); if (!c) return; try { const rem = await c.get(); if (rem && rem !== cloudStr) { const m = merge(S, JSON.parse(rem)); if (JSON.stringify(m.bots.map(x => [x.id, x.mainV, x.updatedAt])) !== JSON.stringify(S.bots.map(x => [x.id, x.mainV, x.updatedAt]))) { S = m; try { localStorage.setItem(H.key ? H.key() : 'cct_botlab_v1', JSON.stringify(S)); } catch {} if (typeof render === 'function') try { render(); } catch {} } cloudStr = rem; } } catch {} /* antes de guardar se lee tu cuenta: no se pisa lo que cambió el servidor (mejoras automáticas) */ const s2 = cloudCopy(); if (s2 === cloudStr) return; if (s2.length > 990000) { if (!save.warned) { save.warned = 1; toast('Tus bots ocupan demasiado para guardarse completos en tu cuenta: archiva o elimina algunos.'); } return; } try { await c.set(s2); cloudStr = s2; save.warned = 0; } catch (e) { if (!save.err) { save.err = 1; toast('No se pudieron guardar tus bots en tu cuenta: ' + (e.message || e)); } } }, 1500);
+    clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudFn = async () => { cloudTimer = 0; const c = H.cloud && H.cloud(); if (!c) return; const ep = acctEp; try { const rem = await c.get(); if (ep !== acctEp) return; if (rem && rem !== cloudStr) { const m = merge(S, JSON.parse(rem)); if (JSON.stringify(m.bots.map(x => [x.id, x.mainV, x.updatedAt])) !== JSON.stringify(S.bots.map(x => [x.id, x.mainV, x.updatedAt]))) { S = m; try { localStorage.setItem(H.key ? H.key() : 'cct_botlab_v1', JSON.stringify(S)); } catch {} if (typeof render === 'function') try { render(); } catch {} } cloudStr = rem; } } catch {} /* antes de guardar se lee tu cuenta: no se pisa lo que cambió el servidor (mejoras automáticas) */ const s2 = cloudCopy(); if (s2 === cloudStr) return; if (s2.length > 990000) { if (!save.warned) { save.warned = 1; toast('Tus bots ocupan demasiado para guardarse completos en tu cuenta: archiva o elimina algunos.'); } return; } if (ep !== acctEp) return; /* cambió la cuenta: lo de la anterior nunca se sube a la nueva */ try { await c.set(s2); cloudStr = s2; save.warned = 0; } catch (e) { if (!save.err) { save.err = 1; toast('No se pudieron guardar tus bots en tu cuenta: ' + (e.message || e)); } } }, 1500);
   }
   /* Copia ligera para tu cuenta: guarda TODO lo que importa (versiones, ediciones, consejos aplicados, simulaciones, apariencia, historial) y recorta lo que se puede recalcular (detalle de backtests viejos). */
   function cloudCopy() {
@@ -53,9 +53,27 @@
     return str;
   }
   const mine = () => !!(window.CCTPlans && window.CCTPlans.owner); // la cuenta del creador de VORTEX (comprobada con su sesión de Google)
+  /* Cada cuenta empieza VACÍA: los bots de plantilla del creador (Seguro, Nova v2.7, Lucas, Pachita) y sus agentes (Claudio, Felipe, Claudia)
+     se quitan de cualquier otra cuenta o de la sesión cerrada. Solo se quitan cuando YA se comprobó que no es la cuenta del creador
+     (nunca mientras carga la sesión) y sin marcarlos como borrados, así tu cuenta nunca pierde nada. */
+  const notMine = () => { const P = window.CCTPlans; if (!window.CCT_authReady || !P) return false; return P.user ? P.ownerKnown && !P.owner : true; };
+  function ownOnly() {
+    if (!notMine()) return false; const n0 = S.bots.length, ag = !!(S.claudio || S.felipe || S.claudia);
+    S.bots = S.bots.filter(b => !b.preset); S.claudio = S.felipe = S.claudia = null;
+    if (S.bots.length === n0 && !ag) return false; save(); return true;
+  }
+  /* Cambio de cuenta: se descarta lo pendiente de la cuenta anterior (antes se subía a la cuenta nueva) y se carga lo de la nueva */
+  function onAccount() {
+    acctEp++; clearTimeout(cloudTimer); cloudTimer = 0; cloudFn = null; cloudStr = '';
+    S = dedupe(Object.assign({deleted: {}}, readLocal())); ownOnly(); view = 'lib';
+    if (root) try { render(); } catch {}
+    setTimeout(pullCloud, 400);
+  }
+  document.addEventListener('vx:account', onAccount);
+  document.addEventListener('vx:owner', () => { if (ownOnly() && root) try { render(); } catch {} });
   async function pullCloud() {
-    const c = H.cloud && H.cloud(); if (!c) return; let got = false; try { const str = await c.get(); got = true; if (str) { cloudStr = str; const m = merge(readLocal(), JSON.parse(str)); S = m; save(); } } catch {}
-    try { if (c.server) { const r = await c.server(); if (r) { mergeServer(r.results); mergePaper(r.paper); } } } catch {} if (got) { if (mine()) { seedSafe(); fixNov26(); seedLucas(); seedPachita(); } learnOn(); fixQuick(); healBots(); } /* los bots de plantilla (Seguro, Nova v2.7, Lucas, Pachita) son del creador: solo se crean en SU cuenta; cada persona arma los suyos */ if (view === 'lib') render();
+    const c = H.cloud && H.cloud(); if (!c) return; const ep = acctEp; let got = false; try { const str = await c.get(); if (ep !== acctEp) return; /* cambió la cuenta mientras llegaba: no se mezcla */ got = true; if (str) { cloudStr = str; const m = merge(readLocal(), JSON.parse(str)); S = m; ownOnly(); save(); } } catch {}
+    try { if (c.server) { const r = await c.server(); if (ep !== acctEp) return; if (r) { mergeServer(r.results); mergePaper(r.paper); } } } catch {} if (got) { if (mine()) { seedSafe(); fixNov26(); seedLucas(); seedPachita(); } else ownOnly(); learnOn(); fixQuick(); healBots(); } /* los bots de plantilla (Seguro, Nova v2.7, Lucas, Pachita) son del creador: solo se crean en SU cuenta; cada persona arma los suyos */ if (view === 'lib') render();
   }
 
   /* ───────── Modelo de bot ───────── */

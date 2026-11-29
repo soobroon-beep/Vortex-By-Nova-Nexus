@@ -1,0 +1,6 @@
+{
+  "_": "Cuentas de prueba del creador. h = sha-256 del correo en minúsculas (el correo no se publica). tier: plus o infinity. Lo aplica scripts/accounts-fix.js.",
+  "grants": [
+    {"h": "65a844b49b5ccb8dc1460e2186fcd300b9a785f9ec6a8c8bead2c66e32b0d1de", "tier": "plus", "note": "cuenta de prueba del plan Plus"}
+  ]
+}

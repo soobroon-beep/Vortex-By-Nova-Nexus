@@ -89,5 +89,6 @@
   /* Solo los botones que abren el Screener. Ojo: <body data-side="screenerView"> también coincidía, así que CUALQUIER clic (por ejemplo en el
      gráfico) volvía a pintar la lista y la recargaba. */
   document.addEventListener('click', e => { const b = e.target.closest('#scrOpen, [data-side="screenerView"], [data-view="screenerView"]'); if (b && b !== document.body && b !== document.documentElement) open(); });
+  document.addEventListener('vx:view', e => { if (e.detail === 'screenerView') open(); }); // tablet y Nexus Pixel abren la sección sin esos botones: antes no cargaba
   window.CCTScreener = {signalOf, kindOf, open, sortRows, SIG_BARS, rows: () => st.rows.slice(), tf: () => st.tf, busy: () => !!st.busy};
 })();
