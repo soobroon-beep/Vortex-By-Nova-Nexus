@@ -134,8 +134,8 @@ test('precio en la moneda del país: México en pesos, EE. UU. en dólares, Chil
   const mod = await W();
   assert.strictEqual(mod.currencyOf('MX'), 'mxn'); assert.strictEqual(mod.currencyOf(''), 'mxn'); assert.strictEqual(mod.currencyOf('US'), 'usd'); assert.strictEqual(mod.currencyOf('ES'), 'eur'); assert.strictEqual(mod.currencyOf('CO'), 'cop'); assert.strictEqual(mod.currencyOf('JP'), 'usd');
   const env = {PRICE_PLUS: '99', PRICE_INFINITY: '249'}, fx = {usd: 18.6, eur: 21.6, clp: 0.0197, cop: 0.0049};
-  assert.deepStrictEqual(mod.localPrices(env, 'mxn', fx), {currency: 'mxn', plus: 99, infinity: 249});
-  assert.deepStrictEqual(mod.localPrices(env, 'usd', fx), {currency: 'usd', plus: 4.99, infinity: 12.99});
+  assert.deepStrictEqual(mod.localPrices(env, 'mxn', fx), {currency: 'mxn', plus: 99, infinity: 249, year: {plus: 990, infinity: 2490}}); // anual = 10 meses (2 gratis)
+  assert.deepStrictEqual(mod.localPrices(env, 'usd', fx), {currency: 'usd', plus: 4.99, infinity: 12.99, year: {plus: 49.99, infinity: 129.99}});
   const cl = mod.localPrices(env, 'clp', fx); assert.strictEqual(cl.plus % 10, 0); assert.ok(cl.plus > 4000 && cl.plus < 6000);
   assert.strictEqual(mod.unitAmount('usd', 4.99), 499); assert.strictEqual(mod.unitAmount('clp', 4990), 4990);
 });
@@ -151,7 +151,7 @@ test('desde EE. UU. se cobra en dólares y el cambio de plan sigue en dólares',
   const us = (path, b) => { const r = post(path, b); Object.defineProperty(r, 'cf', {value: {country: 'US'}}); return r; };
   const env = {KV: kv(), PRICE_PLUS: '99', PRICE_INFINITY: '249', STRIPE_SECRET_KEY: 'sk_test_x'};
   let r = await (await wk.fetch(us('/pay/status', {token: tok}), env, {}, fn)).json();
-  assert.deepStrictEqual(r.local, {currency: 'usd', plus: 4.99, infinity: 12.99}); assert.deepStrictEqual(r.prices, {plus: 99, infinity: 249});
+  assert.deepStrictEqual(r.local, {currency: 'usd', plus: 4.99, infinity: 12.99, year: {plus: 49.99, infinity: 129.99}}); assert.deepStrictEqual(r.prices, {plus: 99, infinity: 249});
   await wk.fetch(us('/pay/checkout', {token: tok, plan: 'plus'}), env, {}, fn);
   const cs = st.calls.find(c => c[1] === '/checkout/sessions')[2];
   assert.strictEqual(cs['line_items[0][price_data][currency]'], 'usd'); assert.strictEqual(cs['line_items[0][price_data][unit_amount]'], '499'); assert.strictEqual(cs['line_items[0][price_data][product]'], 'prod_plus');
@@ -159,4 +159,22 @@ test('desde EE. UU. se cobra en dólares y el cambio de plan sigue en dólares',
   r = await (await wk.fetch(us('/pay/checkout', {token: tok, plan: 'infinity'}), env, {}, fn)).json();
   const up = st.calls.filter(c => c[0] === 'POST' && c[1] === '/subscriptions/sub_1').pop()[2];
   assert.strictEqual(up['items[0][price_data][currency]'], 'usd'); assert.strictEqual(up['items[0][price_data][unit_amount]'], '1299');
+});
+
+test('plan anual: se cobra una vez al año por 10 meses (2 gratis), en pesos y en dólares', async () => {
+  const wk = (await W()).default, {jwk, tok} = await makeToken(claims(), {kid: 'k-year'}), st = fakeStripe(jwk);
+  const fn = async (url, opt = {}) => {
+    const u = String(url);
+    if (u.includes('open.er-api.com')) return new Response(JSON.stringify({rates: {USD: 1 / 18.6, EUR: 1 / 21.6, GBP: 1 / 24.9, CAD: 1 / 13.3, COP: 1 / 0.0049, CLP: 1 / 0.0197, PEN: 1 / 5.5}}));
+    if (u.endsWith('/v1/prices')) { const r = await st.fn(url, opt), j = await r.json(); return new Response(JSON.stringify(Object.assign(j, {product: 'prod_' + new URLSearchParams(opt.body).get('metadata[plan]')}))); }
+    return st.fn(url, opt);
+  };
+  const env = {KV: kv(), PRICE_PLUS: '99', PRICE_INFINITY: '249', STRIPE_SECRET_KEY: 'sk_test_x'};
+  await wk.fetch(post('/pay/checkout', {token: tok, plan: 'infinity', period: 'year'}), env, {}, fn);
+  const cs = st.calls.find(c => c[1] === '/checkout/sessions')[2];
+  assert.strictEqual(cs['line_items[0][price_data][recurring][interval]'], 'year'); assert.strictEqual(cs['line_items[0][price_data][currency]'], 'mxn');
+  assert.strictEqual(cs['line_items[0][price_data][unit_amount]'], '249000'); assert.strictEqual(cs['line_items[0][price_data][product]'], 'prod_infinity');
+  // mensual sigue igual
+  await wk.fetch(post('/pay/checkout', {token: tok, plan: 'plus'}), env, {}, fn);
+  const cm = st.calls.filter(c => c[1] === '/checkout/sessions').pop()[2]; assert.ok(!cm['line_items[0][price_data][recurring][interval]'] || cm['line_items[0][price_data][recurring][interval]'] === 'month');
 });
