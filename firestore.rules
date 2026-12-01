@@ -11,7 +11,7 @@ service cloud.firestore {
     match /users/{userId}/data/{docId} {
       allow read: if signedAs(userId);
       allow create, update: if signedAs(userId)
-                            && docId in ['cct_mobile', 'scripts', 'botlab', 'claudio', 'exchanges', 'radar', 'journal', 'vigia', 'ownai', 'prefs', 'sala', 'sala_props']
+                            && docId in ['cct_mobile', 'scripts', 'botlab', 'claudio', 'exchanges', 'radar', 'journal', 'vigia', 'ownai', 'prefs', 'sala', 'sala_props', 'exito']
                             && request.resource.size() < 1000000;   // tope de Firestore: 1 MiB por documento
       // Bóveda: la llave de datos de tu cuenta, SELLADA por el servidor (vault.js). Se crea una sola vez y no se puede cambiar ni borrar desde la app
       // (así nadie que tome tu sesión un momento puede reemplazarla para dejarte sin poder abrir tus secretos).
@@ -25,6 +25,7 @@ service cloud.firestore {
     // Claudio: 'claudio' (encendido, interruptor de emergencia, capital) lo escribe la app; 'claudio_server' (la sesión del agente) solo el trabajo programado.
 
     // 'sala': salas propias e historial de la app Sala de agentes. 'sala_props': bots aprobados por su Taller de bots; Nova Bot Lab los muestra para Agregar o Descartar.
+    // 'exito': Agentes del Éxito de la Sala (tu material, aprobaciones y ajustes). 'exito_srv' y 'exito_dm' (lo que editan/publican y tus clientes de Instagram) solo los escribe el servidor.
     // 'prefs': el resto de tus ajustes (Nexus Pixel, cuenta demo, avisos de trades, filtros…) para que salgan igual en todos tus dispositivos.
     // 'ownai': tu propia IA (proveedor, modelo y clave): privada, solo tú la lees, para que salga igual en tu PC y tu celular.
     // 'exchanges': tu exchange conectado (API Key para el saldo, Nexus Lens y Operar). Solo tú puedes leerlo o escribirlo.

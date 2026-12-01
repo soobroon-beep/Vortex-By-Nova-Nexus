@@ -1,0 +1,49 @@
+name: Sala · Publicar Agentes del Éxito (servidor 24/7)
+# Publica el Worker «sala-exito» de la Sala de agentes (repo sala-de-agentes, worker/exito.mjs): contesta los mensajes de Instagram,
+# guarda citas en tu calendario y sirve los videos ya editados. Nada de esto toca la app de VORTEX: este repo solo presta sus llaves guardadas.
+# Secretos: CLOUDFLARE_API_TOKEN · FIREBASE_SERVICE_ACCOUNT · GROQ_KEY · IG_APP_SECRET (clave secreta de la app de Instagram «Victor Tattoo Bot»).
+on:
+  workflow_dispatch:
+  schedule: [{cron: '41 6 * * 1'}]   # cada lunes vuelve a publicar con lo último de la Sala
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sala-exito-worker.yml']
+permissions:
+  contents: read
+concurrency: {group: sala-exito-worker, cancel-in-progress: false}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: soobroon-beep/sala-de-agentes, path: sala}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Pruebas de la recepcionista
+        run: node --test sala/tests/exito.test.js
+      - name: Publicar en Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Falta CLOUDFLARE_API_TOKEN"; exit 1; fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
+          cd sala/worker
+          W="npx --yes wrangler@4"
+          ID=$($W kv namespace list 2>/dev/null | jq -r '.[] | select(.title=="sala-exito-media") | .id' | head -1)
+          if [ -z "$ID" ]; then $W kv namespace create sala-exito-media >/dev/null 2>&1 || true; ID=$($W kv namespace list | jq -r '.[] | select(.title=="sala-exito-media") | .id' | head -1); fi
+          [ -z "$ID" ] && { echo "No pude crear el KV sala-exito-media"; exit 1; }
+          sed -i "s/__KV_ID__/$ID/" wrangler-exito.toml
+          $W deploy --config wrangler-exito.toml
+          put() { if [ -n "$2" ]; then printf '%s' "$2" | $W secret put "$1" --config wrangler-exito.toml >/dev/null && echo "secreto $1 ✓"; else echo "secreto $1: falta"; fi; }
+          put FB_SA "$FIREBASE_SERVICE_ACCOUNT"
+          put GROQ_KEY "$GROQ_KEY"
+          put IG_APP_SECRET "$IG_APP_SECRET"
+          put BOT_PUSH_KEY "$(node ../../scripts/bot-push-key.js 2>/dev/null || node -e "console.log(require('../../scripts/bot-push-key.js').botPushKey(process.env.FIREBASE_SERVICE_ACCOUNT))")"
+          put MEDIA_KEY "$(node -e "const s=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);console.log(require('crypto').createHmac('sha256',String(s.private_key)).update('sala-exito-media-v1:'+s.private_key_id+':'+s.client_email).digest('hex'))")"
+          curl -s https://sala-exito.soobroon.workers.dev/info; echo
