@@ -145,7 +145,7 @@ test('/sync subOnly: renueva la suscripción sin borrar alertas ni ajustes', asy
 });
 
 test('/ai: reenvía a Pollinations con la clave de la app, sin que el usuario ponga nada', async () => {
-  const w = await W(), env = {KV: memKV()}, realFetch = globalThis.fetch, seen = [];
+  const w = await W(), env = {KV: memKV(), POLLEN_KEY: 'sk_prueba_secreto_123'} /* la clave ya no va en el código: es un secreto del Worker */, realFetch = globalThis.fetch, seen = [];
   globalThis.fetch = async (url, init) => { seen.push({url: String(url), auth: init && init.headers && init.headers.authorization, body: init && init.body}); return new Response(JSON.stringify({choices: [{message: {content: 'hola'}}]}), {headers: {'content-type': 'application/json'}}); };
   const call = (path, body, origin = 'https://soobroon-beep.github.io') => w.default.fetch(new Request('https://x.workers.dev' + path, {method: body ? 'POST' : 'GET', headers: {origin, 'cf-connecting-ip': '1.2.3.4'}, body: body ? JSON.stringify(body) : undefined}), env);
   try {
@@ -158,7 +158,7 @@ test('/ai: reenvía a Pollinations con la clave de la app, sin que el usuario po
 });
 
 test('/ai: un modelo que no es de chat (qwen3guard) se cambia por openai', async () => {
-  const w = await W(), env = {KV: memKV()}, realFetch = globalThis.fetch, seen = [];
+  const w = await W(), env = {KV: memKV(), POLLEN_KEY: 'sk_prueba_secreto_123'} /* la clave ya no va en el código: es un secreto del Worker */, realFetch = globalThis.fetch, seen = [];
   globalThis.fetch = async (url, init) => { seen.push(JSON.parse(init.body).model); return new Response('{}', {headers: {'content-type': 'application/json'}}); };
   try { await w.default.fetch(new Request('https://x.workers.dev/ai', {method: 'POST', headers: {origin: 'https://soobroon-beep.github.io', 'cf-connecting-ip': '9.9.9.9'}, body: JSON.stringify({model: 'qwen/qwen3guard-gen-8b', messages: []})}), env); assert.deepStrictEqual(seen, ['openai']); }
   finally { globalThis.fetch = realFetch; }

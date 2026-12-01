@@ -8,7 +8,7 @@
   'use strict';
   const KEY = 'cct_llm_v1', FREE_URL = 'https://text.pollinations.ai/openai', FREE_MODELS = 'https://text.pollinations.ai/models';
   const VX = 'https://vortex-push.soobroon.workers.dev'; // tu servidor VORTEX: reenvía las consultas a Pollinations con la clave de la app
-  const POLLEN_KEY = 'sk_1XvEYtOmiFixsgMve0FAqQz5ghhy7FFT'; // clave de la app (Pollinations, gratuita): nadie tiene que escribir claves para usar la IA
+  const POLLEN_KEY = ''; // ya no hay clave escrita en el código (estaba a la vista de todos y sin créditos): la IA va por tu servidor VORTEX y el servicio gratis
   const GEN_URL = 'https://gen.pollinations.ai/v1/chat/completions', GEN_MODELS = 'https://gen.pollinations.ai/text/models'; // API nueva de Pollinations (con clave de app pk_ gratuita)
   const WEBLLM_CDN = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm';
   const WEBLLM_MODELS = {text: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', code: 'Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC', vision: 'Phi-3.5-vision-instruct-q4f16_1-MLC'};
@@ -200,7 +200,7 @@
   async function chatTask(messages, o, task) {
     const T = TASKS[task], img = hasImage(messages), end = Date.now() + (o.budget || T.budget), left = () => end - Date.now(), errs = [];
     const say = t => { try { o.onProgress && o.onProgress({text: t}); } catch {} };
-    const routes = [[VX + '/ai', '', ''], [FREE_URL, '', ' · gratis'], [GEN_URL, POLLEN_KEY, '']]; // 1) tu servidor VORTEX (IA open source: Cloudflare / Groq), 2) servicio gratis sin clave, 3) Pollinations con la clave de la app // 1) Pollinations con la clave de la app, 2) tu servidor VORTEX, 3) servicio gratis sin clave (si la clave se queda sin créditos)
+    const routes = [[VX + '/ai', '', ''], [FREE_URL, '', ' · gratis']].concat(POLLEN_KEY ? [[GEN_URL, POLLEN_KEY, '']] : []); // 1) tu servidor VORTEX (IA open source: Cloudflare / Groq), 2) servicio gratis sin clave, 3) Pollinations con la clave de la app // 1) Pollinations con la clave de la app, 2) tu servidor VORTEX, 3) servicio gratis sin clave (si la clave se queda sin créditos)
     const one = async (m, msgs) => {
       let last;
       for (const [url, key, tag] of routes) {

@@ -4,7 +4,7 @@ name: Publicar reglas de Firestore
 on:
   push:
     branches: [main]
-    paths: ['firestore.rules', 'firebase.json']
+    paths: ['firestore.rules', 'firebase.json', 'firestore.indexes.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,4 +22,6 @@ jobs:
           if [ -z "$SA" ]; then echo "FIREBASE_SERVICE_ACCOUNT no está configurado: no se publican las reglas."; exit 0; fi
           umask 077; printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx --yes firebase-tools@13 deploy --only firestore:rules --project criptochart-bd774 --non-interactive
+          # índice para que el servidor solo lea las cuentas que tienen bots (con muchos usuarios ahorra miles de lecturas al día); si la cuenta de servicio no tiene permiso de índices, se avisa y el servidor sigue revisando todas
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx --yes firebase-tools@13 deploy --only firestore:indexes --project criptochart-bd774 --non-interactive || echo "::warning::No se pudo publicar el índice de Firestore (permiso «Administrador de índices de Cloud Datastore»). El servidor sigue funcionando revisando todas las cuentas."
           rm -f "$RUNNER_TEMP/sa.json"

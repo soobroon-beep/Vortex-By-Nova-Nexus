@@ -340,7 +340,7 @@ const sumOf = (res, k) => (res || []).reduce((a, r) => a + (r && +r[k] || 0), 0)
 /* ───────── IA de VORTEX (Pollinations con TU clave secreta) ─────────
    La clave de Pollinations (producto gratuito) va aquí fija: cualquier persona usa la IA sin escribir claves ni datos.
    La app le pide la IA a /ai y este Worker la reenvía a gen.pollinations.ai (con límite por IP para que nadie abuse). */
-const POLLEN_KEY = 'sk_1XvEYtOmiFixsgMve0FAqQz5ghhy7FFT';
+const POLLEN_KEY = ''; // la clave ya no va escrita en el código: si algún día hay créditos, se guarda como secreto POLLEN_KEY del Worker
 const AI_KEY_HASH = '2ab4147ae8ba67933529aa916c753628bd1374ba24387f4cfdaabb0a25a9bcb6';
 const AI_URL = 'https://gen.pollinations.ai/v1/chat/completions', AI_MODELS = 'https://gen.pollinations.ai/text/models', AI_MAX_BODY = 1600000, AI_MAX_TOKENS = 4000;
 const AI_MODELS_OK = ['openai', 'openai-fast', 'openai-large', 'mistral', 'gemini', 'gemini-fast', 'deepseek', 'qwen-coder', 'claude-fast', 'grok', 'openai-audio', 'gpt-5.4-mini', 'grok-fast']; // openai-audio: transcribe tu voz (dictado en la PC)
@@ -473,7 +473,7 @@ async function aiRoute(req, env, path, json, cors) {
   const freeAI = !!(env.AI || env.PIXEL_GROQ_KEY || env.CEREBRAS_KEY || env.GROQ_KEY || env.GEMINI_KEY || env.MISTRAL_KEY || env.OPENROUTER_KEY);
   const key = await aiKey(env); if (!key && !freeAI) return json({error: 'El servidor aún no tiene la clave de IA', kind: 'nokey'}, 503);
   if (!aiAllowed(ipOf(req)) || !(await rlOk(env, 'AI_RL', 'ai:' + ipOf(req)))) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429);
-  if (path === '/ai/models') { const r = await fetch(AI_MODELS, {headers: {authorization: 'Bearer ' + key}}); return new Response(r.body, {status: r.status, headers: {...cors, 'content-type': 'application/json', 'cache-control': 'max-age=1800'}}); }
+  if (path === '/ai/models') { const r = await fetch(AI_MODELS, {headers: key ? {authorization: 'Bearer ' + key} : {}}); return new Response(r.body, {status: r.status, headers: {...cors, 'content-type': 'application/json', 'cache-control': 'max-age=1800'}}); }
   if (path === '/ai' && req.method === 'POST') {
     const raw = await req.text(); if (raw.length > AI_MAX_BODY) return json({error: 'La consulta es demasiado grande'}, 413);
     let b; try { b = JSON.parse(raw); } catch { return json({error: 'JSON inválido'}, 400); }

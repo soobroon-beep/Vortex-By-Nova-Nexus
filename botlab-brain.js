@@ -9,7 +9,7 @@
    Puro salvo la llamada a la IA (inyectable). Pruebas: tests/botlab-brain.test.js */
 'use strict';
 const B = require('./botlab-engine.js'), CO = require('./botlab-coach.js');
-const GEN_URL = 'https://gen.pollinations.ai/v1/chat/completions', POLLEN_KEY = 'sk_1XvEYtOmiFixsgMve0FAqQz5ghhy7FFT', FREE_URL = 'https://text.pollinations.ai/openai';
+const GEN_URL = 'https://gen.pollinations.ai/v1/chat/completions', POLLEN_KEY = '', FREE_URL = 'https://text.pollinations.ai/openai';
 const MEM_DAYS = 21, MAX_IDEAS = 8;
 const clone = o => JSON.parse(JSON.stringify(o));
 const hashOf = o => { const s = JSON.stringify(o); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -61,7 +61,7 @@ async function llm(messages, fetchF) {
       if (!r.ok) { last = new Error('Groq ' + r.status); continue; } const j = await r.json(), x = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content; if (x) return String(x);
     } catch (e) { last = e; }
   }
-  for (const model of ['openai', 'mistral']) for (const [url, key] of [[GEN_URL, POLLEN_KEY], [FREE_URL, '']]) {
+  for (const model of ['openai', 'mistral']) for (const [url, key] of (POLLEN_KEY ? [[GEN_URL, POLLEN_KEY]] : []).concat([[FREE_URL, '']])) {
     try {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
       const r = await f(url, {method: 'POST', signal: ctl.signal, headers: Object.assign({'content-type': 'application/json'}, key ? {authorization: 'Bearer ' + key} : {}), body: JSON.stringify({model, messages, max_tokens: 900, temperature: .4})}); clearTimeout(t);
