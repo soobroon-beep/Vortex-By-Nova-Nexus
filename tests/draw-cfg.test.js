@@ -5,7 +5,7 @@ const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 test('todas las herramientas del catálogo tienen ajustes propios', () => {
   const tools = [...app.matchAll(/^\s+\['([a-z0-9]+)', '[^']+', '[^']*', IC\.[a-z0-9]+\]/gm)].map(m => m[1]);
   assert.ok(tools.length >= 50, 'catálogo leído: ' + tools.length);
-  for (const k of tools) { const d = k === 'highlighter' ? {type: 'brush', hl: true} : {type: k}; assert.ok(C.schema(d).some(f => f.k), 'sin ajustes: ' + k); }
+  for (const k of tools) { if (k === 'ghost') continue; /* pincel fugaz: trazos que se desvanecen solos, no se guardan ni se configuran */ const d = k === 'highlighter' ? {type: 'brush', hl: true} : {type: k}; assert.ok(C.schema(d).some(f => f.k), 'sin ajustes: ' + k); }
 });
 test('los valores de fábrica dejan los dibujos anteriores como estaban', () => {
   assert.deepEqual(C.levelsOf({type: 'fib'}), [0, .236, .382, .5, .618, .786, 1]);

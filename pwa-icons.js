@@ -23,7 +23,7 @@
   let saved; try { saved = localStorage.getItem(key); } catch {}
   const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let selected = installed && valid(saved) ? saved : valid(query) ? query : valid(saved) ? saved : 'i01';
-  const initial = selected;
+  let initial = selected;
   function link(rel, id, href, sizes) {
     let el = document.getElementById(id);
     if (!el) { el = document.createElement('link'); el.id = id; el.rel = rel; document.head.appendChild(el); }
@@ -45,5 +45,7 @@
     return true;
   }
   apply(selected);
-  window.CCTAppIcons = {variants, apply, initial, get selected() { return selected; }};
+  /* adopt: el ícono que viene de TU cuenta (al entrar o desde otro dispositivo) pasa a ser el de partida: no se pide «preparar instalación» por él */
+  const adopt = id => { if (!valid(id)) id = 'i01'; selected = id; initial = id; apply(id); try { window.dispatchEvent(new Event('cct-icon')); } catch {} };
+  window.CCTAppIcons = {variants, apply, adopt, get initial() { return initial; }, get selected() { return selected; }};
 })();

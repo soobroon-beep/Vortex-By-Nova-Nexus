@@ -113,6 +113,7 @@ function alertText(a) {
   return clip(`${symName(a.symbol)} · ${k}${a.note ? ' · ' + a.note : ''}`, 300);
 }
 function drawText(key, d) {
+  key = String(key).split('~')[0]; // dibujos de otra pestaña: «BTCUSDT~id»
   const pts = list(d.pts).filter(q => q && Number.isFinite(q.p)).map(q => num(q.p));
   const lab = { long: 'Posición larga (Long)', short: 'Posición corta (Short)', brush: 'Trazo a mano', text: 'Texto', fib: 'Fibonacci', hline: 'Línea horizontal', trend: 'Línea de tendencia', rect: 'Rectángulo' }[d.type] || d.type;
   const extra = d.type === 'long' || d.type === 'short' ? (pts.length ? ` · niveles ${pts.join(' / ')}` : '') : '';

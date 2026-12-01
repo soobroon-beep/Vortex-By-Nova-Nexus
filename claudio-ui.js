@@ -73,7 +73,7 @@
     const sp = pts ? (() => { const w = 60, h = 26, a = pts.length > 40 ? pts.filter((_, i) => i % Math.ceil(pts.length / 40) === 0).concat([pts[pts.length - 1]]) : pts, ys = a.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), t0 = a[0][0], t1 = a[a.length - 1][0] || t0 + 1, d = a.map((p, i) => (i ? 'L' : 'M') + ((p[0] - t0) / (t1 - t0 || 1) * w).toFixed(1) + ' ' + (h - 2 - (p[1] - lo) / (hi - lo || 1) * (h - 4)).toFixed(1)).join(''); return `<svg class="bd-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`; })() : '';
     const ps = s && s.positions ? Object.entries(s.positions) : [], sh = ps.length && ps[0][1].side === 'short';
     const openB = ps.length ? `<em class="bl-open s-${sh ? 'short' : 'long'}" title="${esc(ps.map(([k, p]) => `${p.side === 'short' ? 'SHORT' : 'LONG'} abierta en ${k.replace('USDT', '')}`).join(' · '))}"><i></i>${ps.length > 1 ? ps.length + ' abiertas' : sh ? 'Short' : 'Long'}</em>` : '';
-    return `<div class="bl-row"><button type="button" class="bl-row-m" data-a="${A.key}">${AV(34, on)}<span class="bl-row-n"><b>${NAME}${openB}</b><small>${SYMS.length} monedas · ${K.TF} · ${esc(on ? 'En vivo' : label)}</small></span>${sp}<span class="bl-row-v ${stt ? cls(stt.retPct) : ''}">${stt ? pct(stt.retPct) : '—'}</span><span class="bl-row-go">›</span></button><button type="button" class="bl-tg ${(st.cfg || {}).enabled && !(st.cfg || {}).kill ? 'on' : ''}" data-a="clToggle" title="Encender / apagar" aria-pressed="${!!(st.cfg || {}).enabled}"><i></i></button></div>`;
+    return `<div class="bl-row"><button type="button" class="bl-row-m" data-a="${A.key}">${AV(34, on)}<span class="bl-row-n"><b>${NAME}${openB}</b><small>${SYMS.length} monedas · ${K.TF} · ${esc(on ? 'En vivo' : label)}</small></span>${sp}<span class="bl-row-v ${stt ? cls(stt.retPct) : ''}">${stt ? pct(stt.retPct) : '—'}</span><span class="bl-row-go">›</span></button><button type="button" class="bl-tg ${(st.cfg || {}).enabled && !(st.cfg || {}).kill ? 'on' : ''}" data-a="clToggle" data-k="${A.key}" title="Encender / apagar" aria-pressed="${!!(st.cfg || {}).enabled}"><i></i></button></div>`;
   }
   function liveRow() { // para el Torneo de bots
     if (!OK()) return null;
@@ -159,7 +159,7 @@
     const el = e.target.closest('[data-cl]'); if (!el || !root.contains(el) || el.disabled || !el.closest(VSEL)) return; e.preventDefault(); const a = el.dataset.cl;
     if (a === 'tab') { st.tab = el.dataset.k; return paint(); }
     if (a === 'on') { const cap = +prompt(`Capital virtual para ${NAME} (USDT):`, String(st.cfg && st.cfg.capital || 10000)); if (!(cap >= 100)) return; return setCfg({enabled: true, kill: false, capital: cap, resetAt: st.s ? Date.now() : (st.cfg && st.cfg.resetAt) || 0}); }
-    if (a === 'off') return setCfg({enabled: false});
+    if (a === 'off') { if (!(await (window.CCT_ask ? window.CCT_ask({title: `¿Apagar a ${NAME}?`, text: 'Dejará de operar hasta que lo vuelvas a encender. Su historial se conserva.', ok: 'Apagar', danger: true, always: true}) : Promise.resolve(confirm(`¿Apagar a ${NAME}?`))))) return; return setCfg({enabled: false}); }
     if (a === 'kill') { if (!confirm(`¿Activar el interruptor de emergencia? ${NAME} cerrará sus posiciones en la próxima vela y no abrirá nuevas.`)) return; return setCfg({kill: true}); }
     if (a === 'unkill') return setCfg({kill: false});
     if (a === 'resume') { if (!confirm('¿Reanudar después del límite de drawdown? El nuevo pico será el patrimonio actual.')) return; return setCfg({resume: Date.now()}); }
@@ -168,7 +168,10 @@
     if (a === 'reload') return load();
   }
 
-  async function toggle() { if (!OK()) return; if (!st.loaded) await load(); const on = !(st.cfg && st.cfg.enabled && !st.cfg.kill); await setCfg(on ? {enabled: true, kill: false, capital: (st.cfg && st.cfg.capital) || 10000} : {enabled: false}); if (typeof UI.onChange === 'function') UI.onChange(); }
+  async function toggle() { if (st.tg) return; st.tg = 1; try { await toggle0(); } finally { st.tg = 0; } }
+  async function toggle0() { if (!OK()) { toast('Espera un momento: se está comprobando tu cuenta'); return; } if (!st.loaded) await load(); const on = !(st.cfg && st.cfg.enabled && !st.cfg.kill);
+    if (!on) { const A2 = window.CCT_ask, open = !!(st.s && st.s.positions && Object.keys(st.s.positions).length), t = `${open ? 'Tiene operaciones abiertas: dejará de seguirlas. ' : ''}Dejará de operar hasta que lo vuelvas a encender. Su historial se conserva.`; if (!(await (A2 ? A2({title: `¿Apagar a ${NAME}?`, text: t, ok: 'Apagar', danger: true, always: true}) : Promise.resolve(confirm(`¿Apagar a ${NAME}? ${t}`))))) return; }
+    await setCfg(on ? {enabled: true, kill: false, capital: (st.cfg && st.cfg.capital) || 10000} : {enabled: false}); if (typeof UI.onChange === 'function') UI.onChange(); }
   setInterval(() => { if (st.loaded) load(); }, 5 * 6e4); // sigue avanzando aunque el panel esté cerrado
   setTimeout(() => { if (!st.loaded) load(); }, 6000);
   document.addEventListener('vx:owner', () => { if (OK() && !st.loaded) setTimeout(load, 300); }); // ya se comprobó que es tu cuenta

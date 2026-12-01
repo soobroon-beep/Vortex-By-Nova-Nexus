@@ -299,6 +299,7 @@
       <div class="ln-exl">${feat.map(([id, n]) => `<button type="button" class="ln-exc" data-ex-open title="${esc(n)}">${esc(n)}</button>`).join('')}<span class="ln-exc more">+100</span></div>
       <button type="button" class="primary ln-go" data-ex-open>${svg(IC.plug, 17)} Conectar exchange</button>
       <button type="button" class="small-button ln-go2" data-ln="demo">${svg(IC.eye, 15)} Ver con una cuenta de ejemplo</button>
+      <ol class="ln-how"><li><b>En tu exchange</b> (BingX, Binance, Bybit…) entra a <b>Gestión de API</b> y crea una API Key nueva <b>solo de lectura</b> con acceso a <b>Futuros</b>.</li><li>Toca <b>Conectar exchange</b>, elige tu exchange y pega tu <b>API Key</b> y tu <b>Secret Key</b> (y la Passphrase si tu exchange la pide).</li><li>Listo: aquí verás tu equity, tus posiciones y tu historial; el <b>Coach</b> analiza tu forma de operar.</li></ol>
       <ul class="ln-safe"><li>${svg(IC.shield, 14)}<span>Usa una API Key de <b>solo lectura</b>: Nexus Lens nunca manda órdenes.</span></li><li>${svg(IC.bolt, 14)}<span>La conectas una vez y sirve en toda la app y en tus dispositivos.</span></li></ul>
     </div>`;
   }

@@ -323,3 +323,6 @@ button.ln-tr:hover,button.ln-tr.open{background:rgba(255,255,255,.035)}
 .ln-btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ln-btn2 .ln-wide{margin-top:12px}
 .ln-card .ln-rows+.ln-sub{margin-top:12px}
+
+/* Pasos para conectar (cuenta nueva) */
+.ln-how{max-width:440px;margin:6px auto 12px;padding-left:22px;text-align:left;font-size:12.5px;line-height:1.55;color:var(--muted)}.ln-how li{margin:4px 0}.ln-how b{color:var(--text)}
