@@ -7,7 +7,6 @@
 // Firestore (proKeys/main, bloqueada para cualquier cliente por las reglas); la pública queda en docs/pro-pubkey.pem
 // para cifrar. Cifrar: node scripts/pro-encrypt.js <archivo.pine> <id>
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const OWNER = 'a8d56a29aa7c5208d7748a84e75e4b14c713c521136174e8a652b7a76ac19b28'; // sha-256 del correo del creador (el mismo de plans.js)
 const PRO = [['nova-nexus', 'nova-nexus.pine'], ['nova-osc', 'nova-oscillator.pine'], ['nova-sig', 'nova-signals.pine'], ['nova-scr', 'nova-screener.pine']];
 (async () => {
   const raw = process.env.SA; if (!raw) { console.log('Falta FIREBASE_SERVICE_ACCOUNT'); return; }
@@ -39,10 +38,7 @@ const PRO = [['nova-nexus', 'nova-nexus.pine'], ['nova-osc', 'nova-oscillator.pi
     await db.collection('pro').doc(id).set({code, lines: code.split('\n').length, updatedAt: admin.firestore.FieldValue.serverTimestamp()}); up++;
     console.log(`${id}: subido (${code.split('\n').length} líneas)`);
   }
-  let owner = 0, page;
-  do { const r = await admin.auth().listUsers(1000, page); page = r.pageToken;
-    for (const u of r.users) if (u.email && crypto.createHash('sha256').update(u.email.trim().toLowerCase()).digest('hex') === OWNER) { await db.collection('plans').doc(u.uid).set({tier: 'infinity', by: 'creador', at: Date.now()}); owner++; }
-  } while (page);
+  let owner = 0; { const ou = await require('./owner.js').ownerUid(admin, db); if (ou) { await db.collection('plans').doc(ou).set({tier: 'infinity', by: 'creador', at: Date.now()}, {merge: true}); owner++; } }
   // comprobación: lo que quedó en la colección
   const got = await db.collection('pro').get();
   console.log(`Subidos: ${up} · en Firestore: ${got.size} indicadores (${got.docs.map(d => d.id).join(', ')}) · cuenta del creador marcada Infinity: ${owner}`);

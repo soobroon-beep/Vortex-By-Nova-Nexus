@@ -36,7 +36,8 @@ export default {
     const cors = {'access-control-allow-origin': ok ? origin : 'null', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-allow-headers': req.headers.get('access-control-request-headers') || '*', 'access-control-expose-headers': '*', 'access-control-max-age': '86400', vary: 'origin'};
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
     if (!ok) return new Response('Origen no permitido', {status: 403, headers: cors});
-    if (!allowIp(req.headers.get('cf-connecting-ip') || 'x')) return new Response(JSON.stringify({error: 'Demasiadas peticiones seguidas; espera un momento'}), {status: 429, headers: {...cors, 'content-type': 'application/json', 'retry-after': '20'}});
+    let rlOk = true; if (env && env.RL && typeof env.RL.limit === 'function') { try { rlOk = !!(await env.RL.limit({key: 'ip:' + (req.headers.get('cf-connecting-ip') || 'x')})).success; } catch {} } // tope repartido en toda la red de Cloudflare
+    if (!rlOk || !allowIp(req.headers.get('cf-connecting-ip') || 'x')) return new Response(JSON.stringify({error: 'Demasiadas peticiones seguidas; espera un momento'}), {status: 429, headers: {...cors, 'content-type': 'application/json', 'retry-after': '20'}});
     if (+(req.headers.get('content-length') || 0) > 256 * 1024) return new Response('Demasiado grande', {status: 413, headers: cors});
     const t = targetOf(req.url); if (!t) return new Response('Destino no válido', {status: 400, headers: cors});
     const headers = new Headers(); for (const [k, v] of req.headers) { const l = k.toLowerCase(); if (!DROP.has(l) && !l.startsWith('cf-') && !l.startsWith('sec-') && !l.startsWith('access-control-')) headers.set(k, v); }

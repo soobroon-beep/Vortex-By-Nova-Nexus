@@ -75,3 +75,19 @@ El reentrenamiento (diario en el servidor y «Optimizar ahora» en el panel) aju
 3. Opcional: crea el secreto `JEV_API_KEY` con tu clave de console.typesafe.ai para usar Jev real; sin ella usa el evaluador local con el mismo esquema.
 4. En VORTEX (PC) abre Nova Bot Lab → tarjeta **Claudio** → «Encender a Claudio». Empieza plano en la siguiente vela de 1 h. Simulación con capital virtual: no envía órdenes reales.
 Pruebas: `node --test tests/claudio.test.js tests/claudio-run.test.js`.
+
+## Seguridad (lo que ya está y lo que se activa en las consolas)
+Ya activo en el código:
+- **CSP estricta** (`_headers`): sin `unsafe-inline`; solo corre el código de VORTEX y los bloques del HTML con su huella SHA-256 (las recalcula `scripts/csp-hashes.js` en cada publicación; `tests/security.test.js` lo vigila). Clickjacking bloqueado (`frame-ancestors 'self'`), HSTS de 2 años.
+- **Reglas de Firestore**: cada cuenta solo lee/escribe lo suyo, con sesión de Google verificada; planes y código PRO solo los escribe el servidor.
+- **Bóveda de secretos** (`vault.js`): webhooks de Discord, token de Telegram, webhook propio, clave de «Tu IA» y ajustes con claves se guardan cifrados con AES-256-GCM y una llave por cuenta, sellada por el Worker (`/vault/seal`, AAD = uid). Las llaves del exchange ya iban selladas igual. En el dispositivo las llaves son CryptoKey no exportables.
+- **Workers**: identidad verificada con la firma de Google, orígenes permitidos, destinos permitidos (sin proxy abierto) y límites de peticiones por IP repartidos en toda la red de Cloudflare (enlaces `RL` / `AI_RL`; si la cuenta no los admite, el flujo publica sin ellos y quedan los límites en memoria).
+- Registros públicos de GitHub Actions: los diagnósticos de bots solo imprimen la cuenta del creador. El conector de Neural Brain solo une cuentas con el correo **verificado** por Google.
+- El creador se reconoce por `plans/{uid}.by = 'creador'` (servidor), ya no por la huella de su correo en el código.
+
+Pasos recomendados en las consolas (una sola vez):
+1. **App Check (anti-bots, gratis)**: Firebase Console › App Check › registra la app web con **reCAPTCHA v3** (crea la clave en google.com/recaptcha/admin con los dominios `vortex-nexus.pages.dev` y `dev.vortex-nexus.pages.dev`). Pega la *clave del sitio* en `firebase-config.js` → `appCheckSiteKey`. Publica, espera 1–2 días viendo las métricas de App Check y luego pulsa **Aplicar (Enforce)** para Cloud Firestore.
+2. **Clave web de Firebase**: Google Cloud Console › APIs y servicios › Credenciales › la «Browser key» → Restricciones de aplicación: *Sitios web* `https://vortex-nexus.pages.dev/*` y `https://dev.vortex-nexus.pages.dev/*`.
+3. **Authentication › Configuración › Dominios autorizados**: deja solo los dominios que uses (quita `soobroon-beep.github.io` si ya no sirves la app ahí).
+4. **Firebase › Uso y facturación**: con muchos usuarios conviene el plan Blaze con una **alerta de presupuesto** (p. ej. 5 USD) para que nada se detenga al pasar la cuota gratis.
+5. **GitHub**: *Secret scanning* y *Push protection* ya están activos. Si ya no usas GitHub Pages para la app, apágalo en Settings › Pages (esa copia no lleva las cabeceras de seguridad de Cloudflare).

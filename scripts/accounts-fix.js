@@ -7,7 +7,6 @@
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs'), path = require('path');
-const OWNER = 'a8d56a29aa7c5208d7748a84e75e4b14c713c521136174e8a652b7a76ac19b28'; // sha-256 del correo del creador (igual que plans.js)
 const sha = e => crypto.createHash('sha256').update(String(e || '').trim().toLowerCase()).digest('hex');
 const RANK = {free: 0, plus: 1, infinity: 2};
 const grantPatch = (tier, now) => ({trialTier: tier, trialEnd: now + 3650 * 864e5, comp: 'prueba-creador'}); // ~10 años; para quitarlo, borra la línea del archivo y pon trialEnd a 0 a mano
@@ -17,7 +16,7 @@ function bestTier(cur, tier, now) {
 }
 function readGrants(file) {
   let g = []; try { g = JSON.parse(fs.readFileSync(file, 'utf8')).grants || []; } catch {}
-  return g.filter(x => x && /^[a-f0-9]{64}$/.test(x.h) && RANK[x.tier] > 0 && x.h !== OWNER);
+  return g.filter(x => x && /^[a-f0-9]{64}$/.test(x.h) && RANK[x.tier] > 0);
 }
 
 async function main() {

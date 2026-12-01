@@ -15,7 +15,8 @@
   const money = k => { const c = curP(); return fmtAmt(c[k], c.currency) + ' ' + c.currency.toUpperCase(); };
   function setLoc(l) { if (!l || !l.currency || !(l.plus > 0)) return; const ch = !LOC || LOC.currency !== l.currency || LOC.plus !== l.plus || LOC.infinity !== l.infinity; LOC = {currency: l.currency, plus: +l.plus, infinity: +l.infinity, at: Date.now()}; try { localStorage.setItem(LOC_LS, JSON.stringify(LOC)); } catch {} if (ch && ov && !ov.hidden) render(); }
   async function loadLoc() { if (LOC && Date.now() - (LOC.at || 0) < 12 * 3600e3) return; try { const r = await fetch(PAY + '/'); const j = await r.json(); setLoc(j.local); } catch {} }
-  const OWNER = 'a8d56a29aa7c5208d7748a84e75e4b14c713c521136174e8a652b7a76ac19b28'; // sha-256 del correo del dueño (no se publica el correo)
+  /* El creador se reconoce SOLO por lo que dice el servidor (plans/{uid}.by = 'creador', que la app no puede escribir).
+     Antes la página traía la huella del correo del creador: con ella alguien podía comprobar si un correo era el suyo. */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const load = () => { try { return Object.assign({tier: 'free'}, JSON.parse(localStorage.getItem(LS) || '{}')); } catch { return {tier: 'free'}; } };
   const save = s => { try { localStorage.setItem(LS, JSON.stringify(s)); } catch {} };
@@ -355,13 +356,14 @@
   }
   async function setUser(u) {
     user = u || null; if (user && st.uid && st.uid !== user.uid) st = {tier: 'free'}; // otra cuenta en este dispositivo: empieza en Gratis
-    let o = false;
-    if (u && u.email && root.crypto && crypto.subtle) try {
-      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(u.email).trim().toLowerCase()));
-      o = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('') === OWNER;
-    } catch {}
+    let o = false, known = !u;
+    for (let i = 0; u && !known && i < 4; i++) { // se pregunta al servidor; sin respuesta NO se decide (así nunca se trata al creador como cuenta ajena)
+      try { const fb = root.firebase; if (!fb || !fb.firestore) throw 0; const sn = await fb.firestore().doc('plans/' + u.uid).get(); o = !!(sn.exists && (sn.data() || {}).by === 'creador'); known = true; }
+      catch { await new Promise(r => setTimeout(r, 1500 * (i + 1))); if ((user ? user.uid : '') !== u.uid) return; }
+    }
     if ((user ? user.uid : '') !== (u ? u.uid : '')) return; // mientras se calculaba, cambió la cuenta: manda la llamada más nueva
-    owner = o; ownerUid = u ? u.uid : ''; st.own = o; if (user && !st.srv) st.tier = 'free'; // un plan que no vino del servidor no cuenta
+    if (u && !known) { setTimeout(() => { if (user && user.uid === u.uid && ownerUid !== u.uid) setUser(u); }, 30000); }
+    owner = o; ownerUid = u && known ? u.uid : ''; st.own = o; if (user && !st.srv) st.tier = 'free'; // un plan que no vino del servidor no cuenta
     save(st); badge(); if (ov && !ov.hidden) render();
     try { document.dispatchEvent(new CustomEvent('vx:owner', {detail: {uid: ownerUid, owner: o}})); } catch {}
     if (user) { refreshServer(); if (payReturn.pending) { const f = payReturn.pending; payReturn.pending = null; f(); } else refreshPay(); } // planes: los confirma el servidor (referido en plans/{uid}, pago en vortex-pay)

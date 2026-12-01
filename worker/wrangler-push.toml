@@ -33,3 +33,17 @@ binding = "AI"
 
 [vars]
 ALLOWED_ORIGIN = "https://soobroon-beep.github.io,https://vortex-nexus.pages.dev,https://dev.vortex-nexus.pages.dev"
+
+# Límites de peticiones por IP en toda la red de Cloudflare (contra abuso / ataques de muchas consultas). Si la cuenta no los admite,
+# el flujo publica sin este bloque y el Worker usa sus límites en memoria.
+# >>> RL
+[[ratelimits]]
+name = "RL"
+namespace_id = "7101"
+simple = { limit = 300, period = 60 }
+
+[[ratelimits]]
+name = "AI_RL"
+namespace_id = "7102"
+simple = { limit = 20, period = 60 }
+# <<< RL

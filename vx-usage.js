@@ -32,7 +32,8 @@
       const uid = tok && C() ? C().uid() : '';
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
       const base = {uid, dev: devType(), pwa: pwa(), tz: tz.slice(0, 48), lang: (navigator.language || '').slice(0, 12), ver: ver(), plan: planNow()};
-      const post = body => fetch(url, {method: 'POST', headers: Object.assign({'content-type': 'application/json'}, tok ? {authorization: 'Bearer ' + tok} : {}), body: JSON.stringify(body), keepalive: true});
+      let ac = ''; try { if (F.appCheckSiteKey && window.firebase && firebase.appCheck) ac = (await firebase.appCheck().getToken()).token || ''; } catch (e) {} // App Check encendido: el latido también lleva su comprobante
+      const post = body => fetch(url, {method: 'POST', headers: Object.assign({'content-type': 'application/json'}, tok ? {authorization: 'Bearer ' + tok} : {}, ac ? {'x-firebase-appcheck': ac} : {}), body: JSON.stringify(body), keepalive: true});
       const known = (() => { try { return localStorage.getItem(LS_OK) === '1'; } catch (e) { return false; } })();
       const create = () => post({writes: [{update: {name, fields: Object.fromEntries(Object.entries(Object.assign({}, base, {n: 1, src: srcHost()})).map(([k, v]) => [k, sv(v)]))}, currentDocument: {exists: false}, updateTransforms: [{fieldPath: 'at', setToServerValue: 'REQUEST_TIME'}, {fieldPath: 'first', setToServerValue: 'REQUEST_TIME'}]}]});
       const update = () => post({writes: [{update: {name, fields: Object.fromEntries(Object.entries(base).map(([k, v]) => [k, sv(v)]))}, updateMask: {fieldPaths: Object.keys(base)}, currentDocument: {exists: true}, updateTransforms: [{fieldPath: 'at', setToServerValue: 'REQUEST_TIME'}].concat(session ? [{fieldPath: 'n', increment: {integerValue: '1'}}] : [])}]});

@@ -346,6 +346,10 @@ const AI_URL = 'https://gen.pollinations.ai/v1/chat/completions', AI_MODELS = 'h
 const AI_MODELS_OK = ['openai', 'openai-fast', 'openai-large', 'mistral', 'gemini', 'gemini-fast', 'deepseek', 'qwen-coder', 'claude-fast', 'grok', 'openai-audio', 'gpt-5.4-mini', 'grok-fast']; // openai-audio: transcribe tu voz (dictado en la PC)
 const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const aiHits = new Map(); // límite por IP (por instancia): evita que alguien gaste tus créditos a lo loco
+/* Límite de peticiones REPARTIDO en toda la red de Cloudflare (enlaces «RL» y «AI_RL» del Worker): aunque alguien mande miles de
+   consultas desde muchos servidores a la vez, cada IP tiene su cupo por minuto. Si el enlace no existe, se usa el límite en memoria. */
+async function rlOk(env, name, key) { const b = env && env[name]; if (!b || typeof b.limit !== 'function') return true; try { const r = await b.limit({key: String(key).slice(0, 120)}); return !!(r && r.success); } catch { return true; } }
+const ipOf = req => req.headers.get('cf-connecting-ip') || 'x';
 function aiAllowed(ip, now = Date.now()) { const h = (aiHits.get(ip) || []).filter(t => now - t < 60000); if (h.length >= 20) return false; h.push(now); aiHits.set(ip, h); if (aiHits.size > 5000) aiHits.clear(); return true; }
 /* ───────── IA open source y gratis (sin créditos): Cloudflare Workers AI → Groq → Pollinations ─────────
    Cada uso tiene su modelo: chat (Nexus Pixel, briefing), vision (Analizar gráfico con captura) y code (Laboratorio de Pine).
@@ -468,7 +472,7 @@ async function aiRoute(req, env, path, json, cors) {
   }
   const freeAI = !!(env.AI || env.PIXEL_GROQ_KEY || env.CEREBRAS_KEY || env.GROQ_KEY || env.GEMINI_KEY || env.MISTRAL_KEY || env.OPENROUTER_KEY);
   const key = await aiKey(env); if (!key && !freeAI) return json({error: 'El servidor aún no tiene la clave de IA', kind: 'nokey'}, 503);
-  if (!aiAllowed(req.headers.get('cf-connecting-ip') || 'x')) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429);
+  if (!aiAllowed(ipOf(req)) || !(await rlOk(env, 'AI_RL', 'ai:' + ipOf(req)))) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429);
   if (path === '/ai/models') { const r = await fetch(AI_MODELS, {headers: {authorization: 'Bearer ' + key}}); return new Response(r.body, {status: r.status, headers: {...cors, 'content-type': 'application/json', 'cache-control': 'max-age=1800'}}); }
   if (path === '/ai' && req.method === 'POST') {
     const raw = await req.text(); if (raw.length > AI_MAX_BODY) return json({error: 'La consulta es demasiado grande'}, 413);
@@ -586,6 +590,7 @@ export default {
     if (req.method === 'POST' && path === '/ext/scr') return scrExt(req, env); // el Motor (GitHub Actions) calculó el Screener con Binance: aquí se aparta la franja y se avisa a los celulares + radar
     if (req.method === 'POST' && (path === '/ind/jobs' || path === '/ind/report')) return indRoute(req, env, path); // alertas con indicador (GitHub Actions) // Nova Bot Lab (GitHub Actions): avisos de tus bots a tus celulares
     if (!ok) return json({error: 'Origen no permitido'}, 403);
+    if (!(await rlOk(env, 'RL', 'ip:' + ipOf(req)))) return json({error: 'Demasiadas peticiones seguidas; espera un momento'}, 429); // tope por IP para todo lo público (mercado, macro, registro de avisos…)
     if (path === '/ai' || path.startsWith('/ai/')) return aiRoute(req, env, path, json, cors);
     if (req.method === 'GET' && path === '/macro') return macroRoute(env, json, cors);
     if (req.method === 'GET' && path === '/yh') return yhRoute(req, json, cors); // velas de bolsa/índices/divisas para request.security de Pine
@@ -757,10 +762,12 @@ export async function vaultRoute(env, path, b, json, fetchFn = fetch) {
    El paper trading de tus bots corre cada hora en GitHub Actions (scripts/botlab-retrain.js). Cuando un bot compra, vende o cierra,
    el script llama aquí con la llave BOT_PUSH_KEY (secreto del Worker que se deriva de FIREBASE_SERVICE_ACCOUNT al publicarlo)
    y se avisa a los celulares en los que iniciaste sesión con esa cuenta (la app manda tu uid al registrar el celular). */
+/* llave del servidor: la nueva (HMAC con la llave privada) o, mientras se actualizan los trabajos que ya estaban corriendo, la anterior */
+const botKeyOk = (env, k) => !!((env.BOT_PUSH_KEY && sameKey(k, env.BOT_PUSH_KEY)) || (env.BOT_PUSH_KEY_OLD && sameKey(k, env.BOT_PUSH_KEY_OLD)));
 export function sameKey(a, b) { a = String(a || ''); b = String(b || ''); if (!a || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
 async function botPush(req, env) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 20000)); } catch { return J({error: 'JSON inválido'}, 400); }
-  if (!env.BOT_PUSH_KEY || !sameKey(b && b.key, env.BOT_PUSH_KEY)) return J({error: 'No autorizado'}, 401);
+  if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401);
   const uid = String(b.uid || ''); if (!/^[A-Za-z0-9]{10,64}$/.test(uid)) return J({error: 'uid inválido'}, 400);
   const msgs = (Array.isArray(b.msgs) ? b.msgs : []).slice(0, 6).map(m => ({title: String(m.title || 'VORTEX').slice(0, 80), body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'bot').slice(0, 80), url: APP_URL + '#bots'})).filter(m => m.body);
   if (!msgs.length) return J({ok: true, sent: 0});
@@ -778,7 +785,7 @@ async function botPush(req, env) {
    celulares que activaron las señales y le pasa las señales al radar de Nexus Pixel. */
 async function scrExt(req, env) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 200000)); } catch { return J({error: 'JSON inválido'}, 400); }
-  if (!env.BOT_PUSH_KEY || !sameKey(b && b.key, env.BOT_PUSH_KEY)) return J({error: 'No autorizado'}, 401);
+  if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401);
   const tf = b.tf === '4h' ? '4h' : '1h', now = Date.now(), slot = SCR.slotOf(tf, now);
   if (+b.slot !== slot) return J({ok: false, why: 'franja vencida'});
   const st = (await env.KV.get('scr', 'json')) || {};
@@ -796,7 +803,7 @@ async function scrExt(req, env) {
 /* ───────── Alertas con indicador con la app cerrada (las calcula scripts/ind-alerts.js en GitHub Actions) ───────── */
 async function indRoute(req, env, path) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 400000)); } catch { return J({error: 'JSON inválido'}, 400); }
-  if (!env.BOT_PUSH_KEY || !sameKey(b && b.key, env.BOT_PUSH_KEY)) return J({error: 'No autorizado'}, 401);
+  if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401);
   const S = storeOf(env);
   if (path === '/ind/jobs') { // alertas encendidas de cada celular (con el uid verificado de la cuenta para leer sus scripts Pine), por páginas
     const all = await S.ids('ind'), from = Math.max(0, +b.from || 0), lim = b.from == null ? all.length : Math.min(150, Math.max(1, +b.limit || 100));

@@ -218,8 +218,8 @@
     if (box.dataset.sig === sig && box.childElementCount) { renderStatus(now); return; } box.dataset.sig = sig; // misma lista: no se vuelve a dibujar (sin parpadeo)
     box.innerHTML = list.slice(0, st.shown).map(i => {
       const isNew = st.lastSeen && i.t > st.lastSeen;
-      return `<article class="nw-item ${i.impact === 'alto' ? 'hi' : ''}"><div class="nw-meta"><span class="nw-chip c-${i.cat}">${CAT_LABEL[i.cat] || i.cat}</span>${i.impact === 'alto' ? '<span class="nw-imp" title="Alto impacto en el mercado">● Alto impacto</span>' : ''}${isNew ? '<span class="nw-new">NUEVA</span>' : ''}<span class="nw-time" data-t="${i.t}">${relTime(i.t, now)}</span></div>
-        <h3>${i.link ? `<a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a>` : esc(i.title)}</h3>
+      return `<article class="nw-item ${i.impact === 'alto' ? 'hi' : ''}"><div class="nw-meta"><span class="nw-chip c-${esc(String(i.cat || '').replace(/[^a-z]/g, ''))}">${esc(CAT_LABEL[i.cat] || i.cat)}</span>${i.impact === 'alto' ? '<span class="nw-imp" title="Alto impacto en el mercado">● Alto impacto</span>' : ''}${isNew ? '<span class="nw-new">NUEVA</span>' : ''}<span class="nw-time" data-t="${+i.t || 0}">${relTime(i.t, now)}</span></div>
+        <h3>${/^https?:\/\//i.test(i.link || '') ? `<a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a>` : esc(i.title)}</h3>
         ${i.desc ? `<p>${esc(i.desc)}</p>` : ''}<div class="nw-src">${esc(i.src)}</div></article>`;
     }).join('') + (list.length > st.shown ? `<button class="nw-more" id="nwMore">Ver más (${list.length - st.shown})</button>` : '');
     renderStatus(now);

@@ -3,13 +3,22 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Configuración, dibujos, indicadores y scripts: solo el dueño de la cuenta (mismo uid en PC, celular y cualquier dispositivo).
+    // Sesión válida y con el correo de Google verificado (o un proveedor sin correo): nadie entra con una cuenta a medio crear.
+    function signedAs(userId) {
+      return request.auth != null && request.auth.uid == userId
+          && (request.auth.token.get('email_verified', true) == true || request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com');
+    }
     match /users/{userId}/data/{docId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null
-                            && request.auth.uid == userId
+      allow read: if signedAs(userId);
+      allow create, update: if signedAs(userId)
                             && docId in ['cct_mobile', 'scripts', 'botlab', 'claudio', 'exchanges', 'radar', 'journal', 'vigia', 'ownai', 'prefs', 'sala', 'sala_props']
                             && request.resource.size() < 1000000;   // tope de Firestore: 1 MiB por documento
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      // Bóveda: la llave de datos de tu cuenta, SELLADA por el servidor (vault.js). Se crea una sola vez y no se puede cambiar ni borrar desde la app
+      // (así nadie que tome tu sesión un momento puede reemplazarla para dejarte sin poder abrir tus secretos).
+      allow create: if signedAs(userId) && docId == 'vault'
+                    && request.resource.data.keys().hasOnly(['box', 'v', 'at'])
+                    && request.resource.data.box is string && request.resource.data.box.size() < 400 && request.resource.data.box.matches('^v1[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$');
+      allow delete: if signedAs(userId) && docId != 'vault';
     }
 
     // Nova Bot Lab: 'botlab' (tus bots) lo escribe la app; 'botlab_server' (resultados del reentrenamiento) solo lo escribe el trabajo programado con credenciales de servicio (que ignora estas reglas); tú solo puedes leerlo.

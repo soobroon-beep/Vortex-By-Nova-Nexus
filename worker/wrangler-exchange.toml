@@ -3,3 +3,11 @@ name = "vortex-exchange"
 main = "exchange-proxy.mjs"
 compatibility_date = "2026-10-01"
 workers_dev = true
+
+# Límite por IP en toda la red de Cloudflare (contra abuso del puente). Si la cuenta no lo admite, se publica sin él (límite en memoria).
+# >>> RL
+[[ratelimits]]
+name = "RL"
+namespace_id = "7103"
+simple = { limit = 600, period = 60 }
+# <<< RL

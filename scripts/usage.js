@@ -9,7 +9,6 @@
    El repositorio es público: el registro solo imprime conteos (nunca correos ni nombres). */
 'use strict';
 const crypto = require('crypto');
-const OWNER = 'a8d56a29aa7c5208d7748a84e75e4b14c713c521136174e8a652b7a76ac19b28'; // sha-256 del correo del creador (el mismo de plans.js)
 const TZ = 'America/Mexico_City', DAY = 864e5, MAX_LIST = 1500;
 
 /* ───────── funciones puras (tests/usage.test.js) ───────── */
@@ -52,10 +51,9 @@ function summarize(users, plans, pres, prevHist, now) {
 async function main() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.SA; if (!raw) { console.log('Falta FIREBASE_SERVICE_ACCOUNT: no se hace nada.'); return; }
   const admin = require('firebase-admin'); admin.initializeApp({credential: admin.credential.cert(JSON.parse(raw))}); const db = admin.firestore();
-  const now = Date.now(), users = []; let page, ownerUid = null;
+  const now = Date.now(), users = []; let page, ownerUid = await require('./owner.js').ownerUid(admin, db);
   do { const r = await admin.auth().listUsers(1000, page); page = r.pageToken;
     for (const u of r.users) {
-      if (u.email && crypto.createHash('sha256').update(u.email.trim().toLowerCase()).digest('hex') === OWNER) ownerUid = u.uid;
       const t = s => (s ? Date.parse(s) || 0 : 0);
       users.push({uid: u.uid, n: (u.displayName || '').slice(0, 60), e: (u.email || '').slice(0, 90), ph: (u.photoURL || '').slice(0, 300), c: t(u.metadata.creationTime), s: t(u.metadata.lastSignInTime), r: t(u.metadata.lastRefreshTime), pv: (u.providerData[0] || {}).providerId || ''});
     }

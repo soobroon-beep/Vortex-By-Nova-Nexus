@@ -29,4 +29,8 @@ jobs:
             echo "Falta el secreto CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions). No se publica nada."; exit 0
           fi
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
-          npx --yes wrangler@4 deploy --config worker/wrangler-exchange.toml
+          if ! npx --yes wrangler@4 deploy --config worker/wrangler-exchange.toml; then
+            echo "::warning::Sin límites de peticiones de Cloudflare: se publica con el límite en memoria."
+            sed '/# >>> RL/,/# <<< RL/d' worker/wrangler-exchange.toml > worker/wrangler-exchange-norl.toml
+            npx --yes wrangler@4 deploy --config worker/wrangler-exchange-norl.toml
+          fi
