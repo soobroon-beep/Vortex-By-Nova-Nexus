@@ -1,0 +1,9 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup": "data", "fieldPath": "act", "indexes": [
+      {"order": "ASCENDING", "queryScope": "COLLECTION"},
+      {"order": "ASCENDING", "queryScope": "COLLECTION_GROUP"}
+    ]}
+  ]
+}

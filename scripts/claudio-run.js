@@ -48,9 +48,10 @@ async function main() {
      (botlab.claudio / botlab.felipe) y su sesión en data/<agente>_server. Felipe arranca encendido solo si Claudio está encendido y nunca se configuró. */
   // Claudia 5 minutos: gemela de Claudio en velas de 5 min, con su propia sesión (data/claudia_server). Agregarla no toca a Claudio ni a Felipe.
   const AGENTS = [{key: 'claudio', K, syms: R.symbols()}, {key: 'felipe', K: K.felipe, syms: K.FELIPE.symbols}, {key: 'claudia', K: K.claudia, syms: R.symbols()}];
-  for (const u of await db.collection('users').listDocuments()) {
-    // Claudio, Felipe y Claudia son solo del creador de VORTEX (plans/{uid}.by = 'creador'): en ninguna otra cuenta corren ni avisan
-    try { const pd = await db.collection('plans').doc(u.id).get(); if (!(pd.exists && pd.data().by === 'creador')) continue; } catch { continue; }
+  // Claudio, Felipe y Claudia son solo del creador de VORTEX (plans/{uid}.by = 'creador'): en ninguna otra cuenta corren ni avisan.
+  // Se busca directo esa cuenta (1 lectura) en vez de revisar el plan de cada usuario (con muchos usuarios gastaba la cuota diaria de Firestore).
+  let owners = []; try { owners = (await db.collection('plans').where('by', '==', 'creador').get()).docs.map(d => db.collection('users').doc(d.id)); } catch (e) { console.log('No se pudo buscar la cuenta del creador: ' + e.message); }
+  for (const u of owners) {
     let items = null; try { const bd = await u.collection('data').doc('botlab').get(); if (bd.exists) items = JSON.parse(bd.data().items || '{}') || {}; } catch {}
     let claudioOn = false;
     for (const A of AGENTS) {

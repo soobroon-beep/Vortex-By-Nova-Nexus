@@ -202,7 +202,13 @@ async function main() {
   admin.initializeApp({credential: admin.credential.cert(JSON.parse(raw))}); const db = admin.firestore(), now = Date.now(); try { require('../markets.js').setStore(require('./candle-store.js').reader(db)); } catch {}
   const force = process.env.FORCE === '1', cache = new Map();
   const getCandles = async (s, i, n) => { const k = s + '|' + i + '|' + n; if (!cache.has(k)) cache.set(k, await history(s, i, n)); return cache.get(k); };
-  const users = await db.collection('users').listDocuments(); let nb = 0, nr = 0, np = 0, nps = 0, nbr = 0, rG = 0, cG = 0, nmir = 0;
+  /* Solo las cuentas con bots (campo «act» del documento botlab, con su índice): con muchos usuarios ya no se lee la cuenta de cada persona cada 15 min.
+     Una vez al día (o si el índice aún no existe) se revisan todas y se marca «act» en los documentos que todavía no lo tienen. */
+  const actOf = S => !!((Array.isArray(S.bots) && S.bots.some(b => b && b.status !== 'archived')) || (S.claudio && S.claudio.cfg && S.claudio.cfg.enabled));
+  let users = null; const fullScan = process.env.FULL_SCAN === '1' || new Date(now).getUTCHours() === 9;
+  if (!fullScan) { try { users = (await db.collectionGroup('data').where('act', '==', true).get()).docs.filter(d => d.id === 'botlab' && d.ref.parent.parent).map(d => d.ref.parent.parent); console.log(`Cuentas con bots: ${users.length}`); } catch (e) { console.log('Índice «act» aún no disponible: se revisan todas las cuentas'); users = null; } }
+  if (!users) { users = await db.collection('users').listDocuments(); for (const u of users) { try { const d = await u.collection('data').doc('botlab').get(); if (d.exists && typeof d.data().act !== 'boolean') { let S0 = {}; try { S0 = JSON.parse(d.data().items || '{}'); } catch {} await d.ref.update({act: actOf(S0)}); } } catch {} } }
+  let nb = 0, nr = 0, np = 0, nps = 0, nbr = 0, rG = 0, cG = 0, nmir = 0;
   for (const u of users) {
     const bd = await u.collection('data').doc('botlab').get(); if (!bd.exists) continue; let S; try { S = JSON.parse(bd.data().items || '{}'); } catch { continue; }
     let links = {}; try { const bb = await u.collection('data').doc('brain_bots').get(); links = (bb.exists && bb.data().bots) || {}; } catch {} const linked = b => links[b.id] && links[b.id].auto !== false;
@@ -223,7 +229,7 @@ async function main() {
       // se vuelve a leer tu documento justo antes de guardar y solo se reemplazan los bots que cambió el servidor (no se pisa lo que hiciste en la app mientras tanto)
       let fresh = S; try { const fd = await u.collection('data').doc('botlab').get(); const F = fd.exists ? JSON.parse(fd.data().items || '{}') : null; if (F && Array.isArray(F.bots)) { const mine = new Map((S.bots || []).filter(b => b && b.updatedAt === now).map(b => [b.id, b])); F.bots = F.bots.map(b => { const m = mine.get(b.id); if (!m) return b; if ((b.updatedAt || 0) !== (upd0.get(b.id) || 0)) { console.log('· un bot se cambió en la app mientras corría el servidor: se respeta lo tuyo (la mejora se aplica al abrir la app)'); return b; } return m; }); fresh = F; } } catch {}
       const str = JSON.stringify(fresh);
-      if (str.length < 990000) { try { await u.collection('data').doc('botlab').set({items: str, updatedAt: admin.firestore.FieldValue.serverTimestamp()}); console.log('· mejora aplicada sola en tus bots'); } catch (e) { console.log('· no se pudo guardar la mejora en tus bots (la app la aplica al abrir): ' + String(e.message || e).slice(0, 100)); } }
+      if (str.length < 990000) { try { await u.collection('data').doc('botlab').set({items: str, act: actOf(fresh), updatedAt: admin.firestore.FieldValue.serverTimestamp()}); console.log('· mejora aplicada sola en tus bots'); } catch (e) { console.log('· no se pudo guardar la mejora en tus bots (la app la aplica al abrir): ' + String(e.message || e).slice(0, 100)); } }
       else console.log('· tus bots ocupan mucho: la mejora la aplica la app al abrir');
     }
     const gateF = RK.gateFor(S.risk, all.flatMap(x => x.status === 'archived' ? [] : x.paper || []), now);
