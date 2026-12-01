@@ -26,6 +26,8 @@ jobs:
           mkdir -p dist
           rsync -a --exclude '.git' --exclude '.github' --exclude 'worker' --exclude 'tests' --exclude 'scripts' --exclude 'docs' --exclude 'dist' \
             --exclude '*.md' --exclude '*.py' --exclude 'tools-gen-*' --exclude 'pwa.test.js' --exclude 'firestore.rules' --exclude 'firebase.json' ./ dist/
+      - name: Seguridad (CSP) · huellas de los scripts dentro del HTML
+        run: node scripts/csp-hashes.js dist
       - name: Publicar
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

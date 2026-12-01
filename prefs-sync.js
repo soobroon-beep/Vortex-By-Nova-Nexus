@@ -8,6 +8,7 @@
   'use strict';
   if (typeof window === 'undefined' || !window.localStorage || /[?&]pane=/.test(location.search)) return;
   const KEYS = ['cct_pixel_v1', 'cct_trade_v1', 'cct_trade_ui_v1', 'cct_tw_v1', 'cct_book_ui_v1', 'cct_news_filter', 'cct_news_tab', 'cct_railLast_v1', 'cct_legOpen_v1', 'cct_pill_pos_v1', 'cct_claudio_local_v1', 'cct_llm_v1', 'vx-style', 'vx-perf', 'cct_app_icon_v1']; // el ícono de la app también es de tu cuenta (antes era del dispositivo y otra cuenta en el mismo navegador veía el tuyo)
+  const SEAL = ['cct_llm_v1'], remBox = {}; // llevan claves de IA: viajan cifrados con la llave de tu cuenta (vault.js)
   const RELOAD = ['cct_pixel_v1', 'cct_trade_v1', 'cct_tw_v1', 'cct_claudio_local_v1', 'cct_llm_v1']; // los únicos que necesitan recargar para aplicarse
   const META = 'cct_prefs_at', MAX_VAL = 250000, LS = window.localStorage, t0 = Date.now();
   const C = () => window.CCTCloudPriv;
@@ -21,7 +22,9 @@
   async function push() {
     clearTimeout(timer); const c = C(); if (!pulled || !c || !c.ready() || window.__vxAcctSwitch) return;
     const v = {}, a = {};
-    for (const k of KEYS) { if (!at[k]) continue; const x = LS.getItem(k); if (x != null && x.length > MAX_VAL) continue; v[k] = x; a[k] = at[k]; }
+    for (const k of KEYS) { if (!at[k]) continue; let x = LS.getItem(k); if (x != null && x.length > MAX_VAL) continue;
+      if (x && SEAL.includes(k)) { const V = window.CCTVault, b = V ? await V.seal(x) : null; if (!b) { const r = remBox[k]; if (r) { v[k] = r.box; a[k] = r.at; } continue; } x = b; } // ajustes con claves: solo CIFRADOS (si la bóveda no está lista, se suben después)
+      v[k] = x; a[k] = at[k]; }
     try { await c.set('prefs', {v, at: a, upd: Date.now()}); } catch (e) { /* sin conexión: se reintenta en el siguiente cambio o al ocultar la app */ }
   }
   async function pull() {
@@ -31,13 +34,14 @@
     let d = null; try { d = await c.get('prefs'); } catch { return; } finally { busy = false; }
     pulled = true; const changed = [];
     let other = false; { let ow = ''; try { ow = LS.getItem('cct_prefs_uid') || ''; } catch {} if (ow && ow !== uid) { at = {}; other = true; } try { set0.call(LS, 'cct_prefs_uid', uid); } catch {} } // ajustes de otra cuenta en este navegador: gana lo de TU cuenta y no se suben a ella
-    const ra = (d && d.at) || {}, rv = (d && d.v) || {};
+    const ra = (d && d.at) || {}, rv = Object.assign({}, (d && d.v) || {}), skip = new Set();
+    for (const k of SEAL) if (window.CCTVault && CCTVault.isBox(rv[k])) { remBox[k] = {box: rv[k], at: +ra[k] || 0}; const pt = await CCTVault.open(rv[k]); if (pt == null) skip.add(k); else rv[k] = pt; } // no se pudo abrir: ese ajuste se deja como está aquí
     applying = true;
     try { if (other) for (const k of KEYS) if (!(+ra[k] > 0) && LS.getItem(k) != null) { LS.removeItem(k); changed.push(k); } } catch {} // la personalización es POR CUENTA: lo que dejó la otra cuenta en este navegador no se hereda
-    try { for (const k of KEYS) { const t = +ra[k] || 0; if (t > (at[k] || 0)) { if (rv[k] == null) LS.removeItem(k); else LS.setItem(k, rv[k]); at[k] = t; changed.push(k); } } }
+    try { for (const k of KEYS) { if (skip.has(k)) continue; const t = +ra[k] || 0; if (t > (at[k] || 0)) { if (rv[k] == null) LS.removeItem(k); else LS.setItem(k, rv[k]); at[k] = t; changed.push(k); } } }
     finally { applying = false; }
     try { set0.call(LS, META, JSON.stringify(at)); } catch {}
-    if (KEYS.some(k => (at[k] || 0) > (+ra[k] || 0))) push(); // lo de este dispositivo que es más nuevo, a tu cuenta
+    if (KEYS.some(k => !skip.has(k) && (at[k] || 0) > (+ra[k] || 0))) push(); // lo de este dispositivo que es más nuevo, a tu cuenta
     if (changed.includes('vx-style') && window.VXTheme && window.VXTheme.refresh) window.VXTheme.refresh(); // el estilo se aplica al momento
     if (changed.includes('cct_app_icon_v1') && window.CCTAppIcons && CCTAppIcons.adopt) { applying = true; try { CCTAppIcons.adopt(LS.getItem('cct_app_icon_v1') || 'i01'); } finally { applying = false; } } // ícono de tu cuenta, sin pedirte «preparar instalación»
     if (changed.includes('vx-perf') && window.VXTheme && window.VXTheme.refreshPerf) window.VXTheme.refreshPerf(); // modo ligero/completo: al momento

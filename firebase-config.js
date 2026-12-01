@@ -10,5 +10,8 @@ window.CCT_FIREBASE = {
   projectId: "criptochart-bd774",
   storageBucket: "criptochart-bd774.firebasestorage.app",
   messagingSenderId: "803196219118",
-  appId: "1:803196219118:web:c1a525dc60f0478d5e0dff"
+  appId: "1:803196219118:web:c1a525dc60f0478d5e0dff",
+  // App Check (anti-bots, gratis): pega aquí la «clave del sitio» de reCAPTCHA v3 registrada en Firebase Console › App Check.
+  // Vacía = apagado (todo funciona igual). Ver INSTALL.md › Seguridad.
+  appCheckSiteKey: ""
 };

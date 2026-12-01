@@ -2,6 +2,12 @@
    SOLO hitos grandes: lanzamiento, IA, Nova Bot Lab, publicación con planes y un resumen de mejoras.
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
 window.CCT_CHANGELOG = [
+  {v: '3.51', d: '1 dic 2026', t: 'Seguridad reforzada', items: [
+    'Nueva sección Configuración › Seguridad y privacidad: 10 capas de protección con su estado en vivo, qué datos usamos y para qué, exportar tus datos y eliminar tu cuenta.',
+    'Bóveda cifrada por cuenta (AES-256-GCM): webhooks, tokens y la clave de «Tu IA» ya no se guardan legibles en la nube.',
+    'Página blindada con una política de seguridad estricta: un código inyectado ya no puede ejecutarse.',
+    'Límites anti-abuso en los servidores y reglas más estrictas en la base de datos.'
+  ]},
   {v: '3.50', d: '1 dic 2026', t: 'Versión estable', items: [
     'Tu posición real del exchange solo sale en el gráfico del mismo exchange y la misma moneda donde la abriste.',
     'Cada pestaña de gráficos guarda sus propios dibujos e indicadores (el aspecto del gráfico se comparte).',

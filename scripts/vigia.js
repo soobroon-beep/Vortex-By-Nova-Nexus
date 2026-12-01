@@ -14,7 +14,6 @@ const crypto = require('crypto');
 const { execSync } = require('child_process');
 
 const URL0 = process.env.VIGIA_URL || 'https://vortex-nexus.pages.dev/';
-const OWNER = 'a8d56a29aa7c5208d7748a84e75e4b14c713c521136174e8a652b7a76ac19b28'; // sha-256 del correo del creador (el mismo de plans.js)
 const HOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,120}$/;
 const MAX_ITEMS = 150, MISS_TO_RESOLVE = 2;
 /* Los servidores de GitHub están en EE. UU. y Binance.com BLOQUEA a EE. UU. (HTTP 451 «ubicación restringida»).
@@ -201,7 +200,7 @@ async function main() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) { console.log('Falta FIREBASE_SERVICE_ACCOUNT: no se guarda nada.'); return; }
   const admin = require('firebase-admin'); admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) }); const db = admin.firestore();
   let uid = null, page;
-  do { const r = await admin.auth().listUsers(1000, page); page = r.pageToken; for (const u of r.users) if (u.email && crypto.createHash('sha256').update(u.email.trim().toLowerCase()).digest('hex') === OWNER) uid = u.uid; } while (page && !uid);
+  uid = await require('./owner.js').ownerUid(admin, db); void page;
   if (!uid) { console.log('No se encontró la cuenta del creador.'); return; }
   // salud del servidor: que el Motor siga vivo y que las velas de VORTEX estén al día
   try {

@@ -242,8 +242,13 @@ async function run() {
   let n = 0;
   const people = await ndb.collection('users').get();
   for (const d of people.docs) {
-    const email = d.data() && d.data().email; if (!email) continue;
-    try { const r = await syncUser({ uid: d.id, email }); if (r) n++; } catch (e) { console.warn('Una cuenta falló:', String(e.message || e).slice(0, 200)); }
+    /* SEGURIDAD: el correo NO se toma del documento (lo escribe la app y alguien podría poner el correo de otra persona para
+       recibir sus datos). Se toma de la cuenta de inicio de sesión de Neural Brain y debe estar VERIFICADO (Google). */
+    let email = '', onlyCreator = false;
+    try { const au = await nb.auth().getUser(d.id); if (au && au.emailVerified && au.email) email = au.email; }
+    catch (e) { if (!/not.?found/i.test(String(e && (e.code || e.message)))) { email = (d.data() && d.data().email) || ''; onlyCreator = true; } } // sin permiso para leer las cuentas de Neural Brain: solo se conecta la cuenta del creador
+    if (!email) continue;
+    try { const r = await syncUser({ uid: d.id, email, onlyCreator }); if (r) n++; } catch (e) { console.warn('Una cuenta falló:', String(e.message || e).slice(0, 200)); }
   }
   console.log(`${appName}: ${n} cerebro(s) actualizados.`);
 
@@ -252,6 +257,8 @@ async function run() {
     const conn = (await uref.collection('settings').doc('connections').get()).data() || {};
     if (conn[APP] === false) return false;
     let su; try { su = await src.auth().getUserByEmail(nbUser.email); } catch { return false; }
+    if (!su || !su.emailVerified) return false; // la cuenta de VORTEX también con correo verificado
+    if (nbUser.onlyCreator) { try { const pl = (await sdb.collection('plans').doc(su.uid).get()).data() || {}; if (pl.by !== 'creador') return false; } catch { return false; } }
     const now = Date.now();
     let items, claudioSrv = null, felipeSrv = null, claudiaSrv = null;
     if (APP === 'novahub') {

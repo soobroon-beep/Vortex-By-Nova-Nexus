@@ -10,6 +10,7 @@ const better = (a, b) => net(a) !== net(b) ? net(a) > net(b) : bt(a) !== bt(b) ?
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) return console.log('Sin FIREBASE_SERVICE_ACCOUNT');
   const admin = require('firebase-admin'); admin.initializeApp({credential: admin.credential.cert(JSON.parse(raw))}); const db = admin.firestore(), now = Date.now(), APPLY = process.env.APPLY === '1';
   for (const u of await db.collection('users').listDocuments()) {
+    { let pl = {}; try { pl = (await db.collection('plans').doc(u.id).get()).data() || {}; } catch {} if (pl.by !== 'creador') continue; } // los registros de GitHub son públicos: solo la cuenta del creador, nunca bots de otras personas
     const ref = u.collection('data').doc('botlab'), d = await ref.get(); if (!d.exists) continue; let S; try { S = JSON.parse(d.data().items || '{}'); } catch { continue; }
     const live = (S.bots || []).filter(b => b && b.status !== 'archived' && !((S.deleted || {})[b.id] >= (b.updatedAt || 0))), groups = new Map();
     for (const b of live) { const k = b.preset || ('nombre:' + String(b.name || '').trim().toLowerCase()); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); }

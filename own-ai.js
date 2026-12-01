@@ -42,14 +42,18 @@
     pulled = ''; if (L()) L().ownSave(null); try { localStorage.removeItem('cct_ownai_at'); localStorage.removeItem(OWNER); } catch {} sub(); paint();
   }
   window.CCTOwnAI = {forget};
-  async function push(c) { try { if (C() && C().ready()) await C().set('ownai', c && c.on ? {on: true, provider: c.provider, key: c.key, model: c.model, url: c.url || '', at: Date.now()} : {on: false, at: Date.now()}); } catch {} }
+  /* La clave de Tu IA se guarda en tu cuenta CIFRADA con la llave de tu bóveda (vault.js); nunca legible en la nube */
+  async function push(c) { try { if (!(C() && C().ready())) return; if (!(c && c.on)) { await C().set('ownai', {on: false, at: Date.now()}); return; }
+    const V = window.CCTVault, kbox = c.key && V ? await V.seal(c.key) : null; if (c.key && !kbox) { setTimeout(() => push(c), 30000); return; } // sin bóveda por ahora: se reintenta (nunca se sube la clave legible)
+    await C().set('ownai', {on: true, provider: c.provider, kbox: kbox || '', model: c.model, url: c.url || '', at: Date.now()}); } catch {} }
   async function pull() {
     const uid = C() && C().ready() && C().uid ? C().uid() : ''; if (!uid || pulled === uid || !L()) return; pulled = uid;
-    try { const d = await C().get('ownai'); let loc = L().ownLoad(), lat = +(localStorage.getItem('cct_ownai_at') || 0); const ow = owner();
+    try { const d = await C().get('ownai'); if (d && d.kbox && window.CCTVault) { const k = await CCTVault.open(d.kbox); if (k == null) { pulled = ''; return; } d.key = k; } let loc = L().ownLoad(), lat = +(localStorage.getItem('cct_ownai_at') || 0); const ow = owner();
       if (loc.on && (ow ? ow !== uid : !(d && d.on && d.key === loc.key))) { L().ownSave(null); lat = 0; try { localStorage.removeItem('cct_ownai_at'); } catch {} loc = L().ownLoad(); } // la clave de este navegador es de otra cuenta: no se usa ni se sube aquí
       try { localStorage.setItem(OWNER, uid); } catch {}
       if (d && (d.at || 0) > lat) { if (d.on && d.key && L().OWN[d.provider]) L().ownSave({on: true, provider: d.provider, key: d.key, model: d.model, url: d.url}); else if (!d.on) L().ownSave(null); try { localStorage.setItem('cct_ownai_at', String(d.at || Date.now())); } catch {} sub(); paint(); }
       else if (!d && loc.on) push(loc); // ya la tenías en este dispositivo: se sube a tu cuenta
+      if (d && d.on && d.key && !d.kbox) { const now2 = L().ownLoad(); if (now2.on && now2.key === d.key) push(now2); } // estaba guardada legible (versión anterior): se vuelve a guardar CIFRADA
       sub(); paint();
     } catch { pulled = ''; }
   }

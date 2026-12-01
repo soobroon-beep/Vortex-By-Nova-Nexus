@@ -6914,6 +6914,7 @@ if (window.CCTTrade) {
 window.CCT_split = s => splitSym(s);
 window.CCTCloudPriv = {uid: () => uid || '', ready: () => !!(uid && db && fbUser), token: async force => { try { return fbUser ? await fbUser.getIdToken(!!force) : ''; } catch { return ''; } }, // token de sesión: el servidor lo verifica (nunca cree un uid suelto)
  get: async n => { const sn = await db.doc(`users/${uid}/data/${n}`).get(); return sn.exists ? sn.data() : null; }, set: (n, o) => db.doc(`users/${uid}/data/${n}`).set(o),
+ create: (n, o) => { const r = db.doc(`users/${uid}/data/${n}`); return db.runTransaction(async tx => { const sn = await tx.get(r); if (sn.exists) return sn.data(); tx.set(r, o); return o; }); }, // solo si aún no existe (la llave de tu bóveda se crea una sola vez)
  pres: async since => (await db.collection('presence').where('at', '>', new Date(since)).orderBy('at', 'desc').limit(400).get()).docs.map(d => { const x = d.data(); return {...x, id: d.id, at: x.at && x.at.toMillis ? x.at.toMillis() : 0, first: x.first && x.first.toMillis ? x.first.toMillis() : 0}; })}; // dispositivos en línea (solo el creador: reglas «presence»)
 function exSub() { const x = window.CCTExchange && CCTExchange.info(), s = x && CCTExchange.snap(); $$('[data-ex-sub]').forEach(el => { el.textContent = x ? `${x.name} conectado · ${s && s.err ? 'revisa la conexión' : Number.isFinite(s && s.equity) ? 'saldo $' + s.equity.toLocaleString('es-MX', {maximumFractionDigits: 2}) : 'leyendo saldo…'}` : 'Conecta BingX, Binance, Bybit o cualquier otro'; }); }
 /* Saldo de la cuenta desde el exchange: al conectar tu exchange se pregunta UNA vez si quieres que su saldo llene la barra de la cuenta
@@ -7039,7 +7040,25 @@ async function signIn() {
     if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) toast('No se pudo iniciar sesión: ' + (e.code || e.message));
   }
 }
-async function signOut() { if (!auth) return; clearTimeout(pushTimer); try { await cloudPushNow(); } catch {} auth.signOut(); } // antes de salir se sube lo último que cambiaste (el envío tiene 1 s de espera)
+async function signOut() { if (!auth) return; clearTimeout(pushTimer); try { await cloudPushNow(); } catch {} auth.signOut(); }
+/* Borrar tu cuenta de VORTEX y TODOS tus datos (derecho a borrar): documentos de tu cuenta, registro de avisos del celular, llave de la bóveda
+   de este dispositivo y la cuenta de inicio de sesión. Lo del servidor que no se puede borrar desde la app (plan pagado) se queda sin datos personales. */
+async function deleteMyAccount() {
+  if (!auth || !fbUser || !db) throw new Error('Inicia sesión primero');
+  const me = fbUser, u = me.uid, docs = ['cct_mobile', 'scripts', 'botlab', 'claudio', 'exchanges', 'radar', 'journal', 'vigia', 'ownai', 'prefs', 'sala', 'sala_props'];
+  try { await me.getIdToken(true); } catch {}
+  window.__vxAcctSwitch = true; clearTimeout(pushTimer); // nada más se sube a la nube
+  try { if (window.CCTExchange && CCTExchange.forget) await CCTExchange.forget(); } catch {}
+  try { if (window.VortexPush && VortexPush.on) await VortexPush.disable(); } catch {}
+  for (const d of docs) { try { await db.doc(`users/${u}/data/${d}`).delete(); } catch {} }
+  try { if (window.CCTVault) await CCTVault.forget(u); } catch {}
+  try { wipeDevice(); localStorage.removeItem(`cct_mobile_v1_${u}`); localStorage.removeItem(`${SCRIPTS_KEY}_${u}`); localStorage.removeItem(`cct_botlab_v1_${u}`); } catch {}
+  try { await me.delete(); } catch (e) { // Google pide haber iniciado sesión hace poco: se vuelve a confirmar con tu cuenta y se intenta otra vez
+    if (e && e.code === 'auth/requires-recent-login') { await me.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider()); await me.delete(); } else throw e; }
+  try { localStorage.removeItem(ACCT_KEY); localStorage.removeItem(LASTUID); } catch {}
+  location.reload();
+}
+window.CCT_deleteAccount = () => deleteMyAccount(); // antes de salir se sube lo último que cambiaste (el envío tiene 1 s de espera)
 /* Bienvenida: al abrir VORTEX sin sesión aparece una ventana SOLO para iniciar sesión con Google (sin planes: esos salen al tocar algo premium o desde el perfil).
    Si la cierras sigues usando el gráfico con el plan Gratis. Sale una vez cada vez que abres la app. */
 function showWelcome(force) { // force: al tocar algo que necesita tu cuenta (sale aunque ya la hayas cerrado antes)
@@ -7191,11 +7210,13 @@ function refreshPineAfterSync() { renderIndicators(); countIndicators(); renderA
 const revOf = (st, data) => { const r = st && +st.rev; if (r > 0) return r; try { const u = data && data.updatedAt; return u && u.toMillis ? u.toMillis() : 0; } catch { return 0; } };
 async function gz(str) { const bs = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let b = ''; const u = new Uint8Array(bs); for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(b); }
 async function gunz(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
-async function readRemote(data) { // → cadena JSON del estado guardado en la nube
-  if (data && data.stateZ) { try { return await gunz(data.stateZ); } catch { return ''; } }
-  return (data && data.state) || '';
+async function readRemote(data) { // → cadena JSON del estado guardado en la nube (con tus secretos ya descifrados, solo en memoria)
+  let s = ''; if (data && data.stateZ) { try { s = await gunz(data.stateZ); } catch { return ''; } } else s = (data && data.state) || '';
+  if (s && window.CCTVault) { try { s = await CCTVault.openState(s); } catch {} }
+  return s;
 }
 async function packState(str) { // → campos del documento (comprime si el estado se acerca al tope de 1 MiB)
+  if (window.CCTVault) { try { str = await CCTVault.sealState(str); } catch {} } // webhooks y tokens viajan y se guardan CIFRADOS con la llave de tu cuenta (vault.js)
   if (str.length > 600000 && typeof CompressionStream === 'function') { try { return {state: '', stateZ: await gz(str)}; } catch {} }
   return {state: str, stateZ: ''};
 }
@@ -7308,7 +7329,11 @@ async function initCloud() {
     const B = 'vendor/firebase/'; // Firebase 10.12.2 servido desde VORTEX (copia exacta del paquete oficial): no depende de un CDN externo con acceso a tu sesión
     await loadScript(B + 'firebase-app-compat.js');
     await Promise.all([loadScript(B + 'firebase-auth-compat.js'), loadScript(B + 'firebase-firestore-compat.js')]);
-    firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore();
+    firebase.initializeApp(CFG);
+    /* App Check (reCAPTCHA v3, gratis de Google): con la llave puesta en firebase-config.js, solo la app VORTEX de verdad puede usar la base
+       de datos (un programa o una copia de la página no). Se activa en Firebase Console › App Check (ver INSTALL.md › Seguridad). */
+    if (CFG.appCheckSiteKey) { try { await loadScript(B + 'firebase-app-check-compat.js'); firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(CFG.appCheckSiteKey), true); } catch (e) { console.warn('App Check', e && e.message); } }
+    auth = firebase.auth(); db = firebase.firestore();
     auth.getRedirectResult().catch(e => toast('No se pudo iniciar sesión: ' + (e.code || e.message)));
     auth.onAuthStateChanged(onUser);
   } catch { syncStatus = 'No se pudo contactar con el servicio de cuentas.'; renderAccount(); acctChanged(); }

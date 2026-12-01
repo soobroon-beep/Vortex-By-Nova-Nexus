@@ -331,8 +331,12 @@
   }
   function lg(id, big) {
     const L = logoOf(id), ini = esc(nameOf(id).slice(0, 2)), src = L && (L.fav || L.logo);
-    return `<span class="xc-lg${big ? ' big' : ''}${src ? ' img' : ''}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-alt="${esc(L.alt || (L.logo && L.fav ? L.logo : ''))}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.parentNode.classList.remove('img');this.replaceWith(document.createTextNode('${ini}'))}">` : ini}</span>`;
+    return `<span class="xc-lg${big ? ' big' : ''}${src ? ' img' : ''}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-alt="${esc(L.alt || (L.logo && L.fav ? L.logo : ''))}" data-ini="${ini}">` : ini}</span>`;
   }
+  /* Logo que no carga: se prueba el otro y, si tampoco, se dejan las iniciales. Sin código «onerror» dentro del HTML
+     (la política de seguridad de la página no deja correr código escrito dentro de etiquetas). */
+  if (root.document) document.addEventListener('error', e => { const im = e.target; if (!im || im.tagName !== 'IMG' || !im.closest || !im.closest('.xc-lg')) return;
+    if (im.dataset.alt) { im.src = im.dataset.alt; im.dataset.alt = ''; } else { const p = im.parentNode; if (p) p.classList.remove('img'); im.replaceWith(document.createTextNode(im.dataset.ini || '')); } }, true);
   function listHtml() {
     const ids = all || FEATURED.map(x => x[0]), qq = q.trim().toLowerCase(), feat = FEATURED.map(x => x[0]);
     const rows = ids.filter(id => !qq || id.includes(qq) || nameOf(id).toLowerCase().includes(qq)).sort((a, b) => { const ia = feat.indexOf(a), ib = feat.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b); });
