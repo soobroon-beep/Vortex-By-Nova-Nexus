@@ -11,7 +11,7 @@ window.CCT_FIREBASE = {
   storageBucket: "criptochart-bd774.firebasestorage.app",
   messagingSenderId: "803196219118",
   appId: "1:803196219118:web:c1a525dc60f0478d5e0dff",
-  // App Check (anti-bots, gratis): pega aquí la «clave del sitio» de reCAPTCHA v3 registrada en Firebase Console › App Check.
+  // App Check (anti-bots, gratis): «clave del sitio» de reCAPTCHA registrada en Firebase Console › App Check (proveedor Fraud Defense).
   // Vacía = apagado (todo funciona igual). Ver INSTALL.md › Seguridad.
-  appCheckSiteKey: ""
+  appCheckSiteKey: "6Ld9VTwuAAAAAPeqocnX3faoKEQn5vi0vPk7Hb4Y" // reCAPTCHA (Fraud Defense / Enterprise) «VORTEX App Check» — clave PÚBLICA del sitio; registrada en Firebase › App Check
 };
