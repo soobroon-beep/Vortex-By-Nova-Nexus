@@ -151,6 +151,20 @@
   /* TP y SL de una posición real: se leen de sus órdenes condicionales y se cambian desde el gráfico */
   const trig = o => num(o.triggerPrice || o.stopPrice || o.takeProfitPrice || o.stopLossPrice || (o.info && (o.info.stopPrice || o.info.triggerPrice)));
   const baseOf = s => String(s || '').split(/[/:]/)[0].replace(/^1000/, '');
+  /* ¿Esta posición real va en este gráfico? Solo en el MISMO exchange y la MISMA moneda (base y cotización) donde la abriste:
+     una posición de BingX Perpetuos sale en «HYPE-USDT@bingxf», no en HYPE de Binance ni de Bybit (antes salía en cualquier HYPE).
+     Si el exchange no tiene gráfico de perpetuos en VORTEX, se acepta su gráfico normal. */
+  const famOf = id => String(id || '').toLowerCase().replace(/^huobi$/, 'htx').replace(/^gateio$/, 'gate').replace(/(usdm|coinm|futures|f)$/, '');
+  function onChart(p, key) {
+    if (!p || !cfg || !key) return false; const M = root.CCTMarkets; if (!M) return false;
+    const src = M.srcOf(key), sym = M.norm(M.symOf(key)), q = M.splitQ(sym); if (!q || src === 'dom') return false;
+    if (famOf(src) !== famOf(cfg.id)) return false;
+    const perpSrc = famOf(cfg.id) + 'f', hasPerp = !!(M.EXCH && M.EXCH[perpSrc]), spot = cfg.market === 'spot';
+    if (spot ? M.isPerp(src) : (hasPerp ? src !== perpSrc : M.isPerp(src))) return false;
+    const ps = String(p.symbol || ''), pb = baseOf(ps).replace(/^1000+/, '').toUpperCase(), pq = (ps.split('/')[1] || 'USDT').split(':')[0].toUpperCase();
+    const cb = q[0].replace(/^1000+/, '').toUpperCase(), cq = q[1] === 'USD' ? 'USDT' : q[1];
+    return pb === cb && (pq === cq || (pq === 'USD' && cq === 'USDT'));
+  }
   function protections(pos) {
     const long = String(pos.side).toLowerCase() === 'long', e = num(pos.entryPrice), out = {tp: null, sl: null};
     for (const o of snap.orders || []) {
@@ -390,5 +404,5 @@
     cloudUid = ''; if (!cfg) return; cfg = null; ex = null; clearTimeout(pollT); snap = {equity: NaN, free: NaN, positions: [], orders: [], at: 0, err: ''}; lensLink(); emit();
   }
 
-  root.CCTExchange = {forget, open, close, refresh, refreshSoon, order, closePosition, cancel, canTrade, cloudSync, connected: () => !!cfg, protections, setTpSl, removeTpSl, baseOf, permWarn: () => permWarn(), checkPerms, info: () => cfg ? {id: cfg.id, name: nameOf(cfg.id), market: cfg.market, trade: !!cfg.trade} : null, history, snap: () => snap, onChange: f => { subs.push(f); }, FEATURED};
+  root.CCTExchange = {forget, open, close, refresh, refreshSoon, order, closePosition, cancel, canTrade, cloudSync, connected: () => !!cfg, protections, setTpSl, removeTpSl, baseOf, onChart, permWarn: () => permWarn(), checkPerms, info: () => cfg ? {id: cfg.id, name: nameOf(cfg.id), market: cfg.market, trade: !!cfg.trade} : null, history, snap: () => snap, onChange: f => { subs.push(f); }, FEATURED};
 })(typeof self !== 'undefined' ? self : this);

@@ -216,6 +216,9 @@ body[data-indtab="std"] #indicatorView .legacy-scripts{display:none}
 .chart-area.drawing[data-tool=brush]{cursor:crosshair}
 @media(max-width:760px){.draw-hint{flex-wrap:wrap;white-space:normal;justify-content:center;max-width:92%}#brushOpts .bsw{width:26px;height:26px}#brushOpts .bw{width:34px;height:28px}}
 .chart-area.drawing .pane-grip{pointer-events:none}
+/* La pestañita de los paneles ya no se ve siempre: en la PC solo al pasar el ratón; en pantalla táctil el borde se selecciona primero con un toque */
+.pane-grip::before{opacity:0}.pane-grip:hover::before,.pane-grip.on::before,.pane-grip.sel::before{opacity:.9;background:var(--accent)}
+@media (hover:none),(pointer:coarse){.pane-grip{pointer-events:none}.pane-grip.sel{pointer-events:auto}.pane-grip:hover::before{opacity:0}.pane-grip.sel::before,.pane-grip.on::before{opacity:.95}.pane-grip.sel::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--accent);opacity:.6}}
 
 /* ── Noticias + calendario económico ── */
 #newsRoot{display:flex;flex-direction:column;min-height:0;flex:1}

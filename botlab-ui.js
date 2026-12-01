@@ -74,7 +74,7 @@
   document.addEventListener('vx:owner', () => { if (ownOnly() && root) try { render(); } catch {} });
   async function pullCloud() {
     const c = H.cloud && H.cloud(); if (!c) return; const ep = acctEp; let got = false; try { const str = await c.get(); if (ep !== acctEp) return; /* cambió la cuenta mientras llegaba: no se mezcla */ got = true; if (str) { cloudStr = str; const m = merge(readLocal(), JSON.parse(str)); S = m; ownOnly(); save(); } } catch {}
-    try { if (c.server) { const r = await c.server(); if (ep !== acctEp) return; if (r) { mergeServer(r.results); mergePaper(r.paper); } } } catch {} if (got) { if (mine()) { seedSafe(); fixNov26(); seedLucas(); seedPachita(); } else ownOnly(); learnOn(); fixQuick(); healBots(); } /* los bots de plantilla (Seguro, Nova v2.7, Lucas, Pachita) son del creador: solo se crean en SU cuenta; cada persona arma los suyos */ if (view === 'lib') render();
+    try { if (c.server) { const r = await c.server(); if (ep !== acctEp) return; if (r) { mergeServer(r.results); mergePaper(r.paper); } } } catch {} if (got) { if (mine()) { seedSafe(); fixNov26(); seedLucas(); seedPachita(); pruneBots(); } else ownOnly(); learnOn(); fixQuick(); healBots(); } /* los bots de plantilla (Seguro, Nova v2.7, Lucas, Pachita) son del creador: solo se crean en SU cuenta; cada persona arma los suyos */ if (view === 'lib') render();
   }
 
   /* ───────── Modelo de bot ───────── */
@@ -93,6 +93,10 @@
   const runOf = (bot, v) => { for (let i = bot.runs.length - 1; i >= 0; i--) if (bot.runs[i].v === (v || bot.mainV)) return bot.runs[i]; return null; };
   const log = (bot, kind, text) => { bot.journal.push({t: Date.now(), kind, text}); if (bot.journal.length > 300) bot.journal.splice(0, bot.journal.length - 300); };
   const touch = bot => { bot.updatedAt = Date.now(); save(); };
+  /* Antes de APAGAR un bot se pregunta (apagarlo cierra su operación abierta al precio actual y deja de operar hasta que lo vuelvas a encender) */
+  const askOff = (name, open) => { const A = window.CCT_ask; const text = `${open ? 'Tiene una operación abierta: se cerrará al precio actual. ' : ''}Dejará de operar hasta que lo vuelvas a encender. Su historial y sus operaciones se conservan.`;
+    return A ? A({title: `¿Apagar «${name}»?`, text, ok: 'Apagar', danger: true, always: true}) : Promise.resolve(confirm(`¿Apagar «${name}»? ${text}`)); };
+  const tgBusy = new Set(); // evita el doble toque (antes un toque doble lo apagaba y lo volvía a encender: parecía que «se reiniciaba»)
   const getBot = id => S.bots.find(b => b.id === id);
 
   /* ───────── Datos y ejecución ───────── */
@@ -376,6 +380,24 @@
     }
     if (ch) save();
   }
+  /* Limpieza única (dic 2026, versión estable): se ARCHIVAN los bots que van peor o casi no operan, para que no ocupen espacio ni datos.
+     Archivar no borra: siguen en «Ver archivados» (de ahí se restauran o se eliminan para siempre). Claudio, Felipe y Claudia no se tocan.
+     · en vivo con 6+ operaciones cerradas y en pérdida con menos de 45 % de aciertos
+     · en vivo 5+ días con 1 operación o menos (casi no opera)
+     · nunca encendido y su prueba con datos reales salió en pérdida
+     Siempre se quedan al menos los 3 mejores. */
+  function pruneBots() {
+    S.seeded = S.seeded || {}; if (S.seeded.prune1 || !PP()) return; S.seeded.prune1 = Date.now();
+    const now = Date.now(), act = S.bots.filter(b => b.status !== 'archived'), score = new Map(), bad = [];
+    for (const b of act) { let L = null; try { L = liveOf(b); } catch {} const r = runOf(b), m = r && r.metrics;
+      const ret = L && L.nClosed ? L.retPct : m ? m.retPct : 0; score.set(b.id, ret);
+      if (L && L.nClosed >= 6 && L.retPct < 0 && (L.winRate == null || L.winRate < 45)) bad.push([b, `en vivo va ${pct(L.retPct)} con ${Math.round(L.winRate || 0)} % de aciertos`]);
+      else if (L && isLive(b) && now - L.startT > 5 * 864e5 && L.nClosed <= 1) bad.push([b, 'casi no opera (1 operación o menos en 5 días)']);
+      else if (!L && m && m.n >= 5 && m.retPct < 0) bad.push([b, `su prueba con datos reales salió ${pct(m.retPct)}`]); }
+    const keep = new Set(act.slice().sort((x, y) => score.get(y.id) - score.get(x.id)).slice(0, 3).map(b => b.id)), gone = bad.filter(([b]) => !keep.has(b.id));
+    for (const [b, why] of gone) { pauseSess(b, (b.paper || []).filter(x => x.status === 'running')); b.status = 'archived'; log(b, 'estado', `Archivado en la limpieza de la versión estable: ${why}. Desde «Ver archivados» lo restauras o lo eliminas.`); b.updatedAt = now; }
+    save(); if (gone.length) toast(`Nova Bot Lab: ${gone.length} bot${gone.length === 1 ? '' : 's'} que iba${gone.length === 1 ? '' : 'n'} peor se archivó${gone.length === 1 ? '' : 'aron'} (en «Ver archivados»)`);
+  }
   function fixQuick() {
     S.seeded = S.seeded || {}; if (S.seeded.quick2 || !B.fixQuickClose || !PP()) return; S.seeded.quick2 = Date.now(); let n = 0;
     for (const b of S.bots) {
@@ -420,7 +442,7 @@
       <div class="bl-list"><div class="bl-list-h"><span>Tus bots</span><small>${act.filter(isLive).length + [window.CCTClaudioUI, window.CCTFelipeUI, window.CCTClaudiaUI].filter(Boolean).filter(U => U.isOn()).length} encendidos</small></div>
       ${(() => { const rows = list.map(botRow), ag = [window.CCTClaudioUI, window.CCTFelipeUI, window.CCTClaudiaUI].filter(Boolean).map(U => U.card()).filter(Boolean); rows.splice(list.filter(isLive).length, 0, ...ag); return rows.join(''); })()}
       ${list.length || [window.CCTClaudioUI, window.CCTFelipeUI, window.CCTClaudiaUI].some(U => U && U.card()) ? '' : `<div class="bl-empty0">${IC.robot}<p><b>Aún no tienes bots.</b></p><p class="bl-dim">Un bot compra y vende solo con tus reglas, con dinero de prueba (simulación): no toca tu exchange.</p><ol class="bl-how"><li><b>Crea</b>: descríbelo con tus palabras («compra cuando el RSI baje de 30 en BTC 1h»), arma sus reglas con el constructor o usa uno de tus indicadores.</li><li><b>Prueba</b>: mira cómo le habría ido con datos reales (backtest).</li><li><b>Enciéndelo</b>: opera en vivo en simulación y va aprendiendo solo; lo pausas o lo editas cuando quieras.</li></ol><button class="bl-btn" data-a="new">${IC.plus}Crear mi primer bot</button></div>`}</div>
-      ${arch.length ? `<button type="button" class="bl-link" data-a="toggleArch">${showArch ? 'Ocultar archivados' : `Ver archivados (${arch.length})`}</button>` : ''}
+      ${arch.length ? `<button type="button" class="bl-link" data-a="toggleArch">${showArch ? 'Ocultar archivados' : `Ver archivados (${arch.length})`}</button>${showArch ? ` <button type="button" class="bl-link bl-del-arch" data-a="delArch">Eliminar los ${arch.length} archivados</button>` : ''}` : ''}
       <p class="bl-foot">Simulación y datos históricos: no se ejecutan órdenes reales.</p>`;
   }
 
@@ -1332,9 +1354,10 @@ Máximo 3 tips. "patch" es un fragmento de la especificación con el MISMO esque
       b.dcHook = u; b.dcDest = 'own'; b.notify = true; log(b, 'avisos', 'Los avisos de este bot van a su propio canal de Discord.'); touch(b); render();
       const r = window.CCTDiscord && window.CCTDiscord.sendTo ? await window.CCTDiscord.sendTo(u, [{title: `🤖 ${b.name} conectado`, description: 'Aquí llegarán las compras, ventas y cierres de este bot.', color: 0x20bf9f, timestamp: new Date().toISOString(), footer: {text: 'Nova Bot Lab · VORTEX'}}]) : null;
       toast(r && r.ok ? 'Listo: revisa el canal, llegó un mensaje de prueba.' : 'Guardado, pero la prueba no llegó' + (r && r.why ? ': ' + r.why : '') + '.'); },
-    dcDel() { const b = bot(); b.dcHook = ''; b.dcDest = 'main'; log(b, 'avisos', 'Se quitó el canal propio de este bot.'); touch(b); render(); }, dmode(el) { diaryMode = el.dataset.k; render(); }, backBot() { view = 'bot'; render(); }, clToggle() { if (window.CCTClaudioUI) window.CCTClaudioUI.toggle(); },
-    rowSim(el) { const b = getBot(el.dataset.id); if (!b) return; const run = (b.paper || []).filter(x => x.status === 'running'), paused = (b.paper || []).filter(x => x.status === 'paused').pop(), now = Date.now();
-      void now; if (run.length) { pauseSess(b, run); log(b, 'paper', 'Simulación en vivo pausada desde la lista (se conserva todo su historial).'); touch(b); return render(); }
+    dcDel() { const b = bot(); b.dcHook = ''; b.dcDest = 'main'; log(b, 'avisos', 'Se quitó el canal propio de este bot.'); touch(b); render(); }, dmode(el) { diaryMode = el.dataset.k; render(); }, backBot() { view = 'bot'; render(); }, clToggle(el) { const U = {claudio: window.CCTClaudioUI, felipe: window.CCTFelipeUI, claudia: window.CCTClaudiaUI}[(el && el.dataset.k) || 'claudio']; if (U) U.toggle(); }, // antes TODOS los interruptores (Felipe y Claudia también) prendían y apagaban a Claudio
+    async rowSim(el) { const b = getBot(el.dataset.id); if (!b || tgBusy.has(b.id)) return; tgBusy.add(b.id); setTimeout(() => tgBusy.delete(b.id), 900); const run = (b.paper || []).filter(x => x.status === 'running'), paused = (b.paper || []).filter(x => x.status === 'paused').pop();
+      if (b.status === 'archived') { toast('Este bot está archivado: desarchívalo para encenderlo'); return; }
+      if (run.length) { if (!(await askOff(b.name, run.some(x => x.open)))) return; const run2 = (b.paper || []).filter(x => x.status === 'running'); pauseSess(b, run2); log(b, 'paper', 'Simulación en vivo pausada desde la lista (se conserva todo su historial).'); touch(b); return render(); }
       if (paused) { const g = lastGrp(b, 'paused'); resumeSess(b, g); log(b, 'paper', 'Simulación en vivo reanudada: sigue con su historial y sus operaciones.'); touch(b); render(); g.forEach(x => paperUpdate(b, x, true)); return; }
       startLive(b, b.mainV, mainSpec(b).risk.capital); },
     lk(el) { const b = view === 'bot' || (view === 'edit' && draftMeta && draftMeta.id) ? getBot(view === 'edit' ? draftMeta.id : cur) : null, L = b ? (b.look = lookOf(b)) : (newLook = newLook || lookOf({id: uidOf()})); L[el.dataset.t] = el.dataset.v; if (b) { touch(b); if (view === 'edit') { const box = root.querySelector('.bl-edlook'); if (box) box.innerHTML = LK.picker(lookOf(b)); } else { render(); const d = root.querySelector('.bl-lookbox'); if (d) d.open = true; } } else if (view === 'edit') { const box = root.querySelector('.bl-edlook'); if (box) box.innerHTML = LK.picker(newLook); } else render(); },
@@ -1359,11 +1382,12 @@ Máximo 3 tips. "patch" es un fragmento de la especificación con el MISMO esque
     addc(el) { const l = getP(draft, el.dataset.list); l.push({a: {k: 'close'}, op: 'gt', b: {k: 'ema', n: 20}}); editView(); }, rmc(el) { getP(draft, el.dataset.list).splice(+el.dataset.i, 1); editView(); },
     saveDraft, showDesc() { $('#blDesc').innerHTML = `<div class="bl-box">${mdLite(B.describeSpec(B.normalizeSpec(draft)))}</div>`; },
     open(el) { diaryMode = 'auto'; cur = el.dataset.id; tab = 'sum'; view = 'bot'; replay = Object.assign(replay, {t: null, ver: null, seg: 'all'}); marksOn = false; H.marks && H.marks(null); render(); },
-    dup(el) { dupBot(getBot(el.dataset.id)); }, pause(el) { const b = getBot(el.dataset.id); if (b.status === 'paused') { const g = (b.paper || []).filter(x => x.status === 'paused' && x.byBot); resumeSess(b, g); b.status = runOf(b) ? 'tested' : 'draft'; log(b, 'estado', 'Bot reanudado (con todo su historial).'); touch(b); render(); g.forEach(x => paperUpdate(b, x, true)); return; } pauseSess(b, b.paper || [], true); b.status = 'paused'; log(b, 'estado', 'Bot pausado (también su simulación en vivo; se conserva el historial).'); touch(b); render(); },
+    dup(el) { dupBot(getBot(el.dataset.id)); }, async pause(el) { const b = getBot(el.dataset.id); if (b.status !== 'paused' && isLive(b) && !(await askOff(b.name, (b.paper || []).some(x => x.status === 'running' && x.open)))) return; if (b.status === 'paused') { const g = (b.paper || []).filter(x => x.status === 'paused' && x.byBot); resumeSess(b, g); b.status = runOf(b) ? 'tested' : 'draft'; log(b, 'estado', 'Bot reanudado (con todo su historial).'); touch(b); render(); g.forEach(x => paperUpdate(b, x, true)); return; } pauseSess(b, b.paper || [], true); b.status = 'paused'; log(b, 'estado', 'Bot pausado (también su simulación en vivo; se conserva el historial).'); touch(b); render(); },
     arch(el) { const b = getBot(el.dataset.id); b.status = b.status === 'archived' ? (runOf(b) ? 'tested' : 'draft') : 'archived'; sel.delete(b.id); touch(b); render(); }, exp(el) { exportBot(getBot(el.dataset.id)); },
     del(el) { const b = getBot(el.dataset.id); if (!confirm(`¿Eliminar «${b.name}» y todo su historial? No se puede deshacer.`)) return; S.bots = S.bots.filter(x => x.id !== b.id); S.deleted[b.id] = Date.now(); sel.delete(b.id); if (marksOn) { marksOn = false; H.marks && H.marks(null); } save(); render(); },
     import() { const f = document.createElement('input'); f.type = 'file'; f.accept = 'application/json,.json'; f.onchange = () => { const r = new FileReader(); r.onload = () => importBot(r.result); f.files[0] && r.readAsText(f.files[0]); }; f.click(); },
     cmp() { if (!pick) pick = true; else if (sel.size >= 2) { pick = false; view = 'cmp'; } render(); }, cmpCancel() { pick = false; sel.clear(); render(); }, toggleArch() { showArch = !showArch; render(); },
+    async delArch() { const l = S.bots.filter(b => b.status === 'archived'); if (!l.length) return; const A = window.CCT_ask, t = `Se borran para siempre ${l.length} bot${l.length === 1 ? '' : 's'} archivado${l.length === 1 ? '' : 's'} con todo su historial. No se puede deshacer.`; if (!(await (A ? A({title: '¿Eliminar los bots archivados?', text: t, ok: 'Eliminar', danger: true, always: true}) : Promise.resolve(confirm(t))))) return; const now = Date.now(); for (const b of l) S.deleted[b.id] = Math.max(now, (b.updatedAt || 0) + 1); S.bots = S.bots.filter(b => b.status !== 'archived'); showArch = false; save(); render(); toast('Bots archivados eliminados'); },
     quickRun() { const b = bot(), r = runOf(b); runAndShow(b, b.mainV, (r && r.reqBars) || 3000); }, sub(el) { sub[tab] = el.dataset.k; render(); },
     tab(el) { tab = el.dataset.k; render(); },
     run() { const b = bot(); runAndShow(b, +$('#blRunV').value, +$('#blRunBars').value); }, vrun(el) { runAndShow(bot(), +el.dataset.v); },
@@ -1373,7 +1397,7 @@ Máximo 3 tips. "patch" es un fragmento de la especificación con el MISMO esque
     papStart() { const b = bot(), v = +$('#papV').value, cap = +$('#papCap').value; if (!(cap >= 100)) return toast('El capital virtual debe ser de al menos 100'); const sp = ver(b, v).spec, r = runOf(b, v); if (r && r.verdict.level === 'pierde' && !confirm('Esta versión pierde dinero en el backtest. ¿Iniciar paper trading de todos modos?')) return;
       void sp; startLive(b, v, cap); },
     papUpd(el) { const b = bot(), s = (b.paper || []).find(x => x.id === el.dataset.id); if (s) paperUpdate(b, s); },
-    papPause(el) { const b = bot(), s = b.paper.find(x => x.id === el.dataset.id); pauseSess(b, [s]); log(b, 'paper', 'Paper trading pausado.'); touch(b); render(); },
+    async papPause(el) { const b = bot(), s = b.paper.find(x => x.id === el.dataset.id); if (!s || !(await askOff(b.name, !!s.open))) return; pauseSess(b, [s]); log(b, 'paper', 'Paper trading pausado.'); touch(b); render(); },
     papResume(el) { const b = bot(), s = b.paper.find(x => x.id === el.dataset.id); resumeSess(b, [s]); log(b, 'paper', 'Paper trading reanudado.'); touch(b); render(); paperUpdate(b, s); },
     papStop(el) { const b = bot(), s = b.paper.find(x => x.id === el.dataset.id); if (!confirm('¿Terminar esta sesión? Se conserva el historial pero ya no avanza.')) return; s.status = 'stopped'; log(b, 'paper', 'Paper trading terminado.'); touch(b); render(); },
     risk() { view = 'risk'; render(); }, rkPeak() { S.risk = RK().norm(S.risk); S.risk.peak = 0; S.risk.updatedAt = Date.now(); save(); riskTick(); render(); },

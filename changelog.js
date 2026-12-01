@@ -2,6 +2,17 @@
    SOLO hitos grandes: lanzamiento, IA, Nova Bot Lab, publicación con planes y un resumen de mejoras.
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
 window.CCT_CHANGELOG = [
+  {v: '3.50', d: '1 dic 2026', t: 'Versión estable', items: [
+    'Tu posición real del exchange solo sale en el gráfico del mismo exchange y la misma moneda donde la abriste.',
+    'Cada pestaña de gráficos guarda sus propios dibujos e indicadores (el aspecto del gráfico se comparte).',
+    'Nuevo botón Rehacer junto a Deshacer (también Ctrl+Y).',
+    'Todos los osciladores (RSI incluido) se desplazan como el gráfico: a los lados y arriba/abajo.',
+    'Al irte hacia atrás, las velas viejas aparecen con una animación suave y, al llegar al principio de la historia, el gráfico se acomoda solo.',
+    'Celular: el borde de cada panel se selecciona primero con un toque y luego se arrastra (ya no cambia de tamaño sin querer); sin la pestañita visible.',
+    'El límite de indicadores de tu plan cuenta también tus propios indicadores (el volumen no cuenta).',
+    'La paleta de velas se respeta al cambiar el fondo del gráfico; el ícono y la personalización son de tu cuenta, no del dispositivo.',
+    'Nova Bot Lab: confirmación antes de apagar un bot, interruptores de Claudio, Felipe y Claudia arreglados, y limpieza de los bots que iban peor (archivados).'
+  ]},
   {v: '3.43', d: '19 nov 2026', t: 'Mejoras del gráfico', items: [
     'Recorrido de bienvenida interactivo: la primera vez que abres VORTEX te guía paso a paso por todas las funciones (gráfico, dibujo, IA y Nexus Pixel, Screener, Nexus Lens, Nova Bot Lab, estilos y planes), con su propia versión para celular. Puedes saltarlo y volver a verlo en Configuración › Acerca de.',
     'Diseño: hasta 10 gráficos en la misma pantalla. Primero eliges la moneda de cada gráfico, se abren con los indicadores de tu gráfico principal y luego eliges su plantilla (como el principal, una de tus plantillas o desde cero).',

@@ -19,7 +19,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
     const r = await page.evaluate(() => { const want = ['sma200', 'bollinger', 'vwap', 'macd', 'atr', 'obv', 'cci'], on = () => Object.entries(CCT_ind ? {} : {}).length; const res = [];
       for (const k of want) { const b = document.createElement('button'); b.dataset.ind = k; document.body.appendChild(b); b.click(); b.remove(); }
       return {n: document.getElementById('indicatorCount').textContent}; });
-    const n = +(/\((\d+)\)/.exec(r.n) || [])[1]; ok(n === 5, `Gratis: se para en 5 indicadores (${r.n})`);
+    const n = +(/\((\d+)/.exec(r.n) || [])[1]; ok(n === 5, `Gratis: se para en 5 indicadores (${r.n})`);
     ok(await page.evaluate(() => !!document.querySelector('.vw-ov')), 'sin cuenta: al pasar el límite sale la ventana para iniciar sesión');
     await page.evaluate(() => document.querySelectorAll('.vw-ov').forEach(x => x.remove()));
     const al = await page.evaluate(() => { const r = []; for (let i = 0; i < 4; i++) r.push(!!CCT_pixel.addAlert({symbol: 'BTCUSDT', price: 100000 + i * 1000, dir: 'up', last: 95000})); return r; });

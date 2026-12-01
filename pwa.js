@@ -42,7 +42,7 @@
     root.querySelector('#appIconName').textContent = icons.variants.find(v => v[0] === icons.selected)[1];
     button.textContent = icons.selected !== icons.initial ? 'Preparar instalación' : standalone() ? 'Ver instrucciones de instalación' : promptEvent ? 'Instalar aplicación' : ios ? 'Ver pasos para iPhone / iPad' : 'Ver cómo instalar';
   }
-  render();
+  render(); window.addEventListener('cct-icon', render); // el ícono de tu cuenta llegó de la nube
   status.textContent = standalone() ? 'Abierta como aplicación instalada.' : ios ? 'Instala desde el menú Compartir de Safari.' : 'Si tu navegador permite la instalación, podrás iniciarla aquí o desde su menú.';
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (icons.selected === icons.initial) promptEvent = e; render(); });
   window.addEventListener('appinstalled', () => { promptEvent = null; status.textContent = 'Instalación solicitada al sistema. Busca VORTEX en tu pantalla de inicio.'; render(); });
