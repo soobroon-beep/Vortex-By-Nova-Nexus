@@ -7332,9 +7332,9 @@ async function initCloud() {
     await loadScript(B + 'firebase-app-compat.js');
     await Promise.all([loadScript(B + 'firebase-auth-compat.js'), loadScript(B + 'firebase-firestore-compat.js')]);
     firebase.initializeApp(CFG);
-    /* App Check (reCAPTCHA v3, gratis de Google): con la llave puesta en firebase-config.js, solo la app VORTEX de verdad puede usar la base
+    /* App Check (reCAPTCHA Enterprise / Fraud Defense, gratis hasta 10 000 comprobaciones al mes): con la llave puesta en firebase-config.js, solo la app VORTEX de verdad puede usar la base
        de datos (un programa o una copia de la página no). Se activa en Firebase Console › App Check (ver INSTALL.md › Seguridad). */
-    if (CFG.appCheckSiteKey) { try { await loadScript(B + 'firebase-app-check-compat.js'); firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(CFG.appCheckSiteKey), true); } catch (e) { console.warn('App Check', e && e.message); } }
+    if (CFG.appCheckSiteKey) { try { await loadScript(B + 'firebase-app-check-compat.js'); firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(CFG.appCheckSiteKey), true); } catch (e) { console.warn('App Check', e && e.message); } }
     auth = firebase.auth(); db = firebase.firestore();
     auth.getRedirectResult().catch(e => toast('No se pudo iniciar sesión: ' + (e.code || e.message)));
     auth.onAuthStateChanged(onUser);
