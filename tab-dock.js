@@ -10,14 +10,40 @@
     const ready = () => {
       const nav = $('.bottom-nav'); if (!nav || nav.querySelector('.td-bub')) return;
       nav.classList.add('vx-dock'); const b = document.createElement('i'); b.className = 'td-bub'; b.setAttribute('aria-hidden', 'true'); nav.prepend(b);
+      let curV = window.CCT_view ? CCT_view() : ((nav.querySelector('button.active') || {}).dataset || {}).view, fixT = 0;
+      const shown = () => getComputedStyle(nav).display !== 'none' && nav.clientWidth > 0;
+      const btnsOf = () => [...nav.querySelectorAll('button')].filter(x => getComputedStyle(x).display !== 'none');
+      /* Ajuste fino al terminar: la burbuja toma el lugar y tamaño REAL del botón activo (por si algo cambió a mitad de la animación) */
+      const settle = (n = 0) => {
+        clearTimeout(fixT); if (!shown()) return; const act = btnsOf().find(x => x.dataset.view === curV); if (!act) return;
+        const lb = act.querySelector('small'); if (lb && n < 12 && Math.abs(lb.getBoundingClientRect().width - Math.min(120, lb.scrollWidth)) > 1) { fixT = setTimeout(() => settle(n + 1), 120); return; } // el nombre aún se está abriendo: espera
+        const nr = nav.getBoundingClientRect(), ar = act.getBoundingClientRect(), bl = parseFloat(getComputedStyle(nav).borderLeftWidth) || 0;
+        const left = ar.left - nr.left - bl, w = ar.width, cur = b.getBoundingClientRect();
+        if (Math.abs(cur.width - w) > 1 || Math.abs(cur.left - ar.left) > 1 || b.style.opacity !== '1') { b.style.opacity = '1'; b.style.width = w + 'px'; b.style.transform = `translateX(${left}px)`; }
+      };
       const markP = (view, instant) => {
-        if (getComputedStyle(nav).display === 'none') return;
-        const btns = [...nav.querySelectorAll('button')].filter(x => getComputedStyle(x).display !== 'none'), act = btns.find(x => x.dataset.view === view);
+        if (view) curV = view;
+        if (!shown()) return; // la barra está oculta (inicio, pantalla completa…): se coloca sola al volver a verse
+        const btns = btnsOf(), act = btns.find(x => x.dataset.view === curV);
         btns.forEach(x => x.classList.toggle('on', x === act)); placeBub(nav, b, btns, act, x => x.querySelector('span'), x => x.querySelector('small'), instant);
+        clearTimeout(fixT); fixT = setTimeout(settle, 560); // después de la animación (.46 s) se revisa que la burbuja quedó exacta
       };
       document.addEventListener('vx:view', e => markP(e.detail, false));
-      addEventListener('resize', () => markP(window.CCT_view ? CCT_view() : '', true));
-      markP(window.CCT_view ? CCT_view() : ((nav.querySelector('button.active') || {}).dataset || {}).view, true);
+      addEventListener('resize', () => markP('', true));
+      if (window.visualViewport) visualViewport.addEventListener('resize', () => markP('', true));
+      /* Si la barra aparece después (estaba oculta) o cambia de tamaño, la burbuja se vuelve a colocar */
+      if (window.ResizeObserver) { let lw = 0; new ResizeObserver(() => { const w = nav.clientWidth; if (w && w !== lw) { lw = w; markP('', true); } }).observe(nav); }
+      /* Al iniciar sesión, cargar tu plan o cambiar el tema, aparecen/se ocultan botones (Screener, Lens, IA…) o cambian sus iconos:
+         la burbuja se vuelve a colocar sobre el botón abierto. Solo reacciona si cambió QUÉ botones se ven (no a su propia animación). */
+      let sig = ''; const sigOf = () => btnsOf().map(x => x.dataset.view + ':' + Math.round((x.querySelector('span') || x).offsetWidth)).join('|');
+      let moT = 0; new MutationObserver(() => { cancelAnimationFrame(moT); moT = requestAnimationFrame(() => { if (!shown()) return; const s2 = sigOf(); if (s2 !== sig) { sig = s2; markP('', true); } }); })
+        .observe(nav, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style']});
+      new MutationObserver(() => { cancelAnimationFrame(moT); moT = requestAnimationFrame(() => { if (!shown()) return; const s2 = sigOf(); if (s2 !== sig) { sig = s2; markP('', true); } }); })
+        .observe(document.body, {attributes: true, attributeFilter: ['class', 'data-tier']}); // sesión y plan viven en <body>
+      setTimeout(() => { sig = sigOf(); }, 0);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => markP('', true)); // con la letra ya cargada el nombre mide lo correcto
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') markP('', true); });
+      markP(curV, true);
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(ready, 0)); else setTimeout(ready, 0);
     return;
@@ -92,7 +118,7 @@
     const cs = getComputedStyle(box), padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0, gap = parseFloat(cs.columnGap || cs.gap) || 0;
     const items = [...box.children].filter(el => el !== bub && !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).position !== 'absolute');
     const W = items.map(el => {
-      if (btns.includes(el)) { const ic = icOf(el), lb = lbOf(el), bs = getComputedStyle(el); return (ic ? ic.offsetWidth : 20) + (parseFloat(bs.paddingLeft) || 0) + (parseFloat(bs.paddingRight) || 0) + (el === act && lb ? 6 + lb.scrollWidth : 0); }
+      if (btns.includes(el)) { const ic = icOf(el), lb = lbOf(el), bs = getComputedStyle(el); return (ic ? ic.offsetWidth : 20) + (parseFloat(bs.paddingLeft) || 0) + (parseFloat(bs.paddingRight) || 0) + (el === act && lb ? 6 + Math.min(120, lb.scrollWidth) : 0); }
       const m = getComputedStyle(el); return el.offsetWidth + (parseFloat(m.marginLeft) || 0) + (parseFloat(m.marginRight) || 0);
     });
     const total = W.reduce((a, b) => a + b, 0) + gap * Math.max(0, W.length - 1), inner = box.clientWidth - padL - padR;
