@@ -606,6 +606,8 @@ function wlAdd(s) {
   if (g) { state.symGroup[s] = g.id; if (g.collapsed) g.collapsed = false; }
   return true;
 }
+/* Mi seguimiento: de qué exchange es cada moneda, como un logo pequeño en gris (sin nombre ni color); el nombre completo sale al pasar el cursor. */
+const exLogo = k => { const src = srcOf(k); if (!window.CCTExLogos || !CCTExLogos.has(src)) return ''; const perp = window.CCTMarkets && CCTMarkets.isPerp && CCTMarkets.isPerp(src); return `<i class="ex-logo" title="${esc(exName(k))}" aria-label="${esc(exName(k))}">${CCTExLogos.svg(src, 11)}${perp ? '<b>F</b>' : ''}</i>`; };
 function watchRow(s) {
   const t = tickers[s], change = Number(t?.priceChangePercent), price = Number(t?.lastPrice);
   let flash = '';
@@ -614,7 +616,7 @@ function watchRow(s) {
   const tr = window.CCTTradeWatch && CCTTradeWatch.of ? CCTTradeWatch.of(baseOnly(s)) : null, trS = tr ? (tr.side > 0 ? 'long' : 'short') : ''; // ¿tienes un trade abierto en esta moneda?
   const trR = tr && Number.isFinite(tr.roe) ? `${tr.roe >= 0 ? '+' : '−'}${Math.abs(tr.roe).toFixed(Math.abs(tr.roe) >= 10 ? 0 : 1)}%` : '';
   const trPill = tr ? `<em class="tr-pill ${trS}" title="Trade abierto: ${tr.side > 0 ? 'LONG' : 'SHORT'}${tr.lev > 1 ? ' ' + tr.lev + 'x' : ''}${trR ? ' · ROE ' + trR : ''}">${tr.side > 0 ? 'L' : 'S'}${trR ? `<b class="${tr.roe >= 0 ? 'pos' : 'neg'}">${trR}</b>` : ''}</em>` : '';
-  const main = `${tr ? `<span class="tr-ring ${trS}">${coinBadge(s)}</span>` : coinBadge(s)}<span class="row-main"><strong>${esc(base(s))}</strong><small>${trPill || `<span class="nm">${esc(meta(s)[0])}</span>`}${srcOf(s) !== 'binance' ? `<em class="ex-tag ex-${srcOf(s)}">${esc(CCTMarkets.SHORT[srcOf(s)])}</em>` : ''}</small></span>`;
+  const main = `${tr ? `<span class="tr-ring ${trS}">${coinBadge(s)}</span>` : coinBadge(s)}<span class="row-main"><strong>${esc(base(s))}</strong><small>${trPill || `<span class="nm">${esc(meta(s)[0])}</span>`}${exLogo(s)}</small></span>`;
   const tg = tagOf(s), tgA = (tr ? ' in-trade ' + trS : '') + (tg ? ` tagged" style="--tag:${tg}` : '');
   if (editMode) {
     const opts = `<option value="">Sin sección</option>` + state.groups.map(g => `<option value="${g.id}" ${grpOf(s) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
