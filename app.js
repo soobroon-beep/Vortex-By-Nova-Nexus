@@ -616,7 +616,7 @@ function watchRow(s) {
   const tr = window.CCTTradeWatch && CCTTradeWatch.of ? CCTTradeWatch.of(baseOnly(s)) : null, trS = tr ? (tr.side > 0 ? 'long' : 'short') : ''; // ¿tienes un trade abierto en esta moneda?
   const trR = tr && Number.isFinite(tr.roe) ? `${tr.roe >= 0 ? '+' : '−'}${Math.abs(tr.roe).toFixed(Math.abs(tr.roe) >= 10 ? 0 : 1)}%` : '';
   const trPill = tr ? `<em class="tr-pill ${trS}" title="Trade abierto: ${tr.side > 0 ? 'LONG' : 'SHORT'}${tr.lev > 1 ? ' ' + tr.lev + 'x' : ''}${trR ? ' · ROE ' + trR : ''}">${tr.side > 0 ? 'LONG' : 'SHORT'}</em>${trR ? `<b class="tr-roe ${tr.roe >= 0 ? 'pos' : 'neg'}">${trR}</b>` : ''}` : '';
-  const main = `${coinBadge(s)}<span class="row-main"><strong>${esc(base(s))}</strong><small>${trPill || `<span class="nm">${esc(meta(s)[0])}</span>`}${exLogo(s)}</small></span>`;
+  const main = `${coinBadge(s)}<span class="row-main"><strong title="${esc(meta(s)[0])}">${esc(base(s))}</strong><small>${trPill}${exLogo(s)}</small></span>`;
   const tg = tagOf(s), tgA = (tr ? ' in-trade ' + trS : '') + (tg ? ` tagged" style="--tag:${tg}` : '');
   if (editMode) {
     const opts = `<option value="">Sin sección</option>` + state.groups.map(g => `<option value="${g.id}" ${grpOf(s) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
