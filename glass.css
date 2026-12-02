@@ -2605,7 +2605,7 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 /* Clásico (y demás temas): cada logo con el color de su exchange para reconocerlo rápido; el Minimal lo deja en gris (abajo) */
 .watch-row .row-main small .ex-logo{opacity:.92}
 .ex-logo.ex-binance,.ex-logo.ex-binancef{color:#f0b90b}
-.ex-logo.ex-bingx,.ex-logo.ex-bingxf{color:#2f7bff}
+.ex-logo.ex-bingx,.ex-logo.ex-bingxf{color:#3a62ff}
 .ex-logo.ex-bybit,.ex-logo.ex-bybitf{color:var(--text,#e8eef9);--exa:#f7a600}
 .ex-logo.ex-okx,.ex-logo.ex-okxf{color:var(--text,#e8eef9)}
 .ex-logo.ex-coinbase{color:#3d7bff}.ex-logo.ex-kucoin{color:#24ae8f}.ex-logo.ex-gate{color:#2f6bff}.ex-logo.ex-mexc{color:#3b82f6}

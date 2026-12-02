@@ -168,7 +168,9 @@
       list: () => trades.slice(),
       on, step: () => C.step,
       setStep(v) { if (STEPS.includes(+v)) { C.step = +v; store(); refresh(); } },
-      of(base) { const b = stripBase(base); const t = trades.find(x => x.b === b); if (!t) return null; const p = live[t.id]; return {side: t.side, lev: t.lev, roe: p > 0 ? roe(t, p) : NaN, entry: t.entry}; },
+      of(base, key) { // con «key» (la moneda de Mi seguimiento con su exchange) solo cuenta si ESA es la moneda de tu posición: mismo exchange y mercado (p. ej. ADA en BingX perpetuos, no en Binance ni Bybit)
+        const b = stripBase(base); const t = trades.find(x => x.b === b); if (!t) return null;
+        if (key) { const x = X(); let hit = false; try { hit = !!(x && x.onChart && ((x.snap() || {}).positions || []).some(p => x.onChart(p, key) && stripBase(x.baseOf ? x.baseOf(p.symbol) : '') === b)); } catch {} if (!hit && t.k !== key) return null; } const p = live[t.id]; return {side: t.side, lev: t.lev, roe: p > 0 ? roe(t, p) : NaN, entry: t.entry}; },
       payload: () => on() ? trades.map(t => Object.assign({}, t)) : [],
       onChange: f => { subs.push(f); }
     });
