@@ -2612,7 +2612,24 @@ ol.sec-sts{list-style:none;margin:0;padding:0;position:relative}
 .sec-st.wait .sec-dot{background:#f5a623}
 
 /* ───────── Mi seguimiento: el exchange de cada moneda es solo su logo, pequeño y en gris (sin nombre ni color) ───────── */
-.watch-row .row-main small .ex-logo{display:inline-flex;align-items:center;gap:1px;flex:none;font-style:normal;color:var(--muted);opacity:.55;line-height:1;transition:opacity .2s}
+.watch-row .row-main small .ex-logo{display:inline-flex;align-items:center;gap:1px;flex:none;font-style:normal;opacity:.55;line-height:1;transition:opacity .2s}
 .watch-row .row-main small .ex-logo svg{display:block}
 .watch-row .row-main small .ex-logo b{font-size:7.5px;font-weight:700;letter-spacing:0;margin-left:1px}
 .watch-row:hover .ex-logo,.watch-row.is-open .ex-logo{opacity:.9}
+small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
+/* Clásico (y demás temas): cada logo con el color de su exchange para reconocerlo rápido; el Minimal lo deja en gris (abajo) */
+.watch-row .row-main small .ex-logo{opacity:.92}
+.ex-logo.ex-binance,.ex-logo.ex-binancef{color:#f0b90b}
+.ex-logo.ex-bingx,.ex-logo.ex-bingxf{color:#2f7bff}
+.ex-logo.ex-bybit,.ex-logo.ex-bybitf{color:var(--text,#e8eef9);--exa:#f7a600}
+.ex-logo.ex-okx,.ex-logo.ex-okxf{color:var(--text,#e8eef9)}
+.ex-logo.ex-coinbase{color:#3d7bff}.ex-logo.ex-kucoin{color:#24ae8f}.ex-logo.ex-gate{color:#2f6bff}.ex-logo.ex-mexc{color:#3b82f6}
+.ex-logo.ex-bitget{color:#00c4d6}.ex-logo.ex-htx{color:#2a8cf7}.ex-logo.ex-kraken{color:#8d5cf6}.ex-logo.ex-dom{color:var(--muted)}
+.ex-logo b{color:var(--muted)}
+:root.vx-min body .watch-row .row-main small .ex-logo{color:var(--muted)!important;--exa:currentColor;opacity:.55}
+:root.vx-min body .watch-row:hover .ex-logo,:root.vx-min body .watch-row.is-open .ex-logo{opacity:.9}
+/* Mi seguimiento: en un trade abierto, una etiqueta discreta LONG/SHORT (sin anillo animado alrededor de la foto) y el ROE al lado */
+#watchRows .tr-pill{font-size:8.5px;font-weight:700;letter-spacing:.5px;padding:1px 5px;border:0;border-radius:5px;line-height:1.35;background:color-mix(in srgb,var(--green) 13%,transparent)}
+#watchRows .tr-pill.short{background:color-mix(in srgb,var(--red) 13%,transparent)}
+#watchRows .tr-roe{font-size:10.5px;font-weight:600;flex:none}#watchRows .tr-roe.pos{color:var(--green)}#watchRows .tr-roe.neg{color:var(--red)}
+:root.vx-min body #watchRows .tr-pill{background:transparent;padding:0;box-shadow:none}
