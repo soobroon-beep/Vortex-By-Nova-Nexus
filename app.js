@@ -351,7 +351,67 @@ const kSigOf = v => { let x; try { x = JSON.stringify(v); } catch { return ''; }
 let kSig = {}; const kBase = () => { kSig = {}; for (const k of Object.keys(state)) if (!K_SKIP.has(k)) kSig[k] = kSigOf(state[k]); }; kBase();
 const kTouch = () => { const now = Date.now(); if (!state.kAt || typeof state.kAt !== 'object' || Array.isArray(state.kAt)) state.kAt = {}; for (const k of Object.keys(state)) { if (K_SKIP.has(k)) continue; const g = kSigOf(state[k]); if (kSig[k] !== g) { kSig[k] = g; state.kAt[k] = now; } } };
 let cfgLive = false; // vista previa de una ventana de ajustes: se ve en el gráfico pero no se guarda hasta «Aceptar»
-const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); try { kTouch(); } catch {} const ls = listSigOf(state); if (ls !== listSig) { listSig = ls; state.listRev = Date.now(); } state.rev = Math.max(Date.now(), (+state.rev || 0) + 1, (+remoteRev || 0) + 1); try { localStorage.setItem(storeKey(), JSON.stringify(state)); const dk = dirtyKey(); if (dk) localStorage.setItem(dk, String(Date.now())); } catch {} cloudPush(); };
+const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); try { kTouch(); } catch {} const ls = listSigOf(state); if (ls !== listSig) { listSig = ls; state.listRev = Date.now(); } state.rev = Math.max(Date.now(), (+state.rev || 0) + 1, (+remoteRev || 0) + 1); try { localStorage.setItem(storeKey(), JSON.stringify(state)); const dk = dirtyKey(); if (dk) localStorage.setItem(dk, String(Date.now())); } catch {} cloudPush(); try { histOnSave(); } catch {} };
+/* ───────── Deshacer / Rehacer de TODA la app (Ctrl+Z / Ctrl+Y) ─────────
+   Antes solo se deshacían los dibujos: si borrabas un indicador sin querer, Deshacer no lo regresaba.
+   Ahora cada cambio que TÚ haces y que se guarda (indicadores y sus ajustes, dibujos, Mi seguimiento, alertas, aspecto del gráfico,
+   plantillas, preferencias…) entra al historial. Cada paso guarda solo las partes que cambiaron (antes y después), así deshacer no pisa
+   lo demás. No entra la navegación (moneda, temporalidad, pestaña, diseño de ventanas) ni lo que llega solo de la nube o de procesos
+   automáticos (eso se toma como el nuevo punto de partida). */
+const HIST_SKIP = new Set(['rev', 'kAt', 'listRev', 'tabRev', 'tabs', 'tab', 'symbol', 'interval', 'layout', 'conn', 'plan', 'source', 'novaSaved']);
+const UH_MAX = 80, UH_ACT_MS = 2500, UH_MERGE_MS = 600;
+const UH = {u: [], r: [], base: {}, tab: '', uid: null, act: 0, mute: false, lastAt: 0};
+const histKeysOf = () => Object.keys(state).filter(k => !HIST_SKIP.has(k));
+const histSer = v => { try { return v === undefined ? undefined : JSON.stringify(v); } catch { return undefined; } };
+function histRebase() { const b = {}; for (const k of histKeysOf()) b[k] = histSer(state[k]); UH.base = b; UH.tab = state.tab || ''; UH.uid = uid; }
+const histMark = () => { UH.act = Date.now(); };
+histRebase(); // punto de partida: el estado con el que abre la app
+['pointerdown', 'keydown', 'change', 'input', 'wheel'].forEach(t => document.addEventListener(t, histMark, {capture: true, passive: true}));
+document.addEventListener('pointermove', e => { if (e.buttons) histMark(); }, {capture: true, passive: true});
+function histOnSave() { // se llama en cada save()
+  if (UH.mute) return;
+  if (UH.uid !== uid) { UH.u.length = UH.r.length = 0; histRebase(); histBtns(); return; } // otra cuenta: historial nuevo
+  if ((state.tab || '') !== UH.tab) { histRebase(); return; } // cambiar/abrir/cerrar pestaña es navegación
+  const keys = new Set([...histKeysOf(), ...Object.keys(UH.base)]), b = {}, a = {}; let n = 0;
+  for (const k of keys) { const now = HIST_SKIP.has(k) ? undefined : histSer(state[k]); if (now !== UH.base[k]) { b[k] = UH.base[k]; a[k] = now; n++; } }
+  if (!n) return;
+  const user = Date.now() - UH.act < UH_ACT_MS;
+  if (user) {
+    const t = Date.now(), last = UH.u[UH.u.length - 1], same = last && t - UH.lastAt < UH_MERGE_MS && !UH.r.length && Object.keys(last.a).length === n && Object.keys(a).every(k => k in last.a);
+    if (same) Object.assign(last.a, a); // un mismo gesto (arrastrar, escribir un número…) es un solo paso
+    else { UH.u.push({b, a}); if (UH.u.length > UH_MAX) UH.u.shift(); }
+    UH.r.length = 0; UH.lastAt = t;
+  }
+  for (const k of keys) { if (k in a) { if (a[k] === undefined) delete UH.base[k]; else UH.base[k] = a[k]; } }
+  histBtns();
+}
+const HIST_LBL = [[/^(indicators|pine|stdParams|stdHide|novaParams)$/, 'indicadores'], [/^drawings$/, 'dibujos'], [/^(symbols|groups|symGroup|symColor|wlists|wlCur)$/, 'Mi seguimiento'], [/^alerts$/, 'alertas'], [/^(chartStyle|ctype|light)$/, 'aspecto del gráfico'], [/^designs$/, 'plantillas'], [/^ui$/, 'ajustes de la interfaz']];
+const histWhat = m => { const s = []; for (const k of Object.keys(m)) { const f = HIST_LBL.find(([re]) => re.test(k)); const l = f ? f[1] : 'ajustes'; if (!s.includes(l)) s.push(l); } return s.slice(0, 2).join(' y '); };
+function histApply(m) {
+  const next = {...state}; for (const [k, v] of Object.entries(m)) { if (v === undefined) delete next[k]; else { try { next[k] = JSON.parse(v); } catch {} } }
+  UH.mute = true;
+  try {
+    applyState(next, true);
+    try { selectedId = null; legSig = ''; pineKey = ''; if (candles.length) { calcNova(); calcExtra(); } schedulePine(); scheduleRender(); updateDrawUI(); } catch {}
+    save();
+  } finally { UH.mute = false; histRebase(); histBtns(); }
+}
+function histBtns() {
+  try { const ub = document.getElementById('undoDraw'), rb = document.getElementById('redoDraw'); if (ub) ub.disabled = !UH.u.length && !getDrawings().length; if (rb) rb.disabled = !UH.r.length; } catch {}
+}
+function undoDrawing() { // (se conserva el nombre: lo usan el botón, Ctrl+Z, los menús y Nexus Pixel) — ahora deshace cualquier cambio
+  if (!UH.u.length) { // sin historial (p. ej. recién abierta la app): como antes, quita el último dibujo
+    const arr = getDrawings(); if (!arr.length) { toast('No hay nada que deshacer'); return; }
+    const before = histSer(state.drawings); UH.mute = true; try { setDrawings(arr.slice(0, -1)); } finally { UH.mute = false; }
+    UH.r.push({b: {drawings: histSer(state.drawings)}, a: {drawings: before}}); histRebase(); selectedId = null; updateDrawUI(); render(); histBtns(); return;
+  }
+  const e = UH.u.pop(); UH.r.push(e); histApply(e.b); toast('Deshecho: ' + histWhat(e.b));
+}
+function redoDrawing() {
+  if (!UH.r.length) { toast('No hay nada que rehacer'); return; }
+  const e = UH.r.pop(); UH.u.push(e); histApply(e.a); toast('Rehecho: ' + histWhat(e.a));
+}
+
 
 /* ───────── Utilidades ───────── */
 const catalog = {BTC:['Bitcoin','₿'],ETH:['Ethereum','Ξ'],SOL:['Solana','◎'],BNB:['BNB','◆'],XRP:['XRP','✕'],DOGE:['Dogecoin','Ð'],ADA:['Cardano','₳'],AVAX:['Avalanche','▲'],LINK:['Chainlink','⬡'],DOT:['Polkadot','●'],LTC:['Litecoin','Ł'],TRX:['TRON','◈'],SUI:['Sui','≋'],NEAR:['NEAR','N'],ATOM:['Cosmos','A'],UNI:['Uniswap','U'],ARB:['Arbitrum','A'],OP:['Optimism','O'],APT:['Aptos','A'],PEPE:['Pepe','P']};
@@ -2774,7 +2834,7 @@ function openTabsMenu(at) {
 const dKey = () => { if (PANE || !Array.isArray(state.tabs)) return state.symbol; const t = state.tabs.find(x => x.id === state.tab); return t && t.dk ? state.symbol + '~' + t.dk : state.symbol; };
 const getDrawings = () => state.drawings[dKey()] || [];
 const setDrawings = arr => { const k = dKey(); if (arr.length) state.drawings[k] = arr; else delete state.drawings[k]; save(); };
-function clearTransient() { drawHist.u.length = drawHist.r.length = 0; drawTool = ''; pending = null; pending2 = null; multi = []; preview = null; selectedId = null; cross = null; priceMan = null; updateAutoBtn(); updateDrawUI(); }
+function clearTransient() { drawTool = ''; pending = null; pending2 = null; multi = []; preview = null; selectedId = null; cross = null; priceMan = null; updateAutoBtn(); updateDrawUI(); }
 const two = (first, second) => p => p ? second : first;
 const HINTS = {
   trend: two('Arrastra o toca el primer punto', 'Toca el segundo punto'),
@@ -2816,17 +2876,13 @@ function updateDrawUI() {
   { const bo = $('#brushOpts'); if (bo) bo.remove(); $('#cancelDraw').textContent = isBrushTool(drawTool) ? 'Listo' : 'Cancelar'; } // la caja antigua de colores ya no existe: color y grosor están en la barra nueva
   if (drawTool) $('#drawHintText').textContent = (HINTS[drawTool] || HINTS.trend)(pending, pending2);
   $('#deleteDraw').hidden = !selectedId;
-  $('#undoDraw').disabled = !drawHist.u.length && !getDrawings().length;
-  { const rb = $('#redoDraw'); if (rb) rb.disabled = !drawHist.r.length; }
+  histBtns();
   renderSelBar(); syncHiddenChip(); if (typeof renderFavBar === 'function') renderFavBar();
   $('#chartArea').classList.toggle('drawing', !!drawTool); $('#chartArea').dataset.tool = drawTool;
   syncRail();
 }
 $('#cancelDraw').onclick = () => { drawTool = ''; pending = null; pending2 = null; multi = []; preview = null; updateDrawUI(); scheduleRender(); };
-const drawHist = {u: [], r: []}; // historial de cambios en los dibujos (por símbolo): Ctrl+Z / Ctrl+Y
-const snapDraw = () => { drawHist.u.push(JSON.stringify(getDrawings())); if (drawHist.u.length > 60) drawHist.u.shift(); drawHist.r.length = 0; };
-function undoDrawing() { if (!drawHist.u.length) { const a = getDrawings(); if (!a.length) { toast('No hay nada que deshacer'); return; } drawHist.r.push(JSON.stringify(a)); setDrawings(a.slice(0, -1)); selectedId = null; updateDrawUI(); render(); return; } drawHist.r.push(JSON.stringify(getDrawings())); setDrawings(JSON.parse(drawHist.u.pop())); selectedId = null; updateDrawUI(); render(); }
-function redoDrawing() { if (!drawHist.r.length) { toast('No hay nada que rehacer'); return; } drawHist.u.push(JSON.stringify(getDrawings())); setDrawings(JSON.parse(drawHist.r.pop())); selectedId = null; updateDrawUI(); render(); }
+const snapDraw = () => histMark(); // el historial ahora es de toda la app (ver «Deshacer / Rehacer de TODA la app»): aquí solo se marca que el cambio lo hiciste tú
 function deleteSelected() { if (!selectedId) return; snapDraw(); setDrawings(getDrawings().filter(x => x.id !== selectedId)); selectedId = null; updateDrawUI(); render(); toast('Dibujo eliminado · Ctrl+Z para recuperarlo'); }
 $('#undoDraw').onclick = undoDrawing;
 { const rb = $('#redoDraw'); if (rb) rb.onclick = redoDrawing; }
@@ -5636,7 +5692,7 @@ area.addEventListener('pointermove', e => {
   else if (gest.mode === 'almove') { if (!gest.moved) return; alDrag = {id: gest.al.id, p: clamp(PRICE(pt.y - (gest.snapY || 0)), 1e-12, 1e15)}; gest.al.p = alDrag.p; scheduleRender(); }
   else if (gest.mode === 'dmove') {
     if (!gest.moved) return; const d = getDrawings().find(x => x.id === gest.dm.id); if (!d) return;
-    if (!gest.dm.snap) { gest.dm.snap = true; const arr = getDrawings(); drawHist.u.push(JSON.stringify(arr.map(x => x.id === d.id ? gest.dm.orig : x))); if (drawHist.u.length > 60) drawHist.u.shift(); drawHist.r.length = 0; } // deshacer vuelve a la posición anterior
+    if (!gest.dm.snap) { gest.dm.snap = true; histMark(); } // deshacer vuelve a la posición anterior (el historial guarda cómo estaba antes de moverlo)
     inPaneCtx(d, () => applyDMove(d, pt)); updateDrawUI(); scheduleRender();
   }
   else if (gest.mode === 'handle') {
@@ -6818,7 +6874,7 @@ function applyState(data, soft = false) {
   const next = merge(withLocalLayout(data));
   if (sameChart && JSON.stringify(next) === JSON.stringify(state)) return;
   const prevSource = state.source; state = next; listSig = listSigOf(state); kBase(); applyUi(); if (typeof renderTabs === 'function') renderTabs(); if (data.ui === undefined) syncUi(); if (window.__paintSource) window.__paintSource();
-  if (sameChart) { drawHist.u.length = drawHist.r.length = 0; updateDrawUI(); } else clearTransient(); // mismo gráfico: se conserva la escala manual, la retícula y lo que se esté dibujando
+  if (sameChart) updateDrawUI(); else clearTransient(); // mismo gráfico: se conserva la escala manual, la retícula y lo que se esté dibujando
   if (typeof applyLayout === 'function') applyLayout(); syncCtypeBtn(); theme(); renderIndicators(); countIndicators(); renderFrames(); renderWatch(); paintWlBtn(); updateChartHeader(); renderAcct(); renderMoveAlerts();
   if (!sameChart || prevSource !== state.source) { closeWS(); candles = []; ind = {}; loadCandles(); }
   if (window.CCTPlans && state.plan) CCTPlans.importSaved(state.plan);
