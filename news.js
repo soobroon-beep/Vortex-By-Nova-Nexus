@@ -94,10 +94,18 @@
 
   /* ───────── Mezcla: dedupe, ventana de tiempo, orden por fecha ───────── */
   const keyOf = it => norm(it.title).replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 90);
+  /* Notas de «¿Por qué sube/cae hoy la acción de X?» (una sola empresa, casi siempre de relleno): no aportan a una visión general
+     del mercado cripto y de la bolsa, y llenaban la lista. Se descartan; las noticias generales del mercado se quedan. */
+  const MOVE_V = '(sube\\w*|suben|baja\\w*|cae\\w*|caen|se dispara\\w*|se disparan|dispara\\w*|se desploma\\w*|se desploman|desploma\\w*|repunta\\w*|se hunde\\w*|se hunden|salta\\w*|avanza\\w*|retrocede\\w*|gana\\w*|pierde\\w*|rebota\\w*|se recupera\\w*|cotiza\\w*)';
+  const STOCK_MOVE_RE = new RegExp('^\\W*por que\\s+(hoy\\s+)?(' + MOVE_V + '\\s+(hoy\\s+)?(la|las)\\s+acci\\w*\\s+de\\b|(la|las)\\s+acci\\w*\\s+de\\s+.{1,60}?\\s' + MOVE_V + ')');
+  const STOCK_ONE_RE = new RegExp('^\\W*(la|las)\\s+acci\\w*\\s+de\\s+.{1,60}?\\s' + MOVE_V + '\\b.{0,80}\\b(tras|por|despues|luego|ante|gracias)\\b');
+  const MARKET_SUBJ = /^\W*(la|las)\s+acci\w*\s+de\s+(wall street|la bolsa|las bolsas|europa|asia|china|japon|eeuu|ee\.? ?uu\.?|estados unidos|mexico|latinoamerica|tecnolog\w*|bancos?|la banca|semiconductores|energia|ia\b|inteligencia artificial)/;
+  const isStockClickbait = title => { const t = norm(title); if (MARKET_SUBJ.test(t)) return false; return STOCK_MOVE_RE.test(t) || STOCK_ONE_RE.test(t); }; // «las acciones de Wall Street suben…» es noticia general: se queda
   function buildItems(raw, source, now) {
     const out = [];
     for (const it of raw) {
       if (it.t > now + 10 * 60e3 || now - it.t > MAX_AGE_MS) continue; // futuras (reloj mal puesto) o demasiado viejas
+      if (isStockClickbait(it.title)) continue; // «¿Por qué sube hoy la acción de…?»: fuera
       if (!looksSpanish(it.title + ' ' + it.desc)) continue;
       const c = classify(it.title, it.desc, source); if (!c) continue;
       out.push({id: keyOf(it), title: it.title, link: it.link, t: Math.min(it.t, now), desc: it.desc, src: source.name, ...c});
@@ -107,6 +115,7 @@
   function mergeItems(lists, now) {
     const seen = new Map();
     for (const l of lists) for (const it of l) {
+      if (!it || isStockClickbait(it.title)) continue; // también lo que ya venía en news-data.json o en la copia guardada
       const prev = seen.get(it.id); if (!prev || it.t > prev.t || (it.t === prev.t && it.desc.length > prev.desc.length)) seen.set(it.id, it);
     }
     return [...seen.values()].filter(it => now - it.t <= MAX_AGE_MS).sort((a, b) => b.t - a.t).slice(0, MAX_ITEMS); // más nuevas primero
@@ -119,7 +128,7 @@
     return new Date(t).toLocaleDateString('es', {day: 'numeric', month: 'short'});
   }
 
-  const api = {SOURCES, parseFeed, parseRss2json, looksSpanish, classify, buildItems, mergeItems, relTime, clean, decodeEntities};
+  const api = {SOURCES, parseFeed, parseRss2json, looksSpanish, classify, buildItems, mergeItems, relTime, clean, decodeEntities, isStockClickbait};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTNewsCore = api;
   if (typeof document === 'undefined') return;
@@ -178,7 +187,7 @@
   let rootEl = null;
 
   function loadCache() {
-    try { const c = JSON.parse(ls.get('cct_news_v1') || 'null'); if (c && Array.isArray(c.items)) { st.items = c.items.filter(i => i && i.title && Number.isFinite(i.t)); st.updated = c.at || 0; } } catch {}
+    try { const c = JSON.parse(ls.get('cct_news_v1') || 'null'); if (c && Array.isArray(c.items)) { st.items = c.items.filter(i => i && i.title && Number.isFinite(i.t) && !isStockClickbait(i.title)); st.updated = c.at || 0; } } catch {}
   }
   const saveCache = () => ls.set('cct_news_v1', JSON.stringify({at: st.updated, items: st.items.slice(0, 120).map(({id, title, link, t, desc, src, cat, cats, impact}) => ({id, title, link, t, desc: (desc || '').slice(0, 200), src, cat, cats, impact}))}));
 

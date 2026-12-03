@@ -27,3 +27,13 @@ test('rss2json y relTime', () => {
   const r = N.parseRss2json({status: 'ok', items: [{title: 'Bitcoin sube en el mercado', link: 'https://x', pubDate: '2026-10-23 11:00:00', description: 'x'}]});
   assert.equal(r[0].t, Date.parse('2026-10-23T11:00:00Z')); assert.equal(N.relTime(now - 5 * 60e3, now), 'hace 5 min');
 });
+
+test('Noticias: fuera las notas de «¿Por qué sube/cae hoy la acción de X?», se quedan las generales', () => {
+  const fuera = ['¿Por qué sube hoy la acción de Helios Technologies?', '¿Por qué se dispara hoy la acción de Interlink Electronics?', '¿Por qué las acciones de Capital Power se disparan hoy?', '¿Por qué cae hoy la acción de Microsoft?', 'Las acciones de Tetra Tech suben tras contrato de 1.400 millones con la NASA'];
+  const quedan = ['Bitcoin cae a 80.000: por qué el mercado cripto está en rojo', 'Las acciones de Wall Street suben tras el dato de empleo', 'Las acciones tecnológicas caen por temor a la IA', 'El S&P 500 logra su mejor rally de Acción de Gracias desde 2008: ¿Qué sigue?', '¿Por qué el peso colombiano sufre más que sus pares?'];
+  for (const t of fuera) assert.ok(N.isStockClickbait(t), t);
+  for (const t of quedan) assert.ok(!N.isStockClickbait(t), t);
+  const now = Date.now(), mk = title => ({id: title, title, link: 'x', t: now - 6e4, desc: '', src: 'X', cat: 'bolsa', cats: ['bolsa'], impact: 'medio'});
+  const out = N.mergeItems([[mk(fuera[0]), mk(quedan[1])]], now);
+  assert.deepStrictEqual(out.map(i => i.title), [quedan[1]]);
+});

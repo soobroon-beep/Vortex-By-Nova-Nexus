@@ -21,12 +21,29 @@
         const left = ar.left - nr.left - bl, w = ar.width, cur = b.getBoundingClientRect();
         if (Math.abs(cur.width - w) > 1 || Math.abs(cur.left - ar.left) > 1 || b.style.opacity !== '1') { b.style.opacity = '1'; b.style.width = w + 'px'; b.style.transform = `translateX(${left}px)`; }
       };
+      /* Fluidez: antes la burbuja animaba su ancho y el nombre su max-width. Eso recalcula el acomodo de toda la barra en cada cuadro y,
+         como al mismo tiempo se dibuja la sección nueva, en el celular la animación se trababa. Ahora (técnica FLIP) se coloca todo en su
+         lugar final al instante y se anima solo con transform/opacity, que corre en la tarjeta gráfica aunque la app esté ocupada. */
+      const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const DUR = 420, EASE = 'cubic-bezier(.3,1.18,.5,1)';
       const markP = (view, instant) => {
         if (view) curV = view;
         if (!shown()) return; // la barra está oculta (inicio, pantalla completa…): se coloca sola al volver a verse
-        const btns = btnsOf(), act = btns.find(x => x.dataset.view === curV);
-        btns.forEach(x => x.classList.toggle('on', x === act)); placeBub(nav, b, btns, act, x => x.querySelector('span'), x => x.querySelector('small'), instant);
-        clearTimeout(fixT); fixT = setTimeout(settle, 560); // después de la animación (.46 s) se revisa que la burbuja quedó exacta
+        const btns = btnsOf(), act = btns.find(x => x.dataset.view === curV), prev = btns.find(x => x.classList.contains('on'));
+        const anim = !instant && act && prev && prev !== act && b.style.opacity === '1' && typeof b.animate === 'function' && !reduce();
+        let first = null;
+        if (anim) { // dónde está cada cosa AHORA (si una animación iba a medias, se sigue desde ahí, sin brincos)
+          first = new Map(btns.map(x => [x, x.getBoundingClientRect().left])); first.set(b, b.getBoundingClientRect());
+          [b, ...btns, ...btns.map(x => x.querySelector('small'))].forEach(el => { if (el && el.getAnimations) el.getAnimations().forEach(an => an.cancel()); });
+        }
+        btns.forEach(x => x.classList.toggle('on', x === act)); placeBub(nav, b, btns, act, x => x.querySelector('span'), x => x.querySelector('small'), true);
+        if (anim) {
+          for (const x of btns) { const dx = first.get(x) - x.getBoundingClientRect().left; if (Math.abs(dx) > .5) x.animate([{transform: `translateX(${dx}px)`}, {transform: 'translateX(0)'}], {duration: DUR, easing: EASE}); }
+          const f = first.get(b), l = b.getBoundingClientRect(), T = b.style.transform || 'translateX(0px)', x0 = (parseFloat(T.replace(/[^\d.-]+/, '')) || 0) + (f.left - l.left);
+          if (l.width > 0 && f.width > 0) b.animate([{transform: `translateX(${x0}px) scaleX(${(f.width / l.width).toFixed(4)})`}, {transform: T + ' scaleX(1)'}], {duration: DUR, easing: EASE});
+          const lb = act.querySelector('small'); if (lb) lb.animate([{opacity: 0, transform: 'translateX(-6px)'}, {opacity: 1, transform: 'translateX(0)'}], {duration: 260, delay: 90, easing: 'ease-out', fill: 'backwards'});
+        }
+        clearTimeout(fixT); fixT = setTimeout(settle, DUR + 100); // después de la animación se revisa que la burbuja quedó exacta
       };
       document.addEventListener('vx:view', e => markP(e.detail, false));
       addEventListener('resize', () => markP('', true));
