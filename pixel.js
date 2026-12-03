@@ -381,7 +381,7 @@ Los niveles los calcula la app con las velas reales: no inventes precios. Si no 
     [/temporalidad|marco de tiempo|timeframe|1h|4h/, 'Temporalidades', 'chartView', '#timeframes', '#tfBtn', 'Cambia entre 1m, 5m, 1h, 4h, 1D…'],
     [/tipo de vela|velas heikin|heikin|linea de precio/, 'Tipo de vela', 'chartView', '#ctypeBtn', '#moreBtn', 'Velas, Heikin Ashi, línea y más.'],
     [/dividir|varios graficos|2 graficos|layout/, 'Dividir el gráfico', 'chartView', '#layoutBtn', '#moreBtn', 'Hasta 5 gráficos a la vez.'],
-    [/deshacer/, 'Deshacer', 'chartView', '#undoDraw', '#undoDraw', 'Regresa tu último dibujo.'],
+    [/deshacer/, 'Deshacer', 'chartView', '#undoDraw', '#undoDraw', 'Deshace tu último cambio: dibujos, indicadores, Mi seguimiento, alertas o ajustes.'],
     [/cambiar (de )?(moneda|cripto)|buscar (una )?(moneda|cripto)|(cambiar|elegir) (de )?exchange|otro exchange/, 'Buscar activo', 'chartView', '#symbolButton', '#symbolButton', 'Busca cualquier cripto y elige el exchange.'],
     [/anadir|agregar (una )?(cripto|moneda)|seguimiento/, 'Añadir a Mi seguimiento', 'watchView', '#addAsset', '#addAsset', 'Agrega criptos de cualquier exchange.'],
     [/crear (una )?alerta|nueva alerta/, 'Crear alerta', 'alertsView', '#alAdd', '#alAdd', 'O dímelo a mí: «avísame si BTC pasa 70 mil».'],
