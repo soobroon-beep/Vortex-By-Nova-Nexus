@@ -49,6 +49,6 @@
   window.addEventListener('blur', away); window.addEventListener('focus', () => { ignore = true; });
   document.addEventListener('mouseleave', () => resets.forEach(f => f())); // el ratón salió de la ventana
   const init = () => { dock(document.getElementById('rightRail'), '.rr-btn', 1.9); dock(document.getElementById('toolRail'), 'button', 1.6);
-    dock(document.getElementById('watchRows'), '.watch-row[data-symbol]', 1.25, '.coin-icon', 80, b => b.dataset.symbol); /* lista de seguimiento: crece la foto de la moneda */ };
+    dock(document.getElementById('watchRows'), '.watch-row[data-symbol]', 1.25, '.coin-wrap, .coin-icon', 80, b => b.dataset.symbol); /* lista de seguimiento: crece la foto de la moneda */ };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

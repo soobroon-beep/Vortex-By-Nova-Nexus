@@ -1712,10 +1712,9 @@ body.pane .wl-add-fab{display:none}
 .tr-pill{font-style:normal;font-size:9px;font-weight:800;letter-spacing:0;padding:0 5px;flex-shrink:0;border-radius:999px;line-height:1.5;white-space:nowrap;color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent);border:1px solid color-mix(in srgb,var(--green) 32%,transparent)}
 .tr-pill.short{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent);border-color:color-mix(in srgb,var(--red) 32%,transparent)}
 .tr-pill b{font-weight:800;margin-left:2px}
-.watch-row.in-trade .row-main small{overflow:visible}.tr-pill b.pos{color:var(--green)}.tr-pill b.neg{color:var(--red)}
+.watch-row.in-trade .row-main small{overflow:hidden}.tr-pill b.pos{color:var(--green)}.tr-pill b.neg{color:var(--red)}
 @media (prefers-reduced-motion:reduce){.tr-ring::before,.tr-ring::after{animation:none}}
-@media(min-width:1024px){.watch-row.in-trade .spark{flex-basis:38px!important;width:38px!important}}
-.watch-row.in-trade .row-main{overflow:visible}
+/* (antes el trade abierto encogía el mini gráfico y dejaba que el texto se saliera encima de él: ya no) */
 
 /* Mi seguimiento: la moneda que tienes abierta en el gráfico — gris/blanco neutro y minimalista (antes morado): un velo apenas más claro
    y una rayita blanca a la izquierda, lo justo para saber cuál estás viendo sin llamar la atención */
@@ -2633,3 +2632,27 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 #watchRows .tr-pill.short{background:color-mix(in srgb,var(--red) 13%,transparent)}
 #watchRows .tr-roe{font-size:10.5px;font-weight:600;flex:none}#watchRows .tr-roe.pos{color:var(--green)}#watchRows .tr-roe.neg{color:var(--red)}
 :root.vx-min body #watchRows .tr-pill{background:transparent;padding:0;box-shadow:none}
+
+/* ───────── Mi seguimiento: insignia del exchange sobre la foto de la moneda (4 dic 2026) ─────────
+   Un círculo de tamaño fijo en la esquina inferior derecha de la foto: el logo siempre cabe completo y nítido, no se encima
+   con el mini gráfico ni con LONG/SHORT y el ROE, y se ve igual en PC, celular y tablet. */
+.watch-row .coin-wrap{position:relative;display:inline-grid;flex:none;transform-origin:center}
+.watch-row .coin-wrap .ex-badge{position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;
+  background:var(--bg,#05070c);box-shadow:0 0 0 1.5px var(--bg,#05070c),inset 0 0 0 1px color-mix(in srgb,var(--text,#fff) 14%,transparent);
+  opacity:1;font-style:normal;line-height:0;pointer-events:auto;overflow:hidden}
+.watch-row .coin-wrap .ex-badge svg{display:block;max-width:8px;max-height:8px;flex:none}
+:root.vx-min body .watch-row .coin-wrap .ex-badge{color:var(--muted)!important;--exa:currentColor;opacity:1}
+.watch-row .row-main{display:flex;flex-direction:column;justify-content:center;min-width:0;overflow:hidden}
+.watch-row .row-main strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watch-row .row-main .perp-f{font-size:8px;font-weight:700;color:var(--muted);margin-left:2px;vertical-align:super;line-height:0;letter-spacing:0}
+.watch-row .row-main small.tr-line{display:flex;align-items:center;gap:4px;margin-top:3px;min-width:0;overflow:hidden;white-space:nowrap}
+.watch-row .row-main small.tr-line .tr-pill{flex:none}
+.watch-row .row-main small.tr-line .tr-roe{flex:none}
+.watch-row .spark{margin-left:auto}
+/* Si la columna es angosta, el que se encoge es el mini gráfico (hasta 32 px), no el nombre ni LONG/SHORT y el ROE */
+#watchRows{container-type:inline-size}
+#watchRows .watch-row .row-main{flex:1 1 auto;min-width:0;max-width:52%}
+#watchRows .watch-row .row-prices{flex:none}
+@container (max-width:310px){#watchRows .watch-row .tr-roe{display:none}#watchRows .watch-row{gap:8px}#watchRows .watch-row .spark{min-width:24px}} /* columna angosta: el ROE se ve al pasar el cursor por LONG/SHORT */
+#watchRows .watch-row .spark{flex:0 30 72px!important;width:auto!important;min-width:32px;max-width:72px}
+@media(min-width:1024px){#watchRows .watch-row .spark{max-width:60px}}

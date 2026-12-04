@@ -45,7 +45,7 @@
   const INDS = [[/\brsi\b|fuerza relativa/, 'rsi'], [/\bmacd\b/, 'macd'], [/\bvwap\b/, 'vwap'], [/bollinger|bandas? de bol/, 'bollinger'], [/supertrend|super trend/, 'supertrend'], [/estocastico rsi|stoch ?rsi/, 'stochrsi'], [/estocastico|stoch\b/, 'stoch'], [/\batr\b|rango verdadero/, 'atr'], [/\bobv\b/, 'obv'],
     [/volumen(?! profile| de rango)|\bvol\b/, 'volume'], [/ichimoku|nube de ichimoku/, 'ichimoku'], [/parabolic|sar\b/, 'psar'], [/donchian/, 'donchian'], [/keltner/, 'keltner'], [/\badx\b|\bdmi\b/, 'adx'], [/\bcci\b/, 'cci'], [/williams|%r\b/, 'willr'], [/\bmfi\b|flujo de dinero/, 'mfi'],
     [/\broc\b/, 'roc'], [/awesome|\bao\b/, 'ao'], [/\bcmf\b|chaikin/, 'cmf'], [/sma ?200|media (movil )?simple( de)? 200/, 'sma200'], [/ema ?50|media (movil )?exponencial( de)? 50/, 'ema50'], [/\bema\b|media movil exponencial/, 'ema20'], [/wma|ponderada/, 'wma20'],
-    [/cruces? (de )?ema/, 'cross'], [/perfil de volumen|vpvr|volume profile/, 'vpvr'], [/canales dinamicos/, 'dchan'], [/patrones/, 'patterns'], [/mapa de calor|liquidaciones|heatmap/, 'liqmap']];
+    [/cruces? (de )?ema/, 'cross'], [/perfil de volumen|vpvr|volume profile/, 'vpvr'], [/canales dinamicos|figuras( dinamicas)?|\b(banderin(es)?|banderas?|triangulos?|cunas?)\b/, 'dchan'], [/patrones/, 'patterns'], [/mapa de calor|liquidaciones|heatmap/, 'liqmap']];
   function indOf(s) { for (const [re, k] of INDS) if (re.test(s)) return k; return null; }
   const ON_RE = /\b(pon(me|le|er)?|agrega(me|r)?|anade(me|r)?|activa(me|r)?|muestra(me)?|ensename|enciende|mete(le)?|quiero (ver )?(el|la|los|las)|abre|carga)\b/, OFF_RE = /\b(quita(me|r|lo|la)?|elimina(r|lo|la)?|desactiva(r|lo|la)?|oculta(r|lo|la)?|apaga(r|lo|la)?|borra(r|lo|la)?|saca(r|lo|la)?|sin el|sin la)\b/;
   /* ── tipo de gráfico ── */

@@ -460,6 +460,39 @@ export async function openChain(env, task, messages, opts = {}, fetchFn = fetch)
   if ((task === 'vision' || task === 'pixel') && hasImg(messages) && left() > 6000) { const r = await openChain(env, task === 'pixel' ? 'pixel' : 'chat', noImg(messages), opts, fetchFn); if (r) return Object.assign(r, {image: false}); } // sin visión disponible: analiza con los datos
   return null;
 }
+/* ───────── Voz → texto para Nexus Pixel (4 dic 2026) ─────────
+   Antes el audio se mandaba al modelo «openai-audio» de Pollinations; desde que se acabaron sus créditos casi no entendía
+   (o contestaba otra cosa, porque el modelo de chat recibía el mensaje sin el audio). Ahora se transcribe con Whisper large v3
+   turbo, gratis y hecho solo para transcribir: Groq (clave de Pixel o la general) → Workers AI de Cloudflare → Pollinations al final.
+   Se le dice que es español y se le da el vocabulario de VORTEX (BTC, long, stop loss, Fibonacci…) para que no confunda palabras. */
+export const STT_PROMPT = 'Dictado en español de México a Nexus Pixel, el asistente de VORTEX, una terminal de trading de criptomonedas. Vocabulario: Bitcoin, BTC, Ethereum, ETH, Solana, SOL, XRP, DOGE, BingX, Binance, long, short, stop loss, take profit, apalancamiento, temporalidad, velas, gráfico, soporte, resistencia, canal, triángulo, bandera, Fibonacci, nube, EMA, oscilador, RSI, MACD, Screener, Nova Nexus, Nova Bot Lab, alerta, dibuja, señal, liquidaciones.';
+const STT_JUNK = /^(gracias( por (ver|su atención|mirar))?( el video)?|subt[ií]tulos? (realizados|hechos|por)[^.]*|amara\.org|suscr[ií]bete[^.]*|¡?gracias!?|\.+|…)\.?$/i; // lo que Whisper «oye» en el silencio
+export function sttCleanText(t) { const x = String(t || '').replace(/\s+/g, ' ').trim(); return !x || STT_JUNK.test(x) || /amara\.org/i.test(x) ? '' : x; }
+const b64bytes = b => { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+export async function sttChain(env, a, fetchFn = fetch) {
+  const mime = /^audio\/[\w.+-]+(;\s*codecs=[\w.-]+)?$/.test(a.mime || '') ? a.mime.split(';')[0] : 'audio/webm';
+  const ext = {'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3'}[mime] || 'webm', tried = [];
+  for (const [who, key] of [['PixelGroq', env.PIXEL_GROQ_KEY], ['Groq', env.GROQ_KEY]]) {
+    if (!key) continue;
+    for (const model of ['whisper-large-v3-turbo', 'whisper-large-v3']) {
+      try {
+        const fd = new FormData(); fd.append('file', new Blob([b64bytes(a.audio)], {type: mime}), 'voz.' + ext); fd.append('model', model); fd.append('language', 'es');
+        fd.append('prompt', STT_PROMPT); fd.append('temperature', '0'); fd.append('response_format', 'json');
+        const r = await fetchFn('https://api.groq.com/openai/v1/audio/transcriptions', {method: 'POST', headers: {authorization: 'Bearer ' + key}, body: fd, signal: AbortSignal.timeout(40000)});
+        if (!r.ok) { tried.push(who + ' ' + model + ' ' + r.status); continue; }
+        const j = await r.json(); return {text: sttCleanText(j && j.text), via: who + ' · ' + model};
+      } catch (e) { tried.push(who + ' ' + model + ' ' + (e && e.message || e)); }
+    }
+  }
+  if (env.AI) {
+    try {
+      const r = await withTimeout(env.AI.run('@cf/openai/whisper-large-v3-turbo', {audio: a.wav || a.audio, language: 'es', vad_filter: true, initial_prompt: STT_PROMPT}), 50000);
+      const t = r && (r.text || (r.result && r.result.text)); if (t != null) return {text: sttCleanText(t), via: 'Cloudflare · whisper-large-v3-turbo'};
+      tried.push('Cloudflare vacío');
+    } catch (e) { tried.push('Cloudflare ' + (e && e.message || e)); }
+  }
+  return {text: null, tried};
+}
 const ANON_URL = 'https://text.pollinations.ai/openai';
 const NO_CREDIT = /enough credits|top up|paid pollen|insufficient (balance|credits|funds|quota)|requires? (a )?paid|out of credits|quota exceeded|exceeded your (current )?quota/i;
 async function aiKey(env) { return env.POLLEN_KEY || (await env.KV.get('ai:pollen')) || POLLEN_KEY; }
@@ -473,6 +506,13 @@ async function aiRoute(req, env, path, json, cors) {
   const freeAI = !!(env.AI || env.PIXEL_GROQ_KEY || env.CEREBRAS_KEY || env.GROQ_KEY || env.GEMINI_KEY || env.MISTRAL_KEY || env.OPENROUTER_KEY);
   const key = await aiKey(env); if (!key && !freeAI) return json({error: 'El servidor aún no tiene la clave de IA', kind: 'nokey'}, 503);
   if (!aiAllowed(ipOf(req)) || !(await rlOk(env, 'AI_RL', 'ai:' + ipOf(req)))) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429);
+  if (path === '/ai/stt' && req.method === 'POST') { // voz → texto de Nexus Pixel (Whisper gratis); si nada responde, la app usa el camino anterior
+    const raw = await req.text(); if (raw.length > 9000000) return json({error: 'El audio es demasiado largo'}, 413);
+    let b; try { b = JSON.parse(raw); } catch { return json({error: 'JSON inválido'}, 400); }
+    if (typeof b.audio !== 'string' || b.audio.length < 200 || !/^[A-Za-z0-9+/=]+$/.test(b.audio.slice(0, 400))) return json({error: 'Falta el audio'}, 400);
+    const r = await sttChain(env, {audio: b.audio, mime: String(b.mime || ''), wav: typeof b.wav === 'string' ? b.wav : ''});
+    return r.text == null ? json({error: 'No se pudo transcribir', tried: r.tried}, 502) : json({text: r.text, via: r.via});
+  }
   if (path === '/ai/models') { const r = await fetch(AI_MODELS, {headers: key ? {authorization: 'Bearer ' + key} : {}}); return new Response(r.body, {status: r.status, headers: {...cors, 'content-type': 'application/json', 'cache-control': 'max-age=1800'}}); }
   if (path === '/ai' && req.method === 'POST') {
     const raw = await req.text(); if (raw.length > AI_MAX_BODY) return json({error: 'La consulta es demasiado grande'}, 413);

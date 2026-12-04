@@ -131,7 +131,9 @@ const STD_SCHEMA_BASE = {
   supertrend: [['len', 'Período ATR', 'int', 10, 1, 200], ['factor', 'Factor', 'float', 3, .1, 20], ['up', 'Color alcista', 'color', '#089981'], ['down', 'Color bajista', 'color', '#f23645'], ['width', 'Grosor', 'int', 1, 1, 6]],
   vwap: [['color', 'Color y opacidad', 'color', '#ff8a65'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]], obv: [['color', 'Color y opacidad', 'color', '#2ec4b6'], ['width', 'Grosor', 'int', 1, 1, 6]],
   volume: [['up', 'Color alcista y opacidad', 'color', '#089981aa'], ['down', 'Color bajista y opacidad', 'color', '#f23645aa']],
-  dchan: [['len', 'Longitud del pivote (velas)', 'int', 5, 2, 30], ['count', 'Canales a mostrar (escalas)', 'int', 2, 1, 3], ['ext', 'Extender a la derecha (velas)', 'int', 25, 0, 200], ['mid', 'Línea media', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['brk', 'Tolerancia de ruptura (× ATR)', 'float', 1, 0, 5], ['cUp', 'Color canal alcista', 'color', '#20bf9fb0'], ['cDn', 'Color canal bajista', 'color', '#f23645b0'], ['cFlat', 'Color canal lateral', 'color', '#8796abb0'], ['width', 'Grosor', 'int', 1, 1, 4], ['dash', 'Estilo de línea', 'string', 'Puntos', 0, 0, ['Sólida', 'Guiones', 'Puntos']]],
+  dchan: [['len', 'Longitud del pivote (velas)', 'int', 5, 2, 30], ['count', 'Escalas a revisar (1-3)', 'int', 3, 1, 3], ['ext', 'Extender a la derecha (velas)', 'int', 25, 0, 200], ['brk', 'Tolerancia de ruptura (× ATR)', 'float', 1, 0, 5], ['pole', 'Impulso mínimo del mástil (× ATR)', 'float', 4, 1, 20],
+    ['fChUp', 'Mostrar: Canal alcista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fChDn', 'Mostrar: Canal bajista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fRange', 'Mostrar: Rango (canal lateral)', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fTriA', 'Mostrar: Triángulo ascendente', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fTriD', 'Mostrar: Triángulo descendente', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fTriS', 'Mostrar: Triángulo simétrico', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fPenU', 'Mostrar: Banderín alcista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fPenD', 'Mostrar: Banderín bajista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fFlagU', 'Mostrar: Bandera alcista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fFlagD', 'Mostrar: Bandera bajista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fWedU', 'Mostrar: Cuña ascendente', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fWedD', 'Mostrar: Cuña descendente', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fExp', 'Mostrar: Triángulo expansivo', 'string', 'Sí', 0, 0, ['Sí', 'No']],
+    ['labels', 'Nombre de la figura', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fill', 'Relleno suave', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['mid', 'Línea media', 'string', 'No', 0, 0, ['Sí', 'No']], ['cUp', 'Color figuras alcistas', 'color', '#20bf9fb0'], ['cDn', 'Color figuras bajistas', 'color', '#f23645b0'], ['cFlat', 'Color figuras neutrales', 'color', '#8796abb0'], ['width', 'Grosor', 'int', 1, 1, 4], ['dash', 'Estilo de línea', 'string', 'Puntos', 0, 0, ['Sólida', 'Guiones', 'Puntos']]],
   patterns: [['len', 'Longitud del pivote (velas)', 'int', 5, 2, 30], ['dev', 'Movimiento mínimo (× ATR)', 'float', 1.5, .2, 10], ['tol', 'Tolerancia de proporciones (%)', 'int', 10, 2, 30], ['min', 'Puntuación mínima (0-100)', 'int', 60, 0, 100], ['max', 'Máximo de patrones a mostrar', 'int', 3, 1, 10], ['keep', 'Antigüedad máxima (velas)', 'int', 200, 20, 1000],
     ['g123', '1-2-3', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['gabc', 'Corrección ABC', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['gharm', 'Armónicos (ABCD, Gartley, Bat, Butterfly, Crab, Cypher)', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['gchart', 'Chartistas (dobles, HCH, triángulos, cuñas)', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['gell', 'Ondas de Elliott', 'string', 'Sí', 0, 0, ['Sí', 'No']],
     ['labels', 'Etiquetas de los puntos', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['prz', 'Zona de reversión (PRZ) y objetivos', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['panel', 'Panel con los patrones detectados', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['cBull', 'Color alcista', 'color', '#089981'], ['cBear', 'Color bajista', 'color', '#f23645']],
@@ -181,7 +183,7 @@ function sanStdParams(p) {
 }
 const PLUS_IND = ['vpvr', 'dchan', 'patterns'], PLUS_FREE = ['autofib']; // indicadores que se desbloquean con el plan Plus
 const stdOn = k => !!state.indicators[k] && !(state.stdHide && state.stdHide[k]) && !(PLUS_IND.includes(k) && !planOk('proInd')); // activo y no oculto con el ojito de la leyenda
-const stdName = k => isCopy(k) ? (baseOf(k) === 'bollinger' ? `Bollinger ${sp(k, 'len')}` : `${COPYABLE[baseOf(k)]} ${sp(k, 'len')}`) : ({derivs: 'Derivados en vivo', oi: 'Interés abierto', funding: 'Funding', lsr: 'Ratio Long/Short', taker: 'Compra/venta agresiva', ema20: `EMA ${sp('ema20', 'len')}`, ema50: `EMA ${sp('ema50', 'len')}`, sma200: `SMA ${sp('sma200', 'len')}`, wma20: `WMA ${sp('wma20', 'len')}`, bollinger: 'Bollinger', vwap: 'VWAP', supertrend: 'Supertrend', rsi: `RSI ${sp('rsi', 'len')}`, macd: 'MACD', stoch: 'Estocástico', atr: 'ATR', obv: 'OBV', volume: 'Volumen', adx: `ADX ${sp('adx', 'len')}`, cci: `CCI ${sp('cci', 'len')}`, willr: `Williams %R ${sp('willr', 'len')}`, mfi: `MFI ${sp('mfi', 'len')}`, roc: `ROC ${sp('roc', 'len')}`, stochrsi: 'Estoc. RSI', ao: 'Awesome Osc.', cmf: `CMF ${sp('cmf', 'len')}`, donchian: `Donchian ${sp('donchian', 'len')}`, keltner: `Keltner ${sp('keltner', 'len')}`, ichimoku: 'Ichimoku', psar: 'Parabolic SAR', vpvr: 'VPVR', liqmap: 'Liquidaciones (heatmap)', patterns: 'Patrones', dchan: 'Canales dinámicos', cross: 'Cruces EMA 20/50'}[k] || k);
+const stdName = k => isCopy(k) ? (baseOf(k) === 'bollinger' ? `Bollinger ${sp(k, 'len')}` : `${COPYABLE[baseOf(k)]} ${sp(k, 'len')}`) : ({derivs: 'Derivados en vivo', oi: 'Interés abierto', funding: 'Funding', lsr: 'Ratio Long/Short', taker: 'Compra/venta agresiva', ema20: `EMA ${sp('ema20', 'len')}`, ema50: `EMA ${sp('ema50', 'len')}`, sma200: `SMA ${sp('sma200', 'len')}`, wma20: `WMA ${sp('wma20', 'len')}`, bollinger: 'Bollinger', vwap: 'VWAP', supertrend: 'Supertrend', rsi: `RSI ${sp('rsi', 'len')}`, macd: 'MACD', stoch: 'Estocástico', atr: 'ATR', obv: 'OBV', volume: 'Volumen', adx: `ADX ${sp('adx', 'len')}`, cci: `CCI ${sp('cci', 'len')}`, willr: `Williams %R ${sp('willr', 'len')}`, mfi: `MFI ${sp('mfi', 'len')}`, roc: `ROC ${sp('roc', 'len')}`, stochrsi: 'Estoc. RSI', ao: 'Awesome Osc.', cmf: `CMF ${sp('cmf', 'len')}`, donchian: `Donchian ${sp('donchian', 'len')}`, keltner: `Keltner ${sp('keltner', 'len')}`, ichimoku: 'Ichimoku', psar: 'Parabolic SAR', vpvr: 'VPVR', liqmap: 'Liquidaciones (heatmap)', patterns: 'Patrones', dchan: 'Figuras dinámicas', cross: 'Cruces EMA 20/50'}[k] || k);
 const DASHES = {'Sólida': [], 'Guiones': [6, 4], 'Puntos': [1.5, 3]};
 const lineSty = key => ({w: sp(key, 'width') || 1.4, d: DASHES[sp(key, 'dash')] || []});
 const OLD_BG = /^#(0d1019|101725|090e19)$/i; // fondos por defecto anteriores: pasan al tema nuevo más oscuro
@@ -666,8 +668,11 @@ function wlAdd(s) {
   if (g) { state.symGroup[s] = g.id; if (g.collapsed) g.collapsed = false; }
   return true;
 }
-/* Mi seguimiento: de qué exchange es cada moneda, como un logo pequeño en gris (sin nombre ni color); el nombre completo sale al pasar el cursor. */
-const exLogo = k => { const src = srcOf(k); if (!window.CCTExLogos || !CCTExLogos.has(src)) return ''; const perp = window.CCTMarkets && CCTMarkets.isPerp && CCTMarkets.isPerp(src); return `<i class="ex-logo ex-${src}" title="${esc(exName(k))}" aria-label="${esc(exName(k))}">${CCTExLogos.svg(src, 11)}${perp ? '<b>F</b>' : ''}</i>`; };
+/* Mi seguimiento: de qué exchange es cada moneda, como una insignia redonda pequeña en la esquina de la foto (sin nombre). Antes iba en la segunda
+   línea junto a LONG/SHORT y el ROE, y en un trade abierto se encimaba con el mini gráfico; ahora la insignia tiene su propio círculo de
+   tamaño fijo, así el logo se ve completo y nítido aunque sea chiquito. Los perpetuos llevan una «F» discreta junto al nombre. */
+const exLogo = k => { const src = srcOf(k); if (!window.CCTExLogos || !CCTExLogos.has(src)) return ''; return `<i class="ex-badge ex-logo ex-${src}" title="${esc(exName(k))}" aria-label="${esc(exName(k))}">${(CCTExLogos.badge || CCTExLogos.svg)(src, 8)}</i>`; };
+const perpMark = k => { const src = srcOf(k); return window.CCTMarkets && CCTMarkets.isPerp && CCTMarkets.isPerp(src) ? '<sup class="perp-f" title="Futuros perpetuos">F</sup>' : ''; };
 function watchRow(s) {
   const t = tickers[s], change = Number(t?.priceChangePercent), price = Number(t?.lastPrice);
   let flash = '';
@@ -676,7 +681,7 @@ function watchRow(s) {
   const tr = window.CCTTradeWatch && CCTTradeWatch.of ? CCTTradeWatch.of(baseOnly(s), s) : null, trS = tr ? (tr.side > 0 ? 'long' : 'short') : ''; // ¿tienes un trade abierto en esta moneda?
   const trR = tr && Number.isFinite(tr.roe) ? `${tr.roe >= 0 ? '+' : '−'}${Math.abs(tr.roe).toFixed(Math.abs(tr.roe) >= 10 ? 0 : 1)}%` : '';
   const trPill = tr ? `<em class="tr-pill ${trS}" title="Trade abierto: ${tr.side > 0 ? 'LONG' : 'SHORT'}${tr.lev > 1 ? ' ' + tr.lev + 'x' : ''}${trR ? ' · ROE ' + trR : ''}">${tr.side > 0 ? 'LONG' : 'SHORT'}</em>${trR ? `<b class="tr-roe ${tr.roe >= 0 ? 'pos' : 'neg'}">${trR}</b>` : ''}` : '';
-  const main = `${coinBadge(s)}<span class="row-main"><strong title="${esc(meta(s)[0])}">${esc(base(s))}</strong><small>${trPill}${exLogo(s)}</small></span>`;
+  const main = `<span class="coin-wrap">${coinBadge(s)}${exLogo(s)}</span><span class="row-main"><strong title="${esc(meta(s)[0])}">${esc(base(s))}${perpMark(s)}</strong>${trPill ? `<small class="tr-line">${trPill}</small>` : ''}</span>`;
   const tg = tagOf(s), tgA = (tr ? ' in-trade ' + trS : '') + (tg ? ` tagged" style="--tag:${tg}` : '');
   if (editMode) {
     const opts = `<option value="">Sin sección</option>` + state.groups.map(g => `<option value="${g.id}" ${grpOf(s) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
@@ -1953,7 +1958,7 @@ const IND_ART = {
   volume: '<path d="M5 20v-6M11 20v-10M17 20v-5M23 20v-12M29 20v-7M35 20v-9" stroke-width="3.6"/>',
   liqmap: '<path d="M2 5h36M2 11h36M2 17h36" stroke-width="4" opacity=".28"/><path d="M12 11h20" stroke-width="4" opacity=".75"/>',
   vpvr: '<path d="M38 3h-16M38 7h-26M38 11h-30M38 15h-20M38 19h-10" stroke-width="2.6"/>',
-  dchan: '<path d="M2 22 38 8" stroke-dasharray="2 3"/><path d="M2 31 38 17" stroke-dasharray="2 3"/><path d="M2 26.5 38 12.5" opacity=".4" stroke-dasharray="1 3"/>',
+  dchan: '<path d="M3 30 12 14" opacity=".55"/><path d="M12 10 37 17" stroke-dasharray="2 3"/><path d="M12 24 37 19" stroke-dasharray="2 3"/><path d="M12 10v14" opacity=".35" stroke-dasharray="1 3"/>',
   patterns: '<path d="M3 20 11 6l6 9 7-12 6 10 7-5"/><circle cx="11" cy="6" r="1.6" fill="currentColor"/><circle cx="24" cy="3" r="1.6" fill="currentColor"/>'
 };
 const indArt = (k, col) => (k = baseOf(k), IND_ART[k]) ? `<span class="ind-art" style="color:${col}"><svg viewBox="0 0 40 24" width="40" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IND_ART[k]}</svg></span>` : '';
@@ -1991,7 +1996,7 @@ const indicatorMeta = [
   ['volume','Volumen','Barras de volumen por vela','#8294a8'],
   ['liqmap','Mapa de calor de liquidaciones','Zonas donde se estima que hay liquidaciones apalancadas (estilo CoinGlass): se calcula con el volumen de cada vela y varios apalancamientos; cuanto más claro, más liquidaciones esperadas','#f5d90a'],
   ['vpvr','Perfil de volumen de rango visible (VPVR)','Volumen por nivel de precio de las velas que ves en pantalla, con POC y área de valor; se recalcula al mover o hacer zoom','#2962ff'],
-  ['dchan','Canales dinámicos','Dibuja con líneas punteadas discretas los canales que se van formando (alcista, bajista o lateral), a varias escalas; se recalculan con cada vela y se descartan cuando el precio los rompe','#20bf9f'],
+  ['dchan','Figuras dinámicas','Marca las figuras que se van formando: canales, rangos, triángulos ascendentes, descendentes, simétricos y expansivos, cuñas, banderas y banderines alcistas y bajistas, con su nombre. En ⚙ eliges cuáles mostrar (por defecto todas); se recalculan con cada vela y se quitan cuando el precio las rompe','#20bf9f'],
   ['patterns','Patrones (1-2-3, ABC, armónicos, chartistas, Elliott)','Detecta y dibuja sobre el gráfico el patrón que se está formando: 1-2-3, ABC, ABCD/Gartley/Bat/Butterfly/Crab/Cypher con zona de reversión, dobles techos y suelos, hombro-cabeza-hombro, triángulos, cuñas e impulsos de Elliott','#f5a623'],
   ['nnIa','Nova Nexus · Señales IA','BUY/SELL con score ★, cooldown y divergencias (v2.7)','#11cf77'],
   ['nnEma','Nova Nexus · EMA Cloud','Nube EMA 55 ± 0.6 ATR','#8a97b3'],
@@ -2089,7 +2094,7 @@ function calcExtra() { // indicadores de la fase 2: solo se calculan los activad
   if (window.CCTLiqLive) CCTLiqLive.watch(I.liqmap && planOk('liq') && sp('liqmap', 'real') !== 'No' ? dvSym() : null); // liquidaciones reales: solo con el mapa encendido
   ind.lm = I.liqmap && planOk('liq') && !replay ? liqCalc(T, iv) : (I.liqmap && planOk('liq') ? T.liquidationHeatmap(candles, {rows: sp('liqmap', 'rows')}) : null);
   ind.liq = I.nnLiq ? T.liquidations(candles, iv, {lookback: NP('liqLookback')}) : null;
-  ind.dch = I.dchan && planOk('proInd') && window.CCTChannels ? CCTChannels.detect(candles, {len: sp('dchan', 'len'), count: sp('dchan', 'count'), brk: sp('dchan', 'brk')}) : null;
+  ind.dch = I.dchan && planOk('proInd') && window.CCTChannels ? CCTChannels.detect(candles, {len: sp('dchan', 'len'), count: sp('dchan', 'count'), brk: sp('dchan', 'brk'), pole: sp('dchan', 'pole'), types: dchanTypes()}) : null;
   { const Q = k => sp('patterns', k); ind.pat = I.patterns && planOk('proInd') && window.CCTPatterns ? CCTPatterns.detect(candles, {len: Q('len'), dev: Q('dev'), tol: Q('tol') / 100, min: Q('min'), max: Q('max'), keep: Q('keep'), p123: Q('g123') === 'Sí', abc: Q('gabc') === 'Sí', harm: Q('gharm') === 'Sí', chart: Q('gchart') === 'Sí', ell: Q('gell') === 'Sí'}) : null; }
   ind.vp = I.nnVP ? T.volumeProfile(candles, {rows: NP('vpRows'), lookback: NP('vpLookback'), hiThr: NP('vpHi'), loThr: NP('vpLo')}) : null;
 }
@@ -4662,7 +4667,7 @@ function renderCore() {
   const dimRow = (tx, act) => { g.globalAlpha = .5; g.fillStyle = text; legLabel(tx, left + 8, ly2, act, true); g.globalAlpha = 1; ly2 += LS; };
   const isHid = k => !!(state.indicators[k] && state.stdHide && state.stdHide[k]);
   const ovBy = {}; for (const o of overlays) if (o[4]) ovBy[o[4]] = o;
-  const SLOTS = ['ema20', 'ema50', 'sma200', 'wma20', 'vwap', 'bollinger', 'donchian', 'keltner', 'ichimoku', 'psar', 'volume', 'patterns', 'dchan', 'liqmap', 'vpvr'], PLAIN = {psar: 'Parabolic SAR', volume: 'Volumen', patterns: 'Patrones', dchan: 'Canales dinámicos', liqmap: 'Liquidaciones', vpvr: 'VPVR'};
+  const SLOTS = ['ema20', 'ema50', 'sma200', 'wma20', 'vwap', 'bollinger', 'donchian', 'keltner', 'ichimoku', 'psar', 'volume', 'patterns', 'dchan', 'liqmap', 'vpvr'], PLAIN = {psar: 'Parabolic SAR', volume: 'Volumen', patterns: 'Patrones', dchan: 'Figuras dinámicas', liqmap: 'Liquidaciones', vpvr: 'VPVR'};
   const legItems = [], addLeg = (id, fn) => legItems.push({id, fn});
   for (const k of SLOTS.flatMap(b => [b, ...(COPYABLE[b] ? copyKeys(b) : [])])) {
     if (!state.indicators[k]) continue;
@@ -4918,15 +4923,29 @@ function fmtVolPine(v) { // aproxima format.volume: 1.23K · 4.5M · 2B
 /* ───────── Patrones ─────────
    Dibuja lo que detecta patterns.js: la línea que une los puntos con sus etiquetas (X-A-B-C-D, 1-2-3, 0-5, A-B-C), las diagonales y rellenos de los armónicos, la zona de reversión (PRZ)
    de la D que se está formando, la línea de cuello, las líneas de triángulos y cuñas, y el objetivo / stop. El panel de arriba a la derecha dice qué patrón es y en qué estado está. */
-function drawChannels(list) { // líneas punteadas discretas de los canales vigentes (channels.js)
+/* Figuras dinámicas (channels.js): cuáles mostrar según el ⚙ (por defecto todas) */
+const DCHAN_TYPES = {chUp: 'fChUp', chDn: 'fChDn', range: 'fRange', triA: 'fTriA', triD: 'fTriD', triS: 'fTriS', penU: 'fPenU', penD: 'fPenD', flagU: 'fFlagU', flagD: 'fFlagD', wedU: 'fWedU', wedD: 'fWedD', exp: 'fExp'};
+function dchanTypes() { const t = {}; for (const [k, p] of Object.entries(DCHAN_TYPES)) t[k] = sp('dchan', p) !== 'No'; return t; }
+function drawChannels(list) { // líneas punteadas discretas de las figuras vigentes, con un relleno suave, el mástil de banderas/banderines y el nombre
   if (!list || !list.length) return;
-  const P = k => sp('dchan', k), n = candles.length, xl = geo.left, xr = geo.left + geo.plotW, dash = DASHES[P('dash')] || [1.5, 3], mid = P('mid') === 'Sí', ext = P('ext');
+  const P = k => sp('dchan', k), xl = geo.left, dash = DASHES[P('dash')] || [1.5, 3], mid = P('mid') === 'Sí', ext = P('ext'), fill = P('fill') !== 'No', lab = P('labels') !== 'No';
   g.save(); g.beginPath(); g.rect(xl, geo.plotTop, geo.plotW, geo.plotH); g.clip(); g.lineCap = 'round';
   for (const q of list) {
-    const col = q.dir > 0 ? P('cUp') : q.dir < 0 ? P('cDn') : P('cFlat'), x1 = X(q.i1), x2 = X(q.i2 + ext);
-    const ln = (a, b, w, d, al) => { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(d); g.beginPath(); g.moveTo(x1, Y(a.p1)); g.lineTo(x2, Y(a.p2 + (a.p2 - a.p1) / Math.max(1, q.i2 - q.i1) * ext)); g.stroke(); };
+    const col = q.bias > 0 ? P('cUp') : q.bias < 0 ? P('cDn') : P('cFlat'), span = Math.max(1, q.i2 - q.i1);
+    const iEnd = q.apex != null ? Math.min(q.i2 + ext, q.apex) : q.i2 + ext; // los triángulos y cuñas solo se extienden hasta su vértice
+    const at = (a, i) => a.p1 + (a.p2 - a.p1) / span * (i - q.i1), x1 = X(q.i1), x2 = X(iEnd);
+    const ln = (a, w, d, al) => { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(d); g.beginPath(); g.moveTo(x1, Y(a.p1)); g.lineTo(x2, Y(at(a, iEnd))); g.stroke(); };
     const w = P('width') * (1 - q.k * .15);
-    ln(q.up, 0, w, dash, 1); ln(q.lo, 0, w, dash, 1); if (mid) ln(q.mid, 0, Math.max(.8, w * .8), [1, 5], .6);
+    if (fill) { g.globalAlpha = .07; g.fillStyle = col; g.beginPath(); g.moveTo(x1, Y(q.up.p1)); g.lineTo(x2, Y(at(q.up, iEnd))); g.lineTo(x2, Y(at(q.lo, iEnd))); g.lineTo(x1, Y(q.lo.p1)); g.closePath(); g.fill(); }
+    ln(q.up, w, dash, 1); ln(q.lo, w, dash, 1); if (mid) ln(q.mid, Math.max(.8, w * .8), [1, 5], .6);
+    if (q.pole) { g.globalAlpha = .75; g.strokeStyle = col; g.lineWidth = Math.max(1, w); g.setLineDash([]); g.beginPath(); g.moveTo(X(q.pole.i0), Y(q.pole.p0)); g.lineTo(X(q.pole.i1), Y(q.pole.p1)); g.stroke(); }
+    if (lab && q.name) { // nombre de la figura, pequeño y discreto, encima (alcistas) o debajo (bajistas) de la figura
+      const iL = Math.min(q.i2, iEnd), lx = Math.min(X(iL), xl + geo.plotW - 6), top = q.bias >= 0;
+      g.setLineDash([]); g.globalAlpha = .95; g.font = '600 10px Inter,system-ui,sans-serif'; g.textAlign = 'right'; g.textBaseline = top ? 'bottom' : 'top';
+      const ly = top ? Y(at(q.up, iL)) - 4 : Y(at(q.lo, iL)) + 4, tw = g.measureText(q.name).width;
+      g.fillStyle = state.light ? 'rgba(255,255,255,.7)' : 'rgba(5,7,12,.55)'; g.fillRect(lx - tw - 4, top ? ly - 13 : ly - 1, tw + 8, 14);
+      g.fillStyle = col.length === 9 ? col.slice(0, 7) : col; g.fillText(q.name, lx, ly);
+    }
   }
   g.setLineDash([]); g.globalAlpha = 1; g.restore();
 }
