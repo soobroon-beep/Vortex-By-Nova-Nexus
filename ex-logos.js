@@ -26,7 +26,15 @@
     const H = (h || 11) * (r > 1.6 ? 0.6 : 1), W = H * r, f = n => Math.round(n * 10) / 10;
     return `<svg viewBox="${l[0]}" width="${f(W)}" height="${f(H)}" aria-hidden="true">${l[1]}</svg>`;
   };
-  const api = {svg, has: src => !!L[BASE[src] || src]};
+  /* badge(src, lado): versión cuadrada para la insignia redonda sobre la foto de la moneda (Mi seguimiento). Las marcas de texto
+     anchas (OKX, Bybit) no se leen encogidas, así que se recorta solo su primer símbolo (el cuadro «O» de OKX, la «B» de Bybit). */
+  const CROP = {okx: '2.9 9.2 5.6 5.6', bybit: '2.7 10.1 4 5.1'};
+  const badge = (src, side) => {
+    const k = BASE[src] || src, l = L[k] || L.binance, vb = (CROP[k] || l[0]).split(' ').map(Number), r = vb[2] / vb[3], S = side || 9;
+    const W = r >= 1 ? S : S * r, H = r >= 1 ? S / r : S, f = n => Math.round(n * 10) / 10;
+    return `<svg viewBox="${vb.join(' ')}" width="${f(W)}" height="${f(H)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${l[1]}</svg>`;
+  };
+  const api = {svg, badge, has: src => !!L[BASE[src] || src]};
   root.CCTExLogos = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
