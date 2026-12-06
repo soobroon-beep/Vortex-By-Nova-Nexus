@@ -18,7 +18,10 @@ const HOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhook
 const MAX_ITEMS = 150, MISS_TO_RESOLVE = 2;
 /* Los servidores de GitHub están en EE. UU. y Binance.com BLOQUEA a EE. UU. (HTTP 451 «ubicación restringida»).
    Esos errores salen solo en la revisión, no a tus usuarios en México/Latam: antes se reportaban como fallas reales («errores de Binance»). */
-const GEO = /Binance HTTP (451|403)|restricted location|eligibility|api\.binance\.com|stream\.binance\.com|fstream\.binance|fapi\.binance/i;
+const GEO = /Binance HTTP (451|403)|Bybit HTTP (451|403)|restricted location|eligibility|api\.binance\.com|stream\.binance\.com|fstream\.binance|fapi\.binance|binance\.vision|stream\.bybit\.com|api\.bybit\.com/i;
+/* Fallas de RED (un WebSocket que no conecta, un exchange que no responde desde los servidores de GitHub): la app ya cambia sola a otra fuente
+   (respaldo de exchanges + velas propias), así que no son errores de código. Antes salían como «Error en la consola al tocar…» y eran falsas alarmas. */
+const NET = /WebSocket connection to .* failed|WebSocket is closed|ERR_NAME_NOT_RESOLVED|ERR_CONNECTION|ERR_TIMED_OUT|ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|Load failed/i;
 const SKIP = /borrar|elimin|desconect|cerrar sesi|salir|reset|restablec|comprar|vender|cerrar posici|importar|exportar|limpiar|quitar|papelera|cancelar orden|iniciar sesi|google|instalar|descargar|discord\.gg|unirme/i;
 
 /* ───────── utilidades puras (tests/vigia.test.js) ───────── */
@@ -75,8 +78,8 @@ async function probe(browser, dev) {
   const ctx = await browser.newContext({ viewport: dev.vp, isMobile: dev.mobile, hasTouch: dev.mobile, deviceScaleFactor: dev.mobile ? 2 : 1, locale: 'es-MX', timezoneId: 'America/Mexico_City' });
   const page = await ctx.newPage(); let where = 'al cargar';
   const origin = new URL(URL0).origin;
-  page.on('pageerror', e => !GEO.test(String(e.message) + String(e.stack || '')) && add({ area: 'Código', kind: 'js', sev: 'alta', title: 'Error de código ' + where, sig: e.message, ev: `${e.message}\n${String(e.stack || '').split('\n').slice(1, 3).join('\n')}` }));
-  page.on('console', m => { if (m.type() !== 'error') return; const t = m.text(); if (/Failed to load resource|favicon|ERR_BLOCKED|net::ERR_|google|gstatic|firebase.*offline|Cross-Origin-Opener/i.test(t) || GEO.test(t)) return; add({ area: 'Código', kind: 'console', sev: 'media', title: 'Error en la consola ' + where, sig: t, ev: t }); });
+  page.on('pageerror', e => !GEO.test(String(e.message) + String(e.stack || '')) && !NET.test(String(e.message)) && add({ area: 'Código', kind: 'js', sev: 'alta', title: 'Error de código ' + where, sig: e.message, ev: `${e.message}\n${String(e.stack || '').split('\n').slice(1, 3).join('\n')}` }));
+  page.on('console', m => { if (m.type() !== 'error') return; const t = m.text(); if (/Failed to load resource|favicon|ERR_BLOCKED|net::ERR_|google|gstatic|firebase.*offline|Cross-Origin-Opener/i.test(t) || GEO.test(t) || NET.test(t)) return; add({ area: 'Código', kind: 'console', sev: 'media', title: 'Error en la consola ' + where, sig: t, ev: t }); });
   page.on('response', r => { const u = r.url(); if (GEO.test(u)) return; if (r.status() >= 500 || (r.status() >= 400 && u.startsWith(origin) && !/favicon/.test(u))) add({ area: 'Servidor', kind: 'http', sev: r.status() >= 500 ? 'alta' : 'media', title: `Respuesta ${r.status()} de ${new URL(u).host}`, sig: r.status() + ' ' + new URL(u).host + new URL(u).pathname.replace(/\d+/g, 'N'), ev: `${r.status()} ${u.split('?')[0]}` }); });
   await page.addInitScript(() => { try { sessionStorage.setItem('cct_welcome', '1'); } catch (e) {} window.__lt = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lt.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true }); } catch (e) {} });
 
@@ -176,8 +179,8 @@ async function ai(fresh, learn) {
   for (const model of ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile']) {
     try {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ model, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: user + '\nDevuelve {"summary": "...", "items": [{"id","title","detail","fix","sev"}]}' }] }) });
-      if (!r.ok) continue; const j = await r.json(); const o = JSON.parse(j.choices[0].message.content); if (o && Array.isArray(o.items)) return o;
-    } catch (e) {}
+      if (!r.ok) { console.log(`IA (${model}): HTTP ${r.status}`); continue; } const j = await r.json(); const o = JSON.parse(j.choices[0].message.content); if (o && Array.isArray(o.items)) return o;
+    } catch (e) { console.log(`IA (${model}): respuesta no válida`); }
   }
   return null;
 }
@@ -229,11 +232,11 @@ async function main() {
     if (typeof cur.hook === 'string') doc.hook = cur.hook;
     tx.set(ref, doc);
   });
-  console.log(`Guardado: ${items.length} en la lista · ${fresh.length} nuevos o de regreso · IA: ${res ? 'sí' : 'no'}`);
+  console.log(`Guardado: ${items.length} en la lista · ${fresh.length} nuevos o de regreso · IA: ${res ? 'sí' : fresh.some(f => f.seen === 1) ? (process.env.GROQ_KEY ? 'no respondió' : 'sin clave') : 'no hizo falta (nada nuevo)'}`);
   if (HOOK.test(doc.hook || '')) {
     try { const r = await fetch(doc.hook + '?wait=false', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(discordPayload(doc, fresh, runUrl)) }); console.log('Discord: ' + r.status); } catch (e) { console.log('Discord: sin conexión'); }
   } else console.log('Discord: sin webhook privado configurado en el panel.');
 }
 
 if (require.main === module) main().catch(e => { console.log('ERROR: ' + (e.message || e)); process.exit(1); });
-module.exports = { keyOf, norm, merge, learnOf, discordPayload, SKIP, probe };
+module.exports = { keyOf, norm, merge, learnOf, discordPayload, SKIP, GEO, NET, probe };
