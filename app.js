@@ -5272,7 +5272,7 @@ function drawNovaSignals(nn, lo, hi, n) {
       const c = candles[sg.i], x = X(sg.i), buy = sg.side === 'buy';
       const col = sg.div ? NN_COL[sg.side] : sg.range ? NN_COL.range : NN_COL[sg.side];
       const tw = Math.max(18, g.measureText(sg.label).width + 10), th = 15, ar = 5;
-      let y = buy ? Y(c.l) + 6 : Y(c.h) - 6 - th; // etiqueta: debajo del mínimo (BUY) o encima del máximo (SELL)
+      const gap = 12; let y = buy ? Y(c.l) + gap : Y(c.h) - gap - th; // etiqueta: debajo del mínimo (BUY) o encima del máximo (SELL), con aire respecto a la vela (antes 6 px, casi encima)
       g.fillStyle = col; roundRect(x - tw / 2, buy ? y + ar : y, tw, th, 4); g.fill();
       g.beginPath(); // flecha
       if (buy) { g.moveTo(x - 4, y + ar); g.lineTo(x + 4, y + ar); g.lineTo(x, y); } else { g.moveTo(x - 4, y + th); g.lineTo(x + 4, y + th); g.lineTo(x, y + th + ar); }

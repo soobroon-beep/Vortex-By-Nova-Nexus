@@ -255,7 +255,7 @@
     if (!c || !b.text || !/(\(\d+(\.\d+)?%\)\s*$)|(^\s*[\d.,]+\s*$)/.test(b.text)) return c;
     const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(c); return m ? `rgba(${m[1]},${m[2]},${m[3]},${+(m[4] * VP_FILL_K).toFixed(3)})` : c;
   }
-  const SIG_GAP = 9; // px de separación entre la vela y las etiquetas/figuras de señal
+  const SIG_GAP = 14; // px de separación entre la vela y las etiquetas/figuras de señal
   function drawLabel(g, lb, x, y, bg, fg, force) {
     const fs = FONT[lb.size] || 11; g.font = `${fs}px system-ui`; const text = lb.text || '', lines = text.split('\n'), tw = Math.max(0, ...lines.map(t => g.measureText(t).width)), pad = 5, w = tw + pad * 2, h = lines.length * (fs + 2) + pad * 2 - 2;
     let st = String(lb.style || 'label_down').replace(/^label_/, ''); if (force === 'up') st = 'up'; if (force === 'down') st = 'down';

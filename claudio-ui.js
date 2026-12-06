@@ -169,7 +169,7 @@
   }
 
   async function toggle() { if (st.tg) return; st.tg = 1; try { await toggle0(); } finally { st.tg = 0; } }
-  async function toggle0() { if (!OK()) { toast('Espera un momento: se está comprobando tu cuenta'); return; } if (!st.loaded) await load(); const on = !(st.cfg && st.cfg.enabled && !st.cfg.kill);
+  async function toggle0() { if (!OK()) { toast('Espera un momento: se está comprobando tu cuenta'); return; } for (let i = 0; st.loading && i < 60; i++) await new Promise(r => setTimeout(r, 100)); if (!st.loaded) await load(); /* si ya estaba cargando, se espera (antes se leía el estado vacío y el interruptor hacía lo contrario de lo que se veía) */ const on = !(st.cfg && st.cfg.enabled && !st.cfg.kill);
     if (!on) { const A2 = window.CCT_ask, open = !!(st.s && st.s.positions && Object.keys(st.s.positions).length), t = `${open ? 'Tiene operaciones abiertas: dejará de seguirlas. ' : ''}Dejará de operar hasta que lo vuelvas a encender. Su historial se conserva.`; if (!(await (A2 ? A2({title: `¿Apagar a ${NAME}?`, text: t, ok: 'Apagar', danger: true, always: true}) : Promise.resolve(confirm(`¿Apagar a ${NAME}? ${t}`))))) return; }
     await setCfg(on ? {enabled: true, kill: false, capital: (st.cfg && st.cfg.capital) || 10000} : {enabled: false}); if (typeof UI.onChange === 'function') UI.onChange(); }
   setInterval(() => { if (st.loaded) load(); }, 5 * 6e4); // sigue avanzando aunque el panel esté cerrado
