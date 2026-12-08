@@ -202,10 +202,27 @@ function setUpDown(id) { // elegir una combinación: borra los colores puestos a
   if (!UPDN[id]) return; const cs = Object.assign({}, state.chartStyle || {}); for (const k of ['up', 'down', 'upBorder', 'downBorder', 'upWick', 'downWick']) delete cs[k];
   if (id === 'clasico') delete cs.pal; else cs.pal = id; state.chartStyle = sanChartStyle(cs); save(); syncUpDown(); scheduleRender(); toast('Paleta del mercado: ' + UPDN[id].n);
 }
+function sanPaneSizes(p) {
+  const sizes = {};
+  if (p?.paneH && typeof p.paneH === 'object' && !Array.isArray(p.paneH)) {
+    sizes.paneH = {};
+    for (const [key, raw] of Object.entries(p.paneH)) {
+      const value = typeof raw === 'string' ? Number(raw) : raw;
+      if (!/^[a-z\d:_.-]{1,80}$/i.test(key) || !Number.isFinite(value)) continue;
+      if (value > 0 && value <= 1) sizes.paneH[key] = +value.toFixed(4);
+      else if (value >= 20 && value <= 3000) sizes.paneH[key] = Math.round(value); // alturas antiguas en píxeles
+    }
+  }
+  const scale = Number(p?.paneScale);
+  if (scale >= .6 && scale <= 3) sizes.paneScale = scale;
+  if (Number.isSafeInteger(p?.sizeAt) && p.sizeAt > 0) sizes.sizeAt = p.sizeAt;
+  if (typeof p?.sizeTab === 'string' && /^[a-z0-9]{3,12}$/.test(p.sizeTab)) sizes.sizeTab = p.sizeTab;
+  return sizes;
+}
 /* Preferencias de interfaz que también viajan a la cuenta: altura de paneles, tamaño de paneles, opciones del dibujo (imán, bloquear…) y color/ícono de la app */
 function sanUi(u) {
   const q = u && typeof u === 'object' && !Array.isArray(u) ? u : {}, o = {};
-  const sanPanes = c => { const r = {}; if (c && typeof c === 'object') { if (c.paneH && typeof c.paneH === 'object' && !Array.isArray(c.paneH)) { const h = {}; for (const [k, v] of Object.entries(c.paneH).slice(0, 24)) if (/^[A-Za-z0-9:_-]{1,40}$/.test(k) && Number.isFinite(v) && ((v > 0 && v <= 1) || (v >= 20 && v <= 3000))) h[k] = v <= 1 ? +v.toFixed(4) : Math.round(v); r.paneH = h; } if (c.man && typeof c.man === 'object' && !Array.isArray(c.man)) { const m = {}; for (const [k, v] of Object.entries(c.man).slice(0, 24)) if (/^[A-Za-z0-9:_-]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[1] > v[0]) m[k] = [+v[0], +v[1]]; r.man = m; } if (Number.isFinite(c.paneScale) && c.paneScale >= .6 && c.paneScale <= 3) r.paneScale = c.paneScale; if (Array.isArray(c.order)) r.order = c.order.filter(k => typeof k === 'string' && /^[A-Za-z0-9:_-]{1,40}$/.test(k)).slice(0, 64); } return r; };
+  const sanPanes = c => { const r = sanPaneSizes(c); if (c && typeof c === 'object') { if (c.man && typeof c.man === 'object' && !Array.isArray(c.man)) { const m = {}; for (const [k, v] of Object.entries(c.man).slice(0, 24)) if (/^[A-Za-z0-9:_-]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[1] > v[0]) m[k] = [+v[0], +v[1]]; r.man = m; } if (Array.isArray(c.order)) r.order = c.order.filter(k => typeof k === 'string' && /^[A-Za-z0-9:_-]{1,40}$/.test(k)).slice(0, 64); } return r; };
   if (q.panes && typeof q.panes === 'object') { o.panes = {}; for (const k of ['pc', 'movil']) if (q.panes[k]) o.panes[k] = sanPanes(q.panes[k]); } // tamaño de paneles: uno para PC y otro para móvil
   if (q.dopt && typeof q.dopt === 'object' && !Array.isArray(q.dopt)) { const d = {}; for (const k of ['magnet', 'stay', 'lock', 'hide']) if (typeof q.dopt[k] === 'boolean') d[k] = q.dopt[k]; o.dopt = d; }
   if (typeof q.icon === 'string' && /^[a-z][a-z0-9]{2,11}$/.test(q.icon)) o.icon = q.icon;
@@ -245,7 +262,14 @@ function sanDesigns(a) { // diseños guardados (configuración completa del grá
     if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !/^[\w-]{1,24}$/.test(d.id) || seen.has(d.id) || !d.snap || typeof d.snap !== 'object' || Array.isArray(d.snap)) continue;
     const s = {}; for (const k of DESIGN_KEYS) if (d.snap[k] !== undefined) s[k] = d.snap[k];
     if (s.chartStyle) s.chartStyle = sanChartStyle(s.chartStyle); if (s.stdParams) s.stdParams = sanStdParams(s.stdParams);
-    if (s.pn) { const q = s.pn && typeof s.pn === 'object' ? s.pn : {}, h = {}; if (q.paneH && typeof q.paneH === 'object') for (const [k, v] of Object.entries(q.paneH).slice(0, 24)) if (/^[A-Za-z0-9:_-]{1,40}$/.test(k) && Number.isFinite(+v)) h[k] = +v; s.pn = {paneH: h, paneScale: Number.isFinite(+q.paneScale) ? Math.max(.6, Math.min(3, +q.paneScale)) : 1.25, order: Array.isArray(q.order) ? q.order.filter(x => typeof x === 'string').slice(0, 64) : []}; }
+    if (s.pn) {
+      const q = s.pn, order = Array.isArray(q.order) ? q.order.filter(x => typeof x === 'string').slice(0, 64) : [];
+      if (q.byMode) {
+        const byMode = {};
+        for (const mode of ['pc', 'movil']) if (q.byMode[mode]) byMode[mode] = sanPaneSizes(q.byMode[mode]);
+        s.pn = {byMode, order};
+      } else s.pn = {paneH: {}, paneScale: 1.25, ...sanPaneSizes(q), order}; // plantillas anteriores
+    }
     if (JSON.stringify(s).length > 24000) continue;
     seen.add(d.id); out.push({id: d.id, name: String(d.name || 'Diseño').slice(0, 40), t: +d.t || 0, snap: s}); if (out.length >= 20) break;
   }
@@ -2664,9 +2688,9 @@ function renderTabs() {
   const on = bar.querySelector('.ctab.on'); if (on && bar.scrollWidth > bar.clientWidth) on.scrollIntoView({inline: 'nearest', block: 'nearest'});
 }
 function loadTabChart() { clearTransient(); closeWS(); candles = []; ind = {}; updateChartHeader(); renderFrames(); syncCtypeBtn(); render(); loadCandles(); }
-const tabSnap = () => { const sn = designSnap(); delete sn.ctype; delete sn.chartStyle; return structuredClone(sn); }; // el aspecto (fondo, colores de velas, cursor…) es de tu cuenta, igual en todas las pestañas y dispositivos
-function tabStore() { const o = state.tabs.find(x => x.id === state.tab); if (o && !PANE) o.cfg = tabSnap(); } // guarda en la pestaña activa sus indicadores y ajustes actuales
-function tabApply(t) { if (t && t.cfg) { const sn = Object.assign({}, t.cfg); delete sn.chartStyle; applyDesign({snap: sn}); } else { renderIndicators(); countIndicators(); } }
+const tabSnap = previous => { const sn = designSnap(previous); delete sn.ctype; delete sn.chartStyle; return structuredClone(sn); }; // el aspecto (fondo, colores de velas, cursor…) es de tu cuenta, igual en todas las pestañas y dispositivos
+function tabStore() { const o = state.tabs.find(x => x.id === state.tab); if (o && !PANE) o.cfg = tabSnap(o.cfg?.pn); } // guarda en la pestaña activa sus indicadores y ajustes actuales
+function tabApply(t) { if (t && t.cfg) { const sn = Object.assign({}, t.cfg); delete sn.chartStyle; applyDesign({snap: sn}, true); } else { renderIndicators(); countIndicators(); } }
 function switchTab(id) {
   const t = state.tabs.find(x => x.id === id); if (!t || id === state.tab) return;
   tabTouch(); hideTabPrev(); tabStore(); state.tab = id; state.tabRev = Date.now(); state.symbol = t.s; state.interval = t.i; state.ctype = t.c; tabApply(t); renderIndicators(); countIndicators(); save(); renderTabs(); loadTabChart();
@@ -3957,7 +3981,9 @@ let legRows = [], legSig = '', legStruct = '', grips = [], gripDrag = false, tre
    Antes, con rozarlo, el panel cambiaba de tamaño sin querer. Se suelta solo a los 5 s sin usarlo o al tocar otra parte del gráfico. */
 function gripPick(key) { gripSel = key || ''; clearTimeout(gripSelT); if (gripSel) gripSelT = setTimeout(() => gripPick(''), 5000); const box = $('#legendBox'); if (box) box.querySelectorAll('.pane-grip').forEach(el => el.classList.toggle('sel', el.dataset.gk === gripSel)); }
 function gripTap(pt) { const q = grips.find(g0 => Math.abs(g0.y - pt.y) <= 14 && (!geo || (pt.x >= geo.left && pt.x <= geo.w - geo.right))); if (q && q.key !== gripSel) { gripPick(q.key); try { navigator.vibrate && navigator.vibrate(8); } catch {} toast('Panel seleccionado · arrastra su borde para cambiar la altura'); return true; } if (gripSel) gripPick(''); return false; }
-let paneH = (() => { try { const o = JSON.parse(localStorage.getItem('cct_paneH_v1') || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
+// En varios gráficos manda el modo de la ventana principal, aunque cada gráfico sea estrecho.
+const paneMQ = PANE && window.frameElement?.classList.contains('pane-fr') ? parent.matchMedia('(min-width: 1024px)') : deskMQ;
+let paneMode = paneMQ.matches ? 'pc' : 'movil', paneH = {}, paneScale = 1.25;
 let paneOrder = (() => { try { const o = JSON.parse(localStorage.getItem('cct_paneOrder_v1') || '[]'); return Array.isArray(o) ? o.filter(k => typeof k === 'string').slice(0, 64) : []; } catch { return []; } })(); // orden elegido por el usuario para los paneles (RSI, MACD…)
 /* ───────── Expandir un panel (botón en su esquina de arriba a la derecha) ─────────
    Sale solo al pasar el ratón por un panel (en el celular/tablet, al tocarlo, unos segundos). Al darle clic ese panel ocupa todo el gráfico:
@@ -4051,22 +4077,62 @@ let paneManSaved = (() => { try { const o = JSON.parse(localStorage.getItem('cct
 const paneManKeep = () => paneManSaved;
 function savePaneMan(key) { if (!PANE_KEEP(key)) return; const pm = paneMan[key]; if (pm) paneManSaved[key] = [+pm.min.toPrecision(8), +pm.max.toPrecision(8)]; else delete paneManSaved[key]; try { localStorage.setItem('cct_paneMan_v1', JSON.stringify(paneManSaved)); } catch {} if (typeof syncUi === 'function') syncUi(); }
 let paneRefH = 0; // alto disponible para gráfico + paneles (para guardar la altura de cada panel como proporción y no como píxeles)
-const savePaneH = () => { try { localStorage.setItem('cct_paneH_v1', JSON.stringify(paneH)); } catch {} if (typeof syncUi === 'function') syncUi(); };
-const paneScale0 = () => { try { const v = parseFloat(localStorage.getItem('cct_paneScale')); return v >= .6 && v <= 3 ? v : 1.25; } catch { return 1.25; } };
-let paneScale = paneScale0();
-const devClass = () => (window.matchMedia && matchMedia('(min-width: 1024px)').matches ? 'pc' : 'movil');
+function cachePaneSizes() {
+  if (PANE) return; // las copias de compatibilidad son del gráfico principal
+  try {
+    localStorage.setItem('cct_paneH_v1', JSON.stringify(paneH));
+    localStorage.setItem('cct_paneScale', String(paneScale));
+  } catch {}
+}
+function restorePaneSizes() {
+  const profile = state.ui.panes?.[paneMode];
+  const tab = !PANE && state.tabs.find(t => t.id === state.tab);
+  const tabSizes = tab?.cfg?.pn?.byMode?.[paneMode];
+  const otherTab = profile?.sizeTab && profile.sizeTab !== tab?.id;
+  const sizes = (otherTab || !profile?.paneH) && tabSizes ? tabSizes : profile;
+  paneH = {...sizes?.paneH};
+  paneScale = sizes?.paneScale ?? 1.25;
+}
+function setPaneSizes(target, sizes) {
+  const panes = target.ui.panes || {}, prev = panes[paneMode] || {};
+  const heights = sizes.paneH || {}, scale = sizes.paneScale ?? 1.25, tab = PANE ? undefined : target.tab;
+  if (prev.sizeTab === tab && prev.paneScale === scale && JSON.stringify(prev.paneH) === JSON.stringify(heights)) return;
+  const sizeAt = Math.max(Date.now(), (prev.sizeAt || 0) + 1);
+  target.ui = {...target.ui, panes: {...panes, [paneMode]: {...prev, paneH: {...heights}, paneScale: scale, sizeTab: tab, sizeAt}}};
+}
+function savePaneH() {
+  setPaneSizes(state, {paneH, paneScale});
+  const tab = !PANE && state.tabs.find(t => t.id === state.tab);
+  if (tab) tab.cfg = {...tab.cfg, pn: snapshotPaneSizes(tab.cfg?.pn)};
+  cachePaneSizes(); syncUi();
+}
+// Los dos campos antiguos eran compartidos. Se recuperan una vez, solo para la vista que los encontró.
+if (!PANE && !Object.values(state.ui.panes || {}).some(p => p.paneH || p.paneScale) && (lsGet('cct_paneH_v1') || lsGet('cct_paneScale'))) {
+  const legacy = sanPaneSizes({paneH: readLocal('cct_paneH_v1'), paneScale: Number(lsGet('cct_paneScale'))});
+  state.ui.panes = {...state.ui.panes, [paneMode]: {...state.ui.panes?.[paneMode], ...legacy}};
+  persistLocal();
+}
+restorePaneSizes();
+function changePaneMode() {
+  paneMode = paneMQ.matches ? 'pc' : 'movil';
+  restorePaneSizes(); legSig = ''; scheduleRender();
+}
+if (paneMQ.addEventListener) {
+  paneMQ.addEventListener('change', changePaneMode);
+  if (paneMQ !== deskMQ) window.addEventListener('pagehide', e => { if (!e.persisted) paneMQ.removeEventListener('change', changePaneMode); });
+}
 function syncUi() { // vuelca las preferencias de interfaz al estado (que se guarda en el dispositivo y en la cuenta)
-  const panes = Object.assign({}, (state.ui || {}).panes); panes[devClass()] = {paneH, paneScale, order: paneOrder, man: paneManKeep()}; // cada tipo de dispositivo guarda su propio tamaño
+  const panes = {...state.ui.panes}; panes[paneMode] = {...panes[paneMode], order: paneOrder, man: paneManKeep()};
   state.ui = sanUi({panes, dopt: DOPT, favBar: FB, symMin: SYMMIN, favs: FAVS, myColors: MYCOL, pillFavs: window.CCT_pillFavs ? window.CCT_pillFavs() : (state.ui || {}).pillFavs, prefs: PR, icon: (window.CCTAppIcons && window.CCTAppIcons.selected) || (state.ui && state.ui.icon) || ''}); save();
 }
 function applyUi() { // al recibir el estado de la cuenta: aplica sus preferencias de interfaz en este dispositivo
   const u = state.ui || {};
   if (Array.isArray(u.myColors)) MYCOL = u.myColors.slice(0, 20);
-  const pn = (u.panes || {})[devClass()] || {}; // solo se aplica el tamaño guardado para este tipo de dispositivo
-  if (pn.paneH) { paneH = {...pn.paneH}; try { localStorage.setItem('cct_paneH_v1', JSON.stringify(paneH)); } catch {} }
+  const pn = u.panes?.[paneMode] || {};
+  restorePaneSizes();
+  if (pn.paneH || pn.paneScale) cachePaneSizes();
   if (pn.man) { paneManSaved = {...pn.man}; try { localStorage.setItem('cct_paneMan_v1', JSON.stringify(paneManSaved)); } catch {} }
   if (Array.isArray(pn.order)) { paneOrder = pn.order.slice(0, 64); try { localStorage.setItem('cct_paneOrder_v1', JSON.stringify(paneOrder)); } catch {} }
-  if (pn.paneScale) { paneScale = pn.paneScale; try { localStorage.setItem('cct_paneScale', String(paneScale)); } catch {} }
   if (Array.isArray(u.pillFavs) && window.CCT_setPillFavs) window.CCT_setPillFavs(u.pillFavs);
   if (u.dopt) { Object.assign(DOPT, u.dopt); try { localStorage.setItem(DOPT_KEY, JSON.stringify(DOPT)); } catch {} }
   if (u.icon && window.CCTAppIcons && window.CCTAppIcons.selected !== u.icon) window.CCTAppIcons.apply(u.icon);
@@ -4121,9 +4187,9 @@ function setTxt(el, t) { if (el && el.textContent !== t) el.textContent = t; }
 function legMeasure() { const box = $('#legendBox'); if (!box) return; let ch = false; legRows.forEach((r, i) => { const el = box.children[grips.length + i]; if (!el) return; const w = el.offsetWidth, k = legKey(r.act); if (w && Math.abs((legW.get(k) || 0) - w) > 1) { legW.set(k, w); ch = true; } }); if (ch) scheduleRender(); }
 function syncLegend() {
   const box = $('#legendBox'); if (!box || gripDrag) return;
-  const sig = grips.map(q => q.key + ':' + Math.round(q.y)).join(',') + '#' + legRows.map(r => [Math.round(r.x), Math.round(r.y), r.act.t, r.act.sid || r.act.key || '', r.dim ? 1 : 0, r.act.pane || '', r.hk || '', Math.round(r.tw)].join(':')).join('|');
-  if (sig === legSig) return; legSig = sig;
   const gw = geo ? Math.max(40, geo.w - geo.left - geo.right + 2) : 100;
+  const sig = gw + '#' + grips.map(q => [q.key, Math.round(q.y), q.h].join(':')).join(',') + '#' + legRows.map(r => [Math.round(r.x), Math.round(r.y), r.act.t, r.act.sid || r.act.key || '', r.dim ? 1 : 0, r.act.pane || '', r.hk || '', Math.round(r.tw)].join(':')).join('|');
+  if (sig === legSig) return; legSig = sig;
   // misma estructura (solo se movieron/cambió el texto): se recolocan los elementos existentes en vez de recrearlos,
   // así un clic en curso no pierde su botón por un tick de precio en vivo
   const struct = grips.map(q => q.key + ':' + q.dir).join(',') + '#' + legRows.map(r => [r.act.t, r.act.sid || r.act.key || '', r.dim ? 1 : 0, r.act.pane || '', r.hk || ''].join(':')).join('|');
@@ -4210,15 +4276,22 @@ function render() { if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo 
     const el = e.target.closest('.pane-grip'); if (!el) return; e.preventDefault(); e.stopPropagation();
     if (e.pointerType !== 'mouse' && el.dataset.gk !== gripSel) { gripPick(el.dataset.gk); return; } // en pantalla táctil: el primer toque solo lo selecciona
     if (e.pointerType !== 'mouse') gripPick(el.dataset.gk); // mientras lo usas no se suelta
-    drag = {el, key: el.dataset.gk, dir: el.dataset.gd, h0: +el.dataset.gh, y0: e.clientY, top0: parseFloat(el.style.top), max: +el.dataset.gh + Math.max(0, (geo ? geo.plotH : 200) - 80)};
+    drag = {el, heights: paneH, refH: paneRefH, moved: false, key: el.dataset.gk, dir: el.dataset.gd, h0: +el.dataset.gh, y0: e.clientY, top0: parseFloat(el.style.top), max: +el.dataset.gh + Math.max(0, (geo ? geo.plotH : 200) - 80)};
     gripDrag = true; box.classList.add('dragging'); el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch {}
   });
   box.addEventListener('pointermove', e => {
-    if (!drag) return; let dy = e.clientY - drag.y0, nh = Math.round(drag.dir === 'up' ? drag.h0 - dy : drag.h0 + dy);
+    if (!drag || drag.heights !== paneH) return; let dy = e.clientY - drag.y0, nh = Math.round(drag.dir === 'up' ? drag.h0 - dy : drag.h0 + dy);
     nh = Math.max(36, Math.min(drag.max, nh)); dy = drag.dir === 'up' ? drag.h0 - nh : nh - drag.h0;
-    paneH[drag.key] = nh; drag.el.style.top = (drag.top0 + dy) + 'px'; scheduleRender();
+    if (!dy && !drag.moved) return;
+    drag.moved = true; paneH[drag.key] = nh; drag.el.style.top = (drag.top0 + dy) + 'px'; scheduleRender();
   });
-  const end = () => { if (!drag) return; drag.el.classList.remove('on'); if (paneRefH > 0 && paneH[drag.key] > 1) paneH[drag.key] = +(paneH[drag.key] / paneRefH).toFixed(4); drag = null; gripDrag = false; box.classList.remove('dragging'); savePaneH(); legSig = ''; scheduleRender(); };
+  const end = () => {
+    if (!drag) return;
+    if (drag.moved && drag.heights === paneH && drag.refH > 0) {
+      paneH[drag.key] = +(paneH[drag.key] / drag.refH).toFixed(4); savePaneH();
+    }
+    drag.el.classList.remove('on'); drag = null; gripDrag = false; box.classList.remove('dragging'); legSig = ''; scheduleRender();
+  };
   box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   box.addEventListener('dblclick', e => { const el = e.target.closest('.pane-grip'); if (!el) return; delete paneH[el.dataset.gk]; savePaneH(); legSig = ''; scheduleRender(); toast('Altura automática'); });
 })();
@@ -5897,12 +5970,27 @@ function resetChart() {
 }
 /* ───────── Diseños: guardar la configuración completa del gráfico (indicadores, colores, orden, fondo, tamaños…) y aplicarla en cualquier gráfico ─────────
    Los diseños viajan en el estado de la cuenta (state.designs). Los gráficos extra (iframes) leen la lista del gráfico principal y le piden los cambios por postMessage. */
-const designSnap = () => ({indicators: {...state.indicators}, stdParams: structuredClone(state.stdParams || {}), stdHide: {...(state.stdHide || {})}, pine: structuredClone(state.pine || []), chartStyle: {...(state.chartStyle || {})}, ctype: state.ctype, novaParams: structuredClone(state.novaParams || {}), novaSaved: state.novaSaved ? {...state.novaSaved} : null, pn: {paneH: {...paneH}, paneScale, order: [...paneOrder]}});
+function snapshotPaneSizes(previous) {
+  const byMode = {...previous?.byMode};
+  for (const [mode, profile] of Object.entries(state.ui.panes || {})) {
+    if (profile.sizeTab === state.tab && profile.paneH) byMode[mode] = sanPaneSizes(profile);
+  }
+  byMode[paneMode] = {...byMode[paneMode], paneH: {...paneH}, paneScale};
+  return {byMode, order: [...paneOrder]};
+}
+const designSnap = previous => ({indicators: {...state.indicators}, stdParams: structuredClone(state.stdParams || {}), stdHide: {...(state.stdHide || {})}, pine: structuredClone(state.pine || []), chartStyle: {...(state.chartStyle || {})}, ctype: state.ctype, novaParams: structuredClone(state.novaParams || {}), novaSaved: state.novaSaved ? {...state.novaSaved} : null, pn: snapshotPaneSizes(previous)});
 const designsStoreKey = () => uid ? `cct_mobile_v1_${uid}` : 'cct_mobile_v1';
 const designsList = () => PANE ? sanDesigns(readLocal(designsStoreKey()).designs) : (state.designs || []);
-function applyDesign(d) {
+function applyDesign(d, fromTab = false) {
   const sn = d.snap || {}, next = {...state}; for (const k of DESIGN_KEYS) if (k !== 'pn' && sn[k] !== undefined) next[k] = structuredClone(sn[k]);
-  if (sn.pn) { const panes = Object.assign({}, (state.ui || {}).panes); panes[devClass()] = {paneH: sn.pn.paneH, paneScale: sn.pn.paneScale, order: sn.pn.order}; next.ui = {...(state.ui || {}), panes}; }
+  if (sn.pn) {
+    const panes = state.ui.panes || {}, pn = sn.pn;
+    // Una pestaña antigua no indica en qué pantalla se guardó. Si ya existen ambas vistas, manda la medida propia.
+    const legacy = !fromTab || (panes[paneMode] && !panes[paneMode === 'pc' ? 'movil' : 'pc']);
+    const sizes = pn.byMode ? pn.byMode[paneMode] : legacy ? pn : null;
+    next.ui = {...state.ui, panes: {...panes, [paneMode]: {...panes[paneMode], order: pn.order}}};
+    if (sizes) setPaneSizes(next, sizes);
+  }
   applyState(next, true); syncUi(); // syncUi vuelca los tamaños y guarda (cuenta incluida)
   priceMan = null; legSig = ''; pineKey = ''; if (candles.length) { calcNova(); calcExtra(); } schedulePine(); scheduleRender();
 }
@@ -5958,7 +6046,7 @@ function openDesigns() {
     if (a === 'close') close();
     else if (a === 'save') { const n = (prompt('Nombre de la plantilla:', 'Plantilla ' + (designsList().length + 1)) || '').trim().slice(0, 40); if (!n) return; designsOp({op: 'add', name: n, snap: designSnap()}); refresh(); toast('Plantilla guardada'); }
     else if (a === 'apply' && d) { applyDesign(d); close(); toast('Plantilla aplicada: ' + d.name); }
-    else if (a === 'upd' && d) { if (!confirm(`¿Reemplazar «${d.name}» con el gráfico actual?`)) return; designsOp({op: 'upd', id, snap: designSnap()}); refresh(); toast('Plantilla actualizada'); }
+    else if (a === 'upd' && d) { if (!confirm(`¿Reemplazar «${d.name}» con el gráfico actual?`)) return; designsOp({op: 'upd', id, snap: designSnap(d.snap.pn)}); refresh(); toast('Plantilla actualizada'); }
     else if (a === 'ren' && d) { const n = (prompt('Nombre de la plantilla:', d.name) || '').trim(); if (!n) return; designsOp({op: 'ren', id, name: n}); refresh(); }
     else if (a === 'del' && d) { vxAsk({title: '¿Borrar esta plantilla?', text: `«${d.name}»`, ok: 'Borrar', danger: true, always: true}).then(y => { if (y) { designsOp({op: 'del', id}); refresh(); } }); }
   });
@@ -5986,7 +6074,7 @@ area.addEventListener('contextmenu', e => {
   m.onclick = ev => { const b = ev.target.closest('[data-a]'); if (!b) return; close(); if (b.dataset.a === 'trbuy' || b.dataset.a === 'trsell') { CCTTrade.at(b.dataset.a === 'trbuy' ? 1 : -1, window.__ctxPrice); return; } if (b.dataset.a === 'risk') { const sel = curDraw(); openRisk(isPos(sel) ? sel : null, window.__ctxPrice); } else if (b.dataset.a === 'reset') resetChart(); else if (b.dataset.a === 'style') openChartStyle(); else if (b.dataset.a === 'copyp') copyText(String(ctxPrice), 'Precio copiado: ' + fmt(ctxPrice)); else if (b.dataset.a === 'alertp') alertAtPrice(ctxPrice); else if (b.dataset.a === 'favbar') setFavBar(!FB.show); else { priceMan = null; updateAutoBtn(); scheduleRender(); } };
 });
 function syncFullscreenLabel() {} // los botones Expandir y Ajustar ya no existen (se hace con el doble toque y el botón A)
-const setPaneScale = v => { paneScale = Math.max(.6, Math.min(3, Math.round(v * 100) / 100)); try { localStorage.setItem('cct_paneScale', String(paneScale)); } catch {} syncUi(); scheduleRender(); toast(`Altura de paneles ${Math.round(paneScale * 100)}%`); };
+const setPaneScale = v => { paneScale = Math.max(.6, Math.min(3, Math.round(v * 100) / 100)); savePaneH(); scheduleRender(); toast(`Altura de paneles ${Math.round(paneScale * 100)}%`); };
 
 if (window.ResizeObserver) new ResizeObserver(() => { scheduleRender(); if (!deskMQ.matches && typeof placeFab === 'function') placeFab(); }).observe(area);
 window.addEventListener('resize', scheduleRender);
@@ -6889,7 +6977,12 @@ function applyState(data, soft = false) {
   const sameChart = soft && data.symbol === state.symbol && data.interval === state.interval;
   // Cambio remoto (nube) sobre el mismo gráfico: no se toca nada mientras el dedo está sobre el gráfico y, si no cambió nada, no se hace nada.
   // Antes cada aviso de la nube borraba la escala de precio manual (y el trazo en curso) y el gráfico «saltaba» de vuelta a la escala automática.
-  if (sameChart && (gest || pinch)) { clearTimeout(applyState.t); applyState.t = setTimeout(() => applyState(data, soft), 350); return; }
+  if (sameChart && (gest || pinch || gripDrag)) {
+    const resizing = gripDrag;
+    clearTimeout(applyState.t);
+    applyState.t = setTimeout(() => applyState(resizing ? withNewerPaneSizes(data, state) : data, soft), 350);
+    return;
+  }
   const next = merge(withLocalLayout(data));
   if (sameChart && JSON.stringify(next) === JSON.stringify(state)) return;
   const prevSource = state.source; state = next; listSig = listSigOf(state); kBase(); applyUi(); if (typeof renderTabs === 'function') renderTabs(); if (data.ui === undefined) syncUi(); if (window.__paintSource) window.__paintSource();
@@ -7235,7 +7328,7 @@ async function onUser(user) {
       const rr = revOf(rstate, rdata), lr = +state.rev || 0; remoteRev = rr; lastRemote = rstr;
       if (pendingLocal && lr >= rr) { await cloudPushNow(); } // lo de aquí es más nuevo: se sube
       else if (pendingLocal) { const merged = reconcile(state, rstate); applyState(merged); persistLocal(); remoteRev = 0; await cloudPushNow(true); } // ambos cambiaron: se mezclan
-      else { applyState(rstate); persistLocal(); try { localStorage.removeItem(dirtyKey()); } catch {} }
+      else { applyState(withNewerPaneSizes(rstate, state)); persistLocal(); try { localStorage.removeItem(dirtyKey()); } catch {} }
     } else { // primera vez en esta cuenta: se sube lo que ya había en este dispositivo
       state.rev = Math.max(Date.now(), (+state.rev || 0)); const mine = JSON.stringify(state); persistLocal();
       await ref.set({...(await packState(mine)), updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); lastRemote = mine; remoteRev = state.rev;
@@ -7253,6 +7346,7 @@ async function onUser(user) {
         lastRemote = str; try { applyState({...state, symbols: st.symbols, groups: st.groups, symGroup: st.symGroup, symColor: st.symColor, wlists: st.wlists, wlCur: st.wlCur, listRev: rl}, true); persistLocal(); } catch {} return;
       }
       lastRemote = str;
+      st = withNewerPaneSizes(st, state);
       try {
         const dirty = (() => { try { return !!localStorage.getItem(dirtyKey()); } catch { return false; } })();
         if (dirty) { const merged = reconcile(state, st); applyState(merged, true); persistLocal(); cloudPush(); } // lo que acabas de cambiar aquí todavía no se sube: se mezcla, no se pisa
@@ -7299,6 +7393,33 @@ async function packState(str) { // → campos del documento (comprime si el esta
   if (str.length > 600000 && typeof CompressionStream === 'function') { try { return {state: '', stateZ: await gz(str)}; } catch {} }
   return {state: str, stateZ: ''};
 }
+// Una escritura de otra vista puede tener una revisión global más reciente y medidas antiguas.
+function mergePaneProfiles(preferred, other) {
+  let result = preferred;
+  for (const mode of ['pc', 'movil']) {
+    const saved = other?.[mode], current = preferred?.[mode];
+    if (!saved || (!saved.paneH && !saved.paneScale)) continue;
+    if ((current?.paneH || current?.paneScale) && (current.sizeAt || 0) >= (saved.sizeAt || 0)) continue;
+    if (result === preferred) result = {...preferred};
+    result[mode] = {...current, ...sanPaneSizes(saved)};
+  }
+  return result;
+}
+function withNewerPaneSizes(preferred, other) {
+  let result = preferred;
+  const panes = mergePaneProfiles(preferred.ui?.panes, other.ui?.panes);
+  if (panes !== preferred.ui?.panes) result = {...result, ui: {...preferred.ui, panes}};
+  if (Array.isArray(preferred.tabs) && Array.isArray(other.tabs)) {
+    for (const [i, tab] of preferred.tabs.entries()) {
+      const pn = tab?.cfg?.pn, saved = other.tabs.find(t => t?.id === tab?.id)?.cfg?.pn;
+      const byMode = mergePaneProfiles(pn?.byMode, saved?.byMode);
+      if (byMode === pn?.byMode) continue;
+      if (result.tabs === preferred.tabs) result = {...result, tabs: preferred.tabs.slice()};
+      result.tabs[i] = {...tab, cfg: {...tab.cfg, pn: {...pn, byMode}}};
+    }
+  }
+  return result;
+}
 function reconcile(local, remote) { // mezcla de dos dispositivos que cambiaron a la vez: base = la nube + lo que solo existe aquí
   const out = JSON.parse(JSON.stringify(remote));
   const L = local || {};
@@ -7327,7 +7448,7 @@ function reconcile(local, remote) { // mezcla de dos dispositivos que cambiaron 
   { const lk = L.kAt && typeof L.kAt === 'object' ? L.kAt : {}, rk = remote.kAt && typeof remote.kAt === 'object' ? remote.kAt : {}; out.kAt = {...rk};
     for (const k of Object.keys(lk)) { if (K_SKIP.has(k) || !(+lk[k] > (+rk[k] || 0))) continue; if (k in L) out[k] = JSON.parse(JSON.stringify(L[k])); out.kAt[k] = +lk[k]; } } // cada parte: gana el lado que la cambió más recientemente
   out.rev = Math.max(Date.now(), (+L.rev || 0), (+remote.rev || 0)) + 1;
-  return out;
+  return withNewerPaneSizes(withNewerPaneSizes(out, remote), L);
 }
 const CLOUD_MAX = 950000; // Firestore limita cada documento a 1 MiB
 async function cloudPushNow(force) {
@@ -7340,15 +7461,28 @@ async function cloudPushNow(force) {
     if ((body.state || body.stateZ).length > CLOUD_MAX) { syncStatus = 'Tu configuración es demasiado grande para la nube (' + Math.round(str.length / 1024) + ' KB). Borra algunos trazos del pincel: siguen guardados en este dispositivo.'; if (!cloudPushNow.warned) { cloudPushNow.warned = 1; toast('Tu configuración es muy grande para sincronizar; borra trazos del pincel'); } renderAccount(); return; }
     let merged = null;
     if (navigator.onLine !== false) {
-      await db.runTransaction(async tx => { // si otro dispositivo guardó algo más nuevo desde la última vez, se mezcla en lugar de pisarlo
+      const local = JSON.parse(str), knownRev = remoteRev;
+      merged = await db.runTransaction(async tx => { // si otro dispositivo guardó algo más nuevo desde la última vez, se mezcla en lugar de pisarlo
         const sn = await tx.get(ref), data = sn.exists ? sn.data() : null; let st = null;
         if (data) { try { st = JSON.parse(await readRemote(data)); } catch {} }
         const rr = st ? revOf(st, data) : 0;
-        if (st && rr > remoteRev) { merged = reconcile(JSON.parse(str), st); const m = JSON.stringify(merged); tx.set(ref, {...(await packState(m)), updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); lastRemote = m; remoteRev = merged.rev; }
-        else { tx.set(ref, {...body, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); lastRemote = str; remoteRev = myRev; }
+        const combined = st && (rr > knownRev ? reconcile(local, st) : withNewerPaneSizes(local, st));
+        if (combined && combined !== local) {
+          combined.rev = Math.max(combined.rev || 0, rr + 1);
+          tx.set(ref, {...(await packState(JSON.stringify(combined))), updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+          return combined;
+        }
+        tx.set(ref, {...body, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+        return null;
       });
+      if (uid !== mine) return;
+      lastRemote = merged ? JSON.stringify(merged) : str; remoteRev = Math.max(remoteRev, merged?.rev || myRev);
     } else { await ref.set({...body, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); lastRemote = str; remoteRev = myRev; } // sin conexión: Firestore lo guarda y lo sube al volver
-    if (merged && uid === mine) { applyState(merged, true); persistLocal(); }
+    if (merged && uid === mine) {
+      const latest = withNewerPaneSizes(merged, state);
+      applyState(latest, true); persistLocal();
+      if (latest !== merged) { cloudPush(); return; }
+    }
     if (uid === mine) { try { localStorage.removeItem(dirtyKey()); } catch {} syncStatus = 'Guardado en tu cuenta · ' + syncSummary(); }
   } catch (e) { syncStatus = 'No se pudo guardar en la nube. Se reintentará al próximo cambio.'; lastRemote = ''; setTimeout(() => { if (uid === mine) cloudPush(); }, 15000); }
   renderAccount();
