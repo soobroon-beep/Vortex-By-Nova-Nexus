@@ -20,7 +20,8 @@
   var sw = Math.min(screen.width || 0, screen.height || 0), touch = (navigator.maxTouchPoints || 0) > 0 && mm('(pointer: coarse)') && !mm('(hover: hover)');
   var ipad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
   var tab = q ? q[1] === '1' : (touch || ipad) && sw >= 600 && sw <= 1400;
-  if (!tab) return; document.documentElement.classList.add('vx-tab');
+  var phone = !tab && !q && touch && sw > 0 && sw < 600; // celular: aunque al acostarlo mida más de 1024 px de ancho, sigue siendo el diseño de celular (nunca el de PC)
+  if (!tab && !phone) return; if (tab) document.documentElement.classList.add('vx-tab');
   /* Tablet: estructura del celular (gráfico primero, barra de navegación abajo) pero a TAMAÑO REAL, sin agrandar nada.
      El diseño de celular está escrito para «hasta 1023 px»; en la tablet esas reglas se aplican a cualquier ancho y las de PC («desde 1024 px») no. */
   var fix = function (q) { return String(q).replace(/max-width:\s*1023(\.\d+)?px/g, 'max-width: 99999px').replace(/min-width:\s*1024px/g, 'min-width: 99999px'); };
@@ -118,7 +119,7 @@ if (window.__vxTabCss) { for (var i = 0; i < document.styleSheets.length; i++) _
       <div class="view-head watch-head">
         <div class="head-actions">
           <button class="small-button" id="addSection"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M4 12h7M4 17h10M18 14v6M15 17h6"/></svg>Sección</button>
-          <button class="small-button add-main" id="addAsset"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir cripto</button>
+          <button class="small-button add-main" id="addAsset"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir activo</button>
         </div>
       </div>
       <div class="summary">
@@ -126,10 +127,10 @@ if (window.__vxTabCss) { for (var i = 0; i < document.styleSheets.length; i++) _
         <div><span>Ganando 24h</span><strong id="winners">—</strong></div>
         <div><span>Perdiendo 24h</span><strong id="losers">—</strong></div>
       </div>
-      <div class="search"><span><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg></span><input id="searchCoins" type="search" placeholder="Buscar BTC, ETH, SOL..." autocomplete="off"></div>
+      <div class="search"><span><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg></span><input id="searchCoins" type="search" placeholder="Buscar BTC, AAPL, oro..." autocomplete="off"></div>
       <div class="list-heading"><span>ACTIVO</span><span>ÚLTIMO PRECIO / 24H</span></div>
       <div id="watchRows" class="watch-rows"></div>
-      <p class="small-note">Cotizaciones públicas de Binance Spot. No se ejecutan operaciones. Toca un activo para abrir su gráfico.</p>
+      <p class="small-note">Cripto de cada exchange; acciones, índices, forex y materias primas con datos públicos (algunas bolsas van con unos minutos de retraso). Toca un activo para abrir su gráfico.</p>
 
       <!-- Top criptomonedas populares (descubrir qué tradear) -->
       <div class="pop-section" id="popSection">
@@ -378,7 +379,7 @@ if (window.__vxTabCss) { for (var i = 0; i < document.styleSheets.length; i++) _
     <div class="sym-modal" id="symModal" role="dialog" aria-modal="true" aria-label="Buscar activo">
       <div class="sym-top"><strong id="symTitle">Buscar activo</strong><button id="symClose" type="button" aria-label="Cerrar">✕</button></div>
       <div class="sym-tabs" id="symTabs"></div>
-      <label class="sym-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="symInput" placeholder="Busca BTC, ETH, USDT.D…" autocomplete="off" spellcheck="false"></label>
+      <label class="sym-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="symInput" placeholder="Busca BTC, AAPL, oro, EUR/USD, SPX…" autocomplete="off" spellcheck="false"></label>
       <div class="sym-body"><aside id="symSide" class="sym-side"></aside><section id="symAssets" class="sym-assets"></section><section id="symEx" class="sym-exs"></section></div>
       <div class="sym-foot"><span>↑↓ Navegar</span><span>Enter Abrir</span><span>Doble clic: mejor mercado</span><span>Esc Cerrar</span></div>
     </div>
@@ -391,6 +392,7 @@ if (window.__vxTabCss) { for (var i = 0; i < document.styleSheets.length; i++) _
 <script src="security.js" defer></script>
 <script src="prefs-sync.js"></script>
 <script src="icons.js"></script>
+<script src="tradfi.js"></script>
 <script src="markets.js"></script>
 <script src="ex-logos.js"></script>
 <script src="indicators.js"></script>

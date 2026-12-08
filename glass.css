@@ -2642,3 +2642,54 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 @container (max-width:310px){#watchRows .watch-row .tr-roe{display:none}#watchRows .watch-row{gap:8px}#watchRows .watch-row .spark{min-width:24px}} /* columna angosta: el ROE se ve al pasar el cursor por LONG/SHORT */
 #watchRows .watch-row .spark{flex:0 30 72px!important;width:auto!important;min-width:32px;max-width:72px}
 @media(min-width:1024px){#watchRows .watch-row .spark{max-width:60px}}
+
+/* Acciones, índices, forex y materias primas en el buscador y en Mi seguimiento */
+.coin-icon.trad{background:#33415c;font-size:.9em}
+.coin-icon.trad-stock{background:#3b5bb5}.coin-icon.trad-index{background:#6a4bb0}.coin-icon.trad-forex{background:#1f7a6d}.coin-icon.trad-commodity{background:#9a6b1f}.coin-icon.trad-etf{background:#475569}
+#symTabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+#symTabs button{flex:0 0 auto;white-space:nowrap}
+#symModal.trad-only #symEx{display:none}
+#symModal.trad-only .sym-side{display:none}
+#symModal.trad-only .sym-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+
+/* ───────── Celular acostado (horizontal): el gráfico usa TODA la pantalla y la barra de abajo pasa a un lado ─────────
+   Antes se quedaba en una columna de 480 px al centro. Solo pantallas bajitas y anchas; tablets y computadora no cambian. */
+@media (orientation:landscape) and (max-height:600px) and (max-width:1023px) and (min-aspect-ratio:13/9){
+  html body:not(.pane) #app{display:grid!important;grid-template-columns:calc(56px + env(safe-area-inset-left,0px)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    max-width:none!important;width:100%;margin:0!important;border:0!important;min-height:0!important;height:var(--app-h,100dvh);padding-right:env(safe-area-inset-right,0px)}
+  html body:not(.pane) #app>.topbar{grid-column:2;grid-row:1;height:40px!important;min-height:40px!important;padding-top:2px!important;padding-bottom:2px!important}
+  html body:not(.pane).chart-mode #app>.topbar{display:none!important}
+  html body:not(.pane) #app>main{grid-column:2;grid-row:2;min-height:0;min-width:0;height:100%}
+  html body:not(.pane) #app>.bottom-nav{grid-column:1;grid-row:1/3;display:flex!important;flex-direction:column;align-items:stretch;justify-content:space-around;
+    position:static!important;width:auto!important;height:100%!important;min-height:0!important;margin:0!important;padding:4px 0 4px env(safe-area-inset-left,0px)!important;
+    border:0!important;border-right:1px solid var(--line)!important;border-radius:0!important;transform:none!important;overflow-y:auto;scrollbar-width:none}
+  html body:not(.pane) #app>.bottom-nav button{flex:1 1 0;min-height:44px;width:100%;gap:2px;padding:0!important;transform:none!important}
+  html body:not(.pane) #app>.bottom-nav button small{font-size:8.5px;white-space:nowrap}
+  html body:not(.pane) #chartView{height:100%;min-height:0}
+  html body:not(.pane) #chartView .chart-area{min-height:0!important;flex:1 1 auto}
+  html body:not(.pane) .view:not(.chart-view){min-height:0;overflow-y:auto}
+  html body:not(.pane){--navh:0px!important}
+  html body:not(.pane) #app>main{margin:0!important}
+  html body:not(.pane) #app>main>.view{height:100%!important}
+  html body:not(.pane) #app>main>:is(#watchView,#newsView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView){padding-bottom:20px!important;scroll-padding-bottom:0}
+  html:root body #app>.bottom-nav::before{content:none!important}
+  html body:not(.pane) #app>.bottom-nav button{display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;border-radius:12px}
+  html body:not(.pane) #app>.bottom-nav button.active{background:rgba(84,143,255,.18)!important}
+  html:root body:not(.pane) #app>.bottom-nav button{flex:0 0 48px!important;width:46px!important;min-height:40px;align-self:center;margin:0 auto}
+  html:root body:not(.pane) #app>.bottom-nav button small{display:none!important}
+  /* buscador de activos acostado: pantalla completa y sin renglones de más, para ver más resultados */
+  .sym-backdrop{padding:0!important;align-items:stretch!important}
+  .sym-modal{width:100%!important;max-height:none!important;height:100%!important;border-radius:0!important;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .sym-modal .sym-top{padding-top:4px!important;padding-bottom:0!important}
+  .sym-modal .sym-tabs{min-height:36px;padding-top:2px!important;padding-bottom:2px!important}
+  .sym-modal .sym-tabs button{padding:5px 10px}
+  .sym-modal .sym-search{margin-top:2px!important;margin-bottom:6px!important;height:38px!important;min-height:38px}
+  .sym-modal .sym-search input{padding-top:4px!important;padding-bottom:4px!important}
+  .sym-modal .sym-foot{display:none!important}
+  .sym-modal .sym-side{display:none!important}
+  html .sym-modal .sym-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+  html #symModal.trad-only .sym-body{grid-template-columns:minmax(0,1fr)!important}
+  .chart-symhead{top:3px;left:6px}
+  .bk-panel{bottom:0!important;left:56px!important;max-height:80dvh!important}
+  .sheet{max-height:94dvh!important}
+}

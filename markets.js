@@ -4,8 +4,8 @@
    Todo es de datos públicos (sin llaves). */
 (function (root) {
   'use strict';
-  const EXCH = {binance: 'Binance', binancef: 'Binance Futuros', bybit: 'Bybit', bybitf: 'Bybit Perpetuos', okx: 'OKX', okxf: 'OKX Perpetuos', coinbase: 'Coinbase', bingx: 'BingX', bingxf: 'BingX Perpetuos', kucoin: 'KuCoin', gate: 'Gate.io', mexc: 'MEXC', bitget: 'Bitget', htx: 'HTX', kraken: 'Kraken', dom: 'Dominancia'};
-  const SHORT = {binance: 'BINANCE', binancef: 'BINANCE·F', bybit: 'BYBIT', bybitf: 'BYBIT·F', okx: 'OKX', okxf: 'OKX·F', coinbase: 'COINBASE', bingx: 'BINGX', bingxf: 'BINGX·F', kucoin: 'KUCOIN', gate: 'GATE', mexc: 'MEXC', bitget: 'BITGET', htx: 'HTX', kraken: 'KRAKEN', dom: 'CRYPTO'};
+  const EXCH = {binance: 'Binance', binancef: 'Binance Futuros', bybit: 'Bybit', bybitf: 'Bybit Perpetuos', okx: 'OKX', okxf: 'OKX Perpetuos', coinbase: 'Coinbase', bingx: 'BingX', bingxf: 'BingX Perpetuos', kucoin: 'KuCoin', gate: 'Gate.io', mexc: 'MEXC', bitget: 'Bitget', htx: 'HTX', kraken: 'Kraken', dom: 'Dominancia', yh: 'Mercados globales'};
+  const SHORT = {binance: 'BINANCE', binancef: 'BINANCE·F', bybit: 'BYBIT', bybitf: 'BYBIT·F', okx: 'OKX', okxf: 'OKX·F', coinbase: 'COINBASE', bingx: 'BINGX', bingxf: 'BINGX·F', kucoin: 'KUCOIN', gate: 'GATE', mexc: 'MEXC', bitget: 'BITGET', htx: 'HTX', kraken: 'KRAKEN', dom: 'CRYPTO', yh: 'GLOBAL'};
   const ORDER = ['binance', 'bybit', 'bingx', 'okx', 'coinbase', 'kucoin', 'gate', 'mexc', 'bitget', 'htx', 'kraken', 'binancef', 'bingxf', 'bybitf', 'okxf', 'dom'];
   const PERP = ['binancef', 'bingxf', 'bybitf', 'okxf'], isPerp = src => PERP.includes(src);
   const QUOTE_OK = ['USDT', 'USDC', 'USD', 'BTC', 'EUR'];
@@ -100,6 +100,8 @@
   }
   const loaded = () => ORDER.filter(s => cache[s] && cache[s].list && cache[s].list.length);
 
+  const trad = () => root.CCTTrad || (typeof require === 'function' ? require('./tradfi.js') : null); // acciones, índices, forex y materias primas (tradfi.js)
+
   /* Búsqueda estilo TradingView: «btc», «ethusdt», «sol/usdt»… devuelve filas {key, sym, src, base, quote} ordenadas por relevancia y exchange. */
   function search(q, opts = {}) {
     const t = String(q || '').toUpperCase().replace(/[^A-Z0-9.]/g, ''), limit = opts.limit || 60, names = opts.names || (() => '');
@@ -128,6 +130,7 @@
   async function tickers(keys) {
     const by = {}; for (const k of keys) { const p = parse(k); if (p.src !== 'binance') (by[p.src] = by[p.src] || []).push(p); }
     const out = {};
+    if (by.yh) { try { const m = await trad().quotes(by.yh.map(p => p.sym)); for (const p of by.yh) { const r = m[p.sym]; if (r) out[mk(p.sym, 'yh')] = {symbol: mk(p.sym, 'yh'), lastPrice: String(r.last), priceChangePercent: String(r.chg)}; } } catch {} delete by.yh; }
     if (by.dom) { try { const m = new Map((await domList()).map(r => [r.sym, r])); for (const p of by.dom) { const r = m.get(p.sym); if (r) out[mk(p.sym, 'dom')] = {symbol: mk(p.sym, 'dom'), lastPrice: String(r.last), priceChangePercent: String(r.chg)}; } } catch {} delete by.dom; }
     await Promise.all(Object.entries(by).map(async ([src, ps]) => {
       try {
@@ -267,6 +270,7 @@
       return out.map(x => ({t: x[0] * 1000, l: +x[1], h: +x[2], o: +x[3], c: +x[4], v: +x[5]})); }
     if (src === 'bingx') return klinesBingx(dashSym(sym), tf, n);
     if (src === 'dom') return klinesDom(sym, tf, n);
+    if (src === 'yh') return trad().klines(sym, tf, n);
     return klines(src, src === 'bingxf' || src === 'okxf' ? dashSym(sym) : sym, tf, n);
   }
   /* ───────── Respaldo automático de exchanges ─────────
@@ -281,6 +285,7 @@
   const setStore = f => { store = typeof f === 'function' ? f : null; };
   const lastFallback = () => (Date.now() < good.until ? good.src : '');
   async function fallbackChain(src, sym, tf, n, opts = {}) {
+    if (src === 'yh') throw Error('Sin datos de ese mercado'); // nunca se sustituye por un par de cripto
     const tried = new Set([src]), order = (good.src && Date.now() < good.until ? [good.src] : []).concat(FALLBACK);
     if (store && !opts.noStore) { try { const cs = tidy(await within(store(norm(sym), tf, n), 6000) || []); if (cs.length >= Math.min(60, n)) return {cs, src: 'vortex', sym: norm(sym)}; } catch {} }
     let err = null;
@@ -300,8 +305,8 @@
       let cs = out; if (opts.closedOnly !== false) cs = cs.filter(c => c.t + span <= Date.now()); cs = cs.slice(-limit); return opts.meta ? {cs, src: r.src} : cs;
     }
     const {sym, src} = parse(key); let cs = null, used = src, usym = sym;
-    try { cs = tidy(await within(primary(src, sym, tf, limit), 15000)); } catch (e) { if (src === 'dom' || opts.noFallback) throw e; }
-    if (!cs || cs.length < 3) { if (src === 'dom' || opts.noFallback) throw Error('Sin velas de ' + key); const r = await fallbackChain(src, sym, tf, limit, opts); cs = r.cs; used = r.src; usym = r.sym; }
+    try { cs = tidy(await within(primary(src, sym, tf, limit), 15000)); } catch (e) { if (src === 'dom' || src === 'yh' || opts.noFallback) throw e; }
+    if (!cs || cs.length < 3) { if (src === 'dom' || src === 'yh' || opts.noFallback) throw Error('Sin velas de ' + key); const r = await fallbackChain(src, sym, tf, limit, opts); cs = r.cs; used = r.src; usym = r.sym; }
     if (opts.closedOnly !== false) { const ms = IVMS[tf], now = Date.now(); cs = ms && tf !== '1M' ? cs.filter(c => c.t + ms <= now) : cs.slice(0, -1); }
     cs = cs.slice(-limit); if (opts.meta) return {cs, src: used, sym: usym}; return cs;
   }
@@ -313,6 +318,7 @@
     end = Math.floor(+end); if (!Number.isFinite(end) || end <= 0) return [];
     const ms = IVMS[tf], e1 = end - 1, older = a => tidy(a).filter(c => c.t < end).slice(-n);
     if (src === 'binance') { let er; for (const b of BN) { try { return older(bnRows(await raw(`${b}/klines?symbol=${norm(sym).replace(/USD$/, 'USDT')}&interval=${tf}&limit=${Math.min(1000, n)}&endTime=${e1}`))); } catch (x) { er = x; } } throw er || Error('Binance sin datos'); }
+    if (src === 'yh') return []; // el servidor ya entrega toda la historia disponible
     if (src === 'binancef') return older(bnRows(await get(`https://fapi.binance.com/fapi/v1/klines?symbol=${norm(sym)}&interval=${tf}&limit=${Math.min(1500, n)}&endTime=${e1}`)));
     if (src === 'bybit' || src === 'bybitf') { const iv = BYB[tf]; if (!iv) return []; const j = await get(`https://api.bybit.com/v5/market/kline?category=${src === 'bybit' ? 'spot' : 'linear'}&symbol=${norm(sym)}&interval=${iv}&limit=${Math.min(1000, n)}&end=${e1}`); if (!j || (j.retCode != null && j.retCode !== 0)) throw Error('Bybit sin datos'); return older(arr(j.result && j.result.list).map(d => ({t: +d[0], o: +d[1], h: +d[2], l: +d[3], c: +d[4], v: +d[5]}))); }
     if (src === 'okx' || src === 'okxf') { // OKX: 100 velas por consulta, «after» = más viejas que ese tiempo

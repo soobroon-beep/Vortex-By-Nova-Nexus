@@ -406,7 +406,7 @@ const CONSTS = Object.assign(Object.create(null), {
   'timeframe.period': c => tfPeriod(c.interval), 'timeframe.multiplier': c => { const m = TF_MIN[c.interval] || 60; return m >= 43200 ? 1 : m >= 10080 ? m / 10080 : m >= 1440 ? m / 1440 : m; },
   'timeframe.isintraday': c => (TF_MIN[c.interval] || 60) < 1440, 'timeframe.isdaily': c => c.interval === '1d' || c.interval === '3d', 'timeframe.isweekly': c => c.interval === '1w', 'timeframe.ismonthly': c => c.interval === '1M',
   'timeframe.isdwm': c => (TF_MIN[c.interval] || 60) >= 1440, 'timeframe.isseconds': false, 'timeframe.isminutes': c => (TF_MIN[c.interval] || 60) < 1440,
-  'syminfo.ticker': c => c.symbol, 'syminfo.tickerid': c => (SEC_NAME[c.exch] || 'BINANCE') + ':' + String(c.symbol).replace(/[-_]/g, '') + (SEC_PERP[String(c.exch).replace(/f$/, '')] === c.exch ? '.P' : ''), 'syminfo.prefix': c => SEC_NAME[c.exch] || 'BINANCE', 'syminfo.currency': c => /USDT$/.test(c.symbol) ? 'USDT' : 'USD',
+  'syminfo.ticker': c => c.symbol, 'syminfo.tickerid': c => c.exch === 'yh' ? 'YH:' + c.symbol : (SEC_NAME[c.exch] || 'BINANCE') + ':' + String(c.symbol).replace(/[-_]/g, '') + (SEC_PERP[String(c.exch).replace(/f$/, '')] === c.exch ? '.P' : ''), 'syminfo.prefix': c => SEC_NAME[c.exch] || 'BINANCE', 'syminfo.currency': c => /USDT$/.test(c.symbol) ? 'USDT' : 'USD',
   'syminfo.basecurrency': c => String(c.symbol).replace(/[-_]/g, '').replace(/USDT$|USD$/, ''), 'syminfo.root': c => String(c.symbol).replace(/[-_]/g, '').replace(/USDT$|USDC$|USD$|BUSD$/, ''), 'syminfo.ticker': c => c.symbol, 'syminfo.type': 'crypto', 'syminfo.volumetype': 'base', 'syminfo.description': c => String(c.symbol).replace(/[-_]/g, '').replace(/USDT$/, ' / TetherUS'), 'syminfo.sector': '', 'syminfo.industry': '', 'syminfo.country': '', 'syminfo.minmove': 1, 'syminfo.pricescale': c => Math.round(1 / (c.mintick || 0.01)), 'syminfo.main_tickerid': c => (SEC_NAME[c.exch] || 'BINANCE') + ':' + String(c.symbol).replace(/[-_]/g, ''), 'syminfo.employees': null, 'syminfo.shareholders': null, 'syminfo.shares_outstanding_float': null, 'syminfo.shares_outstanding_total': null, 'syminfo.expiration_date': null, 'syminfo.current_contract': null, 'syminfo.isin': '', 'syminfo.mincontract': 0,
   'chart.left_visible_bar_time': c => { const v = c.opts.visible; if (v && v.from != null) return v.from; return c.candles[Math.max(0, c.n - 150)].t; }, 'chart.right_visible_bar_time': c => { const v = c.opts.visible; if (v && v.to != null) return v.to; return c.candles[c.n - 1].t; }, 'chart.is_line': false, 'chart.is_range': false, 'chart.is_pnf': false, 'chart.is_kagi': false, 'chart.is_linebreak': false, 'syminfo.mintick': c => c.mintick, 'syminfo.pointvalue': 1, 'syminfo.session': '24x7', 'syminfo.timezone': 'Etc/UTC',
   'chart.fg_color': hexCol('D1D4DC'), 'chart.bg_color': hexCol('131722'), 'chart.is_standard': true, 'chart.is_heikinashi': false, 'chart.is_renko': false,
@@ -1932,6 +1932,8 @@ function yhKey(pfx, s) {
 }
 function secKey(raw, exch) { // → {key, sym, src} o null
   let s = String(raw).trim().toUpperCase(), src = exch || 'binance';
+  if (s.startsWith('YH:')) { const y = s.slice(3); return {key: y + '@yh', sym: y, src: 'yh'}; } // el propio activo de bolsa/forex del gráfico (syminfo.tickerid)
+  if (src === 'yh') src = 'binance';
   { const mm = /^([A-Z0-9_]+):(.+)$/.exec(s), pfx = mm ? mm[1] : '', rest = mm ? mm[2] : s; if (!(pfx && SEC_PFX[pfx])) { const y = yhKey(pfx, rest); if (y) return y; } }
   const m = /^([A-Z0-9_]+):(.+)$/.exec(s);
   if (m) { const p = SEC_PFX[m[1]];

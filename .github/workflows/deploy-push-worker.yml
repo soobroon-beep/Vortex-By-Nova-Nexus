@@ -69,3 +69,11 @@ jobs:
           if [ -n "$GEMINI_KEY" ]; then printf '%s' "$GEMINI_KEY" | npx --yes wrangler@4 secret put GEMINI_KEY --config worker/wrangler-push.toml; fi
           if [ -n "$MISTRAL_KEY" ]; then printf '%s' "$MISTRAL_KEY" | npx --yes wrangler@4 secret put MISTRAL_KEY --config worker/wrangler-push.toml; fi
           if [ -n "$OPENROUTER_KEY" ]; then printf '%s' "$OPENROUTER_KEY" | npx --yes wrangler@4 secret put OPENROUTER_KEY --config worker/wrangler-push.toml; fi
+      - name: Comprobar mercados globales (acciones, forex, materias primas)
+        continue-on-error: true
+        run: |
+          sleep 15
+          URL="$(grep -rhoE 'https://vortex-push\.[a-z0-9-]+\.workers\.dev' --include='*.js' . | head -n1)"
+          for P in '/yh?s=AAPL&tf=1h' '/yhq?s=AAPL,%5EGSPC,EURUSD%3DX,GC%3DF' '/yhs?q=tesla'; do
+            echo "== $P"; curl -sS -m 20 -H 'Origin: https://vortex-nexus.pages.dev' -w '\nHTTP %{http_code}\n' "$URL$P" | tail -c 600
+          done
