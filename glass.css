@@ -2657,3 +2657,15 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 @container (max-width:310px){#watchRows .watch-row .tr-roe{display:none}#watchRows .watch-row{gap:8px}#watchRows .watch-row .spark{min-width:24px}} /* columna angosta: el ROE se ve al pasar el cursor por LONG/SHORT */
 #watchRows .watch-row .spark{flex:0 30 72px!important;width:auto!important;min-width:32px;max-width:72px}
 @media(min-width:1024px){#watchRows .watch-row .spark{max-width:60px}}
+
+/* ── Logo del exchange junto al nombre de la moneda en el gráfico ── */
+.chart-symhead .sym-title{display:flex;align-items:center;gap:5px}
+.chart-symhead .chart-ex{display:inline-flex;flex:none;font-style:normal;line-height:0}
+.chart-symhead .chart-ex[hidden]{display:none}
+.chart-symhead .chart-ex svg{display:block}
+@media(max-width:760px){.chart-symhead .sym-title{gap:4px}.chart-symhead .chart-ex svg{max-width:10px;max-height:10px}}
+:root.vx-min body .chart-symhead .chart-ex{color:var(--muted)!important;--exa:currentColor;opacity:.7}
+/* ── Mi seguimiento (tema Clásico): mini gráfico sin sombra, solo una línea fina; Minimal y Espacial quedan igual ── */
+:root:not(.vx-min):not(.vx-space) #watchRows .spark path[fill="currentColor"]{display:none}
+:root:not(.vx-min):not(.vx-space) #watchRows .spark path[fill="none"]{stroke-width:1.3}
+:root:not(.vx-min):not(.vx-space) #watchRows .spark circle{r:1.7px}

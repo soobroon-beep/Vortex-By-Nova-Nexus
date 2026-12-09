@@ -1542,12 +1542,21 @@ if (wlFab) {
   addEventListener('resize', placeWlFab); setTimeout(placeWlFab, 300);
 }
 const symHeadH = () => { const e = $('#chartSymHead'); return e && e.offsetParent !== null ? e.offsetHeight + 4 : 0; }; // alto que ocupa el nombre/precio flotante: solo baja la leyenda, el gráfico llega hasta arriba
+/* Logo chiquito del exchange junto al nombre en el gráfico: el de las velas que se están viendo (si se usó el respaldo, el del respaldo) */
+function paintChartEx() {
+  const el = $('#chartExLogo'); if (!el) return;
+  const src = dataSrc || srcOf(state.symbol), ok = !!window.CCTExLogos && CCTExLogos.has(src);
+  el.hidden = !ok; if (!ok || el.dataset.src === src) return;
+  const name = SOURCES[src] || exName(state.symbol);
+  el.dataset.src = src; el.className = 'ex-logo chart-ex ex-' + src; el.title = name; el.setAttribute('aria-label', name); el.innerHTML = CCTExLogos.badge(src, 11);
+}
 function updateChartHeader() {
   const b = base(state.symbol), t = tickers[state.symbol];
   const last = candles.length ? candles[candles.length - 1].c : Number(t?.lastPrice);
   const ch = Number(t?.priceChangePercent);
   { const ci = $('#coinIcon'), sb = baseOnly(state.symbol), key = state.symbol; if (ci.dataset.k !== key) { ci.dataset.k = key; ci.classList.remove('has-img'); ci.innerHTML = esc(meta(state.symbol)[1]) + (sb.endsWith('.D') || srcOf(state.symbol) === 'dom' ? '' : coinImg(sb)); } }
   paintWlFab();
+  paintChartEx();
   $('#coinTitle').textContent = pairLbl(state.symbol).replace('/', ' / '); { const sl = $('#srcLabel'); if (sl) sl.textContent = (SOURCES[dataSrc || srcOf(state.symbol)] || 'Binance Spot').toUpperCase() + ' ▾'; }
   $('#chartLabel').textContent = symOf(state.symbol);
   $('#intervalLabel').textContent = state.interval;
@@ -6298,7 +6307,7 @@ renderPrefs();
 window.addEventListener('cct-theme', () => { try { updnKey = ''; syncUpDown(); if (typeof render === 'function' && candles) render(); } catch {} });
 function theme() { if (typeof pushPaneTheme === 'function') pushPaneTheme(); document.body.classList.toggle('light', !!state.light); document.documentElement.style.colorScheme = state.light ? 'light' : 'dark'; render(); }
 const srcBtn = $('#sourceSetting');
-function paintSource() { if (srcBtn) srcBtn.textContent = SOURCES[state.source] || 'Binance Spot'; const sl = $('#srcLabel'); if (sl) sl.textContent = (SOURCES[dataSrc || srcOf(state.symbol)] || 'Binance Spot').toUpperCase() + ' ▾'; }
+function paintSource() { paintChartEx(); if (srcBtn) srcBtn.textContent = SOURCES[state.source] || 'Binance Spot'; const sl = $('#srcLabel'); if (sl) sl.textContent = (SOURCES[dataSrc || srcOf(state.symbol)] || 'Binance Spot').toUpperCase() + ' ▾'; }
 function setSource(k) { if (!SOURCES[k]) return; state.source = k; save(); paintSource(); closeWS(); candles = []; ind = {}; loadCandles(); }
 function pickSource(anchor) { // menú para elegir la fuente de velas (Binance Spot/Futuros, Bybit, OKX, Coinbase)
   const old = document.querySelector('.src-menu'); if (old) { old.remove(); return; }
