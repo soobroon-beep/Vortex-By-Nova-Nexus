@@ -2693,3 +2693,13 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
   .bk-panel{bottom:0!important;left:56px!important;max-height:80dvh!important}
   .sheet{max-height:94dvh!important}
 }
+
+/* ── Logo del exchange junto al nombre de la moneda en el gráfico ── */
+.chart-symhead .sym-title{display:flex;align-items:center;gap:5px}
+.chart-symhead .chart-ex{display:inline-flex;flex:none;font-style:normal;line-height:0}
+.chart-symhead .chart-ex[hidden]{display:none}
+.chart-symhead .chart-ex svg{display:block}
+@media(max-width:760px){.chart-symhead .sym-title{gap:4px}.chart-symhead .chart-ex svg{max-width:10px;max-height:10px}}
+:root.vx-min body .chart-symhead .chart-ex{color:var(--muted)!important;--exa:currentColor;opacity:.7}
+/* ── Mi seguimiento (tema Clásico): mini gráfico suave (ver sparkSoft en app.js) ── */
+#watchRows .watch-row .spark.soft{flex-basis:60px!important;max-width:60px;height:20px;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.3),#000 45%);mask-image:linear-gradient(90deg,rgba(0,0,0,.3),#000 45%)}
