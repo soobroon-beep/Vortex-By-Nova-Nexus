@@ -61,6 +61,15 @@
     return [`Historial del radar: ${wins}/${n} ganadas (${Math.round(wins / n * 100)}%). Exigencia actual ${st.min}/100.`, by(o => (o.f || {}).trend === 1, 'a favor de la tendencia mayor'), by(o => (o.f || {}).trend === 0, 'contra la tendencia mayor'), by(o => o.tf === '1h', 'en 1h'), by(o => o.tf === '4h', 'en 4h'), by(o => (o.ai || 0) >= 80, 'con confianza IA ≥80'), `Pesos aprendidos: ${ws}.`].filter(Boolean).join(' ');
   }
 
+  /* ───────── Marca en el Screener ───────── */
+  const TF_MS = {'1h': 36e5, '4h': 144e5}, MARK_BARS = 5; // la marca dura lo mismo que una señal en el Screener
+  const pair = s => String(s).split('@')[0].replace(/[-_/]/g, '').toUpperCase();
+  function markFor(log, symbol, tf, side, now) { // la oportunidad vigente de esa moneda: reciente, sin resultado y sin señal contraria
+    const ms = TF_MS[tf]; if (!ms) return null; const p = pair(symbol);
+    return (log || []).filter(o => o && !o.res && o.tf === tf && pair(o.symbol) === p && (!side || o.side === side) && now - o.at < MARK_BARS * ms).sort((a, b) => b.at - a.at)[0] || null;
+  }
+  const emit = () => { try { document.dispatchEvent(new CustomEvent('vx:radar')); } catch {} };
+
   /* ───────── IA ───────── */
   const SYS = 'Eres Nexus Pixel, analista de trading de VORTEX. Evalúas UNA oportunidad que ya pasó filtros técnicos. Sé exigente: solo «fuerte» si todo el contexto acompaña. Responde SOLO un JSON válido, sin texto extra: {"veredicto":"fuerte|buena|debil|descartar","confianza":0-100,"entrada":numero,"stop":numero,"objetivo":numero,"razon":"máx 220 caracteres en español"}.';
   function buildPrompt(c, st) { // también lo usa el servidor (worker/radar-server.mjs)
@@ -81,7 +90,7 @@ Aprendizaje previo: ${lessons(st)}`};
   const PUSH_SRV = 'https://vortex-push.soobroon.workers.dev';
   const serverMode = () => !!(root.VortexPush && root.VortexPush.on); // con «Activar notificaciones» (push) el radar trabaja en el servidor, aunque la app y el celular estén cerrados
   let srv = null;
-  async function pullServer() { try { const r = await fetch(PUSH_SRV + '/radar/state'); if (r.ok) { srv = await r.json(); paint(); } } catch {} }
+  async function pullServer() { try { const r = await fetch(PUSH_SRV + '/radar/state'); if (r.ok) { srv = await r.json(); paint(); emit(); } } catch {} }
   async function run(force) {
     if (serverMode()) { await pullServer(); return; }
     const h = root.CCT_host, SC = root.CCTScreener; if (!S.on || busy || !h || !SC) return; // también con la app minimizada: el aviso sale a su hora
@@ -107,7 +116,7 @@ Aprendizaje previo: ${lessons(st)}`};
       for (const k of Object.keys(S.seen)) if (now - S.seen[k] > 3 * 864e5) delete S.seen[k];
       status = `Última revisión ${new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'})} · ${cands.length} candidata${cands.length === 1 ? '' : 's'} pasaron los filtros · ${sent} gran${sent === 1 ? '' : 'des'} oportunidad${sent === 1 ? '' : 'es'}`;
     } catch (e) { status = 'No pude revisar ahora: ' + (e && e.message || e); }
-    finally { busy = false; save(); paint(); }
+    finally { busy = false; save(); paint(); emit(); }
   }
   const sane = (v, c, k) => { const long = c.side === 'buy', e = c.ev.entry; if (!(v > 0)) return c.ev[k]; if (k === 'stop' && (long ? v >= e : v <= e)) return c.ev.stop; if (k === 'target' && (long ? v <= e : v >= e)) return c.ev.target; return v; };
   async function followUp(h) { // revisa cómo terminaron las oportunidades abiertas y aprende
@@ -135,11 +144,14 @@ Aprendizaje previo: ${lessons(st)}`};
       + (S.on ? `<button type="button" class="small-button" data-radar-now ${busy ? 'disabled' : ''}>${busy ? 'Revisando…' : 'Revisar ahora'}</button>` : '');
   }
   async function cloudSave() { const C = root.CCTCloudPriv; if (!C || !C.ready()) return; clearTimeout(cloudSave.t); cloudSave.t = setTimeout(() => C.set('radar', {s: JSON.stringify({on: S.on, min: S.min, w: S.w, log: S.log.slice(0, 60)}), at: Date.now()}).catch(() => {}), 3000); }
-  async function cloudLoad() { const C = root.CCTCloudPriv; if (!C || !C.ready()) return; try { const d = await C.get('radar'), o = d && d.s ? JSON.parse(d.s) : null; if (o && Array.isArray(o.log) && o.log.length >= S.log.length) { S = Object.assign(S, {min: o.min || S.min, w: Object.assign({}, S.w, o.w), log: o.log}); if (o.on && !S.on) S.on = true; localStorage.setItem(LS, JSON.stringify(S)); paint(); start(); } } catch {} }
+  async function cloudLoad() { const C = root.CCTCloudPriv; if (!C || !C.ready()) return; try { const d = await C.get('radar'), o = d && d.s ? JSON.parse(d.s) : null; if (o && Array.isArray(o.log) && o.log.length >= S.log.length) { S = Object.assign(S, {min: o.min || S.min, w: Object.assign({}, S.w, o.w), log: o.log}); if (o.on && !S.on) S.on = true; localStorage.setItem(LS, JSON.stringify(S)); paint(); emit(); start(); } } catch {} }
   function start() { clearInterval(timer); if (!S.on) return; timer = setInterval(() => run(false), 5 * 60e3); setTimeout(() => run(false), 20e3); }
-  function setOn(on) { S.on = !!on; save(); start(); paint(); try { root.VortexPush && root.VortexPush.sync(true); } catch {} if (on) setTimeout(() => run(true), 1500); }
+  function setOn(on) { S.on = !!on; save(); start(); paint(); emit(); try { root.VortexPush && root.VortexPush.sync(true); } catch {} if (on) setTimeout(() => run(true), 1500); }
   if (typeof document !== 'undefined') { document.addEventListener('click', e => { if (e.target.closest('[data-radar-now]')) run(true); }); setTimeout(() => { paint(); start(); }, 4000); }
-  const api = {on: () => !!S.on, setOn, run, paint, cloudLoad, evaluate, scoreOf, resolve, learn, lessons, parseAI, buildPrompt, ema, FEATS, HTF, DEF, _state: () => S};
+  // Lo que Pixel encontró en este dispositivo y en el servidor (con las notificaciones activadas el radar trabaja allá).
+  const mark = (symbol, tf, side) => S.on ? markFor([].concat((serverMode() && srv && srv.log) || [], S.log), symbol, tf, side, Date.now()) : null;
+  const refresh = () => { if (S.on && serverMode()) pullServer(); };
+  const api = {mark, markFor, refresh, on: () => !!S.on, setOn, run, paint, cloudLoad, evaluate, scoreOf, resolve, learn, lessons, parseAI, buildPrompt, ema, FEATS, HTF, DEF, _state: () => S};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTRadar = api;
 })(typeof self !== 'undefined' ? self : this);

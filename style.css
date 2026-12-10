@@ -408,7 +408,10 @@ body.pane #chartView{display:flex!important;height:100dvh}
 .scr-px{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;font-weight:600}.scr-go{color:var(--muted);display:grid}
 .scr-badge{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:3px 8px;font-size:11px}.scr-badge i{font-style:normal;opacity:.75;font-size:10px}
 .scr-badge.long{background:rgba(0,230,118,.14);color:#00e676}.scr-badge.short{background:rgba(255,45,85,.14);color:#ff2d55}.scr-badge.rng{background:rgba(179,102,255,.16);color:#b366ff}
-.scr-none{color:var(--muted);font-size:11px;font-weight:500}.scr-empty{padding:30px 10px;text-align:center;color:var(--muted);font-size:13px}
+.scr-none{color:var(--muted);font-size:11px;font-weight:500}
+.scr-star{display:inline-flex;vertical-align:-2px;margin-left:5px;color:#f5c542;filter:drop-shadow(0 0 4px rgba(245,197,66,.55))}
+.scr-row.scr-pix{border-color:rgba(245,197,66,.5)}.scr-coin small.scr-pix-tx{color:#d9a514;font-weight:600}
+body[data-tier="free"] :is(.scr-star,.scr-pix-tx),body[data-tier="plus"] :is(.scr-star,.scr-pix-tx){display:none}.scr-empty{padding:30px 10px;text-align:center;color:var(--muted);font-size:13px}
 /* ── IA: botón Brief del día ── */
 .ai-top-r{display:flex;gap:8px;align-items:center}
 .ai-brief{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.01em}
