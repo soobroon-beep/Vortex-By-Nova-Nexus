@@ -2665,7 +2665,5 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 .chart-symhead .chart-ex svg{display:block}
 @media(max-width:760px){.chart-symhead .sym-title{gap:4px}.chart-symhead .chart-ex svg{max-width:10px;max-height:10px}}
 :root.vx-min body .chart-symhead .chart-ex{color:var(--muted)!important;--exa:currentColor;opacity:.7}
-/* ── Mi seguimiento (tema Clásico): mini gráfico sin sombra, solo una línea fina; Minimal y Espacial quedan igual ── */
-:root:not(.vx-min):not(.vx-space) #watchRows .spark path[fill="currentColor"]{display:none}
-:root:not(.vx-min):not(.vx-space) #watchRows .spark path[fill="none"]{stroke-width:1.3}
-:root:not(.vx-min):not(.vx-space) #watchRows .spark circle{r:1.7px}
+/* ── Mi seguimiento (tema Clásico): mini gráfico suave (ver sparkSoft en app.js) ── */
+#watchRows .watch-row .spark.soft{flex-basis:60px!important;max-width:60px;height:20px;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.3),#000 45%);mask-image:linear-gradient(90deg,rgba(0,0,0,.3),#000 45%)}
