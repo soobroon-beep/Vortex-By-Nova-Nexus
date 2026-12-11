@@ -37,7 +37,7 @@ const defaults = {
 function sanTcast(t) { // Trades a Discord (solo el desarrollador): webhook del canal, qué trades y qué incluir
   t = t && typeof t === 'object' && !Array.isArray(t) ? t : {};
   const hook = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,120}$/;
-  return {on: t.on === true, url: typeof t.url === 'string' && hook.test(t.url.trim()) ? t.url.trim() : '', real: t.real !== false, demo: t.demo === true, shot: t.shot !== false, close: t.close === true, wait: [0, 10, 20, 45].includes(+t.wait) ? +t.wait : 20, note: typeof t.note === 'string' ? t.note.slice(0, 300) : '', name: typeof t.name === 'string' ? t.name.slice(0, 32) : ''};
+  return {on: t.on === true, x: t.x === true, url: typeof t.url === 'string' && hook.test(t.url.trim()) ? t.url.trim() : '', real: t.real !== false, demo: t.demo === true, shot: t.shot !== false, close: t.close === true, wait: [0, 10, 20, 45].includes(+t.wait) ? +t.wait : 20, note: typeof t.note === 'string' ? t.note.slice(0, 300) : '', name: typeof t.name === 'string' ? t.name.slice(0, 32) : ''};
 }
 function sanAlert(a) {
   if (!a || typeof a.id !== 'string' || !/^[A-Z0-9][A-Z0-9_-]{1,24}(@[a-z]{2,12})?$/.test(a.symbol)) return null; // también monedas de otros exchanges (HYPEUSDT@binancef, BTCUSDT@bybit…): antes se borraban y nunca avisaban
@@ -7562,7 +7562,8 @@ window.CCT_tradeHost = {
       const cssW = cv.getBoundingClientRect().width; if (!cv.width || !cssW) return null;
       const k = Math.min(1, (maxW || 1280) / cv.width), w = Math.round(cv.width * k), h = Math.round(cv.height * k), dpr = cv.width / cssW, o = document.createElement('canvas'); o.width = w; o.height = h;
       const g2 = o.getContext('2d'), bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0b0e11'; g2.fillStyle = bg; g2.fillRect(0, 0, w, h); g2.drawImage(cv, 0, 0, w, h);
-      for (const m of marks || []) { if (!(m.p > 0)) continue; const out = m.p > geo.max ? '▲ ' : m.p < geo.min ? '▼ ' : '', y = (out ? (m.p > geo.max ? geo.plotTop + 14 : geo.plotTop + geo.plotH - 14) : Y(m.p)) * dpr * k; // fuera de la vista: etiqueta en el borde con flecha g2.save(); g2.strokeStyle = m.c; g2.lineWidth = Math.max(1.5, 2 * k * dpr / 2); g2.setLineDash(m.dash ? [8, 6] : []); if (!out) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(w, y); g2.stroke(); } g2.setLineDash([]);
+      for (const m of marks || []) { if (!(m.p > 0)) continue; const out = m.p > geo.max ? '▲ ' : m.p < geo.min ? '▼ ' : '', y = (out ? (m.p > geo.max ? geo.plotTop + 14 : geo.plotTop + geo.plotH - 14) : Y(m.p)) * dpr * k; // fuera de la vista: etiqueta en el borde con flecha
+        g2.save(); g2.strokeStyle = m.c; g2.lineWidth = Math.max(1.5, 2 * k * dpr / 2); g2.setLineDash(m.dash ? [8, 6] : []); if (!out) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(w, y); g2.stroke(); } g2.setLineDash([]);
         const tx = `${out}${m.t} ${fmt(m.p)}`, fs = Math.round(Math.max(12, 13 * dpr * k)); g2.font = `700 ${fs}px Inter, system-ui, sans-serif`; const tw = g2.measureText(tx).width + 14; g2.fillStyle = m.c; g2.beginPath(); g2.roundRect ? g2.roundRect(10, y - fs * .85, tw, fs * 1.7, 6) : g2.rect(10, y - fs * .85, tw, fs * 1.7); g2.fill(); g2.fillStyle = '#fff'; g2.textBaseline = 'middle'; g2.fillText(tx, 17, y + 1); g2.restore(); }
       return o;
     } catch { return null; }
@@ -7570,6 +7571,8 @@ window.CCT_tradeHost = {
   },
   get: () => state.tcast || {}, set: patch => { state.tcast = sanTcast({...(state.tcast || {}), ...patch}); save(); },
   discordUrl: () => (state.discord || {}).url || '',
+  uid: () => (window.CCTPlans && CCTPlans.user && CCTPlans.user.uid) || '',
+  token: async () => (window.CCTCloudPriv && CCTCloudPriv.token ? await CCTCloudPriv.token() : ''),
   owner: () => !!(window.CCTPlans && CCTPlans.owner),
   toast: m => toast(m)
 };

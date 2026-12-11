@@ -6,7 +6,7 @@ name: Publicar servidor de avisos (vortex-push)
 on:
   push:
     branches: [main]
-    paths: ['worker/push-alerts.mjs', 'worker/devstore.mjs', 'worker/fbauth.mjs', 'worker/memoria.mjs', 'worker/screener.mjs', 'worker/radar-server.mjs', 'radar.js', 'trade-watch.js', 'scripts/bot-push-key.js', 'alert-eval.js', 'worker/wrangler-push.toml', 'nova-nexus.js', 'discord-format.js', 'dominance-core.js', '.github/workflows/deploy-push-worker.yml']
+    paths: ['worker/push-alerts.mjs', 'worker/devstore.mjs', 'worker/xpost.mjs', 'worker/fbauth.mjs', 'worker/memoria.mjs', 'worker/screener.mjs', 'worker/radar-server.mjs', 'radar.js', 'trade-watch.js', 'scripts/bot-push-key.js', 'alert-eval.js', 'worker/wrangler-push.toml', 'nova-nexus.js', 'discord-format.js', 'dominance-core.js', '.github/workflows/deploy-push-worker.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,12 +20,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: Pruebas del Worker
-        run: node --test tests/memoria.test.js tests/push-worker.test.js tests/worker-screener.test.js tests/radar.test.js tests/radar-server.test.js tests/alerts-exchanges.test.js tests/ind-alerts.test.js tests/push-scale-security.test.js
+        run: node --test tests/memoria.test.js tests/push-worker.test.js tests/worker-screener.test.js tests/radar.test.js tests/radar-server.test.js tests/alerts-exchanges.test.js tests/ind-alerts.test.js tests/push-scale-security.test.js tests/xpost.test.js
       - name: Publicar en Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
           BINGX_AGENT_KEY: ${{ secrets.BINGX_AGENT_KEY }}
           GROQ_KEY: ${{ secrets.GROQ_KEY }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
@@ -52,6 +56,8 @@ jobs:
           fi
           # el webhook del canal #vortex pasa del secreto de GitHub al del servidor (nunca queda en el código)
           if [ -n "$DISCORD_WEBHOOK" ]; then printf '%s' "$DISCORD_WEBHOOK" | npx --yes wrangler@4 secret put DISCORD_WEBHOOK --config worker/wrangler-push.toml; fi
+          # publicar tus trades en X: las 4 claves de tu app de X (opcional)
+          for K in X_API_KEY X_API_SECRET X_ACCESS_TOKEN X_ACCESS_SECRET; do if [ -n "${!K}" ]; then printf '%s' "${!K}" | npx --yes wrangler@4 secret put "$K" --config worker/wrangler-push.toml; fi; done
           # plan Infinity: llave de AFILIADO de BingX (solo lectura) para comprobar que el UID entró con tu código
           if [ -n "$BINGX_AGENT_KEY" ]; then printf '%s' "$BINGX_AGENT_KEY" | npx --yes wrangler@4 secret put BINGX_AGENT_KEY --config worker/wrangler-push.toml; fi
           if [ -n "$BINGX_AGENT_SECRET" ]; then printf '%s' "$BINGX_AGENT_SECRET" | npx --yes wrangler@4 secret put BINGX_AGENT_SECRET --config worker/wrangler-push.toml; fi

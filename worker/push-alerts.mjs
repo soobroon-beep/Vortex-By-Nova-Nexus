@@ -11,6 +11,7 @@ import {storeOf, MAX_PER_UID, MAX_NEW_PER_IP_DAY} from './devstore.mjs'; // celu
 import {verifyIdToken, saOf, syncPlan, fsGet} from './fbauth.mjs'; // sesión de Firebase verificada y Firestore con la cuenta de servicio
 import * as SCR from './screener.mjs';
 import {radarInternal, loadState as radarState} from './radar-server.mjs';
+import {xRoute} from './xpost.mjs'; // trades del creador a su cuenta de X
 import DOM from '../dominance-core.js';
 import TWM from '../trade-watch.js';
 const TW = globalThis.CCTTradeWatch || TWM; // seguimiento de tus trades abiertos (misma lógica que la app)
@@ -631,6 +632,7 @@ export default {
     if (req.method === 'POST' && (path === '/ind/jobs' || path === '/ind/report')) return indRoute(req, env, path); // alertas con indicador (GitHub Actions) // Nova Bot Lab (GitHub Actions): avisos de tus bots a tus celulares
     if (!ok) return json({error: 'Origen no permitido'}, 403);
     if (!(await rlOk(env, 'RL', 'ip:' + ipOf(req)))) return json({error: 'Demasiadas peticiones seguidas; espera un momento'}, 429); // tope por IP para todo lo público (mercado, macro, registro de avisos…)
+    if (req.method === 'POST' && path === '/x/post') return xRoute(req, env, json); // va antes de leer el cuerpo como texto (lleva la captura)
     if (path === '/ai' || path.startsWith('/ai/')) return aiRoute(req, env, path, json, cors);
     if (req.method === 'GET' && path === '/macro') return macroRoute(env, json, cors);
     if (req.method === 'GET' && path === '/yh') return yhRoute(req, json, cors); // velas de bolsa/índices/divisas para request.security de Pine
