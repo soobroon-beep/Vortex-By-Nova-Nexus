@@ -342,6 +342,204 @@ ch = 100 * math.log10(math.sum(ta.atr(1), len) / (ta.highest(high, len) - ta.low
 hline(61.8, "Rango", color.new(#ef5350, 40))
 hline(38.2, "Tendencia", color.new(#26a69a, 40))
 plot(ch, "CHOP", color.new(#4dd0e1, 0), 2)
+`},
+    {id: 'dema', cat: 'trend', col: '#42a5f5', name: 'Media doble exponencial (DEMA)', desc: 'EMA con menos retraso: reacciona antes a los cambios de precio', art: 'ema20', code: `//@version=5
+indicator("Media doble exponencial (DEMA)", "DEMA", overlay=true)
+len = input.int(21, "Período", minval=2)
+src = input.source(close, "Fuente")
+col = input.color(#42a5f5, "Color")
+e1 = ta.ema(src, len)
+m = 2 * e1 - ta.ema(e1, len)
+plot(m, "DEMA", col, 2)
+`},
+    {id: 'tema', cat: 'trend', col: '#7e57c2', name: 'Media triple exponencial (TEMA)', desc: 'Todavía más rápida que la DEMA, pensada para entradas cortas', art: 'ema20', code: `//@version=5
+indicator("Media triple exponencial (TEMA)", "TEMA", overlay=true)
+len = input.int(21, "Período", minval=2)
+src = input.source(close, "Fuente")
+col = input.color(#7e57c2, "Color")
+e1 = ta.ema(src, len)
+e2 = ta.ema(e1, len)
+m = 3 * (e1 - e2) + ta.ema(e2, len)
+plot(m, "TEMA", col, 2)
+`},
+    {id: 'vwma', cat: 'trend', col: '#ff7043', name: 'Media ponderada por volumen (VWMA)', desc: 'Media que da más peso a las velas con más volumen', art: 'ema20', code: `//@version=5
+indicator("Media ponderada por volumen (VWMA)", "VWMA", overlay=true)
+len = input.int(20, "Período", minval=2)
+src = input.source(close, "Fuente")
+col = input.color(#ff7043, "Color")
+m = ta.sma(src * volume, len) / ta.sma(volume, len)
+plot(m, "VWMA", col, 2)
+`},
+    {id: 'alma', cat: 'trend', col: '#ec407a', name: 'Media de Arnaud Legoux (ALMA)', desc: 'Media suave y con poco retraso, con peso ajustable hacia las velas recientes', art: 'ema20', code: `//@version=5
+indicator("Media de Arnaud Legoux (ALMA)", "ALMA", overlay=true)
+len = input.int(50, "Período", minval=2)
+off = input.float(0.85, "Desplazamiento", minval=0, maxval=1, step=0.05)
+sig = input.float(6.0, "Sigma", minval=0.1, step=0.5)
+src = input.source(close, "Fuente")
+col = input.color(#ec407a, "Color")
+m = off * (len - 1)
+s = len / sig
+sum = 0.0
+peso = 0.0
+for i = 0 to len - 1
+    w = math.exp(-math.pow(i - m, 2) / (2 * s * s))
+    sum += src[len - 1 - i] * w
+    peso += w
+plot(sum / peso, "ALMA", col, 2)
+`},
+    {id: 'kama', cat: 'trend', col: '#ffca28', name: 'Media adaptativa de Kaufman (KAMA)', desc: 'Se pega al precio en tendencia y se aplana cuando hay rango, para evitar señales falsas', art: 'ema20', code: `//@version=5
+indicator("Media adaptativa de Kaufman (KAMA)", "KAMA", overlay=true)
+len = input.int(10, "Período de eficiencia", minval=2)
+fast = input.int(2, "EMA rápida", minval=1)
+slow = input.int(30, "EMA lenta", minval=2)
+col = input.color(#ffca28, "Color")
+cambio = math.abs(close - close[len])
+ruido = math.sum(math.abs(close - close[1]), len)
+er = ruido != 0 ? cambio / ruido : 0
+sc = math.pow(er * (2.0 / (fast + 1) - 2.0 / (slow + 1)) + 2.0 / (slow + 1), 2)
+var float k = na
+k := na(ruido) ? na : na(k[1]) ? close : k[1] + sc * (close - k[1])
+plot(k, "KAMA", col, 2)
+`},
+    {id: 'alligator', cat: 'trend', col: '#26a69a', name: 'Alligator de Williams', desc: 'Mandíbula, dientes y labios: líneas juntas es rango, abiertas es tendencia', art: 'cross', code: `//@version=5
+indicator("Alligator de Williams", "Alligator", overlay=true)
+jl = input.int(13, "Mandíbula", minval=1)
+tl = input.int(8, "Dientes", minval=1)
+ll = input.int(5, "Labios", minval=1)
+plot(ta.rma(hl2, jl), "Mandíbula", color.new(#2962ff, 0), 2, offset=8)
+plot(ta.rma(hl2, tl), "Dientes", color.new(#ef5350, 0), 2, offset=5)
+plot(ta.rma(hl2, ll), "Labios", color.new(#26a69a, 0), 2, offset=3)
+`},
+    {id: 'tsi', cat: 'osc', col: '#2962ff', name: 'True Strength Index (TSI)', desc: 'Momentum doblemente suavizado; sus cruces con la señal marcan cambios de impulso', art: 'macd', code: `//@version=5
+indicator("True Strength Index (TSI)", "TSI", overlay=false)
+r = input.int(25, "Suavizado largo", minval=1)
+s = input.int(13, "Suavizado corto", minval=1)
+sl = input.int(13, "Señal", minval=1)
+pc = ta.change(close)
+t = 100 * ta.ema(ta.ema(pc, r), s) / ta.ema(ta.ema(math.abs(pc), r), s)
+hline(0, "Cero", color.new(#787b86, 50))
+plot(t, "TSI", color.new(#2962ff, 0), 2)
+plot(ta.ema(t, sl), "Señal", color.new(#ef5350, 0), 1)
+`},
+    {id: 'uo', cat: 'osc', col: '#ef5350', name: 'Oscilador Último (UO)', desc: 'Combina tres plazos (7, 14 y 28) para filtrar señales falsas de sobrecompra y sobreventa', art: 'rsi', code: `//@version=5
+indicator("Oscilador Último (UO)", "UO", overlay=false)
+a = input.int(7, "Corto", minval=1)
+b = input.int(14, "Medio", minval=1)
+c = input.int(28, "Largo", minval=1)
+hi = math.max(high, nz(close[1], high))
+lo = math.min(low, nz(close[1], low))
+bp = close - lo
+tr_ = hi - lo
+x = math.sum(bp, a) / math.sum(tr_, a)
+y = math.sum(bp, b) / math.sum(tr_, b)
+z = math.sum(bp, c) / math.sum(tr_, c)
+hline(70, "Sobrecompra", color.new(#ef5350, 50))
+hline(30, "Sobreventa", color.new(#26a69a, 50))
+plot(100 * (4 * x + 2 * y + z) / 7, "UO", color.new(#ef5350, 0), 2)
+`},
+    {id: 'fisher', cat: 'osc', col: '#26c6da', name: 'Transformada de Fisher', desc: 'Hace más claros los giros del precio; el cruce de sus dos líneas es la señal', art: 'stochrsi', code: `//@version=5
+indicator("Transformada de Fisher", "Fisher", overlay=false)
+len = input.int(10, "Período", minval=2)
+hh = ta.highest(hl2, len)
+ll = ta.lowest(hl2, len)
+var float v = 0.0
+v := 0.66 * ((hl2 - ll) / math.max(hh - ll, syminfo.mintick) - 0.5) + 0.67 * nz(v[1])
+v := v > 0.99 ? 0.999 : v < -0.99 ? -0.999 : v
+var float f = 0.0
+f := 0.5 * math.log((1 + v) / (1 - v)) + 0.5 * nz(f[1])
+hline(0, "Cero", color.new(#787b86, 50))
+plot(f, "Fisher", color.new(#26c6da, 0), 2)
+plot(f[1], "Disparo", color.new(#ffa726, 0), 1)
+`},
+    {id: 'trix', cat: 'osc', col: '#ab47bc', name: 'TRIX', desc: 'Cambio de una media triple: filtra el ruido y muestra el impulso de fondo', art: 'macd', code: `//@version=5
+indicator("TRIX", "TRIX", overlay=false)
+len = input.int(18, "Período", minval=1)
+sl = input.int(9, "Señal", minval=1)
+t = 10000 * ta.change(ta.ema(ta.ema(ta.ema(math.log(close), len), len), len))
+hline(0, "Cero", color.new(#787b86, 50))
+plot(t, "TRIX", color.new(#ab47bc, 0), 2)
+plot(ta.ema(t, sl), "Señal", color.new(#ffa726, 0), 1)
+`},
+    {id: 'cmo', cat: 'osc', col: '#ffa726', name: 'Oscilador de Momentum de Chande (CMO)', desc: 'Fuerza de subidas contra bajadas, de −100 a +100', art: 'rsi', code: `//@version=5
+indicator("Oscilador de Momentum de Chande (CMO)", "CMO", overlay=false)
+len = input.int(9, "Período", minval=1)
+d = ta.change(close)
+su = math.sum(math.max(d, 0), len)
+sd = math.sum(math.max(-d, 0), len)
+hline(50, "Sobrecompra", color.new(#ef5350, 50))
+hline(0, "Cero", color.new(#787b86, 60))
+hline(-50, "Sobreventa", color.new(#26a69a, 50))
+plot(100 * (su - sd) / (su + sd), "CMO", color.new(#ffa726, 0), 2)
+`},
+    {id: 'coppock', cat: 'osc', col: '#66bb6a', name: 'Curva de Coppock', desc: 'Indicador de largo plazo para detectar suelos de mercado cuando gira desde abajo de cero', art: 'macd', code: `//@version=5
+indicator("Curva de Coppock", "Coppock", overlay=false)
+w = input.int(10, "Media ponderada", minval=1)
+a = input.int(14, "ROC largo", minval=1)
+b = input.int(11, "ROC corto", minval=1)
+c = ta.wma(ta.roc(close, a) + ta.roc(close, b), w)
+hline(0, "Cero", color.new(#787b86, 50))
+plot(c, "Coppock", color.new(#66bb6a, 0), 2)
+`},
+    {id: 'dpo', cat: 'osc', col: '#90caf9', name: 'Oscilador sin tendencia (DPO)', desc: 'Quita la tendencia para ver los ciclos cortos del precio', art: 'macd', code: `//@version=5
+indicator("Oscilador sin tendencia (DPO)", "DPO", overlay=false)
+len = input.int(21, "Período", minval=2)
+back = math.floor(len / 2) + 1
+d = close - ta.sma(close, len)[back]
+hline(0, "Cero", color.new(#787b86, 50))
+plot(d, "DPO", color.new(#90caf9, 0), 2)
+`},
+    {id: 'adl', cat: 'volume', col: '#26a69a', name: 'Acumulación / Distribución (A/D)', desc: 'Suma el volumen según dónde cierra cada vela: muestra si entra o sale dinero', art: 'obv', code: `//@version=5
+indicator("Acumulación / Distribución (A/D)", "A/D", overlay=false)
+rango = high - low
+mf = rango != 0 ? ((close - low) - (high - close)) / rango * volume : 0
+plot(ta.cum(mf), "A/D", color.new(#26a69a, 0), 2)
+`},
+    {id: 'chaikinosc', cat: 'volume', col: '#ef5350', name: 'Oscilador de Chaikin', desc: 'Impulso de la Acumulación / Distribución: anticipa cambios en la presión de compra', art: 'macd', code: `//@version=5
+indicator("Oscilador de Chaikin", "Chaikin", overlay=false)
+f = input.int(3, "Rápida", minval=1)
+s = input.int(10, "Lenta", minval=2)
+rango = high - low
+ad = ta.cum(rango != 0 ? ((close - low) - (high - close)) / rango * volume : 0)
+hline(0, "Cero", color.new(#787b86, 50))
+plot(ta.ema(ad, f) - ta.ema(ad, s), "Chaikin", color.new(#ef5350, 0), 2)
+`},
+    {id: 'efi', cat: 'volume', col: '#ff7043', name: 'Índice de fuerza de Elder', desc: 'Junta cambio de precio y volumen para medir la fuerza de compradores o vendedores', art: 'volume', code: `//@version=5
+indicator("Índice de fuerza de Elder", "Force", overlay=false)
+len = input.int(13, "Período", minval=1)
+f = ta.ema(ta.change(close) * volume, len)
+hline(0, "Cero", color.new(#787b86, 50))
+plot(f, "Fuerza", f >= 0 ? color.new(#26a69a, 0) : color.new(#ef5350, 0), 2, plot.style_histogram)
+`},
+    {id: 'pvt', cat: 'volume', col: '#42a5f5', name: 'Tendencia precio-volumen (PVT)', desc: 'Parecido al OBV, pero suma el volumen en proporción a cuánto se movió el precio', art: 'obv', code: `//@version=5
+indicator("Tendencia precio-volumen (PVT)", "PVT", overlay=false)
+plot(ta.cum(nz(ta.change(close) / close[1] * volume)), "PVT", color.new(#42a5f5, 0), 2)
+`},
+    {id: 'bbpct', cat: 'volat', col: '#26c6da', name: 'Bollinger %B', desc: 'Dónde está el precio dentro de las Bandas de Bollinger (arriba de 1 o abajo de 0 está fuera)', art: 'rsi', code: `//@version=5
+indicator("Bollinger %B", "%B", overlay=false)
+len = input.int(20, "Período", minval=2)
+k = input.float(2.0, "Desviaciones", minval=0.5, step=0.5)
+b = ta.sma(close, len)
+d = k * ta.stdev(close, len)
+hline(1, "Banda superior", color.new(#ef5350, 50))
+hline(0.5, "Media", color.new(#787b86, 60))
+hline(0, "Banda inferior", color.new(#26a69a, 50))
+plot((close - (b - d)) / (2 * d), "%B", color.new(#26c6da, 0), 2)
+`},
+    {id: 'bbw', cat: 'volat', col: '#ffb74d', name: 'Ancho de Bollinger (BBW)', desc: 'Qué tan abiertas están las bandas: cuando se aprietan suele venir un movimiento fuerte', art: 'atr', code: `//@version=5
+indicator("Ancho de Bollinger (BBW)", "BBW", overlay=false)
+len = input.int(20, "Período", minval=2)
+k = input.float(2.0, "Desviaciones", minval=0.5, step=0.5)
+plot(2 * k * ta.stdev(close, len) / ta.sma(close, len) * 100, "Ancho %", color.new(#ffb74d, 0), 2)
+`},
+    {id: 'envelope', cat: 'volat', col: '#7e57c2', name: 'Envolventes de media móvil', desc: 'Dos bandas a un porcentaje fijo arriba y abajo de la media', art: 'keltner', code: `//@version=5
+indicator("Envolventes de media móvil", "Envolventes", overlay=true)
+len = input.int(20, "Período", minval=1)
+pct = input.float(2.5, "Distancia %", minval=0.1, step=0.1)
+b = ta.sma(close, len)
+u = plot(b * (1 + pct / 100), "Superior", color.new(#7e57c2, 0), 1)
+plot(b, "Media", color.new(#ffa726, 0), 1)
+l = plot(b * (1 - pct / 100), "Inferior", color.new(#7e57c2, 0), 1)
+fill(u, l, color.new(#7e57c2, 92), "Fondo")
 `}
   ];
 })(typeof self !== 'undefined' ? self : this);
