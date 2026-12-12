@@ -1269,6 +1269,7 @@ async function indAlertTick(force) {
           } else if (a.src === 'pine') {
             const s = scripts.find(x => x.id === a.sid), p = state.pine.find(x => x.sid === a.sid);
             if (s) {
+              if (s.lazy && !s.code) await ossLoad(s);
               if (!runs.has(a.sid)) runs.set(a.sid, await pineRunFull(s.code, {inputs: (p && p.inputs) || {}, interval: itv, symbol: sym, name: s.name, cs, timeLimitMs: 12000}));
               const res = runs.get(a.sid);
               if (res && res.ok) for (const i of bars) { const r = pineHit(res, a.spec, cs, i); if (r.hit) hitInfo = r.msg || ''; }
@@ -6375,7 +6376,10 @@ async function unpackStr(str) {
 const scriptsKey = () => uid ? `${SCRIPTS_KEY}_${uid}` : SCRIPTS_KEY;
 const readScripts = () => { const o = readLocal(scriptsKey()); if (typeof o.gz === 'string') { unpackStr(o.gz).then(raw => { try { const arr = JSON.parse(raw); if (Array.isArray(arr) && !scripts.some(x => !x.builtin)) { scripts = withCatalog(arr); renderScripts(); } } catch {} }).catch(() => {}); return []; } return Array.isArray(o.items) ? o.items : []; };
 const catalogScripts = () => (window.CCTCatalog || []).filter(c => c.code).map(c => ({id: 'cat:' + c.id, name: c.name, code: c.code, size: 0, lines: c.code.split('\n').length, addedAt: 0, builtin: true}))
-  .concat((window.CCTFree || []).map(f => ({id: 'free:' + f.id, name: f.name, code: f.code, size: 0, lines: f.code.split('\n').length, addedAt: 0, builtin: true, free: true})));
+  .concat((window.CCTFree || []).map(f => ({id: 'free:' + f.id, name: f.name, code: f.code || '', size: 0, lines: f.code ? f.code.split('\n').length : 0, addedAt: 0, builtin: true, free: true, lazy: !!f.lazy})));
+/* Indicadores de código abierto (free-ind-oss.js): solo se descarga el código del que activas (oss/<id>.txt), así la app no carga ~1 MB de más al abrir */
+const ossCache = {};
+const ossLoad = s => { if (!s || !s.lazy || s.code) return Promise.resolve(); const id = String(s.id).slice(5); return ossCache[id] || (ossCache[id] = fetch(`oss/${encodeURIComponent(id)}.txt`, {cache: 'default'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => { s.code = t; s.lines = t.split('\n').length; const f = (window.CCTFree || []).find(q => q.id === id); if (f) f.code = t; }).catch(() => { delete ossCache[id]; })); };
 const withCatalog = arr => catalogScripts().concat((Array.isArray(arr) ? arr : []).filter(x => x && !x.builtin && !String(x.id).startsWith('cat:')));
 const userScripts = () => scripts.filter(x => !x.builtin && !x.temp); // los de prueba del Laboratorio IA (temp) no se guardan
 let scripts = withCatalog(readScripts()), viewScriptId = null, scriptsRemote = '', scriptsTimer = 0;
@@ -6562,7 +6566,8 @@ async function pineRunFull(code, opts) {
 }
 async function pineRunOne(p) {
   if (pineBusy[p.sid]) { pineDirty[p.sid] = true; return; }
-  const code = (scripts.find(x => x.id === p.sid) || {}).code; if (!code || !candles.length) return;
+  const sc0 = scripts.find(x => x.id === p.sid); if (sc0 && sc0.lazy && !sc0.code) await ossLoad(sc0);
+  const code = (sc0 || {}).code; if (!code || !candles.length) return;
   const key = `${state.symbol}|${state.interval}|${candles[0].t}`, N0 = candles.length, win = pineWindow(p.sid, N0), cs = win < N0 ? candles.slice(N0 - win) : null; pineBusy[p.sid] = true;
   let res = await pineRunFull(code, {cs: cs || undefined, inputs: p.inputs, interval: state.interval, symbol: symOf(state.symbol), name: pineName(p.sid), timeLimitMs: pineHeavy.has(p.sid) ? 40000 : 12000}); // un script pesado se recalcula con más tiempo
   if (res && res.ok && res.stats && res.stats.bars > 0) pineRate[p.sid] = res.stats.ms / res.stats.bars;
@@ -6783,6 +6788,7 @@ function openStrategyReport(sid) {
         const sym = el.querySelector('#rpSym').value, itv = el.querySelector('#rpTf').value, n = +el.querySelector('#rpN').value;
         const cs = await fetchKlinesPaged(sym, itv, n); if (cs.length < 30) throw new Error('Pocas velas disponibles');
         const s = scripts.find(x => x.id === sid), p = state.pine.find(x => x.sid === sid);
+        if (s.lazy && !s.code) await ossLoad(s);
         const res = await pineRunFull(s.code, {inputs: (p && p.inputs) || {}, interval: itv, symbol: sym, name: s.name, cs, timeLimitMs: 25000});
         if (!res || !res.ok) throw new Error(res && res.error ? res.error.msg : 'Error al calcular');
         if (!res.strategy) throw new Error('El script no produjo un backtest');

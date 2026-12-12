@@ -1,0 +1,612 @@
+//@version=6
+// Marks moments of strong movement through an automatically detected level.
+// Use it with your own levels; strength is descriptive, not a prediction of
+// breakout success. Range-label evidence is mixed.
+// Invariants:
+// - Each pending event is one PendingEvent record; no parallel pending arrays.
+// - Each zone is one ZoneState record, and zone IDs are stable array indexes + 1.
+// - Each slot/session sample stores raw and normalized range together.
+// - Retained drawing handles and event metadata live in one EventDrawing record.
+// - Pending events are appended in ascending zone_id order; the first is smallest.
+indicator(
+     "Breakout Quality Reference State",
+     overlay=true,
+     max_bars_back=100,
+     max_lines_count=500,
+     max_labels_count=500
+ )
+
+const int LEFT_BARS = 5
+const int RIGHT_BARS = 5
+const int ATR_LENGTH = 14
+const int SLOT_COUNT = 288
+const int SESSION_HISTORY = 20
+const int MIN_OBS = 10
+const float ZONE_TOL_ATR = 0.25
+const float BREAK_BUFFER_ATR = 0.1
+const int RESISTANCE = 1
+const int SUPPORT = -1
+
+type PendingEvent
+    int zoneId
+    int direction
+    float level
+
+type ZoneState
+    int kind
+    float center
+    float priceSum
+    int touchCount
+    int firstConfirmedBar
+    bool broken
+
+type SlotSample
+    float rawRange
+    float normalizedRange
+
+type EventDrawing
+    line levelLine
+    label eventLabel
+    int breakBar
+    int direction
+    float level
+    string kindName
+    float distAtr
+    float relativeRange
+    string rangeLabel
+
+bool showLevelLines = input.bool(false, "Show level lines")
+bool showEventLabels = input.bool(true, "Show labels")
+bool detailedLabels = input.bool(false, "Detailed labels")
+int maxEventsShown = input.int(100, "Max events shown", minval=1, maxval=499)
+
+bool fiveMinuteChart = timeframe.period == "5"
+string sessionName = str.lower(syminfo.session)
+bool marketIs24x7 = syminfo.type == "crypto" or sessionName == "24h" or sessionName == "24x7" or sessionName == "24/7"
+var table warningTable = table.new(position.middle_center, 1, 1)
+var label marketWarningLabel = na
+
+if barstate.islast and not fiveMinuteChart
+    table.cell(
+         warningTable,
+         0,
+         0,
+         "Breakout Quality Reference State works on 5-minute charts only.",
+         text_color=color.white,
+         bgcolor=color.red
+     )
+
+// Session warning is independent of signal generation and never hides signals.
+if barstate.islast and barstate.isconfirmed
+    if not marketIs24x7
+        if na(marketWarningLabel)
+            marketWarningLabel := label.new(
+                 bar_index,
+                 high,
+                 "Calibrated on 24/7 crypto; range label unreliable on this symbol",
+                 xloc=xloc.bar_index,
+                 yloc=yloc.price,
+                 style=label.style_label_down,
+                 color=color.orange,
+                 textcolor=color.black,
+                 size=size.tiny
+             )
+        else
+            label.set_xy(marketWarningLabel, bar_index, high)
+    else if not na(marketWarningLabel)
+        label.delete(marketWarningLabel)
+        marketWarningLabel := na
+
+// Mirrors bq.measures.slots._prior_median and the median part of slot_normalized_range.
+_priorMedian(
+     array<SlotSample> history,
+     int slot,
+     int historyHead,
+     int sessionsStored
+ ) =>
+    array<float> values = array.new_float()
+    if sessionsStored > 0
+        for age = 0 to sessionsStored - 1
+            int ringPosition = (historyHead - age + SESSION_HISTORY) % SESSION_HISTORY
+            SlotSample sample = array.get(history, slot * SESSION_HISTORY + ringPosition)
+            float value = sample.rawRange
+            if not na(value)
+                array.push(values, value)
+    float result = na
+    int observations = array.size(values)
+    if observations >= MIN_OBS
+        array.sort(values, order.ascending)
+        if observations % 2 == 1
+            result := array.get(values, int(math.floor(observations / 2.0)))
+        else
+            int upper = int(observations / 2)
+            result := (array.get(values, upper - 1) + array.get(values, upper)) / 2.0
+    result
+
+// Mirrors bq.measures.slots.slot_percentile, using only prior UTC sessions.
+_priorPercentile(
+     array<SlotSample> history,
+     int slot,
+     int historyHead,
+     int sessionsStored,
+     float currentValue
+ ) =>
+    int observations = 0
+    int lessOrEqual = 0
+    if sessionsStored > 0 and not na(currentValue)
+        for age = 0 to sessionsStored - 1
+            int ringPosition = (historyHead - age + SESSION_HISTORY) % SESSION_HISTORY
+            SlotSample sample = array.get(history, slot * SESSION_HISTORY + ringPosition)
+            float value = sample.normalizedRange
+            if not na(value)
+                observations += 1
+                if value <= currentValue
+                    lessOrEqual += 1
+    observations >= MIN_OBS ? float(lessOrEqual) / observations : na
+
+// Mirrors bq.state._range_label. This text is retained internally; chart-data
+// export in this step exposes numeric plots only.
+_rangeLabel(float value) =>
+    string label = na
+    if not na(value)
+        if value >= 0.75
+            label := "wide for this time of day"
+        else if value <= 0.25
+            label := "narrow"
+        else
+            label := "normal"
+    label
+
+_eventLabelText(
+     string kindName,
+     float distAtr,
+     float relativeRange,
+     string rangeLabel,
+     string stageName
+ ) =>
+    string shownRange = na(rangeLabel) ? "n/a" : rangeLabel
+    kindName +
+     "\nDist ATR: " + str.tostring(distAtr, "#.###") +
+     "\nRel range: " + str.tostring(relativeRange, "#.###") +
+     "\nRange: " + shownRange +
+     "\nStage: " + stageName
+
+_compactEventLabelText(
+     int direction,
+     float distAtr,
+     string rangeLabel,
+     string stageName
+ ) =>
+    string directionArrow = direction == RESISTANCE ? "▲" : "▼"
+    string rangeCode = na(rangeLabel)
+         ? "-"
+         : rangeLabel == "wide for this time of day"
+             ? "W"
+             : rangeLabel == "narrow"
+                 ? "Nw"
+                 : "N"
+    string stageMark = stageName == "HELD"
+         ? "✓"
+         : stageName == "RETURNED"
+             ? "✗"
+             : "…"
+    directionArrow + " " + str.tostring(distAtr, "0.00") +
+     " · " + rangeCode + " · " + stageMark
+
+// Strength tiers are descriptive and use the fixed project thresholds.
+_strengthTier(float relativeRange, float distAtr) =>
+    int tier = 1
+    if not na(relativeRange) and not na(distAtr)
+        if relativeRange >= 2.0 and distAtr >= 0.5
+            tier := 2
+        else if relativeRange < 1.0 or distAtr < 0.15
+            tier := 0
+    tier
+
+// Mirrors bq.labeling._update_zones: same-kind zones, nearest eligible center,
+// and stable first-zone tie-breaking. Broken zones remain eligible for merging.
+_addPivot(
+     array<ZoneState> zones,
+     int kind,
+     float price,
+     float atrAtConfirmation,
+     int confirmationBar
+ ) =>
+    float tolerance = ZONE_TOL_ATR * atrAtConfirmation
+    int selected = -1
+    float selectedDistance = na
+    int zoneCount = array.size(zones)
+    if zoneCount > 0 and not na(tolerance)
+        for zoneIndex = 0 to zoneCount - 1
+            ZoneState zone = array.get(zones, zoneIndex)
+            if zone.kind == kind
+                float distance = math.abs(price - zone.center)
+                if distance <= tolerance and (selected == -1 or distance < selectedDistance)
+                    selected := zoneIndex
+                    selectedDistance := distance
+    if selected >= 0
+        ZoneState zone = array.get(zones, selected)
+        float updatedSum = zone.priceSum + price
+        int updatedCount = zone.touchCount + 1
+        array.set(
+             zones,
+             selected,
+             ZoneState.new(
+                 zone.kind,
+                 updatedSum / updatedCount,
+                 updatedSum,
+                 updatedCount,
+                 zone.firstConfirmedBar,
+                 zone.broken
+             )
+         )
+    else
+        array.push(
+             zones,
+             ZoneState.new(kind, price, price, 1, confirmationBar, false)
+         )
+    array.size(zones)
+
+// Mirrors bq.measures.volatility.atr_wilder: first-14 TR SMA seed, then Wilder RMA.
+var float atrValue = na
+var float trSeedSum = 0.0
+
+// One record per zone avoids cross-array alignment; the zone array can still
+// approach Pine's 100,000-element collection cap on very long histories.
+var array<ZoneState> zones = array.new<ZoneState>()
+
+// Flat ring buffers retain paired raw/normalized values in one record per slot.
+var array<SlotSample> slotHistory = array.new<SlotSample>(
+     SLOT_COUNT * SESSION_HISTORY,
+     SlotSample.new(na, na)
+ )
+var array<SlotSample> currentSessionSamples = array.new<SlotSample>(
+     SLOT_COUNT,
+     SlotSample.new(na, na)
+ )
+var int historyHead = -1
+var int sessionsStored = 0
+var int currentSessionStart = na
+
+// Each event is held until the next confirmed bar, like bq.state.run_indicator.
+var array<PendingEvent> pendingEvents = array.new<PendingEvent>()
+var array<EventDrawing> eventDrawings = array.new<EventDrawing>()
+
+float eventsAtBar = na
+float zoneIdOutput = na
+float directionOutput = na
+float levelKOutput = na
+float atrAtBreakOutput = na
+float distAtrOutput = na
+float relativeRangeOutput = na
+float rangePercentileOutput = na
+float stageCode = na
+int markerStrengthTier = na
+
+if fiveMinuteChart and barstate.isconfirmed
+    eventsAtBar := 0.0
+    stageCode := 0.0
+
+    // Close prior-bar events at this bar. They are appended in zone scan order,
+    // so the first record is the smallest zone_id without a boundary loop.
+    int pendingCount = array.size(pendingEvents)
+    if pendingCount > 0
+        PendingEvent pending = array.get(pendingEvents, 0)
+        stageCode := pending.direction * (close - pending.level) > 0 ? 1.0 : 2.0
+        array.clear(pendingEvents)
+
+    // Update retained break labels when their next bar closes; deleted old
+    // drawings are absent from this collection, so no stale label IDs are used.
+    int drawingCount = array.size(eventDrawings)
+    if drawingCount > 0
+        for drawingIndex = 0 to drawingCount - 1
+            EventDrawing drawing = array.get(eventDrawings, drawingIndex)
+            if drawing.breakBar == bar_index - 1 and not na(drawing.eventLabel)
+                string resolvedStage =
+                     drawing.direction * (close - drawing.level) > 0
+                     ? "HELD"
+                     : "RETURNED"
+                label.set_text(
+                     drawing.eventLabel,
+                     detailedLabels
+                         ? _eventLabelText(
+                             drawing.kindName,
+                             drawing.distAtr,
+                             drawing.relativeRange,
+                             drawing.rangeLabel,
+                             resolvedStage
+                         )
+                         : _compactEventLabelText(
+                             drawing.direction,
+                             drawing.distAtr,
+                             drawing.rangeLabel,
+                             resolvedStage
+                         )
+                 )
+                label.set_tooltip(
+                     drawing.eventLabel,
+                     _eventLabelText(
+                         drawing.kindName,
+                         drawing.distAtr,
+                         drawing.relativeRange,
+                         drawing.rangeLabel,
+                         resolvedStage
+                     )
+                 )
+
+    // Mirrors bq.measures.slots._daily_slot_table: append every UTC calendar
+    // session, preserving na entries for slots without a bar.
+    int sessionStart = timestamp(
+         "UTC",
+         year(time, "UTC"),
+         month(time, "UTC"),
+         dayofmonth(time, "UTC"),
+         0,
+         0
+     )
+    if na(currentSessionStart)
+        currentSessionStart := sessionStart
+    else if sessionStart != currentSessionStart
+        int sessionsElapsed = int((sessionStart - currentSessionStart) / 86400000)
+        for sessionOffset = 1 to sessionsElapsed
+            historyHead := (historyHead + 1) % SESSION_HISTORY
+            for slotIndex = 0 to SLOT_COUNT - 1
+                int historyIndex = slotIndex * SESSION_HISTORY + historyHead
+                SlotSample sample = array.get(currentSessionSamples, slotIndex)
+                float rangeValue = sessionOffset == 1 ? sample.rawRange : na
+                float normalizedValue = sessionOffset == 1 ? sample.normalizedRange : na
+                array.set(
+                     slotHistory,
+                     historyIndex,
+                     SlotSample.new(rangeValue, normalizedValue)
+                 )
+            sessionsStored := math.min(sessionsStored + 1, SESSION_HISTORY)
+        for slotIndex = 0 to SLOT_COUNT - 1
+            array.set(currentSessionSamples, slotIndex, SlotSample.new(na, na))
+        currentSessionStart := sessionStart
+
+    // Mirrors bq.measures.volatility.true_range and atr_wilder.
+    float trueRange = na(close[1]) ? high - low : math.max(
+         high - low,
+         math.max(math.abs(high - close[1]), math.abs(low - close[1]))
+     )
+    if bar_index < ATR_LENGTH
+        trSeedSum += trueRange
+        if bar_index == ATR_LENGTH - 1
+            atrValue := trSeedSum / ATR_LENGTH
+    else
+        atrValue := atrValue[1] + (trueRange - atrValue[1]) / ATR_LENGTH
+
+    // Mirrors bq.measures.slots.slot_ids, slot_normalized_range, and
+    // slot_percentile. Current-session values are saved only after baselines.
+    int slotId = int((hour(time, "UTC") * 60 + minute(time, "UTC")) / 5)
+    float barRange = high - low
+    float priorRangeMedian = _priorMedian(
+         slotHistory,
+         slotId,
+         historyHead,
+         sessionsStored
+     )
+    float normalizedRange = barRange / priorRangeMedian
+    float rangePercentile = _priorPercentile(
+         slotHistory,
+         slotId,
+         historyHead,
+         sessionsStored,
+         normalizedRange
+     )
+    array.set(
+         currentSessionSamples,
+         slotId,
+         SlotSample.new(barRange, normalizedRange)
+     )
+
+    // Mirrors bq.levels._pivot_event_positions: strict on the left,
+    // non-strict on the right, and only evaluated on the confirmation bar.
+    bool confirmedPivotHigh = false
+    bool confirmedPivotLow = false
+    if bar_index >= LEFT_BARS + RIGHT_BARS
+        float candidateHigh = high[RIGHT_BARS]
+        float candidateLow = low[RIGHT_BARS]
+        bool isHigh = not na(candidateHigh)
+        bool isLow = not na(candidateLow)
+        for offset = 1 to LEFT_BARS
+            if na(high[RIGHT_BARS + offset]) or candidateHigh <= high[RIGHT_BARS + offset]
+                isHigh := false
+            if na(low[RIGHT_BARS + offset]) or candidateLow >= low[RIGHT_BARS + offset]
+                isLow := false
+        for offset = 0 to RIGHT_BARS - 1
+            if na(high[offset]) or candidateHigh < high[offset]
+                isHigh := false
+            if na(low[offset]) or candidateLow > low[offset]
+                isLow := false
+        confirmedPivotHigh := isHigh
+        confirmedPivotLow := isLow
+
+    // Mirrors bq.labeling._pivot_events_by_bar and _update_zones.
+    if confirmedPivotHigh
+        _addPivot(
+             zones,
+             RESISTANCE,
+             high[RIGHT_BARS],
+             atrValue,
+             bar_index
+         )
+    if confirmedPivotLow
+        _addPivot(
+             zones,
+             SUPPORT,
+             low[RIGHT_BARS],
+             atrValue,
+             bar_index
+         )
+
+    // Mirrors bq.labeling.label_breakouts: update pivots first, then scan zones
+    // in creation order; one event per zone. The smallest id is exported.
+    int zoneCount = array.size(zones)
+    if zoneCount > 0 and not na(atrValue) and atrValue > 0
+        for zoneIndex = 0 to zoneCount - 1
+            ZoneState zone = array.get(zones, zoneIndex)
+            if not zone.broken and bar_index > zone.firstConfirmedBar
+                int kind = zone.kind
+                float center = zone.center
+                bool resistanceBreak = kind == RESISTANCE and close >= center + BREAK_BUFFER_ATR * atrValue
+                bool supportBreak = kind == SUPPORT and close <= center - BREAK_BUFFER_ATR * atrValue
+                if resistanceBreak or supportBreak
+                    int zoneId = zoneIndex + 1
+                    int direction = kind == RESISTANCE ? 1 : -1
+                    float eventDistAtr = direction * (close - center) / atrValue
+                    float eventRelativeRange = barRange / atrValue
+                    string kindName = kind == RESISTANCE ? "resistance" : "support"
+                    string eventRangeLabel = _rangeLabel(rangePercentile)
+                    eventsAtBar += 1.0
+                    if na(zoneIdOutput) or zoneId < zoneIdOutput
+                        zoneIdOutput := zoneId
+                        directionOutput := direction
+                        levelKOutput := center
+                        atrAtBreakOutput := atrValue
+                        distAtrOutput := eventDistAtr
+                        relativeRangeOutput := eventRelativeRange
+                        rangePercentileOutput := rangePercentile
+                        markerStrengthTier := _strengthTier(
+                             eventRelativeRange,
+                             eventDistAtr
+                         )
+                    line eventLine = na
+                    if showLevelLines
+                        eventLine := line.new(
+                             x1=zone.firstConfirmedBar,
+                             y1=center,
+                             x2=bar_index,
+                             y2=center,
+                             xloc=xloc.bar_index,
+                             extend=extend.none,
+                             color=direction == RESISTANCE ? color.lime : color.red,
+                             width=1
+                         )
+                    label eventLabel = na
+                    if showEventLabels
+                        string initialFullText = _eventLabelText(
+                             kindName,
+                             eventDistAtr,
+                             eventRelativeRange,
+                             eventRangeLabel,
+                             "PENDING"
+                         )
+                        string initialLabelText = detailedLabels
+                             ? initialFullText
+                             : _compactEventLabelText(
+                                 direction,
+                                 eventDistAtr,
+                                 eventRangeLabel,
+                                 "PENDING"
+                             )
+                        eventLabel := label.new(
+                             x=bar_index,
+                             y=direction == RESISTANCE ? high : low,
+                             text=initialLabelText,
+                             xloc=xloc.bar_index,
+                             yloc=yloc.price,
+                             style=direction == RESISTANCE
+                                 ? label.style_label_down
+                                 : label.style_label_up,
+                             color=direction == RESISTANCE ? color.lime : color.red,
+                             textcolor=color.white,
+                             size=size.tiny
+                         )
+                        label.set_tooltip(eventLabel, initialFullText)
+                    if showLevelLines or showEventLabels
+                        array.push(
+                             eventDrawings,
+                             EventDrawing.new(
+                                 eventLine,
+                                 eventLabel,
+                                 bar_index,
+                                 direction,
+                                 center,
+                                 kindName,
+                                 eventDistAtr,
+                                 eventRelativeRange,
+                                 eventRangeLabel
+                             )
+                         )
+                        if array.size(eventDrawings) > maxEventsShown
+                            EventDrawing oldest = array.shift(eventDrawings)
+                            if not na(oldest.levelLine)
+                                line.delete(oldest.levelLine)
+                            if not na(oldest.eventLabel)
+                                label.delete(oldest.eventLabel)
+                    array.set(
+                         zones,
+                         zoneIndex,
+                         ZoneState.new(
+                             zone.kind,
+                             zone.center,
+                             zone.priceSum,
+                             zone.touchCount,
+                             zone.firstConfirmedBar,
+                             true
+                         )
+                     )
+                    array.push(
+                         pendingEvents,
+                         PendingEvent.new(zoneId, direction, center)
+                     )
+
+plot(eventsAtBar, "events_at_bar", color=color.new(color.white, 100))
+plot(zoneIdOutput, "zone_id", color=color.new(color.white, 100))
+plot(directionOutput, "direction", color=color.new(color.white, 100))
+plot(levelKOutput, "level_K", color=color.new(color.white, 100))
+plot(atrAtBreakOutput, "atr_at_break", color=color.new(color.white, 100))
+plot(distAtrOutput, "dist_atr", color=color.new(color.white, 100))
+plot(relativeRangeOutput, "rel_range", color=color.new(color.white, 100))
+plot(rangePercentileOutput, "range_pct", color=color.new(color.white, 100))
+plot(stageCode, "stage_code", color=color.new(color.white, 100))
+plotshape(
+     eventsAtBar > 0 and markerStrengthTier == 0 and directionOutput == 1,
+     title="break_marker_weak",
+     style=shape.triangleup,
+     location=location.belowbar,
+     color=color.new(color.orange, 75),
+     size=size.tiny
+ )
+plotshape(
+     eventsAtBar > 0 and markerStrengthTier == 0 and directionOutput == -1,
+     title="break_marker_weak_down",
+     style=shape.triangledown,
+     location=location.abovebar,
+     color=color.new(color.orange, 75),
+     size=size.tiny
+ )
+plotshape(
+     eventsAtBar > 0 and markerStrengthTier == 1 and directionOutput == 1,
+     title="break_marker",
+     style=shape.triangleup,
+     location=location.belowbar,
+     color=color.new(color.orange, 25),
+     size=size.small
+ )
+plotshape(
+     eventsAtBar > 0 and markerStrengthTier == 1 and directionOutput == -1,
+     title="break_marker_down",
+     style=shape.triangledown,
+     location=location.abovebar,
+     color=color.new(color.orange, 25),
+     size=size.small
+ )
+plotshape(
+     eventsAtBar > 0 and markerStrengthTier == 2 and directionOutput == 1,
+     title="break_marker_strong",
+     style=shape.triangleup,
+     location=location.belowbar,
+     color=color.orange,
+     size=size.normal
+ )
+plotshape(
+     eventsAtBar > 0 and markerStrengthTier == 2 and directionOutput == -1,
+     title="break_marker_strong_down",
+     style=shape.triangledown,
+     location=location.abovebar,
+     color=color.orange,
+     size=size.normal
+ )
