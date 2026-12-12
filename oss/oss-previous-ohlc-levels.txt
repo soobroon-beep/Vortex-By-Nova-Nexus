@@ -1,0 +1,327 @@
+// This Pine Script™ code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © CareerGuide / Daniel
+
+//@version=6
+indicator("Previous OHLC Levels", overlay=true, max_lines_count=15, max_labels_count=10)
+// max_lines_count=15: 5 levels + 5 connectors + reserve = 15
+// max_labels_count=10: 5 level labels + reserve
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// INPUTS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// ─── Period Selection ────────────────────────────────────────────────────────
+// Which completed period's OHLC to show: previous Day, Week, or Month.
+string i_period = input.string("Day", "Previous Period", options=["Day", "Week", "Month"],
+     tooltip="Select which previous period's OHLC levels to display")
+
+// ─── Visibility Toggles ─────────────────────────────────────────────────────
+bool i_showOpen  = input.bool(true,  "Show Open",              group="Show / Hide")
+bool i_showHigh  = input.bool(true,  "Show High",              group="Show / Hide")
+bool i_showLow   = input.bool(true,  "Show Low",               group="Show / Hide")
+bool i_showClose = input.bool(true,  "Show Close",             group="Show / Hide")
+bool i_showMid   = input.bool(false, "Show Midpoint (H+L)/2",  group="Show / Hide")
+bool i_showZone  = input.bool(false, "Show High-Low zone",     group="Show / Hide",
+     tooltip="Shade the area between previous High and Low")
+
+// ─── Label Options ────────────────────────────────────────────────────────
+bool  i_showPrice  = input.bool(true, "Show price in label",   group="Labels")
+float i_labelGap   = input.float(0.05, "Label min gap (%)",    group="Labels",
+     minval=0.0, maxval=2.0, step=0.01,
+     tooltip="Minimum distance between labels as % of price. Fine-tune to prevent overlap.")
+
+// ─── Line & Color Styles per Level ───────────────────────────────────────────
+// Each level (Open, High, Low, Close, Midpoint) has independent color, width,
+// and line style inputs, allowing full visual customization.
+
+color  i_colOpen   = input.color(color.new(#26a69a, 0), "Open Color",      group="Open Style")
+int    i_widOpen   = input.int(1, "Open Line Width",   minval=1, maxval=4, group="Open Style")
+string i_styOpen   = input.string("Solid", "Open Line Style", options=["Solid", "Dashed", "Dotted"], group="Open Style")
+
+color  i_colHigh   = input.color(color.new(#ab47bc, 0), "High Color",      group="High Style")
+int    i_widHigh   = input.int(1, "High Line Width",   minval=1, maxval=4, group="High Style")
+string i_styHigh   = input.string("Dashed", "High Line Style", options=["Solid", "Dashed", "Dotted"], group="High Style")
+
+color  i_colLow    = input.color(color.new(#42a5f5, 0), "Low Color",       group="Low Style")
+int    i_widLow    = input.int(1, "Low Line Width",    minval=1, maxval=4, group="Low Style")
+string i_styLow    = input.string("Dashed", "Low Line Style", options=["Solid", "Dashed", "Dotted"], group="Low Style")
+
+color  i_colClose  = input.color(color.new(#ef5350, 0), "Close Color",     group="Close Style")
+int    i_widClose  = input.int(1, "Close Line Width",  minval=1, maxval=4, group="Close Style")
+string i_styClose  = input.string("Solid", "Close Line Style", options=["Solid", "Dashed", "Dotted"], group="Close Style")
+
+color  i_colMid    = input.color(color.new(#ff9800, 0), "Midpoint Color",  group="Midpoint Style")
+int    i_widMid    = input.int(1, "Midpoint Line Width", minval=1, maxval=4, group="Midpoint Style")
+string i_styMid    = input.string("Dotted", "Midpoint Line Style", options=["Solid", "Dashed", "Dotted"], group="Midpoint Style")
+
+color i_colZone = input.color(color.new(#9e9e9e, 90), "Zone Color", group="Zone Style",
+     tooltip="Background color between High and Low")
+
+int i_extend = input.int(5, "Extend lines (bars)", minval=0, maxval=50, group="General",
+     tooltip="How many bars the lines extend beyond the last bar")
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HELPER FUNCTIONS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// Converts a user-friendly string ("Solid", "Dashed", "Dotted") to the
+// corresponding Pine Script line style constant.
+lineStyle(string s) =>
+    switch s
+        "Dashed" => line.style_dashed
+        "Dotted" => line.style_dotted
+        => line.style_solid
+
+// Short abbreviation for the selected period, used in label text.
+periodAbbr() =>
+    switch i_period
+        "Day"   => "D"
+        "Week"  => "W"
+        "Month" => "M"
+
+// Builds the label text: "Open (D)" or "Open (D) 150.25" depending on settings.
+labelText(string name, float price) =>
+    string base = name + " (" + periodAbbr() + ")"
+    i_showPrice ? base + " " + str.tostring(price, format.mintick) : base
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DATA REQUEST
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// Map user selection to a Pine timeframe string.
+tf = switch i_period
+    "Day"   => "D"
+    "Week"  => "W"
+    "Month" => "M"
+
+// Fetch the PREVIOUS period's OHLC using a non-repainting technique:
+//
+//   WHY [1] + lookahead_on?
+//   ─────────────────────────
+//   • request.security with lookahead_on returns the value of the CURRENT
+//     higher-timeframe bar (including its future close) at every intraday bar.
+//   • By referencing [1] (one bar back on the higher TF), we get the COMPLETED
+//     previous period — which is already fully settled and cannot change.
+//   • This combination is the standard non-repainting pattern in Pine Script.
+//     Without [1], lookahead_on alone WOULD repaint because it peeks at the
+//     current (unfinished) higher-TF bar.
+//
+[prevOpen, prevHigh, prevLow, prevClose] = request.security(
+     syminfo.tickerid,
+     tf,
+     [open[1], high[1], low[1], close[1]],
+     lookahead = barmerge.lookahead_on
+ )
+
+// Midpoint: average of previous High and Low — a common support/resistance proxy.
+float prevMid = (prevHigh + prevLow) / 2
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PERIOD CHANGE DETECTION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// ta.change(time(tf)) is non-zero on the first bar of a new period.
+// time(tf) returns the opening timestamp of the higher-TF bar that the
+// current bar belongs to. When that timestamp changes, a new period started.
+bool isNewPeriod = ta.change(time(tf)) != 0
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DRAWING STATE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// `var` declares persistent variables that survive across bars (not re-initialized).
+// Each level gets: a horizontal line, a label, and a connector line (for anti-overlap).
+var line lineOpen  = na,  var label lblOpen  = na,  var line conOpen  = na
+var line lineHigh  = na,  var label lblHigh  = na,  var line conHigh  = na
+var line lineLow   = na,  var label lblLow   = na,  var line conLow   = na
+var line lineClose = na,  var label lblClose = na,  var line conClose = na
+var line lineMid   = na,  var label lblMid   = na,  var line conMid   = na
+var linefill zoneFill = na
+
+// Track the bar_index where each period begins, so we know where to anchor
+// the left side of the level lines (at the start of the *previous* period).
+var int prevPeriodStart = na
+var int currPeriodStart = na
+
+if isNewPeriod
+    prevPeriodStart := currPeriodStart
+    currPeriodStart := bar_index
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// LABEL ANTI-OVERLAP ALGORITHM
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//
+// Problem: when two or more levels are very close in price (e.g. Open ≈ Close),
+//          their labels overlap and become unreadable.
+//
+// Solution:
+//   1. Collect all visible level prices into an array.
+//   2. Sort them ascending by price.
+//   3. Walk bottom-up: if two adjacent labels are closer than `minGap`,
+//      push the upper one up so the gap is exactly `minGap`.
+//   4. When a label's Y differs from the actual price, draw a small dotted
+//      "connector" line from the level to the displaced label.
+//
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+int startBar = not na(prevPeriodStart) ? prevPeriodStart : currPeriodStart
+if not na(prevHigh) and not na(startBar)
+    int endBar = bar_index + i_extend
+
+    // ── Step 1: Collect active levels ──
+    // `var` + clear() = allocate once, reuse every bar (avoids garbage collection).
+    var array<float> prices = array.new_float()
+    var array<int>   ids    = array.new_int()    // 0=Open 1=High 2=Low 3=Close 4=Mid
+    array.clear(prices)
+    array.clear(ids)
+
+    if i_showOpen
+        array.push(prices, prevOpen),  array.push(ids, 0)
+    if i_showHigh
+        array.push(prices, prevHigh),  array.push(ids, 1)
+    if i_showLow
+        array.push(prices, prevLow),   array.push(ids, 2)
+    if i_showClose
+        array.push(prices, prevClose), array.push(ids, 3)
+    if i_showMid
+        array.push(prices, prevMid),   array.push(ids, 4)
+
+    int cnt = array.size(prices)
+
+    // ── Step 2: Initialize label Y-positions to actual prices ──
+    var array<float> labelY = array.new_float()
+    array.clear(labelY)
+    if cnt > 0
+        for i = 0 to cnt - 1
+            array.push(labelY, array.get(prices, i))
+
+    // ── Step 3: Sort all arrays together by price (ascending) ──
+    // Bubble sort is acceptable here: max 5 elements → max 10 comparisons.
+    // For ≤5 items the overhead of a more complex algorithm isn't worthwhile.
+    if cnt > 1
+        for i = 0 to cnt - 2
+            for j = 0 to cnt - i - 2
+                if array.get(labelY, j) > array.get(labelY, j + 1)
+                    float tmpP = array.get(labelY, j)
+                    array.set(labelY, j, array.get(labelY, j + 1))
+                    array.set(labelY, j + 1, tmpP)
+
+                    int tmpI = array.get(ids, j)
+                    array.set(ids, j, array.get(ids, j + 1))
+                    array.set(ids, j + 1, tmpI)
+
+                    float tmpR = array.get(prices, j)
+                    array.set(prices, j, array.get(prices, j + 1))
+                    array.set(prices, j + 1, tmpR)
+
+        // ── Step 4: Push apart labels that are too close ──
+        // minGap is a percentage of the current close price, giving a
+        // proportional spacing that works across different price ranges.
+        float minGap = close * i_labelGap / 100.0
+        for i = 1 to cnt - 1
+            float prev_y = array.get(labelY, i - 1)
+            float curr_y = array.get(labelY, i)
+            if curr_y - prev_y < minGap
+                array.set(labelY, i, prev_y + minGap)
+
+    // ── Step 5: Map sorted results back to individual level variables ──
+    float yOpen  = prevOpen
+    float yHigh  = prevHigh
+    float yLow   = prevLow
+    float yClose = prevClose
+    float yMid   = prevMid
+
+    if cnt > 0
+        for i = 0 to cnt - 1
+            int id = array.get(ids, i)
+            float y = array.get(labelY, i)
+            switch id
+                0 => yOpen  := y
+                1 => yHigh  := y
+                2 => yLow   := y
+                3 => yClose := y
+                4 => yMid   := y
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // DRAW LEVELS
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // Each level: delete old drawings → if visible, create new line + label.
+    // If the label was displaced by anti-overlap, add a dotted connector.
+
+    // — Open —
+    line.delete(lineOpen),   label.delete(lblOpen),  line.delete(conOpen)
+    if i_showOpen
+        lineOpen  := line.new(startBar, prevOpen, endBar, prevOpen,
+             color=i_colOpen, width=i_widOpen, style=lineStyle(i_styOpen))
+        lblOpen   := label.new(endBar + 1, yOpen, labelText("Open", prevOpen),
+             style=label.style_label_left, color=color.new(i_colOpen, 85),
+             textcolor=i_colOpen, size=size.small)
+        if yOpen != prevOpen
+            conOpen := line.new(endBar, prevOpen, endBar + 1, yOpen,
+                 color=i_colOpen, width=1, style=line.style_dotted)
+
+    // — High —
+    line.delete(lineHigh),   label.delete(lblHigh),  line.delete(conHigh)
+    if i_showHigh
+        lineHigh  := line.new(startBar, prevHigh, endBar, prevHigh,
+             color=i_colHigh, width=i_widHigh, style=lineStyle(i_styHigh))
+        lblHigh   := label.new(endBar + 1, yHigh, labelText("High", prevHigh),
+             style=label.style_label_left, color=color.new(i_colHigh, 85),
+             textcolor=i_colHigh, size=size.small)
+        if yHigh != prevHigh
+            conHigh := line.new(endBar, prevHigh, endBar + 1, yHigh,
+                 color=i_colHigh, width=1, style=line.style_dotted)
+
+    // — Low —
+    line.delete(lineLow),    label.delete(lblLow),   line.delete(conLow)
+    if i_showLow
+        lineLow   := line.new(startBar, prevLow, endBar, prevLow,
+             color=i_colLow, width=i_widLow, style=lineStyle(i_styLow))
+        lblLow    := label.new(endBar + 1, yLow, labelText("Low", prevLow),
+             style=label.style_label_left, color=color.new(i_colLow, 85),
+             textcolor=i_colLow, size=size.small)
+        if yLow != prevLow
+            conLow := line.new(endBar, prevLow, endBar + 1, yLow,
+                 color=i_colLow, width=1, style=line.style_dotted)
+
+    // — Close —
+    line.delete(lineClose),  label.delete(lblClose), line.delete(conClose)
+    if i_showClose
+        lineClose := line.new(startBar, prevClose, endBar, prevClose,
+             color=i_colClose, width=i_widClose, style=lineStyle(i_styClose))
+        lblClose  := label.new(endBar + 1, yClose, labelText("Close", prevClose),
+             style=label.style_label_left, color=color.new(i_colClose, 85),
+             textcolor=i_colClose, size=size.small)
+        if yClose != prevClose
+            conClose := line.new(endBar, prevClose, endBar + 1, yClose,
+                 color=i_colClose, width=1, style=line.style_dotted)
+
+    // — Midpoint —
+    line.delete(lineMid),    label.delete(lblMid),   line.delete(conMid)
+    if i_showMid
+        lineMid   := line.new(startBar, prevMid, endBar, prevMid,
+             color=i_colMid, width=i_widMid, style=lineStyle(i_styMid))
+        lblMid    := label.new(endBar + 1, yMid, labelText("Mid", prevMid),
+             style=label.style_label_left, color=color.new(i_colMid, 85),
+             textcolor=i_colMid, size=size.small)
+        if yMid != prevMid
+            conMid := line.new(endBar, prevMid, endBar + 1, yMid,
+                 color=i_colMid, width=1, style=line.style_dotted)
+
+    // — Zone (shaded area between previous High and Low) —
+    // linefill colors the space between two existing lines.
+    // Both lineHigh and lineLow must exist for this to work.
+    linefill.delete(zoneFill)
+    if i_showZone and i_showHigh and i_showLow
+        zoneFill := linefill.new(lineHigh, lineLow, i_colZone)
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// INFO TABLE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// Small table in the top-right corner showing the active period.
+// Only rendered on the last bar for performance.
+var table infoTable = table.new(position.top_right, 1, 1)
+if barstate.islast
+    table.cell(infoTable, 0, 0, "Prev " + i_period,
+         bgcolor=color.new(color.gray, 85), text_color=color.white, text_size=size.small)

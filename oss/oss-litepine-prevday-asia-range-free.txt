@@ -1,0 +1,43 @@
+//@version=6
+// ============================================================================
+// LitePine Prev-Day + Asia Range (FREE lite)  -  LitePine Lab
+// ----------------------------------------------------------------------------
+// Free, open-source (MIT) mini indicator. Draws the previous day's high/low
+//     and the high/low of ONE session (default: Asia 00:00-08:00 UTC).
+//     Intraday charts only. One request.security() call. Very light.
+//     The paid LitePine Lab pack adds Europe and US sessions, timezone choice,
+//     alerts, sweep markers and five more indicators (market structure, volume
+//     profile, volume spike, risk table, basis offset): https://litepinelab.com
+//
+// DISCLAIMER: Educational charting tool only. Not financial advice, not a
+// trading signal, no promise of profit. Highs and lows are history, not
+// predictions. Use at your own risk.
+//
+// License: MIT. (c) LitePine Lab.
+// ============================================================================
+indicator("LitePine PrevDay + Asia Range (Free)", shorttitle = "LP Free", overlay = true, max_bars_back = 500)
+
+sess   = input.session("0000-0800:1234567", "Session hours (UTC)", tooltip = "Format HHMM-HHMM:days. Read in UTC. Days 1234567 = Sunday to Saturday.")
+showPD = input.bool(true, "Show previous day high / low")
+showSS = input.bool(true, "Show session high / low")
+
+intraday = timeframe.isintraday
+
+t      = time(timeframe.period, sess, "UTC")
+inSess = intraday and not na(t)
+var float ssHi = na
+var float ssLo = na
+newSess = inSess and not inSess[1]
+if newSess
+    ssHi := high
+    ssLo := low
+else if inSess
+    ssHi := math.max(ssHi, high)
+    ssLo := math.min(ssLo, low)
+
+[pdHigh, pdLow] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+
+plot(showSS and intraday and not newSess ? ssHi : na, "Session High", color = color.new(color.orange, 0), style = plot.style_stepline)
+plot(showSS and intraday and not newSess ? ssLo : na, "Session Low", color = color.new(color.orange, 40), style = plot.style_stepline)
+plot(showPD and intraday ? pdHigh : na, "Prev Day High", color = color.new(color.gray, 0), style = plot.style_stepline)
+plot(showPD and intraday ? pdLow : na, "Prev Day Low", color = color.new(color.gray, 40), style = plot.style_stepline)

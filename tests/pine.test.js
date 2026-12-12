@@ -303,7 +303,7 @@ test('ta.adx(len) es igual al ADX de ta.dmi (los modelos de IA lo usan mucho)', 
     assert.deepEqual(r.needs.map(n => n.interval).sort(), ['x180', 'x2880']);
   });
   test('indicadores gratuitos extra: todos corren sin errores', () => {
-    global.self = global; require('../free-ind.js'); const d = []; for (let i = 0; i < 30; i++) d.push({t: Date.UTC(2024, 0, 1) + i * 864e5, o: 100, h: 104, l: 96, c: 101, v: 1000});
+    global.self = global; require('../free-ind.js'); require('../free-ind-oss.js'); for (const f of global.CCTFree) if (f.lazy) f.code = require('fs').readFileSync(require('path').join(__dirname, '..', 'oss', f.id + '.txt'), 'utf8'); const d = []; for (let i = 0; i < 30; i++) d.push({t: Date.UTC(2024, 0, 1) + i * 864e5, o: 100, h: 104, l: 96, c: 101, v: 1000});
     for (const f of global.CCTFree) { const r = P2.run(f.code, cs2, {interval: '1h', symbol: 'BTCUSDT', sec: {'BTCUSDT|1d': d}}); assert.ok(r.ok, f.id + ': ' + (r.error && r.error.msg)); assert.equal(r.warnings.filter(w => w.level === 'unsupported').length, 0, f.id); }
   });
 }

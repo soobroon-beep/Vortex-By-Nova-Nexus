@@ -1,0 +1,507 @@
+INDICADORES DE CÓDIGO ABIERTO EN VORTEX
+Cada indicador es de su autor y conserva su licencia original. Los de licencia MPL-2.0 (https://mozilla.org/MPL/2.0/) mantienen su código fuente disponible en la carpeta oss/ del sitio y en el enlace de origen; MIT y Apache-2.0 conservan el aviso de autor aquí y en el propio código.
+
+Candle Counter + MA + RSI + Mode
+  Autor: Ahmed
+  Licencia: MPL-2.0
+  Origen: https://github.com/Ahmed-GoCode/Quant-Edge-Indicators/blob/HEAD/Quant-Edge-Indicators/Custom%20Indicators/Custom%20Indicator.pinescript
+
+Fibonacci Auto Buy/Sell Signals
+  Autor: Ahmed
+  Licencia: MPL-2.0
+  Origen: https://github.com/Ahmed-GoCode/Quant-Edge-Indicators/blob/HEAD/Quant-Edge-Indicators/Fibonacci%20&%20FVG/Fibonacci%20AutoSignals.pinescript
+
+RSI Divergence [Ahmed Edition]
+  Autor: Ahmed
+  Licencia: MPL-2.0
+  Origen: https://github.com/Ahmed-GoCode/Quant-Edge-Indicators/blob/HEAD/Quant-Edge-Indicators/RSI%20&%20Momentum/RSI%20Divergences.pinescript
+
+RSI Multi-Layer Entry Indicator (With Position Tracking)
+  Autor: Ahmed
+  Licencia: MPL-2.0
+  Origen: https://github.com/Ahmed-GoCode/Quant-Edge-Indicators/blob/HEAD/Quant-Edge-Indicators/RSI%20&%20Momentum/RSI%20Multilayer%20Entry.pinescript
+
+Liquidity Sweep + Close-Back Confirmation
+  Autor: Ahmed
+  Licencia: MPL-2.0
+  Origen: https://github.com/Ahmed-GoCode/Quant-Edge-Indicators/blob/HEAD/Quant-Edge-Indicators/Smart%20Money%20&%20Liquidity/Trio%20Liquidity.pinescript
+
+ICT Displacement Candles
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/ICT%20Displacement%20Candles/%5BIndicator%5D%20ICT%20Displacement%20Candles.txt
+
+ICT Equal Highs and Lows
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/ICT%20Equal%20Highs%20and%20Lows/ICT%20Equal%20Highs%20and%20Lows%20Indicator.txt
+
+ICT External Range Liquidity Static Multi-timeframe (Swing High and Low)
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/ICT%20External%20Range%20Liquidity/ICT%20External%20Range%20Liquidity%20Static%20Multi-timeframe%20(Swing%20High%20and%20Low).txt
+
+ICT External and Internal Range Liquidity Multi-timeframe
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/ICT%20External%20and%20Internal%20Range%20Liquidity/ICT%20External%20and%20Internal%20Range%20Liquidity%20Multi-timeframe.txt
+
+ICT Liquidity Void Multi-timeframe
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/ICT%20Liquidity%20Void/ICT%20Liquidity%20Void%20Multi-timeframe.txt
+
+ICT Liquidity Void Fill
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/ICT%20Liquidity%20Void%20Fill/%5BIndicator%5D%20ICT%20Liquidity%20Void%20Fill.txt
+
+ICT Market Structure Shift (MSS)
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/ICT%20Market%20Structure%20Shift%20(MSS)/ICT%20Market%20Structure%20Shift%20(MSS).txt
+
+Momentum Setup - Ankush Bajaj Momentum Investing Setup
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/Momentum%20Setup%20-%20Ankush%20Bajaj%20Momentum%20Investing%20Setup/Momentum%20Setup%20-%20Ankush%20Bajaj%20Momentum%20Investing%20Setup.txt
+
+Momentum Setup - RSI Directional Momentum
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/Momentum%20Setup%20-%20RSI%20Directional%20Momentum/%5BIndicator%5D%20Momentum%20Setup%20-%20RSI%20Directional%20Momentum.txt
+
+Momentum Setup - Vijay Thakare Option Buying Scalping Setup
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/Momentum%20Setup%20-%20Vijay%20Thakare%20Option%20Buying%20Scalping%20Setup/Momentum%20Setup%20-%20Vijay%20Thakare%20Option%20Buying%20Scalping%20Setup.txt
+
+Trend Following Setup - Sideways Market Skipper
+  Autor: Arun_K_Bhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/Trend%20Following%20Setup%20-%20Sideways%20Market%20Skipper%20Scanner/Indicator%20-%20Trend%20Following%20Setup%20-%20Sideways%20Market%20Skipper.txt
+
+Coil Hunter Suite
+  Autor: Built-By-Gio
+  Licencia: MIT
+  Origen: https://github.com/Built-By-Gio/pine-indicators/blob/HEAD/coil_hunter_suite.pine
+
+2 year moving average multiplier
+  Autor: KevanoTrades
+  Licencia: MPL-2.0
+  Origen: https://github.com/FatTailAlgo/tradingview-pine-scripts/blob/HEAD/indicators/2_year_moving_average_multiplier/2_year_moving_average_multiplier.pine
+
+Average True Range Percent
+  Autor: Goff-Davis
+  Licencia: MIT
+  Origen: https://github.com/Goff-Davis/average-true-range-percent/blob/HEAD/atrp.pine
+
+NYSE Market Lines & Labels
+  Autor: KayK-Pips
+  Licencia: MIT
+  Origen: https://github.com/KayK-Pips/nyse-open-marker/blob/HEAD/NYSE_Market_Open_Lines_with_Labels.pine
+
+Breakout Quality Reference State
+  Autor: Oma299
+  Licencia: MIT
+  Origen: https://github.com/Oma299/breakout-quality-indicator/blob/HEAD/pine/bq_state.pine
+
+SMC Structure: BOS + MSS
+  Autor: hasibnadim0
+  Licencia: MPL-2.0
+  Origen: https://github.com/Pritom-sarker/tradingview-indicators/blob/HEAD/indicators/market-structure/market-structure-bos-mss.pine
+
+PA–EMA Spread (Smoothed) v2
+  Autor: Sianap8
+  Licencia: MIT
+  Origen: https://github.com/Sianap8/tradingview-pa-ema-spread/blob/HEAD/src/PA-EMA-Spread-v2.pine
+
+Viprasol Absorption Radar Pro for Smart Money
+  Autor: Viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/absorption-radar-pro.pine
+
+[Viprasol] CISD Delivery Shift
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/cisd-delivery-shift.pine
+
+Double Tap Double Top/Bottom [Viprasol]
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/double-tap-double-top-bottom.pine
+
+Viprasol Elite Flow Pro
+  Autor: viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/elite-flow-pro.pine
+
+[Viprasol] Equilibrium Confluence Engine
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/equilibrium-confluence-engine.pine
+
+Fair Value Gap Indicator with Fill Tracking and HTF Gaps [Viprasol]
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/fair-value-gap-fill-tracking.pine
+
+Fib OTE + FVG Confluence [Viprasol]
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/fib-ote-fvg-confluence.pine
+
+[Viprasol] Higher Timeframe Peak Session Volume
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/htf-peak-session-volume.pine
+
+[Viprasol] Naive Bayes Order Flow
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/naive-bayes-order-flow.pine
+
+Pressure Flow Pro [Viprasol]
+  Autor: Viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/pressure-flow-pro.pine
+
+[Viprasol] Real Relative Strength
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/real-relative-strength.pine
+
+Ronaldo Bicycle Kick - Orbit Break Reversal (Viprasol)
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/ronaldo-bicycle-kick-orbit-break-reversal.pine
+
+[Viprasol] SMC Flip Zone Engine
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/smc-flip-zone-engine.pine
+
+[Viprasol] Sniper Confluence Entry/Exit
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/sniper-confluence-entry-exit.pine
+
+Tyson Uppercut Compression Spring Breakout (Viprasol)
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/tyson-uppercut-compression-spring-breakout.pine
+
+Wave Structure PRO v2 [Viprasol]
+  Autor: Viprasol-Tech
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/wave-structure-pro-v2.pine
+
+Viprasol Z-Score & Stats
+  Autor: Viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/z-score-stats.pine
+
+Confluence Pivot Zones [FEELS]
+  Autor: FeelsStrategy
+  Licencia: MIT
+  Origen: https://github.com/VolodymyrFilias/feels-indicators/blob/HEAD/indicators/confluence-pivot-zones.pine
+
+Liquidity Magnet
+  Autor: VolodymyrFilias
+  Licencia: MIT
+  Origen: https://github.com/VolodymyrFilias/feels-indicators/blob/HEAD/indicators/liquidity-magnet.pine
+
+Support and Resistance Zones [FEELS]
+  Autor: FeelsStrategy
+  Licencia: MIT
+  Origen: https://github.com/VolodymyrFilias/feels-indicators/blob/HEAD/indicators/support-resistance-zones.pine
+
+Institutional Order Flow
+  Autor: Yavuz365
+  Licencia: MIT
+  Origen: https://github.com/Yavuz365/tradingview-indicators/blob/HEAD/indicators/institutional_orderflow.pine
+
+LitePine PrevDay + Asia Range (Free)
+  Autor: anhtugrok1
+  Licencia: MIT
+  Origen: https://github.com/anhtugrok1/litepine-prevday-asia-range/blob/HEAD/LitePine_PrevDay_AsiaRange_Free.pine
+
+Previous OHLC Levels
+  Autor: CareerGuide
+  Licencia: MPL-2.0
+  Origen: https://github.com/artisan-at-work/indicators-previous-ohlc-levels/blob/HEAD/previous_ohlc_levels.pine
+
+Pivot Points with Gap and Inverse Highlights
+  Autor: bleepbloop301
+  Licencia: MIT
+  Origen: https://github.com/bleepbloop301/tradingview-pine/blob/HEAD/pine/floor-trader-pivot-zones.pine
+
+Zone Bounce/Takeout Lifecycle
+  Autor: bleepbloop301
+  Licencia: MIT
+  Origen: https://github.com/bleepbloop301/tradingview-pine/blob/HEAD/pine/support-resistance-zones.pine
+
+High Turning Points (Gated) + 3-High Coloring
+  Autor: bleepbloop301
+  Licencia: MIT
+  Origen: https://github.com/bleepbloop301/tradingview-pine/blob/HEAD/pine/volume-trend-detector.pine
+
+SMC Toolkit [btankutt]
+  Autor: btankutt
+  Licencia: MPL-2.0
+  Origen: https://github.com/btankutt/smc-pine-suite/blob/HEAD/indicators/01-smc-toolkit/smc-toolkit.pine
+
+Volume Profile Plus [btankutt]
+  Autor: btankutt
+  Licencia: MPL-2.0
+  Origen: https://github.com/btankutt/smc-pine-suite/blob/HEAD/indicators/02-volume-profile-plus/volume-profile-plus.pine
+
+MTF Divergence Scanner [btankutt]
+  Autor: btankutt
+  Licencia: MPL-2.0
+  Origen: https://github.com/btankutt/smc-pine-suite/blob/HEAD/indicators/03-mtf-divergence/mtf-divergence.pine
+
+ATR Helper [btankutt]
+  Autor: btankutt
+  Licencia: MPL-2.0
+  Origen: https://github.com/btankutt/smc-pine-suite/blob/HEAD/indicators/04-atr-helper/atr-helper.pine
+
+SAWEVA Tr Ind
+  Autor: dufitimanafisher-source
+  Licencia: MIT
+  Origen: https://github.com/dufitimanafisher-source/STI-TradingView-Indicator/blob/HEAD/STI.pine
+
+Correlation Matrix & Effective Bets
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/correlation-matrix.pine.txt
+
+Divergence Engine
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/divergence-engine.pine.txt
+
+EMA Trend Signals
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/ema-trend-signals.pine.txt
+
+Engulfing Candles
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/engulfing-candles.pine.txt
+
+Session Stats
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/enum-method-map.pine.txt
+
+Kalman vs EMA
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/kalman-filter.pine.txt
+
+Market Structure BOS CHoCH
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/market-structure.pine.txt
+
+Pivot Levels
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/pivot-levels.pine.txt
+
+Previous Day Levels
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/previous-day-levels.pine.txt
+
+RSI Zones
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/rsi-zones.pine.txt
+
+Session Filter
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/session-filter.pine.txt
+
+Signal Forge
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/signal-forge-part-1.pine.txt
+
+Simple Trend Painter
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/simple-trend-painter.pine.txt
+
+Supply & Demand Zones
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/supply-demand-zones.pine.txt
+
+Trend Dashboard
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/trend-dashboard.pine.txt
+
+DIY Volume Profile
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/volume-profile.pine.txt
+
+Arnaud Legoux Moving Average
+  Autor: jayadevrana
+  Licencia: MIT
+  Origen: https://github.com/jayadevrana/pinescript-arnaud-legoux-moving-average-indicator/blob/HEAD/pinescript_arnaud_legoux_moving_average_indicator.txt
+
+Liquidity Gravity Fields [Signal Forge]
+  Autor: jayadevrana
+  Licencia: MIT
+  Origen: https://github.com/jayadevrana/pinescript-liquidity-gravity-fields-indicator/blob/HEAD/pinescript_liquidity_gravity_fields_indicator.txt
+
+Permutation Entropy Regime [Jayadev Rana]
+  Autor: jayadevrana
+  Licencia: MIT
+  Origen: https://github.com/jayadevrana/pinescript-permutation-entropy-regime-indicator/blob/HEAD/permutation_entropy_regime.pine
+
+Swing Structure & Auto Fib
+  Autor: jericoquek
+  Licencia: MPL-2.0
+  Origen: https://github.com/jericoquek/Swing-Structure-Auto-Fib/blob/HEAD/Swing_Structure_Auto_Fib.pine
+
+Abdeefx CISD Lines Only
+  Autor: kingabdee-fx
+  Licencia: MIT
+  Origen: https://github.com/kingabdee-fx/Abdeefx-CISD-Lines-Only/blob/HEAD/Abdeefx_CISD_Lines_Only.pine
+
+Taught to Trade - ATR Trailing Stop with Flip Audit
+  Autor: obekheet
+  Licencia: MPL-2.0
+  Origen: https://github.com/obekheet/pine-script-indicators/blob/HEAD/scripts/atr-trailing-stop-flip-audit.pine
+
+Taught to Trade - Configurable Stochastics
+  Autor: obekheet
+  Licencia: MPL-2.0
+  Origen: https://github.com/obekheet/pine-script-indicators/blob/HEAD/scripts/configurable-stochastics.pine
+
+Taught to Trade - Market Structure Map
+  Autor: obekheet
+  Licencia: MPL-2.0
+  Origen: https://github.com/obekheet/pine-script-indicators/blob/HEAD/scripts/market-structure-map.pine
+
+Taught to Trade - Range Filter Audit
+  Autor: obekheet
+  Licencia: MPL-2.0
+  Origen: https://github.com/obekheet/pine-script-indicators/blob/HEAD/scripts/range-filter-audit.pine
+
+Taught to Trade - Session Range & Value Area Map
+  Autor: obekheet
+  Licencia: MPL-2.0
+  Origen: https://github.com/obekheet/pine-script-indicators/blob/HEAD/scripts/session-range-value-area-map.pine
+
+Taught to Trade - Support & Resistance Touch Count
+  Autor: obekheet
+  Licencia: MPL-2.0
+  Origen: https://github.com/obekheet/pine-script-indicators/blob/HEAD/scripts/support-resistance-touch-count.pine
+
+Taught to Trade - Swing Ratio Grid
+  Autor: obekheet
+  Licencia: MPL-2.0
+  Origen: https://github.com/obekheet/pine-script-indicators/blob/HEAD/scripts/swing-ratio-grid.pine
+
+Taught to Trade - WaveTrend Audit
+  Autor: obekheet
+  Licencia: MPL-2.0
+  Origen: https://github.com/obekheet/pine-script-indicators/blob/HEAD/scripts/wavetrend-audit.pine
+
+MAAT
+  Autor: peterdmv
+  Licencia: MPL-2.0
+  Origen: https://github.com/peterdmv/tradingview/blob/HEAD/indicators/MAAT.pine
+
+PowerTrend
+  Autor: peterdmv
+  Licencia: MPL-2.0
+  Origen: https://github.com/peterdmv/tradingview/blob/HEAD/indicators/PowerTrend.pine
+
+Webby's ATR Off 52-Week High
+  Autor: peterdmv
+  Licencia: MPL-2.0
+  Origen: https://github.com/peterdmv/tradingview/blob/HEAD/indicators/WebbyPctOff52WkHigh.pine
+
+Webby RSI
+  Autor: peterdmv
+  Licencia: MPL-2.0
+  Origen: https://github.com/peterdmv/tradingview/blob/HEAD/indicators/WebbyRSI.pine
+
+MahadevLevels35 PRO
+  Autor: https
+  Licencia: MIT
+  Origen: https://github.com/phadmahadev-ops/mahadev-levels-pro/blob/HEAD/MahadevLevels35_PRO.pine
+
+Deleveraging Detection Score
+  Autor: realanthonyc
+  Licencia: MPL-2.0
+  Origen: https://github.com/realanthonyc/Deleveraging-Detection-Score/blob/HEAD/dds.pine
+
+Magic Sequential 9
+  Autor: realanthonyc
+  Licencia: MPL-2.0
+  Origen: https://github.com/realanthonyc/Magic-Sequential-9/blob/HEAD/magic-9.pine
+
+Normalized EFI
+  Autor: realanthonyc
+  Licencia: MPL-2.0
+  Origen: https://github.com/realanthonyc/Normalized-EFI/blob/HEAD/normalized-efi.pine
+
+QQE + AK Trend Combined
+  Autor: Anthony
+  Licencia: MPL-2.0
+  Origen: https://github.com/realanthonyc/QQE-AK-EFI/blob/HEAD/Archive/qqe-ak-trend-v1.2.6.pine
+
+QQE + AK Trend + EFI
+  Autor: Anthony
+  Licencia: MPL-2.0
+  Origen: https://github.com/realanthonyc/QQE-AK-EFI/blob/HEAD/Archive/qqe-ak-trend-v1.4.6.pine
+
+TradingFlow: Stoch X (SX) v1.2.1
+  Autor: realanthonyc
+  Licencia: MPL-2.0
+  Origen: https://github.com/realanthonyc/Stoch-X/blob/HEAD/stoch-x.pine
+
+VWAP Price Channel Enhanced
+  Autor: Anthony
+  Licencia: MPL-2.0
+  Origen: https://github.com/realanthonyc/VWAP-Price-Channel-Enhanced/blob/HEAD/vwap-price-channel-enhanced.pine
+
+Fractal Model [ProEA]
+  Autor: ProEA
+  Licencia: MPL-2.0
+  Origen: https://github.com/srarr/proea-indicators/blob/HEAD/indicators/fractal-model/fractal-model.pine
+
+Gold Session Pools [ProEA]
+  Autor: ProEA
+  Licencia: MPL-2.0
+  Origen: https://github.com/srarr/proea-indicators/blob/HEAD/indicators/gold-session-pools/gold-session-pools.pine
+
+IFVG [ProEA]
+  Autor: ProEA
+  Licencia: MPL-2.0
+  Origen: https://github.com/srarr/proea-indicators/blob/HEAD/indicators/ifvg/ifvg.pine
+
+Order Blocks & FVG [ProEA]
+  Autor: ProEA
+  Licencia: MPL-2.0
+  Origen: https://github.com/srarr/proea-indicators/blob/HEAD/indicators/order-blocks-fvg/order-blocks-fvg.pine
+
+Scale Binding POC
+  Autor: tc3oliver
+  Licencia: MPL-2.0
+  Origen: https://github.com/tc3oliver/tradingview-indicators/blob/HEAD/btc-trading-assistant/poc/scale-binding-poc.pine
+
+Session Highs and Lows Indicator (SMC Sessions, DST-safe)
+  Autor: tc3oliver
+  Licencia: MPL-2.0
+  Origen: https://github.com/tc3oliver/tradingview-indicators/blob/HEAD/session-highs-and-lows-indicator/main.pine
