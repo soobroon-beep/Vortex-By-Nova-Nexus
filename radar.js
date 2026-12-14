@@ -106,9 +106,9 @@ Aprendizaje previo: ${lessons(st)}`};
       }
       cands.sort((a, b) => b.score - a.score);
       let sent = 0;
-      for (const c of cands.slice(0, 4)) {
+      for (const c of cands.filter(x => !markFor(S.log, x.symbol, x.tf, x.side, now)).slice(0, 8)) {
         status = `La IA revisa ${base(c.symbol)} (${c.tf})…`; paint();
-        const ai = await askAI(c); S.seen[c.key] = now;
+        const ai = await askAI(c); if (ai) S.seen[c.key] = now; // si la IA falló, se vuelve a intentar
         if (!ai || !(ai.v === 'fuerte' || ai.v === 'buena') || ai.conf < 70) continue;
         const op = {id: 'r' + now.toString(36) + sent, symbol: c.symbol, tf: c.tf, side: c.side, t: c.t, at: now, entry: c.ev.entry, stop: sane(ai.stop, c, 'stop'), target: sane(ai.target, c, 'target'), score: c.score, ai: ai.conf, v: ai.v, why: ai.why, f: c.ev.f};
         S.log.unshift(op); S.log = S.log.slice(0, MAX_LOG); sent++; notify(op);

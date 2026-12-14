@@ -981,6 +981,7 @@ async function scrInternal(req, env, path) {
   }
   if (path.startsWith('/radar/')) {
     const h = {self: (p, body) => self(env, p, body), pool, appUrl: APP_URL, aiKey: () => aiKey(env),
+      ai: msgs => openChain(env, 'pixel', msgs, {temperature: .2, max_tokens: 900, json: true}),
       anyRadarDc: async () => { const S = storeOf(env); for (const part of chunkArr(await S.ids('radar'), 30)) for (const [, d] of await S.getMany(part)) if (d && d.radar && dcAllow(d, 'on')) return true; return false; },
       anyRadar: async () => storeOf(env).any('radar'),
       discord: async (t, op) => { if (!(await h.anyRadarDc())) return false; return SCR.postDiscord(String(env.DISCORD_WEBHOOK || '').trim(), [{title: '🛰️ ' + t.title, description: t.body + '\n_Radar de Nexus Pixel · no es asesoría financiera._', color: op.side === 'buy' ? 0x089981 : 0xf23645, timestamp: new Date().toISOString()}]); }};
