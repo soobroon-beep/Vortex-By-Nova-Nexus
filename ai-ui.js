@@ -7,7 +7,7 @@
   const AI = window.CCTAICore, LLM = window.CCTLLM; if (!AI || !LLM) return;
   const $ = (s, e) => (e || document).querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const st = {view: 'home', busy: false, calendar: null, calAt: 0, abort: null,
-    chart: {hist: [], shot: null}, brief: {text: '', at: 0, by: '', sym: ''}, lab: {hist: [], code: '', name: '', sid: null, res: null, metrics: null, msgs: [], pending: null, req: '', reqImg: null, img: null}};
+    brief: {text: '', at: 0, by: '', sym: ''}, lab: {hist: [], code: '', name: '', sid: null, res: null, metrics: null, msgs: [], pending: null, req: '', reqImg: null, img: null}};
   let root;
 
   function md(t) { // Markdown mínimo y seguro
@@ -105,7 +105,7 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
     const o = Object.assign({cfg: Object.assign(LLM.load(), {provider: 'free', lab: 'free'})}, opts, {onToken: t => { if (bubble) { bubble.innerHTML = rend(t) + '<span class="aiv-cursor"></span>'; scroll(); } }, onProgress: p => { if (bubble && p && p.text) bubble.innerHTML = `<p class="aiv-dim">${esc(p.text)}</p>`; }});
     const r = await LLM.chat(messages, o); if (bubble) bubble.innerHTML = rend(r.text); return r;
   }
-  const scroll = () => { const l = $('#aivLog'); if (l) l.scrollTop = l.scrollHeight; };
+  const scroll = () => { const l = $('#aivLog') || $('#tcLog'); if (l) l.scrollTop = l.scrollHeight; };
   function bubble(role, html, cls) { const log = $('#aivLog'); const d = document.createElement('div'); d.className = 'aiv-msg ' + role + (cls ? ' ' + cls : ''); d.innerHTML = html; log.appendChild(d); scroll(); return d; }
   const setBusy = b => { st.busy = b; root.querySelectorAll('[data-busy-off]').forEach(x => { x.disabled = b; }); };
   const note = t => `<p class="aiv-dim">${esc(t)}</p>`;
@@ -119,48 +119,15 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
     st.view = 'home';
     root.innerHTML = head('Asistente IA', 'Análisis educativo, no asesoría financiera') + `<div class="aiv-cards">
       <button class="aiv-card aiv-pixel" data-act="pixel"><span class="aivp-glow" aria-hidden="true"></span><span class="aivp-bot" aria-hidden="true">${window.NexusPixelHead ? window.NexusPixelHead('v') : ''}<i class="aivp-sp s1"></i><i class="aivp-sp s2"></i><i class="aivp-sp s3"></i></span><span class="aivp-txt"><em>Tu bot amigo</em><b>Nexus Pixel</b><small>Platica contigo y te dibuja canales, rangos y soportes en tu gráfico.</small><span class="aivp-go">Personalizar <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></span></button>
-      <button class="aiv-card" data-act="chart">${ICONS.chart}<span><b>Analizar gráfico con IA</b><small>Toma una captura de tu gráfico (con indicadores y dibujos), marca soportes y resistencias, y puedes seguir preguntándole.</small></span></button>
+      <button class="aiv-card" data-act="chart">${ICONS.chart}<span><b>Chat de trading</b><small>Pregúntale por tu gráfico o mándale capturas. Te da planes que puedes dibujar, alertar y vigilar.</small></span></button>
       <button class="aiv-card" data-act="brief">${ICONS.brief}<span><b>Briefing del día</b><small>Resumen corto de eventos importantes, noticias, novedades de IA, criptos más sonadas y la opinión de la IA sobre el mercado.</small></span></button>
       <button class="aiv-card" data-act="lab">${ICONS.lab}<span><b>Laboratorio de indicadores IA</b><small>Describe un indicador con tus palabras; la IA lo programa, lo valida y lo prueba en tu gráfico.</small></span></button>
     </div>`;
   }
 
-  /* ───────── 1 · Analizar gráfico ───────── */
-  function chartView() {
-    st.view = 'chart';
-    root.innerHTML = head('Analizar gráfico') + `<div class="aiv-log" id="aivLog" aria-live="polite"></div>
-      <div class="aiv-chips"><button data-act="reshot" data-busy-off>Nueva captura y análisis</button>${['¿Dónde están los soportes?', '¿Y las resistencias?', '¿Qué dicen mis indicadores?', 'Dame un plan con invalidación'].map(q => `<button data-q="${esc(q)}" data-busy-off>${esc(q)}</button>`).join('')}</div>
-      <form class="aiv-form" id="aivForm"><input id="aivIn" placeholder="Pregunta sobre lo que ves en el gráfico…" autocomplete="off" maxlength="600"><button class="aiv-send" data-busy-off aria-label="Enviar">${ICONS.send}</button></form>`;
-    if (!st.chart.hist.length) analyzeChart(); else { for (const m of st.chart.hist) if (!m.hidden) bubble(m.role === 'user' ? 'user' : 'bot', m.role === 'user' ? `<p>${esc(m.show || m.text)}</p>` : md(m.text)); }
-  }
-  async function analyzeChart() {
-    if (st.busy) return; const g = await gather(false), ctx = g.ctx;
-    if (!ctx) { bubble('bot', md('Aún no hay un gráfico con velas cargadas. Abre la pestaña **Gráfico**, espera a que cargue y vuelve aquí.')); return; }
-    st.chart.hist = []; $('#aivLog').innerHTML = ''; setBusy(true);
-    let cap = null; try { cap = window.CCT_ai && window.CCT_ai.capture(1100); } catch {} st.chart.shot = cap;
-    if (cap) bubble('user', `<img class="aiv-shot" alt="Captura del gráfico" src="${cap.url}"><p>Analiza mi gráfico ${esc(cap.symbol)} · ${esc(cap.interval)}</p>`);
-    else bubble('user', `<p>Analiza mi gráfico ${esc(ctx.symbol)} · ${esc(ctx.interval)}</p>`);
-    let prompt, msgs; const b = bubble('bot', note('Analizando…'), 'typing');
-    try { // si algo falla al preparar los datos, se avisa y se libera el botón (antes se quedaba «Analizando…» para siempre)
-    prompt = `Resume este gráfico de ${ctx.symbol} en ${ctx.interval} usando solo mis indicadores (captura y datos).\n\nDATOS DE MIS INDICADORES (JSON, actualizados ahora):\n${dataBlock(ctx, g.extra)}`;
-    msgs = [{role: 'system', content: await withBrain(SYS_CHART, BRAIN_CHART)}, cap ? LLM.imageMessage(prompt, cap.url) : {role: 'user', content: prompt}];
-      const r = await callLLM(msgs, {purpose: 'chart', needVision: !!cap, maxTokens: 1400}, b); b.classList.remove('typing');
-      b.insertAdjacentHTML('beforeend', note(cap ? (r.image ? 'La IA recibió la captura del gráfico junto con los datos.' : 'La captura no se pudo usar en este momento: la IA analizó los datos reales de tus velas e indicadores.') : 'No se pudo tomar la captura (abre la pestaña Gráfico primero): analizó solo los datos numéricos.') + note('Modelo: ' + r.model));
-      st.chart.hist.push({role: 'user', content: msgs[1].content, text: prompt, hidden: true}, {role: 'assistant', content: r.text, text: r.text});
-    } catch (e) { b.classList.remove('typing'); let loc = ''; try { loc = AI.answerLocal('Analiza el gráfico', ctx, g.extra); } catch {} b.innerHTML = md('**No pude consultar el modelo de IA.** ' + LLM.friendly(e) + (loc ? '\n\nTe dejo el análisis local por reglas:\n\n' + loc : '')); }
-    finally { setBusy(false); }
-  }
-  async function followUp(q) {
-    q = String(q || '').trim(); if (!q || st.busy) return; if (!st.chart.hist.length) { await analyzeChart(); }
-    const g = await gather(false), ctx = g.ctx; setBusy(true); bubble('user', `<p>${esc(q)}</p>`);
-    if (!ctx) { bubble('bot', md('Abre un gráfico con velas para que pueda responderte con datos reales.')); setBusy(false); return; }
-    const b = bubble('bot', note('Pensando…'), 'typing'); let text;
-    try { text = `${q}\n\nDATOS ACTUALES DE MIS INDICADORES (JSON):\n${dataBlock(ctx, g.extra)}`; const hist = st.chart.hist.slice(-7);
-      const msgs = [{role: 'system', content: await withBrain(SYS_CHART, BRAIN_CHART)}, ...hist.map(m => ({role: m.role, content: m.content})), {role: 'user', content: text}];
-      const r = await callLLM(msgs, {purpose: 'chart', needVision: LLM.hasImage(msgs), maxTokens: 800}, b); b.classList.remove('typing'); st.chart.hist.push({role: 'user', content: text, text: q, show: q, hidden: true}, {role: 'assistant', content: r.text, text: r.text}); }
-    catch (e) { b.classList.remove('typing'); let loc = ''; try { loc = AI.answerLocal(q, ctx, g.extra); } catch {} b.innerHTML = md('**El modelo no respondió.** ' + LLM.friendly(e) + (loc ? '\n\nRespuesta local:\n\n' + loc : '')); }
-    finally { setBusy(false); }
-  }
+  /* ───────── 1 · Chat de trading (ai-chat.js): tu gráfico, tus capturas, planes con botones, aciertos y repasos ───────── */
+  const CHATX = {md, callLLM, withBrain, SYS_CHART, dataBlock: c => dataBlock(c), friendly: e => LLM.friendly(e), home: () => home()};
+  function chartView(view) { if (!window.CCTAIChat) return; st.view = 'chart'; window.CCTAIChat.mount(root, Object.assign({}, CHATX, {view})); }
 
   /* ───────── 2 · Briefing del día ───────── */
   function briefView(auto) {
@@ -347,7 +314,6 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
   /* ───────── Eventos ───────── */
   function onClick(e) {
     const t = e.target.closest('[data-act],[data-q],[data-lab],[data-sv],[data-pxk]'); if (!t) return;
-    if (t.dataset.q) return followUp(t.dataset.q);
     if (t.dataset.lab) { const i = $('#labIn'); if (i) { i.value = t.dataset.lab; i.focus(); } return; }
     if (t.dataset.sv) { const L = st.lab, A = window.CCT_ai, id = t.dataset.id, x = A.list().find(y => y.id === id); if (!x) return;
       if (t.dataset.sv === 'tog') { A.toggle(id, !x.on); renderSaved(); } else if (t.dataset.sv === 'del') { if (confirm(`¿Eliminar el indicador «${x.name}»?`)) { A.remove(id); if (L.sid === id) { L.sid = null; L.code = ''; L.res = null; } renderTail(); renderSaved(); } }
@@ -359,7 +325,7 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
     if (t.dataset.pxk) { const k = t.dataset.pxk, v = t.dataset.v; if (t.dataset.multi) t.classList.toggle('on'); else { root.querySelectorAll(`[data-pxk="${k}"]`).forEach(b => b.classList.toggle('on', b === t)); } if (k === 'color') { const h = root.querySelector('.pxc-prev'); if (h) h.dataset.c = v; } return; }
     if (a === 'home') home(); else if (a === 'chart') chartView(); else if (a === 'brief') briefView(); else if (a === 'lab') labView(); 
     else if (a === 'cfsk') { const i = $('#cfSk'), st2 = $('#cfSrvSt'), k = i ? i.value.trim() : ''; if (!/^sk_/.test(k)) { if (st2) st2.textContent = 'Pega tu clave sk_…'; return; } if (st2) st2.textContent = 'Guardando…'; LLM.serverSetKey(k).then(() => { i.value = ''; if (st2) { st2.textContent = '✓ Guardada para siempre en tu servidor. Ya puedes usar la IA en todos tus dispositivos.'; st2.className = 'ok'; } }).catch(e => { if (st2) { st2.textContent = '✗ ' + (e.message || 'No se pudo guardar'); st2.className = 'err'; } }); return; }
-    else if (a === 'reshot') analyzeChart(); else if (a === 'rebrief') makeBrief();
+    else if (a === 'rebrief') makeBrief();
     else if (a === 'try') { if (L.sid && A.list().some(x => x.id === L.sid)) { A.toggle(L.sid, true); } else if (good(L.res)) L.sid = A.tryOnChart(L.code, 'Indicador IA', L.res); renderTail(); }
     else if (a === 'save') { if (L.sid && A.keep(L.sid)) { renderSaved(); const b = document.createElement('div'); b.className = 'pine-box ok'; b.textContent = 'Guardado en «Mis indicadores IA» y en tus scripts de Pine.'; $('#labOut').prepend(b); } }
     else if (a === 'attach') { const f = $('#labFile'); if (f) f.click(); }
@@ -376,13 +342,14 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
     root.addEventListener('change', async e => { if (e.target.id === 'labFile' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; if (f.size > 12e6) return; const u = await loadImage(f); if (u) { st.lab.img = u; renderPrev(); } } });
     root.addEventListener('submit', e => {
       e.preventDefault();
-      if (e.target.id === 'aivForm') { const i = $('#aivIn'), v = i.value; i.value = ''; followUp(v); }
-      else if (e.target.id === 'labForm') { const i = $('#labIn'), v = i.value; i.value = ''; labSubmit(v); }
+      if (e.target.id === 'labForm') { const i = $('#labIn'), v = i.value; i.value = ''; labSubmit(v); }
     });
     root.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'labIn') { e.preventDefault(); const i = e.target, v = i.value; i.value = ''; labSubmit(v); } });
     home();
-    document.addEventListener('click', e => { if (e.target.closest('button[data-side="aiView"],[data-view="aiView"]') && st.view === 'home') setTimeout(home, 60); });
+    document.addEventListener('click', e => { if (e.target.closest('button[data-side="aiView"],[data-view="aiView"]')) { if (st.view === 'home') setTimeout(home, 60); else if (st.view === 'chart' && !root.querySelector('.typing')) setTimeout(() => chartView(), 60); } });
   }
-  window.CCTAIUI = Object.assign(window.CCTAIUI || {}, {md});
+  window.CCTAIUI = Object.assign(window.CCTAIUI || {}, {md,
+    ask(q, extra) { if (!root) return; chartView(); window.CCTAIChat.ask(q, extra); }, // «Platicarlo con la IA» desde la revisión antes de entrar
+    review(id) { const P = window.CCT_pixel; if (P) P.go('aiView'); setTimeout(() => { chartView('rev'); window.CCTAIChat.review(id); }, 120); }}); // «Repasar este trade» desde Nexus Lens
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -120,7 +120,7 @@
       if (!r.ok) { let m = ''; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || j.message || ''; } catch {} throw new LLMError(String(m || 'Error ' + r.status).slice(0, 200), kindOf(r.status), r.status); }
       const ct = r.headers.get('content-type') || ''; bump();
       let text = '';
-      try { if (o.onToken && /event-stream/i.test(ct) && r.body) text = await readStream(r, o.onToken, bump); else { const raw = await r.text(); try { text = textOf(JSON.parse(raw)); } catch { text = raw; } if (text && o.onToken) o.onToken(text); } }
+      try { if (o.onToken && /event-stream/i.test(ct) && r.body) text = await readStream(r, o.onToken, bump); else { const raw = await r.text(); try { const j = JSON.parse(raw); text = textOf(j); if (o.meta) o.meta.image = j.image; } catch { text = raw; } if (text && o.onToken) o.onToken(text); } }
       catch (e) { throw cut(e); }
       text = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
       if (!text) throw new LLMError('El modelo no devolvió texto.', 'server');
@@ -201,12 +201,13 @@
     const T = TASKS[task], img = hasImage(messages), end = Date.now() + (o.budget || T.budget), left = () => end - Date.now(), errs = [];
     const say = t => { try { o.onProgress && o.onProgress({text: t}); } catch {} };
     const routes = [[VX + '/ai', '', ''], [FREE_URL, '', ' · gratis']].concat(POLLEN_KEY ? [[GEN_URL, POLLEN_KEY, '']] : []); // 1) tu servidor VORTEX (IA open source: Cloudflare / Groq), 2) servicio gratis sin clave, 3) Pollinations con la clave de la app // 1) Pollinations con la clave de la app, 2) tu servidor VORTEX, 3) servicio gratis sin clave (si la clave se queda sin créditos)
+    const meta = {}; // «image» que manda el servidor: false = ningún modelo con visión contestó y se analizó sin la captura
     const one = async (m, msgs) => {
       let last;
       for (const [url, key, tag] of routes) {
         if (left() < 5000 || (o.signal && o.signal.aborted)) break;
         try {
-          const text = await openaiCall(url, key, m, msgs, Object.assign({}, o, {task: task === 'code' ? 'code' : img ? 'vision' : 'chat', timeout: Math.max(5000, Math.min(T.cap, left())), idle: T.idle}));
+          const text = await openaiCall(url, key, m, msgs, Object.assign({}, o, {meta, task: task === 'code' ? 'code' : img ? 'vision' : 'chat', timeout: Math.max(5000, Math.min(T.cap, left())), idle: T.idle}));
           if (noCredit(text)) throw new LLMError('Sin créditos en esta ruta', 'credit');
           if (freeLimit(text)) throw new LLMError('Límite del servicio gratis', 'rate');
           if (looksBad(text)) throw new LLMError('El modelo ' + m + ' no está disponible gratis ahora', 'model');
@@ -220,7 +221,7 @@
       if (left() < 8000 || (o.signal && o.signal.aborted)) break;
       if (n++) say('Probando otra IA…');
       const vis = T.vision.has(m);
-      try { const r = await one(m, img && !vis ? stripImages(messages) : messages); return Object.assign(r, {image: img && vis}); }
+      try { const r = await one(m, img && !vis ? stripImages(messages) : messages); return Object.assign(r, {image: img && vis && meta.image !== false}); }
       catch (e) { errs.push(e); if (o.signal && o.signal.aborted) throw e; if (e.kind === 'rate') await sleep(1200); }
     }
     if (img && left() > 8000) { // la captura pudo ser el problema: un intento más solo con los datos numéricos

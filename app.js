@@ -3080,6 +3080,7 @@ function popHtml(kind, d) {
       + (brush || SB_NOSTYLE.has(d.type) ? '' : sbTextBlock(d));
   }
   if (kind === 'smart' && isPos(d)) return smartPop(d);
+  if (kind === 'chk' && isPos(d)) return chkPop(d);
   if (kind === 'more') {
     const it = (a, ic, n, k) => `<button class="pp-item" data-sb="${a}"><span class="pp-ic">${ic}</span><span>${n}</span>${k ? `<small>${k}</small>` : ''}</button>`;
     return it('clone', I('layers', 16), 'Clonar', 'Ctrl+D') + it('copy', I('copy', 16), 'Copiar', 'Ctrl+C') + (drawClip ? it('paste', I('clipboard', 16), 'Pegar', 'Ctrl+V') : '') + '<div class="pp-sep"></div>'
@@ -3188,19 +3189,19 @@ document.addEventListener('change', e => { const i = e.target.closest('#selPop i
 const riskCap = () => { const R = state.risk || {}, A = state.acct || {}; return R.cap > 0 ? R.cap : (A.cur > 0 ? A.cur : A.start > 0 ? A.start : 0); };
 const usd = v => (Math.abs(v) >= 1000 ? '$' + Math.round(v).toLocaleString('en-US') : '$' + (+v).toFixed(2));
 const fmtQty = v => v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 1 ? (+v).toFixed(v >= 100 ? 1 : 3) : (+v).toPrecision(3);
-function openRisk(d, priceHint) {
+function openRisk(d, priceHint, loose) { // loose: plan de la IA que aún no es un dibujo (sin «Aplicar al dibujo»)
   document.querySelectorAll('.rk-back').forEach(x => x.remove());
   const R = state.risk = sanRisk(state.risk), last = candles.length ? candles[candles.length - 1].c : 0, q = d && isPos(d) ? posBox(d) : null, base = symOf(state.symbol).replace(/USDT$|USDC$|USD$/, '');
   const entry0 = q ? q.entry : (priceHint > 0 ? priceHint : last), stop0 = q ? q.stop : +(entry0 * .99).toPrecision(8), tgt0 = q ? q.target : +(entry0 * 1.02).toPrecision(8);
   const m = document.createElement('div'); m.className = 'rk-back';
   const fld = (id, lbl, v, step, suf) => `<label class="rk-f"><span>${lbl}</span><div><input id="${id}" type="number" inputmode="decimal" step="${step || 'any'}" value="${v}">${suf ? `<em>${suf}</em>` : ''}</div></label>`;
-  m.innerHTML = `<div class="rk-dlg" role="dialog" aria-label="Calculadora de riesgo"><div class="rk-head"><div><b>Calculadora de riesgo</b><small>${esc(symOf(state.symbol))} · ${q ? (q.entry > q.stop ? 'Long' : 'Short') + ' del dibujo' : 'precio actual'}</small></div><button class="rk-x" type="button" aria-label="Cerrar">✕</button></div>
+  m.innerHTML = `<div class="rk-dlg" role="dialog" aria-label="Calculadora de riesgo"><div class="rk-head"><div><b>Calculadora de riesgo</b><small>${esc(symOf(state.symbol))} · ${q ? (q.entry > q.stop ? 'Long' : 'Short') + (loose ? ' del plan' : ' del dibujo') : 'precio actual'}</small></div><button class="rk-x" type="button" aria-label="Cerrar">✕</button></div>
     <div class="rk-body"><div class="rk-in">
       <div class="rk-sec">Tu cuenta</div>${fld('rkCap', 'Capital', riskCap() || '', 'any', 'USDT')}${fld('rkPct', 'Riesgo por operación', R.pct, '0.1', '%')}
       <div class="rk-lev"><span>Apalancamiento</span><input id="rkLev" type="range" min="1" max="125" step="1" value="${R.lev}"><b id="rkLevV">x${R.lev}</b></div>${fld('rkFee', 'Comisión por lado', R.fee, '0.01', '%')}
       <div class="rk-sec">Operación</div>${fld('rkE', 'Entrada', +entry0.toPrecision(8), 'any')}${fld('rkS', 'Stop loss', +(+stop0).toPrecision(8), 'any')}${fld('rkT', 'Objetivo (opcional)', +(+tgt0).toPrecision(8), 'any')}
     </div><div class="rk-out" id="rkOut"></div></div>
-    <div class="rk-foot"><label class="rk-chk"><input type="checkbox" id="rkShow" ${R.show ? 'checked' : ''}> Mostrar el tamaño en los dibujos Long/Short</label><div class="rk-btns">${q ? '<button class="rk-b" data-rk="apply" type="button">Aplicar al dibujo</button>' : ''}<button class="rk-b main" data-rk="save" type="button">Guardar</button></div></div></div>`;
+    <div class="rk-foot"><label class="rk-chk"><input type="checkbox" id="rkShow" ${R.show ? 'checked' : ''}> Mostrar el tamaño en los dibujos Long/Short</label><div class="rk-btns">${q && !loose ? '<button class="rk-b" data-rk="apply" type="button">Aplicar al dibujo</button>' : ''}<button class="rk-b main" data-rk="save" type="button">Guardar</button></div></div></div>`;
   document.body.appendChild(m);
   const $v = id => parseFloat(String(m.querySelector('#' + id).value).replace(',', '.'));
   const paint = () => {
@@ -3302,6 +3303,26 @@ function smartPop(d) {
     <div class="pp-sep"></div><button class="pp-item${state.smartAuto ? ' on' : ''}" data-sb="smauto"><span class="pp-ic">${state.smartAuto ? I('check', 16) : ''}</span><span>Usarla en todas mis cajas nuevas</span></button>
     <p class="pp-note">El stop solo se mueve a tu favor, nunca en contra. No es asesoría financiera.</p>`;
 }
+/* ───────── Revisión antes de entrar (ai-trade.js): tendencia de 4h y diario, riesgo/ganancia, eventos, liquidaciones, tu 2 % y tu historial ───────── */
+const chkRes = {}; // por dibujo: {k: niveles revisados, at, r}
+const chkKey = d => [state.symbol, d.type, d.a.p, posStop(d), d.b.p].join('|');
+async function chkRun(d) {
+  const key = chkKey(d), c = chkRes[d.id]; if (c && c.k === key && (c.busy || Date.now() - c.at < 12e4)) return; chkRes[d.id] = {k: key, at: Date.now(), busy: true, r: c && c.k === key ? c.r : null};
+  const H = window.CCT_aiHost, side = d.type === 'long' ? 1 : -1, E = d.a.p, st = posStop(d), RK = sanRisk(state.risk), b = baseOnly(state.symbol).replace(/^1000+/, '').toUpperCase(), o = {side, entry: E, stop: st, target: d.b.p, base: b, riskPct: RK.pct, lev: RK.lev, liq: null, hist: null};
+  const jobs = [H.mtf(state.symbol).then(r => { o.reads = r; }, () => {}), H.nextEvent().then(e => { o.eventMs = e ? e.ms : null; if (e) o.eventName = e.name; }, () => {}), H.lensHist(b).then(h => { o.hist = h; }, () => {})];
+  if (ind.lm && window.CCTIndicators && CCTIndicators.liqClusters) { const C = CCTIndicators.liqClusters(ind.lm, E, 4); o.liq = [...C.up, ...C.dn].map(q => ({p: q.p})); }
+  if (window.CCTRisk) { const r = CCTRisk.calc({capital: riskCap() || 1000, riskPct: RK.pct || 1, entry: E, stop: st, target: d.b.p, leverage: RK.lev, feePct: RK.fee}); if (r.ok) o.liqPrice = r.liq; }
+  const R = smartReal(d); if (R) { let eq = NaN; try { eq = +CCTExchange.snap().equity; } catch {} const q = Math.abs(+R.pos.contracts || 0) * (+R.pos.contractSize || 1); if (eq > 0 && q > 0) o.realRisk = Math.max(0, (E - st) * side) * q / eq * 100; if (+R.pos.liquidationPrice > 0) { o.liqPrice = +R.pos.liquidationPrice; o.lev = +R.pos.leverage || o.lev; } }
+  await Promise.all(jobs); const cur = chkRes[d.id]; if (!cur || cur.k !== key) return; chkRes[d.id] = {k: key, at: Date.now(), busy: false, r: CCTAITrade.check(o)};
+  if (selPop === 'chk' && selectedId === d.id) renderPop();
+}
+function chkPop(d) {
+  const c = chkRes[d.id], ok = c && c.k === chkKey(d) && c.r; if (!ok) { chkRun(d); return '<div class="pp-title">Revisión antes de entrar</div><p class="pp-note ck-load"><i></i> Revisando tendencia, eventos y riesgo…</p>'; }
+  if (Date.now() - c.at > 18e4) { c.at = 0; setTimeout(() => chkRun(d), 0); } // lleva rato abierta: se actualiza sola
+  const r = c.r, ic = {ok: I('check', 14), warn: '!', bad: '✕', na: '–'};
+  return `<div class="pp-title">Revisión antes de entrar</div><div class="ck-top ${r.lvl}"><i></i><b>${esc(r.t)}</b></div><ul class="ck-list">${r.items.map(x => `<li class="${x.s}"><i>${ic[x.s]}</i><span>${esc(x.t)}</span></li>`).join('')}</ul>
+    <button class="pp-item sm-go" data-sb="chkai"><span class="pp-ic">${SV('<path d="M5 5h14v10H9l-4 4z"/>', 16)}</span><span>Platicarlo con la IA</span></button><p class="pp-note">Si mueves la caja se vuelve a revisar. No es asesoría financiera.</p>`;
+}
 function smartApply() { const d = curDraw(), sg = d && smartSug(d); if (!sg) { toast('Carga el gráfico para calcular la sugerencia'); return; } const sm = d.sm ? {...d.sm, s0: sg.stop} : d.sm; patchD({sp: sg.stop, b: {...d.b, p: sg.target}, ...(sm ? {sm} : {})}); toast(`Stop ${fmt(sg.stop)} y objetivo ${fmt(sg.target)} (R:R ${sg.rr.toFixed(2)})`); }
 function smartToggle(k) {
   const d = curDraw(); if (!d) return; let m = d.sm ? {...d.sm} : null;
@@ -3351,6 +3372,7 @@ function renderSelBar() {
     + (d ? '<i class="sb-sep"></i>' + b('set', '', 'Ajustes', sbIc('set')) : '')
     + (d && SB_ALERT.has(d.type) ? b('alert', '', 'Añadir alerta a esta línea', sbIc('alert')) : '')
     + (isPos(d) ? b('smart', '', 'Caja inteligente: stop y objetivo sugeridos y gestión automática', `<span class="sb-smart${d.sm && d.sm.on ? ' on' : ''}">${SV('<path d="M12 3 5 6v5.5c0 4.4 3 7.7 7 9.5 4-1.8 7-5.1 7-9.5V6z"/><path d="M12 8.2l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.3-2.3 1.3.5-2.5-1.8-1.7 2.5-.3z"/>', 20)}</span>`) : '')
+    + (isPos(d) && window.CCTAITrade && planOk('aiChart') ? b('chk', '', 'Revisión antes de entrar: verde, amarillo o rojo', SV('<rect x="8" y="2.5" width="8" height="19" rx="4"/><circle cx="12" cy="7.2" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="16.8" r="1.5"/>', 20)) : '')
     + (isPos(d) ? b('risk', '', 'Calculadora de riesgo: tamaño de la posición', SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 14h2M12 14h2M8 17h2M12 17h2"/>', 20)) : '')
     + (d ? b('lock', '', d.lock ? 'Desbloquear' : 'Bloquear', sbIc(d.lock ? 'lock' : 'unlock')) + b('del', '', 'Eliminar (Supr)', sbIc('trash')) : '')
     + b('more', '', 'Más opciones', sbIc('dots'));
@@ -3368,7 +3390,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointerdown', e => { if (selPop && !e.target.closest('.pbar, .pbar-pop')) closePop(); }, true);
 document.addEventListener('click', e => {
   const t = e.target.closest('#selBar [data-sb], #selPop [data-sb], #selPop [data-pc], #selPop [data-ptc], #selPop [data-pgc], #selPop [data-prc], #selPop [data-ptog], #selPop [data-pw], #selPop [data-pd], #selPop [data-pts], #selPop [data-ptpl], #selPop [data-ptpl-del], #selPop [data-psm]'); if (!t) return;
-  const D = t.dataset, keep = selPop === 'set' || selPop === 'txt' || selPop === 'smart' || (selPop === 'col' && isPos(curDraw())), done = () => { if (!keep) closePop(); }; // color, grosor, estilo y plantilla se cierran al elegir; Texto y Ajustes siguen abiertos
+  const D = t.dataset, keep = selPop === 'set' || selPop === 'txt' || selPop === 'smart' || selPop === 'chk' || (selPop === 'col' && isPos(curDraw())), done = () => { if (!keep) closePop(); }; // color, grosor, estilo y plantilla se cierran al elegir; Texto y Ajustes siguen abiertos
   if (D.pc) { sbSetColor(D.pc); done(); return; }
   if (D.ptc) { patchD({tc: D.ptc}); return; }
   if (D.pgc) { patchD({gc: D.pgc}); return; } if (D.prc) { patchD({rc: D.prc}); return; }
@@ -3381,9 +3403,10 @@ document.addEventListener('click', e => {
   if (D.ptplDel !== undefined) { state.drawTpl = (state.drawTpl || []).filter((_, i) => i !== +D.ptplDel); save(); renderSelBar(); return; }
   const k = D.sb;
   if (k === 'smapply') { smartApply(); return; }
+  if (k === 'chkai') { const d = curDraw(), c = d && chkRes[d.id]; if (!c) return; closePop(); if (isDesktop()) setSide('aiView'); else switchView('aiView'); setTimeout(() => { if (window.CCTAIUI && CCTAIUI.ask) CCTAIUI.ask(`Estoy por entrar en ${d.type === 'long' ? 'LONG' : 'SHORT'} de ${baseOnly(state.symbol)}: entrada ${fmt(d.a.p)}, stop ${fmt(posStop(d))}, objetivo ${fmt(d.b.p)}. Explícame esta revisión y qué cambiarías.`, 'REVISIÓN CALCULADA POR LA APP: ' + c.r.t + '\n' + c.r.items.map(x => `- [${{ok: 'a favor', warn: 'cuidado', bad: 'en contra', na: 'sin revisar'}[x.s]}] ${x.t}`).join('\n')); }, 120); return; }
   if (k === 'smex') { const d = curDraw(), R = d && smartReal(d); if (!R) { toast('No encontré tu posición real de esta moneda'); return; } const sp = posStop(d); if (!confirm(`¿Poner el stop loss REAL de ${base(state.symbol)} en ${fmt(sp)} en ${R.name}?`)) return; CCTExchange.setTpSl(R.pos, 'sl', sp).then(() => { toast(`Stop loss puesto en ${R.name}: ${fmt(sp)}`); setTimeout(renderPop, 1500); }, e => toast(String(e && e.message || e).slice(0, 140))); return; }
   if (k === 'smauto') { state.smartAuto = !state.smartAuto; save(); renderPop(); toast(state.smartAuto ? 'Tus cajas nuevas de Long/Short saldrán con la gestión inteligente' : 'Gestión inteligente solo en las cajas que elijas'); return; }
-  if (['tpl', 'col', 'txt', 'lw', 'ds', 'set', 'more', 'smart'].includes(k)) { selPop = selPop === k ? '' : k; if (!selPop) closePop(); else renderPop(); return; }
+  if (['tpl', 'col', 'txt', 'lw', 'ds', 'set', 'more', 'smart', 'chk'].includes(k)) { selPop = selPop === k ? '' : k; if (!selPop) closePop(); else renderPop(); return; }
   if (k === 'txtok') { sbEditText($('#sbTxt').value); return; }
   if (k === 'lvok') { dApplyLevels(); return; }
   if (k === 'priceok') { const v = parseFloat(String($('#sbPrice').value).replace(',', '.')), d = curDraw(); if (d && v > 0) patchD({a: {...d.a, p: v}}); else toast('Escribe un precio válido'); return; }
@@ -7597,6 +7620,42 @@ window.CCT_tradeHost = {
   toast: m => toast(m)
 };
 /* ───────── Ganchos para la pestaña IA (solo lectura del gráfico + motor Pine existente; no cambian nada más) ───────── */
+/* ───────── Puente del Chat de trading (ai-chat.js): velas de cualquier temporalidad, dibujar planes, alertas, riesgo y calendario ───────── */
+window.CCT_aiHost = {
+  key: () => state.symbol, tf: () => state.interval, base: k => baseOnly(k || state.symbol).replace(/^1000+/, '').toUpperCase(), pair: k => pairLbl(k || state.symbol), fmt: v => fmt(v), toast: m => toast(m),
+  ready: () => candles.length >= 60, live: () => candles.slice(),
+  async candles(key, tf, n) { if (key === state.symbol && tf === state.interval && candles.length >= Math.min(n || 300, 300) && !replay) return candles.slice(); return (await fetchKlinesAny(key, tf, undefined, n || 1000)).cs; },
+  async history(key, tf, n) { const [b, q] = splitSym(key); if (!/^USD[TC]$/.test(q || '')) return (await fetchKlinesAny(key, tf, undefined, 1000)).cs; return window.CCT_bot.history(b + q, tf, n); }, // la historia larga sale de Binance Spot
+  nova: cs => NovaNexus.compute(cs, {smc: false, emaLen: novaP('emaLen'), emaMult: novaP('emaMult')}), // tu nube, con tu periodo
+  mtfC: {},
+  async mtf(key) { // 1h, 4h y diario con tus ajustes; se guarda 2 min
+    const c = this.mtfC[key]; if (c && Date.now() - c.at < 12e4) return c.p;
+    const p = Promise.all(['1h', '4h', '1d'].map(async tf => { try { const cs = await this.candles(key, tf, 500); return [tf, CCTAITrade.readTf(cs, this.nova(cs), tf)]; } catch { return [tf, null]; } })).then(a => Object.fromEntries(a));
+    this.mtfC[key] = {at: Date.now(), p}; p.then(r => { if (!Object.values(r).some(Boolean)) delete this.mtfC[key]; }); return p;
+  },
+  async nextEvent() { const r = await fetch((window.CCT_DATA ? CCT_DATA('calendar-data.json') : 'calendar-data.json') + '?_=' + Math.floor(Date.now() / 3e5), {cache: 'no-store'}); if (!r.ok) throw Error('calendario'); const j = await r.json(), now = Date.now(); if (!Array.isArray(j.events) || !j.events.some(e => e.t > now - 2 * 864e5)) throw Error('calendario viejo');
+    const e = j.events.filter(x => x.t > now && /high|alto/i.test(x.impact || '') && ['USD', 'ALL'].includes(x.country)).sort((a, b) => a.t - b.t)[0]; return e ? {ms: e.t - now, t: e.t, name: e.title} : null; },
+  async lensHist(b) { const L = window.CCTLens; if (!L || !L.ensure) return null; await Promise.race([L.ensure(), new Promise(r => setTimeout(r, 6000))]); const M = L.metrics(), p = M && M.pairs.find(x => x.sym.replace(/^1000+/, '').toUpperCase() === b); return M ? (p ? {n: p.n, wr: p.wr, pnl: p.pnl} : {n: 0, wr: 0, pnl: 0}) : null; },
+  liq() { if (!ind.lm || !window.CCTIndicators || !CCTIndicators.liqClusters || !candles.length) return []; const C = CCTIndicators.liqClusters(ind.lm, candles[candles.length - 1].c, 3); return [...C.up, ...C.dn].map(q => ({p: q.p, why: `zona de liquidaciones de ${q.side === 'long' ? 'largos' : 'cortos'}`})); },
+  async open(key, tf) { // abre esa moneda y espera sus velas
+    if (state.symbol === key && (!tf || state.interval === tf) && candles.length >= 60) return true;
+    if (tf && INTERVALS.includes(tf) && state.interval !== tf) { state.interval = tf; save(); renderFrames(); clearTransient(); if (state.symbol === key) loadCandles(); } if (state.symbol !== key) selectSymbol(key);
+    for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 200)); if (state.symbol === key && candles.length >= 60) return true; } return false;
+  },
+  async draw(pl, key, tf, watch) { // plan → caja Long/Short; watch: con la caja inteligente vigilando (también con la app cerrada)
+    if (!(await this.open(key, tf))) return null; const n = candles.length, L = candles[n - 1], iv = n > 1 ? L.t - candles[n - 2].t : 36e5;
+    const same = getDrawings().find(d => isPos(d) && d.type === (pl.side > 0 ? 'long' : 'short') && Math.abs(d.a.p - pl.e) < Math.abs(pl.e - pl.s) * .02 && Math.abs(d.b.p - pl.t) < Math.abs(pl.e - pl.s) * .02), smOn = watch ? {...smartNew(), be: false, trail: false, s0: pl.s, ...(pl.now ? {phase: 'live', ext: pl.e} : {})} : null;
+    snapDraw(); let id;
+    if (same) { id = same.id; setDrawings(getDrawings().map(d => d.id === id ? {...d, hide: undefined, ...(smOn ? {sp: pl.s, sm: smOn} : {})} : d)); }
+    else { id = newDrawId(); setDrawings([...getDrawings(), {id, type: pl.side > 0 ? 'long' : 'short', a: {t: L.t, p: pl.e}, b: {t: L.t + iv * 24, p: pl.t}, sp: pl.s, ...(smOn ? {sm: smOn} : {})}]); }
+    selectedId = null; stopMotion(); pan = Math.min(pan, -Math.min(30, Math.round(visible * .28))); /* deja lugar a la derecha para que la caja se vea completa */ updateDrawUI(); render(); if (watch) { smartTick(true); if (window.VortexPush) setTimeout(() => VortexPush.sync(true), 300); }
+    return {id, push: !!(window.VortexPush && VortexPush.on), off: PR.n.smart === false};
+  },
+  show: () => { if (!isDesktop()) switchView('chartView'); },
+  alert: (key, price, note, last) => window.CCT_pixel.addAlert({symbol: key, price, dir: price >= last ? 'up' : 'down', note, last}),
+  risk: pl => openRisk({type: pl.side > 0 ? 'long' : 'short', a: {t: 0, p: pl.e}, b: {t: 1, p: pl.t}, sp: pl.s}, null, true),
+  boxes() { const out = []; for (const [dk, arr] of Object.entries(state.drawings || {})) for (const d of arr || []) if (isPos(d)) out.push({b: this.base(dk.split('~')[0]), side: d.type === 'long' ? 1 : -1, e: d.a.p, s: posStop(d), t: d.b.p, at: d.a.t, src: 'caja'}); return out; }
+};
 window.CCT_ai = {
   capture(maxW) { // captura JPEG del gráfico tal como se ve (velas, indicadores, dibujos, alertas); null si no hay velas
     if (!candles.length) return null;

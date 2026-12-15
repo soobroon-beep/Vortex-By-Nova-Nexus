@@ -75,7 +75,7 @@
   function noteSet(key, fn) { const n = N.map[key] || (N.map[key] = {tags: [], mood: '', errs: [], note: ''}); fn(n); n.at = Date.now(); notesSave(); return n; }
   function noteEditor(t) {
     const n = noteOf(t) || {}, k = tKey(t), chip = (kind, v, on) => `<button type="button" class="ln-nc${on ? ' on' : ''}" data-ln-nk="${kind}" data-ln-nv="${esc(v)}" data-ln-nid="${esc(k)}">${esc(v)}</button>`;
-    return `<div class="ln-ned" data-ln-ned="${esc(k)}">
+    return `<div class="ln-ned" data-ln-ned="${esc(k)}">${!demo && root.CCTAIUI && root.CCTAIUI.review ? `<button type="button" class="ln-mini acc" data-ln-rev="${esc(k)}">${svg(IC.coach, 14)} Repasar este trade con la IA</button>` : ''}
       <h5>Setup</h5><div class="ln-ncs">${TAGS.map(v => chip('tag', v, (n.tags || []).includes(v))).join('')}${(n.tags || []).filter(v => !TAGS.includes(v)).map(v => chip('tag', v, true)).join('')}<button type="button" class="ln-nc add" data-ln-newtag="${esc(k)}">+ Otro</button></div>
       <h5>Cómo me sentí</h5><div class="ln-ncs">${MOODS.map(v => chip('mood', v, n.mood === v)).join('')}</div>
       <h5>Errores</h5><div class="ln-ncs">${ERRS.map(v => chip('err', v, (n.errs || []).includes(v))).join('')}</div>
@@ -573,6 +573,7 @@ Reglas:
 
   function onClick(e) {
     const t = e.target, b = t.closest('button'); if (!b || !host.contains(b)) return;
+    if (b.dataset.lnRev) { root.CCTAIUI.review(b.dataset.lnRev); return; }
     if (b.dataset.lnNote) { noteSel = noteSel === b.dataset.lnNote ? '' : b.dataset.lnNote; return paint(); }
     if (b.dataset.lnNk) { const {lnNk: kind, lnNv: v, lnNid: k} = b.dataset; noteSet(k, n => { if (kind === 'mood') n.mood = n.mood === v ? '' : v; else { const f = kind === 'tag' ? 'tags' : 'errs'; n[f] = (n[f] || []).includes(v) ? n[f].filter(x => x !== v) : [...(n[f] || []), v]; } }); return paint(); }
     if (b.dataset.lnNewtag) { const v = (root.prompt('Nombre del setup:') || '').trim().slice(0, 24); if (v) { noteSet(b.dataset.lnNewtag, n => { n.tags = [...new Set([...(n.tags || []), v])]; }); paint(); } return; }
@@ -650,5 +651,5 @@ Reglas:
     }
   };
 
-  root.CCTLens = {open, refresh: () => load(true), context: () => context(false), metrics: () => M, demo: on => { demo = on !== false; load(); }, _md: md};
+  root.CCTLens = {open, refresh: () => load(true), context: () => context(false), metrics: () => M, ensure: () => load(false), trades: () => (M && !demo ? M.T.slice().reverse() : []), keyOf: tKey, addNote(k, txt) { noteSet(k, n => { n.note = ((n.note || '').trim() ? n.note.trim() + '\n' : '') + txt; n.note = n.note.slice(0, 4000); }); if (visible()) paint(); }, demo: on => { demo = on !== false; load(); }, _md: md};
 })(typeof window !== 'undefined' ? window : globalThis);
