@@ -381,13 +381,13 @@
     for (const k of ['ledger', 'cash', 'peak', 'anchorT', 'curve', 'open', 'last', 'gaps', 'notes', 'halted', 'err', 'checkedAt', 'nN', 'oN']) if (k in sv) x[k] = sv[k]; x.status = 'running'; x.pausedAt = null; x.byBot = false; return true;
   }
   function allOn(srv) {
-    S.seeded = S.seeded || {}; if (S.seeded.allOn1 || !PP()) return; S.seeded.allOn1 = Date.now(); let n = 0;
-    for (const b of S.bots) {
+    S.seeded = S.seeded || {}; if (!PP()) return; const first = !S.seeded.allOn1; S.seeded.prune1 = S.seeded.prune1 || Date.now(); /* para que una versión vieja de la app no repita la limpieza */ if (!first && !S.bots.some(CPT.autoArch)) return; S.seeded.allOn1 = S.seeded.allOn1 || Date.now(); let n = 0;
+    for (const b of S.bots) { if (!first && !CPT.autoArch(b)) continue;
       if (b.status === 'archived') { if (!CPT.autoArch(b)) continue; b.journal = (b.journal || []).map(j => /Archivado en la limpieza de la versión estable/.test(j.text || '') ? Object.assign({}, j, {text: j.text.replace('Archivado en la limpieza de la versión estable', 'Se archivó por una limpieza automática (ya no existe)')}) : j); b.status = runOf(b) ? 'tested' : 'draft'; touch(b); }
       if (isLive(b)) { if (b.status === 'paused' || b.status === 'running') { b.status = runOf(b) ? 'tested' : 'draft'; touch(b); } continue; }
       try { const g = lastGrp(b, 'paused'); if (g.length) { const pl = (srv && srv[b.id]) || [], rest = g.filter(x => !adoptRun(x, pl.find(y => y.id === x.id))); resumeSess(b, rest); if (b.status === 'paused') b.status = runOf(b) ? 'tested' : 'draft'; log(b, 'paper', 'Encendido otra vez: sigue con su historial.'); } else startLive(b, b.mainV, mainSpec(b).risk.capital); if (b.status === 'running') b.status = 'draft'; touch(b); n++; } catch (e) { log(b, 'paper', 'No se pudo encender solo: ' + String(e && e.message || e).slice(0, 120)); }
     }
-    for (const [k, U] of [['claudio', window.CCTClaudioUI], ['felipe', window.CCTFelipeUI], ['claudia', window.CCTClaudiaUI]]) { if (!U) continue; const c = (S[k] && S[k].cfg) || {}; if (c.enabled && !c.kill) continue; S[k] = {cfg: Object.assign({capital: 10000, auto: true}, c, {enabled: true, kill: false, at: Date.now()}), s: (S[k] && S[k].s) || null}; n++; try { U.load(); } catch {} }
+    if (first) for (const [k, U] of [['claudio', window.CCTClaudioUI], ['felipe', window.CCTFelipeUI], ['claudia', window.CCTClaudiaUI]]) { if (!U) continue; const c = (S[k] && S[k].cfg) || {}; if (c.enabled && !c.kill) continue; S[k] = {cfg: Object.assign({capital: 10000, auto: true}, c, {enabled: true, kill: false, at: Date.now()}), s: (S[k] && S[k].s) || null}; n++; try { U.load(); } catch {} }
     save(); if (n) toast(`Nova Bot Lab: ${n} bot${n === 1 ? '' : 's'} que estaba${n === 1 ? '' : 'n'} apagado${n === 1 ? '' : 's'} ya está${n === 1 ? '' : 'n'} en vivo (simulado)`);
   }
   function fixQuick() {
