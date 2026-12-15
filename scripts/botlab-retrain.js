@@ -8,6 +8,7 @@
    · Nunca envía órdenes reales: todo es simulación (paper trading).
    · Sin la variable FIREBASE_SERVICE_ACCOUNT no hace nada (sale sin error). Nunca imprime secretos ni datos de usuarios. */
 'use strict';
+const {planOf} = require('./usage.js');
 const CPT = require('../botlab-compact.js'), G = require('../botlab-guard.js'), BR = require('../botlab-brain.js'), NT = require('../botlab-notify.js'), B = require('../botlab-engine.js'), O = require('../botlab-optimizer.js'), P = require('../botlab-paper.js'), RK = require('../botlab-risk.js');
 try { require('../nova-nexus.js'); } catch {}
 let Pine = null; try { Pine = require('../pine.js'); } catch {}
@@ -211,6 +212,9 @@ async function main() {
   if (!users) { users = await db.collection('users').listDocuments(); for (const u of users) { try { const d = await u.collection('data').doc('botlab').get(); if (d.exists && typeof d.data().act !== 'boolean') { let S0 = {}; try { S0 = JSON.parse(unpackStr(d.data().items) || '{}'); } catch {} await d.ref.update({act: actOf(S0)}); } } catch {} } }
   let nb = 0, nr = 0, np = 0, nps = 0, nbr = 0, rG = 0, cG = 0, nmir = 0;
   for (const u of users) {
+    /* Nova Bot Lab es del plan Infinity: sin el plan (p. ej. terminó la prueba de 7 días) los bots de esa cuenta esperan, sin borrarse ni pausarse, y siguen solos si vuelve.
+       Si no se puede leer el plan, siguen corriendo: nunca se detiene un bot por un error de lectura. */
+    { let plan = ''; try { const pd = await db.collection('plans').doc(u.id).get(); plan = planOf(pd.exists ? pd.data() : null); } catch {} if (plan === 'free' || plan === 'plus') { console.log('· cuenta sin Infinity: sus bots esperan'); continue; } }
     const bd = await u.collection('data').doc('botlab').get(); if (!bd.exists) continue; let S; try { S = JSON.parse(unpackStr(bd.data().items) || '{}'); } catch { continue; }
     let links = {}; try { const bb = await u.collection('data').doc('brain_bots').get(); links = (bb.exists && bb.data().bots) || {}; } catch {} const linked = b => links[b.id] && links[b.id].auto !== false;
     const upd0 = new Map((S.bots || []).filter(b => b && b.id).map(b => [b.id, b.updatedAt || 0])); // cómo estaba cada bot al leerlo (para no pisar lo que hagas en la app mientras corre el servidor)

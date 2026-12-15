@@ -15,10 +15,18 @@
   const HOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,120}$/;
   const LS_DEV = 'cct_tc_dev', LS_SEEN = 'cct_tc_seen', localStorage = W.localStorage || {getItem: () => null, setItem: () => {}};
   const cfg = () => (H() && H().get()) || {};
-  const devOn = () => { try { return localStorage.getItem(LS_DEV) === '1'; } catch (e) { return false; } };
-  const active = () => !!(H() && H().owner() && cfg().on && HOOK.test(cfg().url || '') && devOn());
-  let seen = (() => { try { return JSON.parse(localStorage.getItem(LS_SEEN) || '{}') || {}; } catch (e) { return {}; } })();
-  const saveSeen = () => { const lim = Date.now() - 30 * 864e5; for (const k of Object.keys(seen)) if (seen[k].t < lim) delete seen[k]; try { localStorage.setItem(LS_SEEN, JSON.stringify(seen)); } catch (e) {} };
+  /* Lo de «este dispositivo publica» se guarda POR CUENTA (clave_<uid>): la limpieza al cerrar sesión o cambiar de cuenta respeta esas claves.
+     Antes se guardaba sin cuenta, la limpieza lo borraba y los trades dejaban de publicarse sin avisar. */
+  const uid = () => (H() && H().uid && H().uid()) || '';
+  const key = k => { const u = uid(); return u ? k + '_' + u : k; };
+  function migrate() { const u = uid(); if (!u || !H().owner()) return; try { for (const k of [LS_DEV, LS_SEEN]) { const old = localStorage.getItem(k); if (old == null) continue; if (localStorage.getItem(key(k)) == null) localStorage.setItem(key(k), old); localStorage.removeItem(k); } } catch (e) {} }
+  const devOn = () => { try { migrate(); return localStorage.getItem(key(LS_DEV)) === '1'; } catch (e) { return false; } };
+  const setDev = v => { try { localStorage.setItem(key(LS_DEV), v ? '1' : '0'); } catch (e) {} };
+  const toDiscord = () => HOOK.test(cfg().url || '');
+  const active = () => !!(H() && H().owner() && cfg().on && toDiscord() && devOn());
+  let seen = {}, seenKey = '';
+  function loadSeen() { migrate(); const k = key(LS_SEEN); if (k === seenKey) return; let o = {}; try { o = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {} seen = Object.assign({}, seenKey === '' || seenKey === LS_SEEN ? seen : {}, o); seenKey = k; } // lo visto antes de saber la cuenta se conserva
+  const saveSeen = () => { const lim = Date.now() - 30 * 864e5; for (const k of Object.keys(seen)) if (seen[k].t < lim) delete seen[k]; try { localStorage.setItem(seenKey || key(LS_SEEN), JSON.stringify(seen)); } catch (e) {} };
   const primed = {real: false, demo: false}, cur = {real: [], demo: []}, pend = {};
   let status = {t: '', c: ''}, open = false, lastSent = null;
 
@@ -129,9 +137,19 @@
   }
 
   /* ───────── Envío ───────── */
+  async function postDiscord(body, blob) {
+    for (let k = 0; k < 3; k++) {
+      const fd = new FormData(); fd.append('payload_json', JSON.stringify(body)); if (blob) fd.append('files[0]', blob, 'trade.png');
+      let r; try { r = await fetch(cfg().url + '?wait=true', {method: 'POST', body: fd}); } catch (e) { throw Error('Sin conexión con Discord'); }
+      if (r.status === 429) { let w = 2; try { w = (await r.json()).retry_after || 2; } catch (e) {} await new Promise(ok => setTimeout(ok, Math.min(10, w) * 1000 + 200)); continue; }
+      if (!r.ok) throw Error('Discord respondió ' + r.status);
+      return;
+    }
+    throw Error('Discord está limitando los envíos; intenta en un minuto');
+  }
   async function send(tr, test) {
     const h = H(), C = cfg(); if (!h) throw Error('VORTEX aún no está listo');
-    const url = C.url; if (!HOOK.test(url || '')) throw Error('Falta el webhook del canal');
+    if (!toDiscord()) throw Error('Falta el webhook del canal');
     const same = h.cur().base === h.base(tr.key) && h.cur().n > 30, tf = h.tf();
     let cs = []; try { cs = same ? h.candles() : await h.klines(tr.key, tf, 200); } catch (e) { cs = same ? h.candles() : []; }
     const info = {pair: h.pair(tr.key), tf, fmt: h.fmt, why: explain(cs, tr, h.levels ? h.levels(tr.key) : [])};
@@ -139,31 +157,29 @@
     if (C.shot !== false) { try { const marks = marksOf(tr), base = same ? h.shot(marks) : (cs.length > 20 ? mini(cs, marks, h.fmt) : null); if (base) { const cv = compose(base, tr, info); blob = await new Promise(r => cv.toBlob(r, 'image/png')); } } catch (e) { blob = null; } }
     info.img = !!blob;
     const body = payload(tr, info); if (test) body.embeds[0].title = '🧪 Prueba · ' + body.embeds[0].title;
-    for (let k = 0; k < 3; k++) {
-      const fd = new FormData(); fd.append('payload_json', JSON.stringify(body)); if (blob) fd.append('files[0]', blob, 'trade.png');
-      let r; try { r = await fetch(url + '?wait=true', {method: 'POST', body: fd}); } catch (e) { throw Error('Sin conexión con Discord'); }
-      if (r.status === 429) { let w = 2; try { w = (await r.json()).retry_after || 2; } catch (e) {} await new Promise(ok => setTimeout(ok, Math.min(10, w) * 1000 + 200)); continue; }
-      if (!r.ok) throw Error('Discord respondió ' + r.status);
-      lastSent = {t: Date.now(), pair: info.pair, side: tr.side}; return true;
-    }
-    throw Error('Discord está limitando los envíos; intenta en un minuto');
+    await postDiscord(body, blob);
+    lastSent = {t: Date.now(), pair: info.pair, side: tr.side}; return true;
   }
   async function sendClose(tr) {
-    const C = cfg(), h = H(); if (!HOOK.test(C.url || '') || !h) return;
-    const body = {username: (C.name || 'VORTEX').slice(0, 32), allowed_mentions: {parse: []}, embeds: [{title: `⏹️ Cerrado · ${tr.side > 0 ? 'LONG' : 'SHORT'} ${h.pair(tr.key)}`, description: `Entrada ${h.fmt(tr.entry)}${tr.exit > 0 ? ` · salida ${h.fmt(tr.exit)} (${(((tr.exit - tr.entry) / tr.entry) * 100 * tr.side).toFixed(2)} %)` : ''}`, color: 0x8a8f98, footer: {text: 'VORTEX · no es asesoría financiera'}, timestamp: new Date().toISOString()}]};
-    try { await fetch(C.url + '?wait=false', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}); } catch (e) {}
+    const C = cfg(), h = H(); if (!h) return;
+    const title = `⏹️ Cerrado · ${tr.side > 0 ? 'LONG' : 'SHORT'} ${h.pair(tr.key)}`, desc = `Entrada ${h.fmt(tr.entry)}${tr.exit > 0 ? ` · salida ${h.fmt(tr.exit)} (${(((tr.exit - tr.entry) / tr.entry) * 100 * tr.side).toFixed(2)} %)` : ''}`;
+    if (toDiscord()) { const body = {username: (C.name || 'VORTEX').slice(0, 32), allowed_mentions: {parse: []}, embeds: [{title, description: desc, color: 0x8a8f98, footer: {text: 'VORTEX · no es asesoría financiera'}, timestamp: new Date().toISOString()}]};
+      try { await fetch(C.url + '?wait=false', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}); } catch (e) {} }
   }
 
   /* ───────── Detección de trades nuevos ───────── */
   function observe(src, list) {
+    loadSeen();
     const ids = new Set(list.map(t => t.id)), prev = cur[src]; cur[src] = list;
     if (!primed[src]) { primed[src] = true; for (const t of list) if (!seen[t.id]) seen[t.id] = {t: Date.now(), pre: 1}; saveSeen(); return; } // los que ya estaban abiertos no se publican
     for (const t of list) if (!seen[t.id]) {
+      if (H() && H().owner() === false && cfg().on) continue; // la cuenta aún se está comprobando: no se descarta, se revisa en la siguiente lectura
       seen[t.id] = {t: Date.now()}; saveSeen();
       if (!active() || (src === 'real' && cfg().real === false) || (src === 'demo' && !cfg().demo)) continue;
       const wait = (cfg().wait == null ? 20 : cfg().wait) * 1000; clearTimeout(pend[t.id]);
       pend[t.id] = setTimeout(async () => { delete pend[t.id]; const now = cur[src].find(x => x.id === t.id) || t; // con el TP/SL que pusiste después
-        try { await send(Object.assign({}, now, {src})); seen[t.id].pub = 1; saveSeen(); H().toast(`Trade publicado en Discord: ${H().pair(now.key)}`); } catch (e) { status = {t: 'No se pudo publicar: ' + e.message, c: 'err'}; paint(); H().toast('Discord: ' + e.message); } }, wait);
+        try { await send(Object.assign({}, now, {src})); seen[t.id].pub = 1; saveSeen(); H().toast(`Trade publicado en Discord: ${H().pair(now.key)}`); }
+        catch (e) { status = {t: 'No se pudo publicar: ' + e.message, c: 'err'}; paint(); H().toast(e.message); } }, wait);
     }
     if (cfg().close && active()) for (const t of prev) if (!ids.has(t.id) && seen[t.id] && seen[t.id].pub && !seen[t.id].closed) { seen[t.id].closed = 1; saveSeen(); sendClose(Object.assign({}, t, {exit: t.last || 0})); }
   }
@@ -180,7 +196,7 @@
   const row = (t, s, ctl) => `<div class="tc-row"><div><b>${t}</b>${s ? `<small>${s}</small>` : ''}</div>${ctl}</div>`;
   function paint() {
     const box = $('#tcBox'), sub = $('#tcSub'), C = cfg();
-    if (sub) sub.textContent = active() ? 'Activo en este dispositivo' : C.on && !devOn() ? 'Activo en otro dispositivo' : 'Captura y niveles de cada trade, automático';
+    if (sub) sub.textContent = active() ? 'Activo en este dispositivo' : C.on && !devOn() ? 'Apagado en este dispositivo' : 'Captura y niveles de cada trade, automático';
     if (!box) return; box.hidden = !open; if (!open) return;
     box.innerHTML = `<div class="tc-card">
       ${row('Publicar mis trades', 'Cada trade nuevo: captura del gráfico, niveles y una explicación breve', sw('on', C.on && devOn(), 'Publicar mis trades'))}
@@ -198,7 +214,7 @@
       <label class="tc-lbl">Nombre del bot y firma (opcional)</label>
       <input class="dc-input" id="tcName" maxlength="32" placeholder="VORTEX" value="${esc(C.name || '')}">
       <textarea class="dc-input tc-note-in" id="tcNote" maxlength="300" rows="2" placeholder="Texto que se agrega a cada trade (por ejemplo: Gestiona tu riesgo 🙏)">${esc(C.note || '')}</textarea>
-      <div class="dc-row"><button type="button" class="dc-btn pri" data-tc="savemeta">Guardar</button><button type="button" class="dc-btn" data-tc="test" ${HOOK.test(C.url || '') ? '' : 'disabled'}>Enviar prueba con el gráfico abierto</button></div>
+      <div class="dc-row"><button type="button" class="dc-btn pri" data-tc="savemeta">Guardar</button><button type="button" class="dc-btn" data-tc="test" ${toDiscord() ? '' : 'disabled'}>Probar Discord con el gráfico abierto</button></div>
       ${status.t ? `<p class="cx-msg ${status.c}">${esc(status.t)}</p>` : ''}
       ${lastSent ? `<small class="tc-note">Último publicado: ${esc(lastSent.pair)} ${lastSent.side > 0 ? 'LONG' : 'SHORT'} · ${new Date(lastSent.t).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'})}</small>` : ''}
       <small class="tc-note">Publica solo este dispositivo (el que lo activó), así no se repite si tienes VORTEX abierto en varios. Los trades que ya estaban abiertos no se publican. No es asesoría financiera.</small></div>`;
@@ -208,7 +224,7 @@
     if (e.target.closest('#setTcast')) { open = !open; status = {t: '', c: ''}; paint(); const b = $('#setTcast'); if (b) b.setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => $('#tcBox') && $('#tcBox').scrollIntoView({block: 'nearest', behavior: 'smooth'}), 30); return; }
     const h = H(); if (!h || !e.target.closest('#tcBox')) return;
     const s = e.target.closest('[data-tc-sw]'); if (s) { const k = s.dataset.tcSw, C = cfg();
-      if (k === 'on') { const now = !(C.on && devOn()); if (now && !HOOK.test(C.url || '')) return flash('Primero guarda el webhook del canal.', 'err'); try { localStorage.setItem(LS_DEV, now ? '1' : '0'); } catch (er) {} h.set({on: now}); flash(now ? 'Activado: tus trades nuevos se publicarán solos desde este dispositivo.' : 'Desactivado.', now ? 'ok' : ''); return; }
+      if (k === 'on') { const now = !(C.on && devOn()); if (now && !toDiscord()) return flash('Primero guarda el webhook del canal.', 'err'); setDev(now); h.set({on: now}); flash(now ? 'Activado: tus trades nuevos se publicarán solos desde este dispositivo.' : 'Desactivado.', now ? 'ok' : ''); return; }
       h.set({[k]: k === 'real' || k === 'shot' ? C[k] === false : !C[k]}); paint(); return; }
     const wv = e.target.closest('[data-tc-wait]'); if (wv) { h.set({wait: +wv.dataset.tcWait}); paint(); return; }
     const b = e.target.closest('[data-tc]'); if (!b) return; const a = b.dataset.tc;
@@ -223,7 +239,7 @@
   });
   function boot() {
     const z = $('#devZone .sg'); if (z && !$('#setTcast')) {
-      z.insertAdjacentHTML('beforeend', `<button class="sg-row dev-glow" id="setTcast" aria-label="Trades a Discord" aria-expanded="false" type="button"><span class="sg-ic" style="--c:#7c87ff"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="11" rx="2"/><path d="M16 10l5-3v10l-5-3"/><path d="M7 13l2-2 2 2 2-3"/></svg></span><span class="sg-t"><b>Trades a Discord</b><small id="tcSub">Captura y niveles de cada trade, automático</small></span><svg class="sg-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`);
+      z.insertAdjacentHTML('beforeend', `<button class="sg-row dev-glow" id="setTcast" aria-label="Trades a Discord" aria-expanded="false" type="button"><span class="sg-ic" style="--c:#7c87ff"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="11" rx="2"/><path d="M16 10l5-3v10l-5-3"/><path d="M7 13l2-2 2 2 2-3"/></svg></span><span class="sg-t"><b>Trades a Discord y X</b><small id="tcSub">Captura y niveles de cada trade, automático</small></span><svg class="sg-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`);
       z.insertAdjacentHTML('afterend', '<div id="tcBox" class="tc" hidden></div>');
     }
     hookReal(); pollDemo(); setInterval(pollDemo, 3000); paint();

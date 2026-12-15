@@ -17,18 +17,21 @@ function planOf(p) {
   if (!p) return 'free'; const now = Date.now();
   if (p.by === 'creador') return 'dev';
   const pay = p.payTier && p.payEnd > now - DAY ? p.payTier : '', ref = p.refTier && (!p.refEnd || p.refEnd > now) ? p.refTier : '';
-  const legacy = !('payTier' in p) && !('refTier' in p) ? p.tier : '';
+  const trial = p.trialTier && +p.trialEnd > now ? p.trialTier : '', legacy = !('payTier' in p) && !('refTier' in p) && !('trialTier' in p) ? p.tier : '';
   const r = {free: 0, plus: 1, infinity: 2}; let best = 'free';
-  for (const t of [pay, ref, legacy]) if (r[t] > r[best]) best = t;
+  for (const t of [pay, ref, trial, legacy]) if (r[t] > r[best]) best = t;
   return best;
 }
+/* Prueba de 7 días de cada cuenta: t = hasta cuándo (mientras su Infinity es por la prueba y no pagado) · tu = ya la usó */
+function trialOf(p, now) { if (!p || p.trialKind !== 'infinity7') return {}; const on = +p.trialEnd > now, paid = p.payTier === 'infinity' && +p.payEnd > now - DAY, ref = p.refTier === 'infinity' && (!p.refEnd || +p.refEnd > now); return on && !paid && !ref ? {t: +p.trialEnd} : {tu: 1}; }
 function summarize(users, plans, pres, prevHist, now) {
   const since = d => now - d * DAY, acc = {total: users.length, new1: 0, new7: 0, new30: 0, act1: 0, act7: 0, act30: 0};
-  const signups = {}, planCount = {free: 0, plus: 0, infinity: 0, dev: 0};
+  const signups = {}, planCount = {free: 0, plus: 0, infinity: 0, dev: 0}, tr = {on: 0, done: 0, paid: 0}; // prueba de 7 días: activas, terminadas y cuántas de esas pagan hoy
   for (const u of users) {
     if (u.c >= since(1)) acc.new1++; if (u.c >= since(7)) acc.new7++; if (u.c >= since(30)) acc.new30++;
     const last = Math.max(u.s || 0, u.r || 0, u.seen || 0); if (last >= since(1)) acc.act1++; if (last >= since(7)) acc.act7++; if (last >= since(30)) acc.act30++;
     if (u.c >= since(60)) { const k = dayKey(u.c); signups[k] = (signups[k] || 0) + 1; }
+    { const p = plans[u.uid]; if (p && p.trialKind === 'infinity7') { const x = trialOf(p, now); if (x.t) tr.on++; else tr.done++; if (p.payTier && p.payTier !== 'free' && +p.payEnd > now - DAY) tr.paid++; } }
     planCount[u.p = planOf(plans[u.uid])] = (planCount[u.p] || 0) + 1;
   }
   const dv = {d1: 0, d7: 0, d30: 0, live: 0, anon30: 0, logged30: 0, pc: 0, m: 0, tab: 0, pwa: 0, newDev7: 0, newDev30: 0, ret30: 0}, tz = {}, today = dayKey(now), firsts = {};
@@ -45,7 +48,7 @@ function summarize(users, plans, pres, prevHist, now) {
   const todayN = pres.filter(p => dayKey(p.at) === today).length; hist[today] = Math.max(hist[today] || 0, todayN);
   for (const k of Object.keys(hist)) if (k < dayKey(now - 120 * DAY)) delete hist[k];
   const tzTop = Object.entries(tz).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  return {acc, signups, plans: planCount, dev: dv, hist, firsts, tzTop};
+  planCount.infinity -= tr.on; return {acc, signups, plans: planCount, trials: tr, dev: dv, hist, firsts, tzTop};
 }
 
 async function main() {
@@ -67,7 +70,7 @@ async function main() {
   for (const u of users) { const b = byUid[u.uid]; if (b) { u.seen = b.seen; u.d = Object.keys(b.dev).join(','); u.pwa = b.pwa; } }
   const ref = db.collection('users').doc(ownerUid).collection('data').doc('usage'), prev = (await ref.get()).data() || {};
   const S = summarize(users, plans, pres, prev.hist, now);
-  const list = users.map(u => ({uid: u.uid, n: u.n, e: u.e, ph: u.ph, c: u.c, l: Math.max(u.s || 0, u.r || 0, u.seen || 0), p: u.p, d: u.d || '', pwa: !!u.pwa, pv: u.pv.replace('.com', '')}))
+  const list = users.map(u => ({uid: u.uid, n: u.n, e: u.e, ph: u.ph, c: u.c, l: Math.max(u.s || 0, u.r || 0, u.seen || 0), p: u.p, ...trialOf(plans[u.uid], now), d: u.d || '', pwa: !!u.pwa, pv: u.pv.replace('.com', '')}))
     .sort((a, b) => b.l - a.l).slice(0, MAX_LIST);
   const srcs = {}; for (const p of pres) if (p.src && p.first >= now - 30 * DAY) srcs[p.src] = (srcs[p.src] || 0) + 1;
   await ref.set({at: now, v: 1, ...S, src: Object.entries(srcs).sort((a, b) => b[1] - a[1]).slice(0, 8), list});

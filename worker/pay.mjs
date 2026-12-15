@@ -44,12 +44,13 @@ async function fxRates(env, fetchFn) {
   } catch {}
   return FX0;
 }
-/* Plan anual: se paga una vez al año y cuesta 10 meses (2 meses gratis). */
-export const YEAR_MONTHS = 10;
+/* Plan anual: se paga una vez al año y cuesta 9 meses (3 meses gratis), exacto: nunca se redondea hacia arriba. */
+export const YEAR_MONTHS = 9;
+const yearOf = m => Math.round(m * YEAR_MONTHS * 100) / 100;
 export function localPrices(env, cur, fx) {
-  const pr = prices(env); if (!cur || cur === 'mxn' || !fx || !fx[cur]) return {currency: 'mxn', plus: pr.plus, infinity: pr.infinity, year: {plus: pr.plus * YEAR_MONTHS, infinity: pr.infinity * YEAR_MONTHS}};
+  const pr = prices(env); if (!cur || cur === 'mxn' || !fx || !fx[cur]) return {currency: 'mxn', plus: pr.plus, infinity: pr.infinity, year: {plus: yearOf(pr.plus), infinity: yearOf(pr.infinity)}};
   const m = {plus: nice(cur, pr.plus / fx[cur]), infinity: nice(cur, pr.infinity / fx[cur])};
-  return {currency: cur, plus: m.plus, infinity: m.infinity, year: {plus: nice(cur, m.plus * YEAR_MONTHS), infinity: nice(cur, m.infinity * YEAR_MONTHS)}};
+  return {currency: cur, plus: m.plus, infinity: m.infinity, year: {plus: yearOf(m.plus), infinity: yearOf(m.infinity)}};
 }
 const yearLine = (cur, loc, prod, plan) => ({price_data: {currency: cur, product: prod, unit_amount: unitAmount(cur, loc.year[plan]), recurring: {interval: 'year'}}});
 
@@ -191,7 +192,7 @@ export default {
       }
       if (path === '/pay/checkout') {
         const plan = b.plan; if (!PLANS.includes(plan)) return json({error: 'Plan inválido'}, 400);
-        const yearly = b.period === 'year'; // anual: 10 meses por 12 (2 gratis)
+        const yearly = b.period === 'year'; // anual: 9 meses por 12 (3 gratis)
         const ids = await ensurePrices(env, S);
         let rec = prev && prev.sub ? await refresh(env, S, me.uid, prev, '') : prev;
         if (rec && rec.sub && OK_STATUS.has(rec.status)) { // ya paga: se cambia de plan en la misma suscripción (Stripe cobra o abona la diferencia)

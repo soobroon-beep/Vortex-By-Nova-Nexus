@@ -484,7 +484,7 @@ let currentView = 'watchView', sheetMode = 'select', editMode = false;
 let pineLastMs = 0, pineRes = {}, pineBusy = {}, pineDirty = {}, pineLast = 0, pineTimer = 0, pineKey = '', pineDraft = {name: '', code: ''}, pineSetSid = null, pineWorker = null, pineNoWorker = false, pineSeq = 0;
 const PINE_MAX = 12; // tope técnico de scripts activos a la vez (rendimiento); el límite de cada plan lo pone indRoom()
 /* Indicadores en el gráfico según tu plan: Gratis hasta 5, Plus hasta 10, Infinity sin límite de plan.
-   Solo se revisa al AGREGAR o encender uno: si bajas de plan, lo que ya tenías puesto no se apaga, solo no puedes sumar más. */
+   Se revisa al agregar o encender uno, y al bajar de plan se apagan los que sobran (CCT_planFit). */
 const IND_LIMIT = {free: 5, plus: 10, infinity: Infinity};
 const indLimit = () => { const t = window.CCTPlans ? CCTPlans.current() : 'free'; return IND_LIMIT[t] != null ? IND_LIMIT[t] : 5; };
 /* Cuentan TODOS los indicadores del gráfico: los comunes, los de VORTEX y también los tuyos (scripts Pine importados, IA…). El volumen no cuenta: viene de serie. */
@@ -7112,7 +7112,7 @@ function applyState(data, soft = false) {
   if (sameChart) updateDrawUI(); else clearTransient(); // mismo gráfico: se conserva la escala manual, la retícula y lo que se esté dibujando
   if (typeof applyLayout === 'function') applyLayout(); syncCtypeBtn(); theme(); renderIndicators(); countIndicators(); renderFrames(); renderWatch(); paintWlBtn(); updateChartHeader(); renderAcct(); renderMoveAlerts();
   if (!sameChart || prevSource !== state.source) { closeWS(); candles = []; ind = {}; loadCandles(); }
-  if (window.CCTPlans && state.plan) CCTPlans.importSaved(state.plan);
+  if (window.CCTPlans && state.plan) CCTPlans.importSaved(state.plan); if (window.CCTPlans && CCTPlans.fitSoon) CCTPlans.fitSoon(); // lo que llegue de otro dispositivo también se ajusta a tu plan
 }
 
 /* ───────── Cuenta de Google + guardado en la nube (Firebase Auth + Firestore) ───────── */
@@ -7362,7 +7362,7 @@ function showWelcome(force) { // force: al tocar algo que necesita tu cuenta (sa
   const ov = document.createElement('div'); ov.className = 'vw-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Bienvenido a VORTEX');
   ov.innerHTML = `<div class="vw-box"><canvas class="vw-fx" aria-hidden="true"></canvas><button type="button" class="vw-x" data-wl="close" aria-label="Cerrar y seguir gratis">✕</button>
     <img class="vw-logo" src="icons/vortex-mark.png" alt="VORTEX">
-    <h2>Bienvenido a VORTEX</h2><p>Inicia sesión con Google para guardar tu gráfico, tus dibujos e indicadores en todos tus dispositivos. Es gratis.</p><p class="vw-trial">Y con tu cuenta nueva: <b>prueba Infinity 7 días gratis</b>, sin tarjeta.</p>
+    <h2>Bienvenido a VORTEX</h2><p>Inicia sesión con Google para guardar tu gráfico, tus dibujos e indicadores en todos tus dispositivos. Es gratis.</p>
     <button type="button" class="google-btn vw-go" data-wl="login"><span class="g">G</span> Iniciar sesión con Google</button>
     <div class="vw-alt"><button type="button" data-wl="close">Seguir sin iniciar sesión</button></div></div>`;
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('open'));
@@ -7384,6 +7384,27 @@ window.CCT_planSave = p => { if (PANE || !fbUser) return; state.plan = p; save()
 var planSeen = '';
 window.CCT_planChanged = t => { try { kickPremium(); } catch {} if (t === planSeen) return; const first = !planSeen; planSeen = t; if (first) return; // al cambiar de plan se recalcula lo que depende de él (liquidaciones, indicadores Nova Nexus)
   try { pineKey = ''; renderIndicators(); countIndicators(); if (candles.length) { calcExtra(); schedulePine(); } scheduleRender(); loadProCode(); } catch {} };
+/* Tu plan bajó (terminó la prueba de 7 días, el pago o BingX): se apaga TODO lo que ya no incluye y queda solo lo de tu plan.
+   Nada se borra: los indicadores, alertas y bots siguen en tus listas, apagados. Lo llama plans.js con el plan ya confirmado por el servidor. */
+window.CCT_planFit = () => {
+  if (PANE || cfgLive) return 0; const before = JSON.stringify([state.indicators, state.pine.map(p => p.on), state.alerts.map(a => a.on), state.layout, (state.scrPush || {}).on]), I_ = state.indicators;
+  if (!planOk('liq')) I_.liqmap = false; if (!planOk('proInd')) { PLUS_IND.forEach(k => { I_[k] = false; }); }
+  const premPine = p => (proSid(p.sid) && !planOk('novaNexus')) || (PLUS_FREE.some(id => p.sid === 'free:' + id) && !planOk('proInd'));
+  for (const p of state.pine) if (p.on && premPine(p)) p.on = false;
+  if (!planOk('novaNexus')) for (const k of NN_KEYS) I_[k] = false;
+  const lim = indLimit(), stdKeys = () => Object.keys(I_).filter(k => I_[k] && !k.startsWith('nn') && k !== 'derivs' && k !== 'volume'); // se quedan los primeros; se apagan los últimos hasta caber en tu plan
+  for (const p of activePine().reverse()) { if (indCount() <= lim) break; p.on = false; }
+  for (const k of stdKeys().reverse()) { if (indCount() <= lim) break; if (isCopy(k)) removeCopy(k); else I_[k] = false; }
+  if (!planOk('novaNexus')) for (const a of state.alerts) if (a.on && a.kind === 'ind' && (a.src === 'nova' || (a.src === 'pine' && proSid(a.sid)))) a.on = false;
+  { const t = window.CCTPlans ? CCTPlans.current() : 'free'; let left = AL_LIMIT[t] != null ? AL_LIMIT[t] : 3; for (const a of state.alerts) if (a.on && --left < 0) a.on = false; } // las más nuevas primero
+  if (!planOk('screener') && state.scrPush && state.scrPush.on) state.scrPush = sanScrPush({...state.scrPush, on: false});
+  const oneChart = !planOk('layouts') && state.layout !== '1'; if (oneChart) { state.layout = layoutNow = '1'; try { localStorage.setItem(LAY_KEY, '1'); } catch {} }
+  try { kickPremium(); } catch {}
+  if (JSON.stringify([state.indicators, state.pine.map(p => p.on), state.alerts.map(a => a.on), state.layout, (state.scrPush || {}).on]) === before) return 0;
+  save(); if (oneChart) applyLayout(); pineKey = ''; renderIndicators(); countIndicators(); renderAlerts(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh();
+  if (candles.length) { calcExtra(); schedulePine(); } scheduleRender(); try { if (window.VortexPush) VortexPush.sync(true); } catch {}
+  toast('Se apagó lo que no incluye tu plan ' + (window.CCTPlans && CCTPlans.current() === 'plus' ? 'Plus' : 'Gratis')); return 1;
+};
 function planOk(f) { return !window.CCTPlans || CCTPlans.can(f); }
 function proSid(sid) { return typeof sid === 'string' && sid.startsWith('cat:') && (window.CCTCatalog || []).some(c => 'cat:' + c.id === sid && c.tier === 'pro'); }
 /* Cambio de cuenta (iniciar o cerrar sesión): Nova Bot Lab, los agentes y los avisos del celular se vuelven a cargar con la cuenta nueva.
@@ -7810,7 +7831,8 @@ window.CCT_tradeHost = {
       const cssW = cv.getBoundingClientRect().width; if (!cv.width || !cssW) return null;
       const k = Math.min(1, (maxW || 1280) / cv.width), w = Math.round(cv.width * k), h = Math.round(cv.height * k), dpr = cv.width / cssW, o = document.createElement('canvas'); o.width = w; o.height = h;
       const g2 = o.getContext('2d'), bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0b0e11'; g2.fillStyle = bg; g2.fillRect(0, 0, w, h); g2.drawImage(cv, 0, 0, w, h);
-      for (const m of marks || []) { if (!(m.p > 0)) continue; const out = m.p > geo.max ? '▲ ' : m.p < geo.min ? '▼ ' : '', y = (out ? (m.p > geo.max ? geo.plotTop + 14 : geo.plotTop + geo.plotH - 14) : Y(m.p)) * dpr * k; // fuera de la vista: etiqueta en el borde con flecha g2.save(); g2.strokeStyle = m.c; g2.lineWidth = Math.max(1.5, 2 * k * dpr / 2); g2.setLineDash(m.dash ? [8, 6] : []); if (!out) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(w, y); g2.stroke(); } g2.setLineDash([]);
+      for (const m of marks || []) { if (!(m.p > 0)) continue; const out = m.p > geo.max ? '▲ ' : m.p < geo.min ? '▼ ' : '', y = (out ? (m.p > geo.max ? geo.plotTop + 14 : geo.plotTop + geo.plotH - 14) : Y(m.p)) * dpr * k; // fuera de la vista: etiqueta en el borde con flecha
+        g2.save(); g2.strokeStyle = m.c; g2.lineWidth = Math.max(1.5, 2 * k * dpr / 2); g2.setLineDash(m.dash ? [8, 6] : []); if (!out) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(w, y); g2.stroke(); } g2.setLineDash([]);
         const tx = `${out}${m.t} ${fmt(m.p)}`, fs = Math.round(Math.max(12, 13 * dpr * k)); g2.font = `700 ${fs}px Inter, system-ui, sans-serif`; const tw = g2.measureText(tx).width + 14; g2.fillStyle = m.c; g2.beginPath(); g2.roundRect ? g2.roundRect(10, y - fs * .85, tw, fs * 1.7, 6) : g2.rect(10, y - fs * .85, tw, fs * 1.7); g2.fill(); g2.fillStyle = '#fff'; g2.textBaseline = 'middle'; g2.fillText(tx, 17, y + 1); g2.restore(); }
       return o;
     } catch { return null; }
@@ -7818,6 +7840,7 @@ window.CCT_tradeHost = {
   },
   get: () => state.tcast || {}, set: patch => { state.tcast = sanTcast({...(state.tcast || {}), ...patch}); save(); },
   discordUrl: () => (state.discord || {}).url || '',
+  uid: () => (window.CCTPlans && CCTPlans.user && CCTPlans.user.uid) || '',
   owner: () => !!(window.CCTPlans && CCTPlans.owner),
   toast: m => toast(m)
 };

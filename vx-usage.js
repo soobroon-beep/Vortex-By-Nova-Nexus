@@ -79,7 +79,7 @@
     $('.us-sub', ov).textContent = D.at ? `Resumen ${ago(D.at)} · se actualiza cada hora · «En línea» en vivo` : 'El primer resumen sale en menos de una hora';
     if (!D.at && !err) { box.innerHTML = `<div class="us-empty"><b>Preparando tu panel…</b><p>El resumen de cuentas y dispositivos se arma cada hora en el servidor. Mientras tanto, «En línea ahora» ya funciona.</p></div>` + onlineHtml(on12, byUid); return; }
     const ql = q.trim().toLowerCase(), wk = now - 7 * 864e5, mo = now - 30 * 864e5;
-    const rows = list.filter(u => (filt === 'all' || (filt === 'act' && u.l >= wk) || (filt === 'new' && u.c >= mo) || (filt === 'pay' && (u.p === 'plus' || u.p === 'infinity')) || (filt === 'app' && u.pwa)) && (!ql || (u.n || '').toLowerCase().includes(ql) || (u.e || '').toLowerCase().includes(ql)));
+    const rows = list.filter(u => (filt === 'all' || (filt === 'act' && u.l >= wk) || (filt === 'new' && u.c >= mo) || (filt === 'pay' && (u.p === 'plus' || u.p === 'infinity') && !(u.t > now)) || (filt === 'trial' && (u.t > now || u.tu)) || (filt === 'app' && u.pwa)) && (!ql || (u.n || '').toLowerCase().includes(ql) || (u.e || '').toLowerCase().includes(ql)));
     box.innerHTML = (err ? `<p class="us-err">${esc(err)}</p>` : '') + `
       <div class="us-kpis">
         ${kpi('En línea ahora', `<span class="us-live"></span>${n(on12.length)}`, 'últimos 12 min', 'hot')}
@@ -93,7 +93,7 @@
       </div>
       <div class="us-card"><div class="us-h"><b>Últimos 30 días</b></div>${chart(D)}</div>
       <div class="us-two">
-        <div class="us-card"><div class="us-h"><b>Planes</b></div>${barList([['Gratis', PL.free || 0, '#8a8f98'], ['Plus', PL.plus || 0, '#f0b90b'], ['Infinity', PL.infinity || 0, '#a98bff'], ['Creador', PL.dev || 0, '#20bf9f']])}</div>
+        <div class="us-card"><div class="us-h"><b>Planes</b></div>${barList([['Gratis', PL.free || 0, '#8a8f98'], ['Plus', PL.plus || 0, '#f0b90b'], ['Infinity', PL.infinity || 0, '#a98bff'], ['Infinity · 7 días gratis', (D.trials || {}).on || 0, '#6f8cff'], ['Creador', PL.dev || 0, '#20bf9f']])}${D.trials && D.trials.done ? `<small class="us-tn">${n(D.trials.done)} ya terminaron su prueba · ${n(D.trials.paid)} pagan hoy</small>` : ''}</div>
         <div class="us-card"><div class="us-h"><b>Dispositivos (30 días)</b></div>${barList([['📱 Celular', V.m || 0, '#38bdf8'], ['💻 PC', V.pc || 0, '#548fff'], ['📲 Tableta', V.tab || 0, '#a98bff'], ['Instalada como app', V.pwa || 0, '#20bf9f']])}</div>
         <div class="us-card"><div class="us-h"><b>Regiones</b><small>por zona horaria</small></div>${(D.tzTop || []).length ? barList(D.tzTop.map(([z, v]) => [esc(tzName(z)), v])) : '<p class="us-mut">Sin datos todavía.</p>'}</div>
         <div class="us-card"><div class="us-h"><b>De dónde llegan</b><small>30 días</small></div>${(D.src || []).length ? barList(D.src.map(([s, v]) => [esc(s), v])) : '<p class="us-mut">La mayoría entra directo (enlace o app instalada).</p>'}</div>
@@ -101,11 +101,12 @@
       ${onlineHtml(on12, byUid)}
       <div class="us-card"><div class="us-h"><b>Cuentas</b><small>${n(rows.length)} de ${n(A.total || list.length)}</small></div>
         <input class="us-q" type="search" placeholder="Buscar por nombre o correo" value="${esc(q)}">
-        <div class="us-chips">${[['all', 'Todas'], ['act', 'Activas 7 días'], ['new', 'Nuevas 30 días'], ['pay', 'De pago'], ['app', 'Con app instalada']].map(([k, t]) => `<button type="button" data-uf="${k}" class="${filt === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-        <div class="us-tbl">${rows.slice(0, more).map(u => { const pl = PL_(u.p); return `<div class="us-u"><span class="us-av">${u.ph ? `<img src="${esc(u.ph)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : esc((u.n || u.e || '?').slice(0, 1).toUpperCase())}</span><div class="us-un"><b>${esc(u.n || 'Sin nombre')}</b><small>${esc(u.e || '')}</small></div><em class="us-pl ${pl[1]}">${pl[0]}</em><div class="us-ud"><small>Creada ${dt(u.c)}</small><small>Activa ${ago(u.l)} ${(u.d || '').split(',').filter(Boolean).map(d => DEV[d] || '').join('')}${u.pwa ? ' · app' : ''}</small></div></div>`; }).join('') || '<p class="us-mut">Nadie con ese filtro.</p>'}</div>
+        <div class="us-chips">${[['all', 'Todas'], ['act', 'Activas 7 días'], ['new', 'Nuevas 30 días'], ['pay', 'De pago'], ['trial', '7 días gratis'], ['app', 'Con app instalada']].map(([k, t]) => `<button type="button" data-uf="${k}" class="${filt === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="us-tbl">${rows.slice(0, more).map(u => { const pl = PL_(u.p); return `<div class="us-u"><span class="us-av">${u.ph ? `<img src="${esc(u.ph)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : esc((u.n || u.e || '?').slice(0, 1).toUpperCase())}</span><div class="us-un"><b>${esc(u.n || 'Sin nombre')}</b><small>${esc(u.e || '')}</small></div><em class="us-pl ${u.t > now ? 't' : pl[1]}">${u.t > now ? `Infinity · 7 días gratis<small>${left(u.t)}</small>` : pl[0]}${u.tu ? '<small>ya usó su prueba</small>' : ''}</em><div class="us-ud"><small>Creada ${dt(u.c)}</small><small>Activa ${ago(u.l)} ${(u.d || '').split(',').filter(Boolean).map(d => DEV[d] || '').join('')}${u.pwa ? ' · app' : ''}</small></div></div>`; }).join('') || '<p class="us-mut">Nadie con ese filtro.</p>'}</div>
         ${rows.length > more ? `<button type="button" class="us-more" data-umore="1">Ver más (${n(rows.length - more)})</button>` : ''}
       </div>`;
   }
+  const left = t => { const d = Math.max(1, Math.ceil((t - Date.now()) / 864e5)); return d === 1 ? 'queda 1 día' : `quedan ${d} días`; };
   const PL_ = p => PLN[p] || PLN.free;
   function onlineHtml(on12, byUid) {
     return `<div class="us-card"><div class="us-h"><b>En línea ahora</b><small>${live === null ? 'no se pudo leer (¿reglas publicadas?)' : n(on12.length) + ' dispositivo(s)'}</small></div>${on12.length ? `<div class="us-tbl">${on12.slice(0, 60).map(p => { const u = p.uid && byUid[p.uid]; return `<div class="us-u sm"><span class="us-av">${DEV[p.dev] || '💻'}</span><div class="us-un"><b>${u ? esc(u.n || u.e) : p.uid ? 'Con cuenta' : 'Visitante sin cuenta'}</b><small>${esc(tzName(p.tz))}${p.pwa ? ' · app instalada' : ''}${p.n > 1 ? ` · ${n(p.n)} visitas` : ' · primera visita'}</small></div><div class="us-ud"><small>${ago(p.at)}</small>${p.plan ? `<em class="us-pl ${PL_(p.plan)[1]}">${PL_(p.plan)[0]}</em>` : ''}</div></div>`; }).join('')}</div>` : '<p class="us-mut">Nadie en este momento.</p>'}</div>`;
@@ -136,5 +137,5 @@
   document.addEventListener('click', e => { if (e.target.closest('#setUsage')) openPanel(); });
   const boot = () => { row(); setInterval(row, 3000); };
   if (document.readyState === 'complete') boot(); else addEventListener('load', boot);
-  window.CCTUsage = {open: openPanel, beat};
+  window.CCTUsage = {open: openPanel, beat, devId};
 })();

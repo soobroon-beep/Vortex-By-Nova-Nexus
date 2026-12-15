@@ -9,6 +9,7 @@
 import {memRoute} from './memoria.mjs'; // Memoria compartida entre Claude, ChatGPT y Gemini (/mem/<llave>/…)
 import {storeOf, MAX_PER_UID, MAX_NEW_PER_IP_DAY} from './devstore.mjs'; // celulares registrados: base D1 (miles) o KV de respaldo
 import {verifyIdToken, saOf, syncPlan, fsGet} from './fbauth.mjs'; // sesión de Firebase verificada y Firestore con la cuenta de servicio
+import {trialRoute} from './trial.mjs'; // prueba de Infinity de 7 días
 import * as SCR from './screener.mjs';
 import {radarInternal, loadState as radarState} from './radar-server.mjs';
 import DOM from '../dominance-core.js';
@@ -775,19 +776,7 @@ export async function planRoute(req, env, path, b, json, fetchFn = fetch) {
   if (!allowHit('plan:' + who.uid, 6, 60e3)) return json({ok: false, error: 'Demasiados intentos; espera un minuto'}, 429);
   const sa = saOf(env); if (!sa) return json({ok: false, setup: true, error: 'El servidor aún no puede guardar planes'}, 503);
   const S = storeOf(env);
-  /* Prueba de Infinity: 7 días gratis, UNA vez por cuenta y solo si nunca tuvo un plan (ni pagado, ni por BingX, ni otra prueba).
-     Para evitar abusos con muchas cuentas: máximo 2 pruebas por red al mes. Se guarda como trialTier/trialEnd (lo que ya entienden la app y planTier). */
-  if (path === '/plan/trial') {
-    const now = Date.now(), cur = (await fsGet(sa, 'plans/' + who.uid, fetchFn)) || {}, prev = await S.mget('itrial:' + who.uid);
-    if (prev) return json({ok: false, used: true, trialEnd: +prev.end || 0, error: 'Tu prueba de Infinity ya se usó en esta cuenta'});
-    if (cur.by === 'creador' || cur.payTier || cur.refTier || cur.trialTier || cur.trialEnd) return json({ok: false, used: true, error: 'La prueba es para cuentas nuevas'});
-    const iph = (await sha256('vx-ip:' + (req.headers.get('cf-connecting-ip') || ''))).slice(0, 24), ipk = 'itrial-ip:' + iph, ipv = (await S.mget(ipk)) || {n: [], };
-    const recent = (ipv.n || []).filter(t => now - t < 30 * 864e5); if (recent.length >= 2) return json({ok: false, error: 'Ya se activaron pruebas desde tu red este mes'}, 429);
-    const trialEnd = now + 7 * 864e5;
-    await S.mset('itrial:' + who.uid, {end: trialEnd, at: now}); await S.mset(ipk, {n: [...recent, now]});
-    const tier = await syncPlan(sa, who.uid, {trialTier: 'infinity', trialEnd, trialKind: 'infinity7'}, fetchFn);
-    return json({ok: true, tier, trialEnd});
-  }
+  if (path === '/plan/trial') return trialRoute(req, env, b, {who, sa, S, json, fetchFn}); // prueba de 7 días: reglas en trial.mjs
   if (path === '/plan/bingx') {
     const bx = String(b.uid == null ? '' : b.uid).replace(/\D/g, ''); if (!/^\d{6,14}$/.test(bx)) return json({ok: false, error: 'UID inválido'}, 400);
     const claim = await S.mget('bx:' + bx); if (claim && claim.uid && claim.uid !== who.uid) return json({ok: false, invited: false, taken: true, error: 'Ese UID de BingX ya activó Infinity en otra cuenta'}, 409);

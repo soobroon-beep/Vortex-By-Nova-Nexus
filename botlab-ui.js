@@ -1043,7 +1043,7 @@ Máximo 3 tips. "patch" es un fragmento de la especificación con el MISMO esque
     paperBusy.delete(sess.id); if (view === 'bot' && cur === b.id && /^(pap|sum|diary)$/.test(tab) && !(document.activeElement && root.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); else if (view === 'lib' || view === 'tourn') render();
   }
   function paperTick(force) { // pone al día las sesiones activas cuando cierra una vela nueva
-    if (!H.history || !desk()) return; const now = Date.now(); riskTick();
+    if (!H.history || !desk() || (window.CCTPlans && !window.CCTPlans.can('botlab'))) return; const now = Date.now(); riskTick(); // sin el plan Infinity los bots esperan (no se borran ni se pausan): siguen al volver al plan
     for (const b of S.bots) for (const s of b.paper || []) { if (s.status !== 'running') continue; const iv = B.IV_MS[s.spec.interval]; if (force || !s.last || now >= s.last.t + 2 * iv) paperUpdate(b, s, true); }
   }
   function tabPap(b) {

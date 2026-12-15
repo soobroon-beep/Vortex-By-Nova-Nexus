@@ -38,7 +38,8 @@ service cloud.firestore {
     function proOk(p) {
       return p.get('by', '') == 'creador' || (p.get('refTier', '') == 'infinity' && (p.get('refEnd', 0) == 0 || p.get('refEnd', 0) > request.time.toMillis()))
           || (p.get('payTier', '') == 'infinity' && p.get('payEnd', 0) > request.time.toMillis() - 86400000)
-          || (p.get('tier', '') == 'infinity' && !('payTier' in p) && !('refTier' in p));   // planes marcados antes de este cambio
+          || (p.get('trialTier', '') == 'infinity' && p.get('trialEnd', 0) > request.time.toMillis())   // prueba de 7 días: solo hasta su fecha
+          || (p.get('tier', '') == 'infinity' && !('payTier' in p) && !('refTier' in p) && !('trialTier' in p));   // planes marcados antes de este cambio
     }
     match /pro/{id} {
       allow read: if request.auth != null
