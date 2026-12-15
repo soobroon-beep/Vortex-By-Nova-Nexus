@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const vm = require('node:vm');
-const paneSizes = src.slice(src.indexOf('function sanPaneSizes('), src.indexOf('/* Preferencias de interfaz'));
+const paneSizes = "const window = {}; " + src.slice(src.indexOf('const DEVS = ['), src.indexOf('/* Preferencias de interfaz'));
 const skip = src.match(/^const K_SKIP = .*$/m)[0];
 const merge = src.slice(src.indexOf('function mergePaneProfiles('), src.indexOf('const CLOUD_MAX'));
 const reconcile = vm.runInNewContext([paneSizes, skip, merge, 'reconcile'].join('\n'));

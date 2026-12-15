@@ -42,7 +42,7 @@
       const q = s => back.querySelector(s), grid = q('.emo-grid'), inp = q('.emo-name');
       const paint = () => { const [n, l] = cats[tab]; grid.innerHTML = `<div class="emo-cat">${n}</div>` + l.map(ch => `<button type="button" class="emo-e${ch === emo ? ' on' : ''}" data-e="${ch}">${ch}</button>`).join(''); grid.scrollTop = 0; back.querySelectorAll('[data-et]').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.et === tab))); };
       paint();
-      const close = v => { document.removeEventListener('keydown', key, true); back.classList.add('ux-out'); setTimeout(() => back.remove(), 160); done(v); };
+      const close = v => { document.removeEventListener('keydown', key, true); back.classList.add('ux-out'); setTimeout(() => back.remove(), 200); done(v); };
       const ok = () => { const name = inp.value.trim().slice(0, 30); if (o.needName !== false && !name) { inp.focus(); inp.classList.add('err'); return; } close({name, emo}); };
       const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } else if (e.key === 'Enter' && e.target === inp) { e.preventDefault(); ok(); } };
       document.addEventListener('keydown', key, true);

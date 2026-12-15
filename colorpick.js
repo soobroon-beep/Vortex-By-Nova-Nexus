@@ -20,7 +20,7 @@
   function paint() { if (pop) pop.innerHTML = html(); }
   function place() {
     if (!pop || !target) return; const r = target.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, m = 8;
-    if (innerWidth <= 640) { pop.style.left = Math.max(m, (innerWidth - w) / 2) + 'px'; pop.style.top = Math.max(m, innerHeight - h - m - 12) + 'px'; return; }
+    if (vxW() <= 640) { pop.style.left = Math.max(m, (innerWidth - w) / 2) + 'px'; pop.style.top = Math.max(m, innerHeight - h - m - 12) + 'px'; return; }
     let x = r.left, y = r.bottom + 6; if (x + w > innerWidth - m) x = innerWidth - w - m; if (y + h > innerHeight - m) y = Math.max(m, r.top - h - 6);
     pop.style.left = Math.max(m, x) + 'px'; pop.style.top = y + 'px';
   }

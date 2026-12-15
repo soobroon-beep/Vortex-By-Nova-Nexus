@@ -202,6 +202,7 @@ function setUpDown(id) { // elegir una combinación: borra los colores puestos a
   if (!UPDN[id]) return; const cs = Object.assign({}, state.chartStyle || {}); for (const k of ['up', 'down', 'upBorder', 'downBorder', 'upWick', 'downWick']) delete cs[k];
   if (id === 'clasico') delete cs.pal; else cs.pal = id; state.chartStyle = sanChartStyle(cs); save(); syncUpDown(); scheduleRender(); toast('Paleta del mercado: ' + UPDN[id].n);
 }
+const DEVS = ['pc', 'tab', 'movil'], DEV = DEVS.includes(window.__vxDev) ? window.__vxDev : 'pc'; // cada aparato de tu cuenta guarda sus propias medidas
 function sanPaneSizes(p) {
   const sizes = {};
   if (p?.paneH && typeof p.paneH === 'object' && !Array.isArray(p.paneH)) {
@@ -222,8 +223,8 @@ function sanPaneSizes(p) {
 /* Preferencias de interfaz que también viajan a la cuenta: altura de paneles, tamaño de paneles, opciones del dibujo (imán, bloquear…) y color/ícono de la app */
 function sanUi(u) {
   const q = u && typeof u === 'object' && !Array.isArray(u) ? u : {}, o = {};
-  const sanPanes = c => { const r = sanPaneSizes(c); if (c && typeof c === 'object') { if (c.man && typeof c.man === 'object' && !Array.isArray(c.man)) { const m = {}; for (const [k, v] of Object.entries(c.man).slice(0, 24)) if (/^[A-Za-z0-9:_-]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[1] > v[0]) m[k] = [+v[0], +v[1]]; r.man = m; } if (Array.isArray(c.order)) r.order = c.order.filter(k => typeof k === 'string' && /^[A-Za-z0-9:_-]{1,40}$/.test(k)).slice(0, 64); } return r; };
-  if (q.panes && typeof q.panes === 'object') { o.panes = {}; for (const k of ['pc', 'movil']) if (q.panes[k]) o.panes[k] = sanPanes(q.panes[k]); } // tamaño de paneles: uno para PC y otro para móvil
+  const sanPanes = c => { const r = sanPaneSizes(c); if (c && typeof c === 'object') { if (c.lay && typeof c.lay === 'object') { r.lay = {}; for (const k of ['side', 'code']) if (c.lay[k] >= 200 && c.lay[k] <= 1200) r.lay[k] = Math.round(c.lay[k]); if (c.lay.sideOff === true) r.lay.sideOff = true; } if (c.man && typeof c.man === 'object' && !Array.isArray(c.man)) { const m = {}; for (const [k, v] of Object.entries(c.man).slice(0, 24)) if (/^[A-Za-z0-9:_-]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[1] > v[0]) m[k] = [+v[0], +v[1]]; r.man = m; } if (Array.isArray(c.order)) r.order = c.order.filter(k => typeof k === 'string' && /^[A-Za-z0-9:_-]{1,40}$/.test(k)).slice(0, 64); } return r; };
+  if (q.panes && typeof q.panes === 'object') { o.panes = {}; for (const k of DEVS) if (q.panes[k]) o.panes[k] = sanPanes(q.panes[k]); if (!q.panes.tab && DEV === 'tab' && q.panes.movil) o.panes.tab = sanPanes(q.panes.movil); } // medidas de PC, tablet y celular por separado (antes la tablet usaba las del celular: las hereda una vez)
   if (q.dopt && typeof q.dopt === 'object' && !Array.isArray(q.dopt)) { const d = {}; for (const k of ['magnet', 'stay', 'lock', 'hide']) if (typeof q.dopt[k] === 'boolean') d[k] = q.dopt[k]; o.dopt = d; }
   if (typeof q.icon === 'string' && /^[a-z][a-z0-9]{2,11}$/.test(q.icon)) o.icon = q.icon;
   if (q.prefs && typeof q.prefs === 'object') o.prefs = CCTPrefs.sanitize(q.prefs);
@@ -266,7 +267,7 @@ function sanDesigns(a) { // diseños guardados (configuración completa del grá
       const q = s.pn, order = Array.isArray(q.order) ? q.order.filter(x => typeof x === 'string').slice(0, 64) : [];
       if (q.byMode) {
         const byMode = {};
-        for (const mode of ['pc', 'movil']) if (q.byMode[mode]) byMode[mode] = sanPaneSizes(q.byMode[mode]);
+        for (const mode of DEVS) if (q.byMode[mode]) byMode[mode] = sanPaneSizes(q.byMode[mode]);
         s.pn = {byMode, order};
       } else s.pn = {paneH: {}, paneScale: 1.25, ...sanPaneSizes(q), order}; // plantillas anteriores
     }
@@ -468,7 +469,7 @@ function vxAsk(o) {
   });
 }
 window.CCT_ask = vxAsk;
-function uxOut(el, ms = 150) { if (!el || el.classList.contains('ux-out')) return; el.classList.add('ux-out'); if (el.id) el.removeAttribute('id'); el.style.pointerEvents = 'none'; setTimeout(() => el.remove(), ms); }
+function uxOut(el, ms = 190) { ms = Math.max(190, ms); /* la salida dura 160 ms: quitarla antes la cortaba */ if (!el) return; if (window.VXMotion && VXMotion.bye && !REDUCED) { el.style.pointerEvents = 'none'; VXMotion.bye(el); return; } if (!el || el.classList.contains('ux-out')) return; el.classList.add('ux-out'); if (el.id) el.removeAttribute('id'); el.style.pointerEvents = 'none'; setTimeout(() => el.remove(), ms); }
 function toast(msg) { if (cfgLive) return; const el = $('#toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 2400); }
 function updateStatus(ok, msg) { $('#connection').textContent = '● ' + msg; $('#connection').className = 'connection ' + (ok ? 'online' : 'offline'); }
 async function getJSON(url, signal) { const r = await fetch(url, {signal}); if (!r.ok) throw Error('Binance HTTP ' + r.status); return r.json(); }
@@ -1555,9 +1556,9 @@ var wlOpenSym = null, wlFab = $('#wlAddFab'); // var: renderWatch() puede llamar
 function placeWlFab() {
   const h = $('#chartSymHead'); if (!wlFab || !h) return;
   const vis = h.offsetParent !== null && h.offsetWidth > 0; wlFab.hidden = !vis; if (!vis) return;
-  const s = innerWidth <= 760 ? 26 : 34, gap = innerWidth <= 760 ? 6 : 8;
+  const s = vxW() <= 760 ? 26 : 34, gap = vxW() <= 760 ? 6 : 8;
   wlFab.style.left = Math.round(h.offsetLeft + h.offsetWidth + gap) + 'px';
-  wlFab.style.top = Math.round(h.offsetTop + Math.min(h.offsetHeight, innerWidth <= 760 ? 44 : 52) / 2 - s / 2) + 'px';
+  wlFab.style.top = Math.round(h.offsetTop + Math.min(h.offsetHeight, vxW() <= 760 ? 44 : 52) / 2 - s / 2) + 'px';
   requestAnimationFrame(() => wlFab.classList.add('ready'));
 }
 function paintWlFab() {
@@ -2345,8 +2346,7 @@ function openSheet(mode = 'select') {
   $('#sheetTitle').textContent = {add: 'Añadir a seguimiento', tools: 'Herramientas de dibujo', indicators: 'Indicadores', select: 'Seleccionar criptomoneda', script: 'Código del script', paste: 'Pegar script de Pine', pine: 'Convertir script de Pine', pineSet: 'Script de Pine', novaSet: 'Nova Nexus'}[mode];
   $('#sheetSearch').style.display = ['tools', 'indicators', 'paste', 'pine', 'pineSet', 'novaSet'].includes(mode) ? 'none' : 'block';
   $('#sheetSearch').value = '';
-  $('#sheetBackdrop').classList.add('open'); $('#sheet').classList.add('open');
-  renderSheet(); if (['add', 'select'].includes(mode)) loadSheetUniverse();
+  renderSheet(); $('#sheetBackdrop').classList.add('open'); $('#sheet').classList.add('open'); /* primero el contenido y luego la animación: así arranca completa */ if (['add', 'select'].includes(mode)) loadSheetUniverse();
 }
 function closeSheet() { $('#sheetBackdrop').classList.remove('open'); $('#sheet').classList.remove('open'); closeSym(); }
 /* ───────── Catálogo de herramientas de dibujo (estilo TradingView) ─────────
@@ -4039,9 +4039,7 @@ let legRows = [], legSig = '', legStruct = '', grips = [], gripDrag = false, tre
    Antes, con rozarlo, el panel cambiaba de tamaño sin querer. Se suelta solo a los 5 s sin usarlo o al tocar otra parte del gráfico. */
 function gripPick(key) { gripSel = key || ''; clearTimeout(gripSelT); if (gripSel) gripSelT = setTimeout(() => gripPick(''), 5000); const box = $('#legendBox'); if (box) box.querySelectorAll('.pane-grip').forEach(el => el.classList.toggle('sel', el.dataset.gk === gripSel)); }
 function gripTap(pt) { const q = grips.find(g0 => Math.abs(g0.y - pt.y) <= 14 && (!geo || (pt.x >= geo.left && pt.x <= geo.w - geo.right))); if (q && q.key !== gripSel) { gripPick(q.key); try { navigator.vibrate && navigator.vibrate(8); } catch {} toast('Panel seleccionado · arrastra su borde para cambiar la altura'); return true; } if (gripSel) gripPick(''); return false; }
-// En varios gráficos manda el modo de la ventana principal, aunque cada gráfico sea estrecho.
-const paneMQ = PANE && window.frameElement?.classList.contains('pane-fr') ? parent.matchMedia('(min-width: 1024px)') : deskMQ;
-let paneMode = paneMQ.matches ? 'pc' : 'movil', paneH = {}, paneScale = 1.25;
+const paneMode = DEV; let paneH = {}, paneScale = 1.25;
 let paneOrder = (() => { try { const o = JSON.parse(localStorage.getItem('cct_paneOrder_v1') || '[]'); return Array.isArray(o) ? o.filter(k => typeof k === 'string').slice(0, 64) : []; } catch { return []; } })(); // orden elegido por el usuario para los paneles (RSI, MACD…)
 /* ───────── Expandir un panel (botón en su esquina de arriba a la derecha) ─────────
    Sale solo al pasar el ratón por un panel (en el celular/tablet, al tocarlo, unos segundos). Al darle clic ese panel ocupa todo el gráfico:
@@ -4134,22 +4132,16 @@ const PANE_KEEP = k => /^pine:|^(rsi|stoch)$/.test(k);
 let paneManSaved = (() => { try { const o = JSON.parse(localStorage.getItem('cct_paneMan_v1') || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
 const paneManKeep = () => paneManSaved;
 function savePaneMan(key) { if (!PANE_KEEP(key)) return; const pm = paneMan[key]; if (pm) paneManSaved[key] = [+pm.min.toPrecision(8), +pm.max.toPrecision(8)]; else delete paneManSaved[key]; try { localStorage.setItem('cct_paneMan_v1', JSON.stringify(paneManSaved)); } catch {} if (typeof syncUi === 'function') syncUi(); }
-let paneRefH = 0; // alto disponible para gráfico + paneles (para guardar la altura de cada panel como proporción y no como píxeles)
-function cachePaneSizes() {
-  if (PANE) return; // las copias de compatibilidad son del gráfico principal
-  try {
-    localStorage.setItem('cct_paneH_v1', JSON.stringify(paneH));
-    localStorage.setItem('cct_paneScale', String(paneScale));
-  } catch {}
-}
-function restorePaneSizes() {
-  const profile = state.ui.panes?.[paneMode];
-  const tab = !PANE && state.tabs.find(t => t.id === state.tab);
-  const tabSizes = tab?.cfg?.pn?.byMode?.[paneMode];
-  const otherTab = profile?.sizeTab && profile.sizeTab !== tab?.id;
-  const sizes = (otherTab || !profile?.paneH) && tabSizes ? tabSizes : profile;
-  paneH = {...sizes?.paneH};
-  paneScale = sizes?.paneScale ?? 1.25;
+let paneRefH = 0; // alto disponible para gráfico + paneles
+/* Las alturas se guardan en píxeles: un panel mide lo que le dejaste aunque cambie la ventana, aparezca una barra o agregues otro panel. Si no cabe se aprieta solo mientras tanto.
+   Antes era una proporción del alto y por eso «al rato» salía más chico. Las guardadas así se convierten una vez, con la app ya acomodada. */
+function paneToPx() { const ks = Object.keys(paneH).filter(k => paneH[k] > 0 && paneH[k] <= 1); if (!ks.length || paneRefH < 220 || gripDrag || document.hidden || paneMax) return; for (const k of ks) paneH[k] = Math.max(40, Math.round(paneH[k] * paneRefH)); savePaneH(); }
+setTimeout(paneToPx, 6000);
+function restorePaneSizes() { // la altura que dejaste en este aparato vale para todas las pestañas; lo guardado en la pestaña solo se usa si aún no hay ninguna
+  if (gripDrag) return;
+  const profile = state.ui.panes?.[paneMode], tab = !PANE && state.tabs.find(t => t.id === state.tab);
+  const sizes = profile?.paneH ? profile : tab?.cfg?.pn?.byMode?.[paneMode] || profile;
+  paneH = {...sizes?.paneH}; paneScale = sizes?.paneScale ?? 1.25;
 }
 function setPaneSizes(target, sizes) {
   const panes = target.ui.panes || {}, prev = panes[paneMode] || {};
@@ -4162,25 +4154,17 @@ function savePaneH() {
   setPaneSizes(state, {paneH, paneScale});
   const tab = !PANE && state.tabs.find(t => t.id === state.tab);
   if (tab) tab.cfg = {...tab.cfg, pn: snapshotPaneSizes(tab.cfg?.pn)};
-  cachePaneSizes(); syncUi();
+  syncUi();
 }
 // Los dos campos antiguos eran compartidos. Se recuperan una vez, solo para la vista que los encontró.
 if (!PANE && !Object.values(state.ui.panes || {}).some(p => p.paneH || p.paneScale) && (lsGet('cct_paneH_v1') || lsGet('cct_paneScale'))) {
   const legacy = sanPaneSizes({paneH: readLocal('cct_paneH_v1'), paneScale: Number(lsGet('cct_paneScale'))});
   state.ui.panes = {...state.ui.panes, [paneMode]: {...state.ui.panes?.[paneMode], ...legacy}};
-  persistLocal();
+  persistLocal(); try { localStorage.removeItem('cct_paneH_v1'); localStorage.removeItem('cct_paneScale'); } catch {}
 }
 restorePaneSizes();
-function changePaneMode() {
-  paneMode = paneMQ.matches ? 'pc' : 'movil';
-  restorePaneSizes(); legSig = ''; scheduleRender();
-}
-if (paneMQ.addEventListener) {
-  paneMQ.addEventListener('change', changePaneMode);
-  if (paneMQ !== deskMQ) window.addEventListener('pagehide', e => { if (!e.persisted) paneMQ.removeEventListener('change', changePaneMode); });
-}
 function syncUi() { // vuelca las preferencias de interfaz al estado (que se guarda en el dispositivo y en la cuenta)
-  const panes = {...state.ui.panes}; panes[paneMode] = {...panes[paneMode], order: paneOrder, man: paneManKeep()};
+  const panes = {...state.ui.panes}; panes[paneMode] = {...panes[paneMode], order: paneOrder, man: paneManKeep(), ...(window.CCT_layGive && !PANE ? {lay: CCT_layGive()} : {})};
   state.ui = sanUi({panes, dopt: DOPT, favBar: FB, symMin: SYMMIN, favs: FAVS, myColors: MYCOL, pillFavs: window.CCT_pillFavs ? window.CCT_pillFavs() : (state.ui || {}).pillFavs, prefs: PR, icon: (window.CCTAppIcons && window.CCTAppIcons.selected) || (state.ui && state.ui.icon) || ''}); save();
 }
 function applyUi() { // al recibir el estado de la cuenta: aplica sus preferencias de interfaz en este dispositivo
@@ -4188,7 +4172,7 @@ function applyUi() { // al recibir el estado de la cuenta: aplica sus preferenci
   if (Array.isArray(u.myColors)) MYCOL = u.myColors.slice(0, 20);
   const pn = u.panes?.[paneMode] || {};
   restorePaneSizes();
-  if (pn.paneH || pn.paneScale) cachePaneSizes();
+  if (pn.lay && window.CCT_layTake) CCT_layTake(pn.lay);
   if (pn.man) { paneManSaved = {...pn.man}; try { localStorage.setItem('cct_paneMan_v1', JSON.stringify(paneManSaved)); } catch {} }
   if (Array.isArray(pn.order)) { paneOrder = pn.order.slice(0, 64); try { localStorage.setItem('cct_paneOrder_v1', JSON.stringify(paneOrder)); } catch {} }
   if (Array.isArray(u.pillFavs) && window.CCT_setPillFavs) window.CCT_setPillFavs(u.pillFavs);
@@ -4361,7 +4345,8 @@ function render() { if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo 
   const end = () => {
     if (!drag) return;
     if (drag.moved && drag.heights === paneH && drag.refH > 0) {
-      paneH[drag.key] = +(paneH[drag.key] / drag.refH).toFixed(4); savePaneH();
+      for (const q of [...paneLayout.bot, ...paneLayout.top]) if (q.key !== drag.key && !(paneH[q.key] > 1)) paneH[q.key] = Math.round(q.h); // los demás paneles a la vista también se quedan como están
+      paneH[drag.key] = Math.round(paneH[drag.key]); savePaneH();
     }
     drag.el.classList.remove('on'); drag = null; gripDrag = false; box.classList.remove('dragging'); legSig = ''; scheduleRender();
   };
@@ -4461,10 +4446,17 @@ function renderCore() {
   { // todos los paneles (volumen, RSI, los de abajo y los de arriba) deben caber en el lienzo: si no, el último (p. ej. el oscilador) quedaba fuera de pantalla y parecía que no se había agregado
     const sum = a => a.reduce((x, y) => x + y, 0), minPlot = Math.max(110, Math.round(h * .3)), room = Math.max(0, h - axisH - top0 - minPlot), tot = rsiH + volH + sum(hBot) + sum(hTop);
     if (tot > room && tot > 0) {
-      const k = room / tot, fl = (v, f) => v ? Math.max(f, Math.round(v * k)) : 0;
+      const cus = (rsiH && PHX.rsi ? rsiH : 0) + sum(hBot.filter((_, i) => isC(panelKeys[i]))) + sum(hTop.filter((_, i) => isC('pine:' + pTop[i].p.sid))), au = tot - cus; let over = tot - room;
+      if (au > 0 && cus > 0) { // primero ceden los paneles automáticos; los que tú mediste solo si no hay de otra
+        const nA = (rsiH && !PHX.rsi ? 1 : 0) + panelKeys.filter(k => !isC(k)).length + pTop.filter(x => !isC('pine:' + x.p.sid)).length, kA = Math.max(Math.min(1, 44 * nA / au), (au - over) / au), g = v => Math.round(v * kA);
+        if (rsiH && !PHX.rsi) rsiH = g(rsiH); hBot = hBot.map((v, i) => isC(panelKeys[i]) ? v : g(v)); hTop = hTop.map((v, i) => isC('pine:' + pTop[i].p.sid) ? v : g(v)); over = rsiH + volH + sum(hBot) + sum(hTop) - room;
+      }
+      if (over > 1) {
+      const k = room / (room + over), fl = (v, f) => v ? Math.max(f, Math.round(v * k)) : 0;
       let f = 36; const apply = () => { rsiH = fl(rsiH0 && rsiH, f); volH = fl(volH0 && volH, f); hBot = hBot.map(v => fl(v, f)); hTop = hTop.map(v => fl(v, f)); };
       const r0 = rsiH, v0 = volH, b0 = hBot.slice(), t0 = hTop.slice(); apply();
       if (rsiH + volH + sum(hBot) + sum(hTop) > Math.max(room, h - axisH - top0 - 80)) { f = 24; rsiH = r0; volH = v0; hBot = b0; hTop = t0; apply(); } // muchos paneles: se reduce el mínimo antes de dejar que alguno desaparezca
+      }
     }
   }
   if (PMXsub) { const full = Math.max(60, h - axisH - top0); if (PMX === 'rsi') rsiH = full; else if (hBot.length) hBot = [full]; else if (hTop.length) hTop = [full]; } // el panel expandido ocupa todo el alto
@@ -6059,10 +6051,10 @@ function applyDesign(d, fromTab = false) {
   if (sn.pn) {
     const panes = state.ui.panes || {}, pn = sn.pn;
     // Una pestaña antigua no indica en qué pantalla se guardó. Si ya existen ambas vistas, manda la medida propia.
-    const legacy = !fromTab || (panes[paneMode] && !panes[paneMode === 'pc' ? 'movil' : 'pc']);
+    const legacy = !fromTab || (panes[paneMode] && !DEVS.some(k => k !== paneMode && panes[k]));
     const sizes = pn.byMode ? pn.byMode[paneMode] : legacy ? pn : null;
     next.ui = {...state.ui, panes: {...panes, [paneMode]: {...panes[paneMode], order: pn.order}}};
-    if (sizes) setPaneSizes(next, sizes);
+    if (sizes && !(fromTab && panes[paneMode]?.paneH)) setPaneSizes(next, sizes); // cambiar de pestaña no toca tus alturas; una plantilla sí trae las suyas
   }
   applyState(next, true); syncUi(); // syncUi vuelca los tamaños y guarda (cuenta incluida)
   priceMan = null; legSig = ''; pineKey = ''; if (candles.length) { calcNova(); calcExtra(); } schedulePine(); scheduleRender();
@@ -7353,9 +7345,9 @@ function acctChanged() {
    Lo que se guarda en el dispositivo (ajustes, tema, Nexus Pixel, cuenta demo, Tu IA, filtros, plantillas, seguimiento sin sesión…) es de UNA cuenta.
    Al entrar con otra cuenta o al cerrar sesión, este dispositivo se limpia y la app se vuelve a abrir: la cuenta nueva ve SOLO lo suyo
    (de su nube) o VORTEX nuevo si es su primera vez, y sin sesión se ve VORTEX nuevo con lo gratis. Lo de cada cuenta sigue guardado en su nube.
-   Se conserva solo lo del aparato: icono instalado, registro de avisos, ancho de paneles, cachés públicas (noticias, macro) y el recorrido de bienvenida. */
+   Se conserva solo lo del aparato: icono instalado, registro de avisos, cachés públicas (noticias, macro) y el recorrido de bienvenida. */
 const ACCT_KEY = 'cct_dev_acct';
-const KEEP_DEV = new Set([ACCT_KEY, 'cct_last_uid', 'cct_push_v1', 'cct_sw_reload', 'cct_layout_v1', 'cct_price_loc', 'cct_news_v1', 'cct_news_seen', 'cct_news_hi', 'cct_news_route', 'cct_macro_v1', 'vortex_tour_done', 'vx-perf', 'vx_dev_id', 'vx_dev_ok']);
+const KEEP_DEV = new Set([ACCT_KEY, 'cct_last_uid', 'cct_push_v1', 'cct_sw_reload', 'cct_price_loc', 'cct_news_v1', 'cct_news_seen', 'cct_news_hi', 'cct_news_route', 'cct_macro_v1', 'vortex_tour_done', 'vx-perf', 'vx_dev_id', 'vx_dev_ok']);
 const devKeyOfAccount = k => /_[A-Za-z0-9]{20,40}$/.test(k); // cct_mobile_v1_<uid>, cct_scripts_v1_<uid>, cct_botlab_v1_<uid>: ya son de esa cuenta (se quedan como su copia local)
 function wipeDevice() {
   const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^(cct_|vx[-_.]|px[-_])/.test(k) && !KEEP_DEV.has(k) && !devKeyOfAccount(k)) out.push(k); } } catch {}
@@ -7475,7 +7467,7 @@ async function packState(str) { // → campos del documento (comprime si el esta
 // Una escritura de otra vista puede tener una revisión global más reciente y medidas antiguas.
 function mergePaneProfiles(preferred, other) {
   let result = preferred;
-  for (const mode of ['pc', 'movil']) {
+  for (const mode of DEVS) {
     const saved = other?.[mode], current = preferred?.[mode];
     if (!saved || (!saved.paneH && !saved.paneScale)) continue;
     if ((current?.paneH || current?.paneScale) && (current.sizeAt || 0) >= (saved.sizeAt || 0)) continue;
@@ -7636,20 +7628,25 @@ async function initCloud() {
   const main = document.querySelector('main'), KEY = 'cct_layout_v1', LIM = {wl: [230, 520, 270], side: [260, 680, 310], code: [340, 980, 520]}; // wl (columna izquierda) ya no se redimensiona: ahora es la barra de dibujo
   let L = {}; try { L = JSON.parse(lsGet(KEY) || '{}') || {}; } catch {}
   const wide = () => window.innerWidth, K = () => document.body.dataset.side === 'codeView' ? 'code' : 'side'; // K: qué ancho se usa (el editor de código guarda el suyo)
+  const nar = () => document.documentElement.classList.contains('vx-nar'); let ov = false; // PC con la ventana angosta: el panel se abre encima del gráfico al tocar su icono (no cambia lo que tienes guardado)
   const apply = () => {
+    const N = nar(); document.body.classList.toggle('side-float', N);
     const mx = k => Math.min(LIM[k][1], Math.max(LIM[k][0], wide() * (k === 'wl' ? .4 : k === 'code' ? .62 : .45)));
     main.style.removeProperty('--wl-w'); document.body.classList.remove('wl-off');
     for (const [k, v] of [['side', '--side-w']]) {
-      const q = K(), v0 = L[q] || (q === 'code' ? Math.max(LIM.code[2], wide() * .34) : 0), off = L[k + 'Off'], w = v0 ? Math.min(mx(q), Math.max(LIM[q][0], v0)) : null;
+      const q = K(), v0 = L[q] || (q === 'code' ? Math.max(LIM.code[2], wide() * .34) : 0), off = N ? !ov : L[k + 'Off'], w = v0 ? Math.min(mx(q), Math.max(LIM[q][0], v0)) : null;
       document.body.classList.toggle(k + '-off', !!off);
-      if (off) main.style.setProperty(v, '0px'); else if (w) main.style.setProperty(v, w + 'px'); else main.style.removeProperty(v);
+      if (N) { main.style.setProperty(v, '0px'); main.style.setProperty('--float-w', Math.round(Math.min(w || (q === 'code' ? 520 : 340), wide() - 70)) + 'px'); } else if (off) main.style.setProperty(v, '0px'); else if (w) main.style.setProperty(v, w + 'px'); else main.style.removeProperty(v);
     }
     const sl = document.getElementById('splitL'), sr = document.getElementById('splitR');
     sl.classList.toggle('collapsed', !!L.wlOff); sr.classList.toggle('collapsed', !!L.sideOff);
     document.getElementById('splitLBtn').textContent = L.wlOff ? '›' : '‹'; document.getElementById('splitRBtn').textContent = L.sideOff ? '‹' : '›';
     scheduleRender();
   };
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch {} };
+  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch {} if (isDesktop()) syncUi(); }; // en este aparato y en tu cuenta (PC, tablet y celular por separado)
+  window.CCT_layGive = () => ({side: L.side, code: L.code, sideOff: !!L.sideOff});
+  window.CCT_layTake = q => { const n = {...L, side: q.side, code: q.code, sideOff: !!q.sideOff}; if (JSON.stringify([n.side, n.code, n.sideOff]) === JSON.stringify([L.side, L.code, !!L.sideOff])) return; L = n; try { localStorage.setItem(KEY, JSON.stringify(L)); } catch {} apply(); };
+  if (state.ui.panes?.[paneMode]?.lay) { const q = state.ui.panes[paneMode].lay; L = {...L, side: q.side, code: q.code, sideOff: !!q.sideOff}; }
   const curW = k => { const el = document.getElementById(k === 'wl' ? 'watchView' : (document.body.dataset.side || 'watchView')); return Math.round(el.getBoundingClientRect().width) || LIM[k][2]; };
   const bind = (id, k) => {
     const el = document.getElementById(id);
@@ -7666,11 +7663,19 @@ async function initCloud() {
   };
   bind('splitR', 'side');
   let lastK = 'side'; window.CCT_sideApply = () => { if (K() !== lastK) { lastK = K(); apply(); } };
-  window.CCT_sideShow = () => { if (L.sideOff) { L.sideOff = false; store(); apply(); } }; // botones fuera de la barra derecha (Discord, abajo) también muestran el panel
+  window.CCT_sideShow = () => { if (nar()) { ov = true; apply(); return; } if (L.sideOff) { L.sideOff = false; store(); apply(); } }; // botones fuera de la barra derecha (Discord, abajo) también muestran el panel
   // al cambiar de panel derecho (indicadores / alertas / ajustes) se mantiene el ancho; si estaba oculto, se muestra al elegir una pestaña
-  document.querySelectorAll('.right-rail [data-side]').forEach(b => b.addEventListener('click', () => { if (L.sideOff) L.sideOff = false; else if (prevSide === b.dataset.side) L.sideOff = true; else return; store(); apply(); })); // si estaba oculto se muestra; tocar el icono del panel abierto lo oculta
+  document.querySelectorAll('.right-rail [data-side]').forEach(b => b.addEventListener('click', () => { if (nar()) { ov = !(ov && prevSide === b.dataset.side); apply(); return; } if (L.sideOff) L.sideOff = false; else if (prevSide === b.dataset.side) L.sideOff = true; else return; store(); apply(); })); // si estaba oculto se muestra; tocar el icono del panel abierto lo oculta
   window.addEventListener('resize', () => { if (isDesktop()) apply(); });
   apply();
+})();
+
+/* Barra de herramientas del gráfico (PC): si no cabe, se desliza con la rueda y sus orillas se desvanecen donde hay más botones */
+(function () {
+  const tb = document.querySelector('.chart-bar .chart-toolbar'); if (!tb || DEV !== 'pc') return;
+  const cut = () => { const m = tb.scrollWidth - tb.clientWidth, x = tb.scrollLeft; tb.classList.toggle('cut-l', m > 2 && x > 2); tb.classList.toggle('cut-r', m > 2 && x < m - 2); };
+  tb.addEventListener('scroll', cut, {passive: true}); if (window.ResizeObserver) new ResizeObserver(cut).observe(tb); setTimeout(cut, 1200);
+  tb.addEventListener('wheel', e => { if (tb.scrollWidth <= tb.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); tb.scrollLeft += e.deltaY; }, {passive: false});
 })();
 
 /* ───────── Arranque ───────── */
@@ -8058,7 +8063,7 @@ function bigLayoutCss() { // reglas de la cuadrícula para 6–10 gráficos (se 
   const st = document.createElement('style'); st.id = 'layBigCss'; st.textContent = css; document.head.appendChild(st);
 }
 const LAY_PANES = {'1': 0, '2v': 1, '2h': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9}, LAY_ICON = id => SV((LAYOUTS.find(l => l[0] === id) || LAYOUTS[0])[2], 16);
-const effLayout = () => state.layout !== '1' && innerWidth < 1024 ? '2h' : state.layout; // en pantalla angosta solo caben uno arriba y otro abajo
+const effLayout = () => state.layout !== '1' && DEV !== 'pc' && innerWidth < 1024 ? '2h' : state.layout; // en pantalla angosta solo caben uno arriba y otro abajo
 function paneSrc(n, want) {
   const order = ['ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'BTCUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'SUIUSDT'];
   const sym = want || order.filter(x => x !== state.symbol)[n - 2] || 'BTCUSDT';
@@ -8134,7 +8139,7 @@ if (PANE) {
   $('#layoutBtn').onclick = e => {
     e.stopPropagation(); const old = $('#layoutMenu'); if (old) { old.remove(); return; }
     const m = document.createElement('div'); m.id = 'layoutMenu'; m.className = 'pop-menu';
-    m.innerHTML = LAYOUTS.filter(l => !(l[0] === '2v' && innerWidth < 700) && !(['3', '4', '5', '6', '7', '8', '9', '10'].includes(l[0]) && innerWidth < 1024)).map(l => `<button data-ly="${l[0]}" class="${state.layout === l[0] ? 'on' : ''}"><span>${LAY_ICON(l[0])}</span>${l[1]}</button>`).join('');
+    m.innerHTML = LAYOUTS.filter(l => !(l[0] === '2v' && vxW() < 700) && !(['3', '4', '5', '6', '7', '8', '9', '10'].includes(l[0]) && vxW() < 1024)).map(l => `<button data-ly="${l[0]}" class="${state.layout === l[0] ? 'on' : ''}"><span>${LAY_ICON(l[0])}</span>${l[1]}</button>`).join('');
     const r = e.currentTarget.getBoundingClientRect(); document.body.appendChild(m);
     m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px'; m.style.top = Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6) + 'px';
     m.onclick = ev => { const k = ev.target.closest('[data-ly]'); if (!k) return; m.remove(); const ly = k.dataset.ly; if (ly === '1') { state.layout = layoutNow = ly; try { localStorage.setItem(LAY_KEY, state.layout); } catch {} save(); applyLayout(); return; } paneWizard(ly); };
