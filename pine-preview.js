@@ -20,11 +20,11 @@
 
   /* Dibuja el resultado `res` (CCTPine.run) en un canvas y devuelve la imagen como data URL (WebP/PNG pequeña). */
   function render(res, cs, o0) {
-    const o = Object.assign({title: (res && res.meta && res.meta.title) || 'Script', scale: 2}, o0 || {});
+    const o = Object.assign({title: (res && res.meta && res.meta.title) || 'Script', scale: 2, w: 600, h: 260, show: 90, bare: false, end: cs.length}, o0 || {}), W = o.w, H = o.h;
     const cv = document.createElement('canvas'); cv.width = W * o.scale; cv.height = H * o.scale;
     const g = cv.getContext('2d'); g.scale(o.scale, o.scale);
     g.fillStyle = '#0b0e14'; g.fillRect(0, 0, W, H);
-    const N = cs.length, hi = N, lo = Math.max(0, N - SHOW), left = 8, right = W - 8, top = 26, bottom = H - 10, step = (right - left) / (hi - lo);
+    const hi = o.end, lo = Math.max(0, hi - o.show), left = o.bare ? 2 : 8, right = W - left, top = o.bare ? 3 : 26, bottom = H - (o.bare ? 3 : 10), step = (right - left) / (hi - lo);
     const X = i => left + (i - lo + .5) * step;
     const overlay = !!(res.meta && res.meta.overlay);
     let mn = Infinity, mx = -Infinity;
@@ -48,7 +48,7 @@
     try { CCTPineDraw.draw(g, res, {X, Y, lo, hi, left, right, top, bottom, step, candles: cs, overlay}); } catch (e) { /* una pieza que no se pueda dibujar no debe tumbar la imagen */ }
     // título (como la leyenda del gráfico)
     g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    g.fillText(String(o.title).slice(0, 52), 10, 17);
+    if (!o.bare) g.fillText(String(o.title).slice(0, 52), 10, 17);
     const url = cv.toDataURL('image/webp', .82);
     return url.startsWith('data:image/webp') ? url : cv.toDataURL('image/png');
   }

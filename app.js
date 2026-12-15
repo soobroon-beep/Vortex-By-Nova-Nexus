@@ -2237,7 +2237,7 @@ function ibItems() {
   const out = [];
   for (const [key, title, desc, col] of indicatorMeta) { if (key.startsWith('nn') || (LEGACY_IND.includes(key) && !state.indicators[key])) continue; out.push({kind: 'std', key, title, desc, col, cat: STD_CAT[key] || 'trend', on: !!state.indicators[key], premium: key === 'liqmap', copyable: !!COPYABLE[key]});
     if (COPYABLE[key]) for (const k of copyKeys(key)) out.push({kind: 'std', key: k, title: stdName(k), desc: 'Copia: tiene su propia configuración', col: sp(k, 'color'), cat: STD_CAT[key] || 'trend', on: true, copy: true}); }
-  for (const f of window.CCTFree || []) { const p = state.pine.find(x => x.sid === 'free:' + f.id); out.push({kind: 'free', key: f.id, sid: 'free:' + f.id, title: f.name, desc: f.desc, col: f.col, art: f.art, cat: f.cat, on: !!(p && p.on), p}); }
+  for (const f of window.CCTFree || []) { const p = state.pine.find(x => x.sid === 'free:' + f.id); out.push({kind: 'free', key: f.id, sid: 'free:' + f.id, title: f.name, desc: f.desc, col: f.col, art: f.art, cat: f.cat, kw: f.kw, pic: !!f.oss, on: !!(p && p.on), p}); }
   for (const c of window.CCTCatalog || []) { const p = catPineOf(c); out.push({kind: 'cat', c, title: nnName(c.name), desc: c.desc, cat: 'nova', on: !!(p && p.on)}); }
   for (const x of userScripts()) { const p = state.pine.find(q => q.sid === x.id); out.push({kind: 'mine', x, title: x.name, desc: '', cat: 'mine', on: !!(p && p.on), p}); }
   return out;
@@ -2245,7 +2245,7 @@ function ibItems() {
 function ibCard(it) {
   const tog = (attr, on, t) => `<button class="toggle ${on ? 'on' : ''}" ${attr} aria-label="${esc(t)}" aria-pressed="${!!on}"></button>`;
   if (it.kind === 'std') return `<div class="ib-card ${it.on ? 'on' : ''}"${it.key === 'liqmap' ? ' data-pl="inf"' : PLUS_IND.includes(it.key) ? ' data-pl="plus"' : ''}>${indArt(it.key, it.col)}<div class="ib-t"><b>${esc(it.title)}${it.premium ? ' <span class="prem-tag"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>PRO</span>' : ''}</b><small>${esc(it.desc)}</small></div><div class="ib-act">${it.copyable ? `<button class="ib-ib ib-copy" data-std-copy="${it.key}" title="Agregar otra ${esc(COPYABLE[it.key])} al gráfico" aria-label="Agregar otra ${esc(COPYABLE[it.key])}">${I('plus', 15)}</button>` : ''}${STD_SCHEMA[it.key] ? `<button class="ib-ib" data-std-set="${it.key}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${tog(`data-ind="${it.key}"`, it.on, it.title)}</div></div>`;
-  if (it.kind === 'free') return `<div class="ib-card ${it.on ? 'on' : ''}"${PLUS_FREE.includes(it.key) ? ' data-pl="plus"' : ''}>${indArt(it.art, it.col)}<div class="ib-t"><b>${esc(it.title)}</b><small>${esc(it.desc)}</small></div><div class="ib-act">${it.p ? `<button class="ib-ib" data-pine-set="${it.sid}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${tog(`data-free="${it.key}"`, it.on, it.title)}</div></div>`;
+  if (it.kind === 'free') return `<div class="ib-card ${it.on ? 'on' : ''}"${PLUS_FREE.includes(it.key) ? ' data-pl="plus"' : ''}>${it.pic ? `<span class="ib-pic"><img src="oss/p/${esc(it.key)}.webp" alt="" loading="lazy" decoding="async" width="88" height="50"></span>` : indArt(it.art, it.col)}<div class="ib-t"><b>${esc(it.title)}</b><small>${esc(it.desc)}</small></div><div class="ib-act">${it.p ? `<button class="ib-ib" data-pine-set="${it.sid}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${tog(`data-free="${it.key}"`, it.on, it.title)}</div></div>`;
   if (it.kind === 'cat') return catalogCards([it.c]);
   const x = it.x, p = it.p, r = p && pineRes[p.sid]; let st = `${x.lines} líneas · ${Math.max(1, Math.round(x.size / 1024))} KB`;
   if (p && p.on && r && !r.ok) st = `<span class="pine-err">Error${r.error.line ? ' · línea ' + r.error.line : ''}: ${esc(r.error.msg)}</span>`;
@@ -2256,23 +2256,36 @@ function ibCard(it) {
     <div class="ib-btns">${p ? `<button class="ib-pill" data-pine-set="${x.id}">${I('gear', 13)} Ajustes</button><button class="ib-pill" data-pine-del="${x.id}">Quitar del gráfico</button>` : `<button class="ib-pill main" data-pine-add="${x.id}">＋ Al gráfico</button>`}${bad ? `<button class="ib-pill warn" data-pine-conv="${x.id}">${I('wrench', 13)} Convertir de nuevo</button>` : ''}<button class="ib-pill" data-ib-view="${x.id}">Código</button><button class="ib-pill del" data-ib-del="${x.id}" aria-label="Eliminar ${esc(x.name)}">${I('trash', 13)}</button></div></div>${p ? `<div class="ib-act">${tog(`data-pine-tog="${x.id}"`, p.on, x.name)}</div>` : ''}</div>`;
 }
 const isProItem = it => (it.kind === 'std' && (it.key === 'liqmap' || PLUS_IND.includes(it.key))) || (it.kind === 'free' && PLUS_FREE.includes(it.key)); // pestaña «Pro»: los indicadores premium que no son Nova Nexus
+/* Con cientos de indicadores, la lista pinta 60 y agrega más al acercarse al final (abrir el panel sigue siendo inmediato) */
+const IB_STEP = 60; let ibMax = IB_STEP;
+const ibMore = left => left > 0 ? `<button class="ib-more" data-ib-more="1">Mostrar más (${left})</button>` : '';
+const ibPage = a => a.slice(0, ibMax).map(ibCard).join('') + ibMore(a.length - ibMax);
+const IB_OSS = '<a class="ib-oss" href="oss-creditos.txt" target="_blank" rel="noopener">Autores y licencias de los indicadores de código abierto</a>';
+function ibFind(all, q) { // todas las palabras, en cualquier orden; primero los que las traen en el nombre
+  const w = q.split(/\s+/).filter(Boolean), out = [];
+  for (const it of all) { const t = ibNorm(it.title); if (w.every(x => t.includes(x))) { out.push([t.startsWith(q) ? 0 : 1, it]); continue; } const f = t + ' ' + ibNorm(it.desc + ' ' + (it.kw || '')); if (w.every(x => f.includes(x))) out.push([2, it]); }
+  return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+function ibGrow(l) { if (!l || !l.querySelector('.ib-more')) return; ibMax += IB_STEP; const y = l.scrollTop; l.innerHTML = ibList(); l.scrollTop = y; }
+document.addEventListener('scroll', e => { const l = e.target; if (l && l.classList && l.classList.contains('ib-list') && l.scrollTop + l.clientHeight > l.scrollHeight - 700) ibGrow(l); }, {capture: true, passive: true});
+document.addEventListener('click', e => { const b = e.target.closest('[data-ib-more]'); if (b) ibGrow(b.closest('.ib-list')); });
 function ibList() {
   const all = ibItems(), q = ibNorm(ibQ).trim(), sec = (t, a) => a.length ? `<div class="ib-sec">${t}</div>${a.map(ibCard).join('')}` : '';
-  if (q) { const hit = all.filter(it => ibNorm(it.title + ' ' + it.desc).includes(q)); return hit.length ? `<div class="ib-sec">${hit.length} resultado${hit.length === 1 ? '' : 's'}</div>` + hit.map(ibCard).join('') : `<div class="ib-empty">Nada coincide con «${esc(ibQ)}».<br>¿Lo tienes en TradingView? Importa su código Pine y se convierte aquí.</div>`; }
+  if (q) { const hit = ibFind(all, q); return hit.length ? `<div class="ib-sec">${hit.length} resultado${hit.length === 1 ? '' : 's'}</div>` + ibPage(hit) : `<div class="ib-empty">Nada coincide con «${esc(ibQ)}».<br>¿Lo tienes en TradingView? Importa su código Pine y se convierte aquí.</div>`; }
   if (ibCat === 'pro') return `<div class="ib-sec">Indicadores Pro · se desbloquean con Plus (Liquidaciones con Infinity)</div>` + all.filter(isProItem).map(ibCard).join('');
   if (ibCat === 'active') { const on = all.filter(it => it.on); return on.length ? on.map(ibCard).join('') : '<div class="ib-empty">No tienes indicadores en el gráfico.<br>Elige uno en «Gratuitos» o en «Mis indicadores».</div>'; }
-  if (ibCat === 'free') return FREE_GROUPS.map(g => sec(IB_CATS.find(c => c[0] === g)[1], all.filter(it => (it.kind === 'std' || it.kind === 'free') && it.cat === g))).join('');
+  if (ibCat === 'free') { let left = ibMax, tot = 0; const out = FREE_GROUPS.map(g => { const a = all.filter(it => (it.kind === 'std' || it.kind === 'free') && it.cat === g), k = Math.max(0, left); tot += a.length; left -= a.length; return sec(IB_CATS.find(c => c[0] === g)[1], a.slice(0, k)); }).join(''); return out + ibMore(tot - ibMax) + (tot > ibMax ? '' : IB_OSS); }
   if (ibCat === 'mine') { const m = all.filter(it => it.kind === 'mine'); return `<div class="ib-import"><div><b>Importa tus indicadores de TradingView</b><small>Pega el código Pine o sube el archivo: se convierte, se prueba en tus velas y se corrige solo si hace falta. Queda guardado en tu cuenta con su imagen.</small></div><div class="ib-btns"><button class="ib-pill main" data-pine-new="1">${I('clipboard', 13)} Pegar código</button><button class="ib-pill" data-ib-file="1">Subir archivo .pine</button></div></div>` + (m.length ? m.map(ibCard).join('') : '<div class="ib-empty">Aún no tienes scripts propios.</div>'); }
-  return all.filter(it => it.cat === ibCat).map(ibCard).join('');
+  { const a = all.filter(it => it.cat === ibCat); return ibPage(a) + (a.some(it => it.pic) && a.length <= ibMax ? IB_OSS : ''); }
 }
 function indBrowser() {
   const all = ibItems(), n = c => c === 'pro' ? all.filter(isProItem).length : c === 'active' ? all.filter(i => i.on).length : c === 'free' ? all.filter(i => i.kind === 'std' || i.kind === 'free').length : all.filter(i => i.cat === c).length;
   return `<div class="ib"><div class="ib-top"><label class="ib-search">${ibIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input id="ibQ" type="search" placeholder="Buscar indicador…" autocomplete="off" value="${esc(ibQ)}"></label><button class="ib-new" data-pine-new="1">${ibIc('<path d="M12 5v14M5 12h14"/>')}<span>Importar Pine</span></button></div>
     <div class="ib-main"><nav class="ib-cats" aria-label="Categorías">${IB_CATS.map(([k, t, ic]) => `<button data-ibcat="${k}" class="${ibCat === k && !ibQ ? 'on' : ''}${k === 'trend' || k === 'osc' || k === 'volume' || k === 'volat' || k === 'struct' ? ' sub' : ''}">${ibIc(ic)}<span>${t}</span><em>${n(k)}</em></button>`).join('')}</nav><div class="ib-list">${ibList()}</div></div></div>`;
 }
-document.addEventListener('input', e => { if (e.target.id !== 'ibQ') return; ibQ = e.target.value; const l = e.target.closest('.ib').querySelector('.ib-list'); if (l) { l.innerHTML = ibList(); l.scrollTop = 0; } e.target.closest('.ib').querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', !ibQ && b.dataset.ibcat === ibCat)); });
+document.addEventListener('input', e => { if (e.target.id !== 'ibQ') return; ibQ = e.target.value; ibMax = IB_STEP; const l = e.target.closest('.ib').querySelector('.ib-list'); if (l) { l.innerHTML = ibList(); l.scrollTop = 0; } e.target.closest('.ib').querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', !ibQ && b.dataset.ibcat === ibCat)); });
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-ibcat]'); if (c) { ibCat = c.dataset.ibcat; ibQ = ''; const box = c.closest('.ib'); const qi = box.querySelector('#ibQ'); if (qi) qi.value = ''; box.querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', b === c)); const l = box.querySelector('.ib-list'); l.innerHTML = ibList(); l.scrollTop = 0; return; }
+  const c = e.target.closest('[data-ibcat]'); if (c) { ibCat = c.dataset.ibcat; ibQ = ''; ibMax = IB_STEP; const box = c.closest('.ib'); const qi = box.querySelector('#ibQ'); if (qi) qi.value = ''; box.querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', b === c)); const l = box.querySelector('.ib-list'); l.innerHTML = ibList(); l.scrollTop = 0; return; }
   const f = e.target.closest('[data-free]'); if (f) { const sid = 'free:' + f.dataset.free, p = state.pine.find(x => x.sid === sid); if (p) { if (!p.on && pineFull()) return; p.on = !p.on; } else { if (pineFull()) return; state.pine.push({sid, on: true, inputs: {}}); } save(); countIndicators(); pineKey = ''; schedulePine(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); scheduleRender(); return; }
   const cv = e.target.closest('[data-pine-conv]'); if (cv) { const x = scripts.find(y => y.id === cv.dataset.pineConv); if (x && window.CCTConvert) { closeSheet(); if (!candles.length) { toast('Abre un gráfico y espera a que carguen las velas'); return; } CCTConvert.open(x.code, x.name, {replaceId: x.id}); } return; }
   const v = e.target.closest('[data-ib-view]'); if (v) { viewScriptId = v.dataset.ibView; openSheet('script'); return; }
@@ -6378,8 +6391,8 @@ const readScripts = () => { const o = readLocal(scriptsKey()); if (typeof o.gz =
 const catalogScripts = () => (window.CCTCatalog || []).filter(c => c.code).map(c => ({id: 'cat:' + c.id, name: c.name, code: c.code, size: 0, lines: c.code.split('\n').length, addedAt: 0, builtin: true}))
   .concat((window.CCTFree || []).map(f => ({id: 'free:' + f.id, name: f.name, code: f.code || '', size: 0, lines: f.code ? f.code.split('\n').length : 0, addedAt: 0, builtin: true, free: true, lazy: !!f.lazy})));
 /* Indicadores de código abierto (free-ind-oss.js): solo se descarga el código del que activas (oss/<id>.txt), así la app no carga ~1 MB de más al abrir */
-const ossCache = {};
-const ossLoad = s => { if (!s || !s.lazy || s.code) return Promise.resolve(); const id = String(s.id).slice(5); return ossCache[id] || (ossCache[id] = fetch(`oss/${encodeURIComponent(id)}.txt`, {cache: 'default'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => { s.code = t; s.lines = t.split('\n').length; const f = (window.CCTFree || []).find(q => q.id === id); if (f) f.code = t; }).catch(() => { delete ossCache[id]; })); };
+const ossCache = {}, isLib = code => /^\/\/@vlib\s/.test(code || ''); // «//@vlib <id>» = indicador de la librería abierta (oss/lib)
+const ossLoad = s => { if (!s || !s.lazy || s.code) return Promise.resolve(); const id = String(s.id).slice(5); if (id.startsWith('lib-')) { s.code = '//@vlib ' + id.slice(4); s.lines = 1; return Promise.resolve(); } return ossCache[id] || (ossCache[id] = fetch(`oss/${encodeURIComponent(id)}.txt`, {cache: 'default'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => { s.code = t; s.lines = t.split('\n').length; const f = (window.CCTFree || []).find(q => q.id === id); if (f) f.code = t; }).catch(() => { delete ossCache[id]; })); };
 const withCatalog = arr => catalogScripts().concat((Array.isArray(arr) ? arr : []).filter(x => x && !x.builtin && !String(x.id).startsWith('cat:')));
 const userScripts = () => scripts.filter(x => !x.builtin && !x.temp); // los de prueba del Laboratorio IA (temp) no se guardan
 let scripts = withCatalog(readScripts()), viewScriptId = null, scriptsRemote = '', scriptsTimer = 0;
@@ -6500,7 +6513,8 @@ function nnName(t) {
   return r ? 'Nova Nexus© - ' + r : 'Nova Nexus©';
 }
 const pineName = sid => { const s = scripts.find(x => x.id === sid); return s ? nnName(s.name) : 'Script'; };
-function pineInline(code, opts) {
+function pineInline(code, opts) { // (los de la librería abierta devuelven una promesa: quien la recibe la espera)
+  if (isLib(code)) return import('./oss/lib/run.js').then(R => R.run(code, opts.cs || candles, opts)).catch(e => ({ok: false, error: {msg: String(e && e.message || e), line: 0}}));
   try { return window.CCTPine ? CCTPine.run(code, opts.cs || candles, opts) : {ok: false, error: {msg: 'El motor de Pine no está disponible', line: 0}}; }
   catch (e) { return {ok: false, error: {msg: String(e && e.message || e), line: 0}}; }
 }
@@ -7543,7 +7557,7 @@ window.CCT_bot = {
     const go = () => { if (t && candles.length) { const i = idxOfTime(t); pan = Math.max(0, Math.round(candles.length - 1 - i - visible / 2)); } scheduleRender(); };
     if (symOf(state.symbol) !== sym || state.interval !== itv) { if (INTERVALS.includes(itv)) state.interval = itv; renderFrames(); selectSymbol(sym); setTimeout(go, 1800); setTimeout(go, 3500); } else { switchView('chartView'); setTimeout(go, 150); }
   },
-  scripts: () => scripts.filter(x => x.code && !x.temp).map(x => ({id: x.id, name: x.name, lines: x.lines, own: !x.builtin})).sort((a, b) => b.own - a.own), // indicadores Pine del usuario (solo lectura)
+  scripts: () => scripts.filter(x => x.code && !x.temp && !isLib(x.code)).map(x => ({id: x.id, name: x.name, lines: x.lines, own: !x.builtin})).sort((a, b) => b.own - a.own), // indicadores Pine del usuario (solo lectura)
   async runPine(sid, sym, itv, cs) { // ejecuta un indicador del usuario sobre las velas dadas (no toca el gráfico ni sus indicadores)
     const x = scripts.find(y => y.id === sid); if (!x) return {ok: false, error: {msg: 'No encuentro ese indicador'}}; const inst = state.pine.find(p => p.sid === sid);
     return pineRunFull(x.code, {cs, inputs: inst && inst.inputs, interval: itv, symbol: sym, name: x.name, timeLimitMs: 30000, alertCap: 30000, logLabels: true});
