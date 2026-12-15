@@ -1,6 +1,6 @@
 # Instalar VORTEX
 
-Abre https://soobroon-beep.github.io/CriptoChart-Terminal/ desde el navegador de tu celular.
+Abre https://vortex-nexus.pages.dev/ desde el navegador de tu celular.
 
 1. En **Ajustes → Aplicación en tu celular**, elige el ícono. El predeterminado es el lazo naranja sobre blanco; también hay diez paletas individuales.
 2. Si cambiaste la selección, toca **Preparar instalación**. La página recarga con el manifiesto correspondiente y vuelve a los ajustes.
@@ -15,13 +15,13 @@ Antes de quitar una instalación, exporta la configuración en Ajustes → Datos
 
 ## Funcionamiento y mantenimiento
 
-- Publicación estática en GitHub Pages; no necesita compilación ni dependencias nuevas.
+- Publicación estática en Cloudflare Pages (`vortex-nexus.pages.dev`, la publica `deploy-pages-cf.yml`); GitHub Pages está apagado. No necesita compilación ni dependencias nuevas.
 - `pwa-icons.js` selecciona un manifiesto estático antes de la instalación. Las 21 variantes tienen el mismo `id` y `scope` para identificar una sola app.
 - Cada variante incluye PNG de 180 (Apple), 192 y 512 píxeles, y una versión maskable de 512 con margen de seguridad.
 - `pwa.js` integra los ajustes, la ayuda de instalación, el aviso sin conexión y el botón de actualización.
 - `sw.js` usa red primero y conserva únicamente archivos locales de interfaz. No guarda respuestas de Binance, noticias/calendario JSON, Firebase, IA, cuentas ni operaciones. Sin internet no hay precios en vivo, noticias nuevas ni sincronización.
 - Incrementa `CACHE` al cambiar archivos de la interfaz. Las actualizaciones del service worker se activan con el botón Actualizar aplicación; nunca se eliminan localStorage ni bases de datos del usuario.
-- El alcance de la aplicación está limitado a `/CriptoChart-Terminal/`, no a otros sitios del mismo dominio.
+- El alcance de la aplicación es la raíz de `vortex-nexus.pages.dev`.
 
 ## Validación
 

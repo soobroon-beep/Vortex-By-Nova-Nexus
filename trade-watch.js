@@ -26,7 +26,7 @@
     if (!t || typeof t !== 'object') return null;
     const side = +t.side === -1 ? -1 : +t.side === 1 ? 1 : 0, entry = num(t.entry);
     const k = String(t.k || ''), b = String(t.b || '').toUpperCase();
-    if (!side || !(entry > 0) || !/^[A-Za-z0-9_.:-]{2,40}(@[a-z]{2,10})?$/.test(k) || !/^[A-Z0-9.]{1,20}$/.test(b)) return null;
+    if (!side || !(entry > 0) || /@yh$/.test(k) || !/^[A-Za-z0-9_.:-]{2,40}(@[a-z]{2,10})?$/.test(k) || !/^[A-Z0-9.]{1,20}$/.test(b)) return null;
     const pos = v => { v = num(v); return v > 0 ? r6(v) : 0; };
     const lv = (Array.isArray(t.lv) ? t.lv : []).map(num).filter(v => v > 0).map(r6);
     return {id: String(t.id || idOf(b, side, entry)).slice(0, 48), k, b, side, entry: r6(entry), lev: Math.max(1, Math.min(200, Math.round(+t.lev) || 1)), tp: pos(t.tp), sl: pos(t.sl), liq: pos(t.liq),

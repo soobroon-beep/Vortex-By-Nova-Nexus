@@ -9,9 +9,9 @@
 import {memRoute} from './memoria.mjs'; // Memoria compartida entre Claude, ChatGPT y Gemini (/mem/<llave>/…)
 import {storeOf, MAX_PER_UID, MAX_NEW_PER_IP_DAY} from './devstore.mjs'; // celulares registrados: base D1 (miles) o KV de respaldo
 import {verifyIdToken, saOf, syncPlan, fsGet} from './fbauth.mjs'; // sesión de Firebase verificada y Firestore con la cuenta de servicio
+import {trialRoute} from './trial.mjs'; // prueba de Infinity de 7 días
 import * as SCR from './screener.mjs';
 import {radarInternal, loadState as radarState} from './radar-server.mjs';
-import {xRoute} from './xpost.mjs'; // trades del creador a su cuenta de X
 import DOM from '../dominance-core.js';
 import TWM from '../trade-watch.js';
 const TW = globalThis.CCTTradeWatch || TWM; // seguimiento de tus trades abiertos (misma lógica que la app)
@@ -70,7 +70,7 @@ export function fmt(p) { // mismo estilo que la app: más decimales en precios p
 
 /* ───────── limpieza de lo que manda la app ───────── */
 export function sanAlert(a) {
-  if (!a || typeof a.id !== 'string' || a.id.length > 40 || a.kind === 'ind' || !/^[A-Z0-9][A-Z0-9_-]{1,24}(@[a-z]{2,12})?$/.test(a.symbol)) return null; // BTCUSDT (Binance) o BTCUSDT@bybit, HYPEUSDT@binancef…
+  if (!a || typeof a.id !== 'string' || a.id.length > 40 || a.kind === 'ind' || !/^([A-Z0-9][A-Z0-9_-]{1,24}(@[a-z]{2,12})?|\^?[A-Z0-9][A-Z0-9.=&-]{0,19}@yh)$/.test(a.symbol)) return null; // BTCUSDT (Binance) o BTCUSDT@bybit, HYPEUSDT@binancef…
   if (!(+a.price > 0) || (a.dir !== 'up' && a.dir !== 'down')) return null;
   const o = {id: a.id, symbol: a.symbol, on: a.on !== false, price: +a.price, dir: a.dir, note: String(a.note || '').slice(0, 140), firedAt: +a.firedAt || 0, firedPrice: Number.isFinite(+a.firedPrice) && a.firedPrice !== null ? +a.firedPrice : null};
   if (a.cond === 'up' || a.cond === 'down') o.cond = a.cond;
@@ -84,7 +84,7 @@ export function sanAlert(a) {
 const IV_OK = new Set(['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d', '3d', '1w', '1M']);
 const jsonOk = (o, max) => { try { return o && typeof o === 'object' && !Array.isArray(o) && JSON.stringify(o).length <= max; } catch { return false; } };
 export function sanInd(a) {
-  if (!a || typeof a.id !== 'string' || a.id.length > 40 || !/^[A-Z0-9][A-Z0-9_-]{1,24}(@[a-z]{2,12})?$/.test(a.symbol) || !IV_OK.has(a.interval) || !['pine', 'std', 'nova', 'smart'].includes(a.src) || !jsonOk(a.spec, 400)) return null;
+  if (!a || typeof a.id !== 'string' || a.id.length > 40 || !/^([A-Z0-9][A-Z0-9_-]{1,24}(@[a-z]{2,12})?|\^?[A-Z0-9][A-Z0-9.=&-]{0,19}@yh)$/.test(a.symbol) || !IV_OK.has(a.interval) || !['pine', 'std', 'nova', 'smart'].includes(a.src) || !jsonOk(a.spec, 400)) return null;
   const o = {id: a.id, symbol: a.symbol, interval: a.interval, src: a.src, sid: typeof a.sid === 'string' ? a.sid.slice(0, 40) : '', spec: a.spec, label: String(a.label || '').slice(0, 120), note: String(a.note || '').slice(0, 140),
     on: a.on !== false, repeat: a.repeat === 'every' ? 'every' : 'once', lastBar: +a.lastBar || 0, firedAt: +a.firedAt || 0, firedInfo: String(a.firedInfo || '').slice(0, 200)};
   if (['app', 'discord', 'both'].includes(a.notify)) o.notify = a.notify;
@@ -268,7 +268,8 @@ const SRC_PRICES = {
   gate: async () => (await (await fetch('https://api.gateio.ws/api/v4/spot/tickers')).json()).map(t => [t.currency_pair, t.last]),
   bitget: async () => (await (await fetch('https://api.bitget.com/api/v2/spot/market/tickers')).json()).data.map(t => [t.symbol, t.lastPr]),
   kucoin: async () => (await (await fetch('https://api.kucoin.com/api/v1/market/allTickers')).json()).data.ticker.map(t => [t.symbol, t.last]),
-  htx: async () => (await (await fetch('https://api.huobi.pro/market/tickers')).json()).data.map(t => [t.symbol, t.close])
+  htx: async () => (await (await fetch('https://api.huobi.pro/market/tickers')).json()).data.map(t => [t.symbol, t.close]),
+  yh: async ks => (await Promise.all(ks.slice(0, 20).map(async k => { const sym = k.split('@')[0], q = await yhQuote(sym); return q ? [sym, q.p] : null; }))).filter(Boolean) // bolsa, índices, forex y materias primas
 };
 export async function otherPrices(keys) { // keys: ['HYPEUSDT@binancef', …] → {'HYPEUSDT@binancef': 75.1, …}
   const by = {}; for (const k of keys) { const i = k.indexOf('@'); if (i > 0) (by[k.slice(i + 1)] = by[k.slice(i + 1)] || []).push(k); }
@@ -558,17 +559,53 @@ async function yahoo(sym) {
 /* Velas de bolsa, índices, divisas y materias primas (Yahoo, datos públicos) para request.security de los scripts de Pine:
    NASDAQ:AAPL, AMEX:SPY, TVC:DXY, CBOE:VIX, COMEX:GC1!… (la app traduce el símbolo de TradingView al de Yahoo). Con caché de 5 min. */
 const YH_TF = {'1m': ['1m', '7d', 1], '5m': ['5m', '60d', 1], '15m': ['15m', '60d', 1], '30m': ['30m', '60d', 1], '1h': ['60m', '730d', 1], '2h': ['60m', '730d', 2], '4h': ['60m', '730d', 4], '1d': ['1d', '10y', 1], '1w': ['1wk', '20y', 1], '1M': ['1mo', 'max', 1]};
+const yhTtl = tf => ['1d', '1w', '1M'].includes(tf) ? 60 : 20; // segundos: el gráfico abierto se actualiza casi en vivo
+const YH_SYM = /^[\^A-Za-z0-9.=&-]{1,20}$/;
+/* Precio y cierre anterior de un símbolo (lista de seguimiento, buscador y alertas) */
+export async function yhQuote(sym, fetchFn = fetch) {
+  for (const host of ['query1', 'query2']) {
+    try {
+      const r = await fetchFn(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=15m`, {headers: {'user-agent': 'Mozilla/5.0 (VORTEX)', accept: 'application/json'}, cf: {cacheTtl: 20, cacheEverything: true}});
+      if (!r.ok) continue; const j = await r.json(), m = j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].meta; if (!m || !Number.isFinite(m.regularMarketPrice)) continue;
+      const prev = Number.isFinite(m.chartPreviousClose) ? m.chartPreviousClose : m.previousClose;
+      return {p: m.regularMarketPrice, prev: Number.isFinite(prev) ? prev : null};
+    } catch {}
+  }
+  return null;
+}
+async function yhQuoteRoute(req, json) {
+  const syms = [...new Set(String(new URL(req.url).searchParams.get('s') || '').split(',').filter(s => YH_SYM.test(s)))].slice(0, 20);
+  if (!syms.length) return json({error: 'Sin símbolos'}, 400);
+  const q = {};
+  await Promise.all(syms.map(async s => { const v = await yhQuote(s); if (v) q[s] = v; }));
+  return json({q});
+}
+/* Buscador de acciones, ETFs, índices, forex y materias primas */
+const YH_CAT = {EQUITY: 'stock', ETF: 'etf', MUTUALFUND: 'etf', INDEX: 'index', CURRENCY: 'forex', FUTURE: 'commodity'};
+export async function yhSearch(q, fetchFn = fetch) {
+  for (const host of ['query1', 'query2']) {
+    try {
+      const r = await fetchFn(`https://${host}.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=20&newsCount=0`, {headers: {'user-agent': 'Mozilla/5.0 (VORTEX)', accept: 'application/json'}, cf: {cacheTtl: 3600, cacheEverything: true}});
+      if (!r.ok) continue; const j = await r.json(); if (!j || !Array.isArray(j.quotes)) continue;
+      return j.quotes.filter(x => x && YH_CAT[x.quoteType] && YH_SYM.test(x.symbol)).map(x => ({sym: String(x.symbol).toUpperCase(), name: String(x.shortname || x.longname || '').slice(0, 60), cat: YH_CAT[x.quoteType], ex: String(x.exchDisp || x.exchange || '').slice(0, 20)}));
+    } catch {}
+  }
+  return null;
+}
 export async function yhCandles(sym, tf, fetchFn = fetch) {
   const [iv, range, agg] = YH_TF[tf] || YH_TF['1d'];
   for (const host of ['query1', 'query2']) {
     try {
-      const r = await fetchFn(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${iv}`, {headers: {'user-agent': 'Mozilla/5.0 (VORTEX)', accept: 'application/json'}, cf: {cacheTtl: 300, cacheEverything: true}});
+      const r = await fetchFn(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${iv}`, {headers: {'user-agent': 'Mozilla/5.0 (VORTEX)', accept: 'application/json'}, cf: {cacheTtl: yhTtl(tf), cacheEverything: true}});
       if (!r.ok) continue; const j = await r.json(), res = j && j.chart && j.chart.result && j.chart.result[0]; if (!res || !res.timestamp) continue;
-      const q = res.indicators.quote[0], t = res.timestamp, out = [], span = agg * 36e5;
+      const q = res.indicators.quote[0], t = res.timestamp, out = [], span = agg * 36e5, step = agg > 1 ? 0 : ({'1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '60m': 36e5}[iv] || 0);
+      const off = ((res.meta && res.meta.gmtoffset) || 0) * 1000, dayOf = ms => Math.floor((ms + off) / 864e5);
       for (let i = 0; i < t.length; i++) {
         const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i]; if (![o, h, l, c].every(Number.isFinite)) continue;
         const ts = agg > 1 ? Math.floor(t[i] * 1000 / span) * span : t[i] * 1000, v = Number.isFinite(q.volume[i]) ? q.volume[i] : 0, last = out[out.length - 1];
-        if (last && last.t === ts) { last.h = Math.max(last.h, h); last.l = Math.min(last.l, l); last.c = c; last.v += v; } else out.push({t: ts, o, h, l, c, v});
+        // Yahoo agrega al final un punto con la hora exacta de la última operación: es la misma vela, no una nueva
+        const same = last && (last.t === ts || (step && ts - last.t < step) || (iv === '1d' && dayOf(ts) === dayOf(last.t)) || (iv === '1wk' && ts - last.t < 6048e5 - 864e5) || (iv === '1mo' && ts - last.t < 27 * 864e5));
+        if (same) { last.h = Math.max(last.h, h); last.l = Math.min(last.l, l); last.c = c; last.v += v; } else out.push({t: ts, o, h, l, c, v});
       }
       if (out.length) return out.slice(-1500);
     } catch {}
@@ -577,12 +614,12 @@ export async function yhCandles(sym, tf, fetchFn = fetch) {
 }
 async function yhRoute(req, json, cors) {
   const u = new URL(req.url), sym = String(u.searchParams.get('s') || ''), tf = String(u.searchParams.get('tf') || '1d');
-  if (!/^[\^A-Za-z0-9.=\-]{1,20}$/.test(sym) || !YH_TF[tf]) return json({error: 'Símbolo o temporalidad no válidos'}, 400);
+  if (!YH_SYM.test(sym) || !YH_TF[tf]) return json({error: 'Símbolo o temporalidad no válidos'}, 400);
   const cache = caches.default, key = new Request(`https://vortex-cache.local/yh/${encodeURIComponent(sym)}/${tf}`);
   const hit = await cache.match(key); if (hit) return new Response(await hit.text(), {headers: {...cors, 'content-type': 'application/json', 'x-cache': 'hit'}});
   const cs = await yhCandles(sym, tf); if (!cs) return json({error: 'Sin datos para ' + sym}, 404);
   const body = JSON.stringify({sym, tf, cs});
-  await cache.put(key, new Response(body, {headers: {'content-type': 'application/json', 'cache-control': 'public, max-age=300'}}));
+  await cache.put(key, new Response(body, {headers: {'content-type': 'application/json', 'cache-control': 'public, max-age=' + yhTtl(tf)}}));
   return new Response(body, {headers: {...cors, 'content-type': 'application/json', 'x-cache': 'miss'}});
 }
 async function macroData() {
@@ -632,10 +669,11 @@ export default {
     if (req.method === 'POST' && (path === '/ind/jobs' || path === '/ind/report')) return indRoute(req, env, path); // alertas con indicador (GitHub Actions) // Nova Bot Lab (GitHub Actions): avisos de tus bots a tus celulares
     if (!ok) return json({error: 'Origen no permitido'}, 403);
     if (!(await rlOk(env, 'RL', 'ip:' + ipOf(req)))) return json({error: 'Demasiadas peticiones seguidas; espera un momento'}, 429); // tope por IP para todo lo público (mercado, macro, registro de avisos…)
-    if (req.method === 'POST' && path === '/x/post') return xRoute(req, env, json); // va antes de leer el cuerpo como texto (lleva la captura)
     if (path === '/ai' || path.startsWith('/ai/')) return aiRoute(req, env, path, json, cors);
     if (req.method === 'GET' && path === '/macro') return macroRoute(env, json, cors);
-    if (req.method === 'GET' && path === '/yh') return yhRoute(req, json, cors); // velas de bolsa/índices/divisas para request.security de Pine
+    if (req.method === 'GET' && path === '/yh') return yhRoute(req, json, cors); // velas de bolsa/índices/divisas (gráfico y request.security de Pine)
+    if (req.method === 'GET' && path === '/yhq') return yhQuoteRoute(req, json);
+    if (req.method === 'GET' && path === '/yhs') { const q = String(new URL(req.url).searchParams.get('q') || '').trim().slice(0, 30); if (!q) return json({r: []}); const r = await yhSearch(q); return r ? json({r}) : json({error: 'Buscador sin respuesta'}, 502); }
     if (req.method === 'GET' && path === '/mkt') { // datos PÚBLICOS de exchanges que bloquean CORS (BingX, KuCoin, MEXC…): solo GET, sin llaves, solo hosts permitidos
       let t; try { t = new URL(new URL(req.url).searchParams.get('u') || ''); } catch { return json({error: 'URL inválida'}, 400); }
       if (t.protocol !== 'https:' || !MKT_HOSTS.has(t.host)) return json({error: 'Exchange no permitido'}, 403);
@@ -738,19 +776,7 @@ export async function planRoute(req, env, path, b, json, fetchFn = fetch) {
   if (!allowHit('plan:' + who.uid, 6, 60e3)) return json({ok: false, error: 'Demasiados intentos; espera un minuto'}, 429);
   const sa = saOf(env); if (!sa) return json({ok: false, setup: true, error: 'El servidor aún no puede guardar planes'}, 503);
   const S = storeOf(env);
-  /* Prueba de Infinity: 7 días gratis, UNA vez por cuenta y solo si nunca tuvo un plan (ni pagado, ni por BingX, ni otra prueba).
-     Para evitar abusos con muchas cuentas: máximo 2 pruebas por red al mes. Se guarda como trialTier/trialEnd (lo que ya entienden la app y planTier). */
-  if (path === '/plan/trial') {
-    const now = Date.now(), cur = (await fsGet(sa, 'plans/' + who.uid, fetchFn)) || {}, prev = await S.mget('itrial:' + who.uid);
-    if (prev) return json({ok: false, used: true, trialEnd: +prev.end || 0, error: 'Tu prueba de Infinity ya se usó en esta cuenta'});
-    if (cur.by === 'creador' || cur.payTier || cur.refTier || cur.trialTier || cur.trialEnd) return json({ok: false, used: true, error: 'La prueba es para cuentas nuevas'});
-    const iph = (await sha256('vx-ip:' + (req.headers.get('cf-connecting-ip') || ''))).slice(0, 24), ipk = 'itrial-ip:' + iph, ipv = (await S.mget(ipk)) || {n: [], };
-    const recent = (ipv.n || []).filter(t => now - t < 30 * 864e5); if (recent.length >= 2) return json({ok: false, error: 'Ya se activaron pruebas desde tu red este mes'}, 429);
-    const trialEnd = now + 7 * 864e5;
-    await S.mset('itrial:' + who.uid, {end: trialEnd, at: now}); await S.mset(ipk, {n: [...recent, now]});
-    const tier = await syncPlan(sa, who.uid, {trialTier: 'infinity', trialEnd, trialKind: 'infinity7'}, fetchFn);
-    return json({ok: true, tier, trialEnd});
-  }
+  if (path === '/plan/trial') return trialRoute(req, env, b, {who, sa, S, json, fetchFn}); // prueba de 7 días: reglas en trial.mjs
   if (path === '/plan/bingx') {
     const bx = String(b.uid == null ? '' : b.uid).replace(/\D/g, ''); if (!/^\d{6,14}$/.test(bx)) return json({ok: false, error: 'UID inválido'}, 400);
     const claim = await S.mget('bx:' + bx); if (claim && claim.uid && claim.uid !== who.uid) return json({ok: false, invited: false, taken: true, error: 'Ese UID de BingX ya activó Infinity en otra cuenta'}, 409);
@@ -957,6 +983,7 @@ async function scrInternal(req, env, path) {
   }
   if (path.startsWith('/radar/')) {
     const h = {self: (p, body) => self(env, p, body), pool, appUrl: APP_URL, aiKey: () => aiKey(env),
+      ai: msgs => openChain(env, 'pixel', msgs, {temperature: .2, max_tokens: 900, json: true}),
       anyRadarDc: async () => { const S = storeOf(env); for (const part of chunkArr(await S.ids('radar'), 30)) for (const [, d] of await S.getMany(part)) if (d && d.radar && dcAllow(d, 'on')) return true; return false; },
       anyRadar: async () => storeOf(env).any('radar'),
       discord: async (t, op) => { if (!(await h.anyRadarDc())) return false; return SCR.postDiscord(String(env.DISCORD_WEBHOOK || '').trim(), [{title: '🛰️ ' + t.title, description: t.body + '\n_Radar de Nexus Pixel · no es asesoría financiera._', color: op.side === 'buy' ? 0x089981 : 0xf23645, timestamp: new Date().toISOString()}]); }};

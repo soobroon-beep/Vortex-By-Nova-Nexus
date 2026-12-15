@@ -1,4 +1,4 @@
-Fecha: Thu Nov 26 23:36:24 UTC 2026
+Fecha: Tue Dec  1 15:09:47 UTC 2026
 nova-sig: subido desde cifrado (349 líneas)
 nova-nexus: sin archivo en el repo (ya protegido)
 nova-osc: sin archivo en el repo (ya protegido)

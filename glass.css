@@ -2581,21 +2581,6 @@ body:not(.signed-in) #settingsView .sg:not(:has(.sg-row:not(.needs-login))){disp
 .light .favbar.fb-mobile .fb-all::before{background:rgba(0,0,0,.14)}
 .pl-top-free{color:#ffd36b;font-weight:750}.light .pl-top-free{color:#a76a00}
 
-/* Planes · pago mensual o anual (2 meses gratis) */
-.pl-per{display:inline-flex;gap:2px;padding:3px;margin:0 0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
-.pl-per button{border:0;background:none;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:650;line-height:1;padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.pl-per button[aria-pressed="true"]{background:rgba(255,255,255,.12);color:#fff}
-.pl-per em{font-style:normal;font-size:10.5px;font-weight:800;color:#20bf9f;background:rgba(32,191,159,.14);padding:3px 6px;border-radius:999px}
-.pl-price:has(.pl-save){flex-wrap:wrap;row-gap:2px}.pl-price .pl-save{flex-basis:100%;max-width:max-content;white-space:nowrap;display:inline-block;margin-top:4px;font-style:normal;font-size:11px;font-weight:800;color:#20bf9f;background:rgba(32,191,159,.14);padding:3px 8px;border-radius:999px}
-.light .pl-per{border-color:rgba(0,0,0,.12);background:rgba(0,0,0,.03)}.light .pl-per button[aria-pressed="true"]{background:rgba(0,0,0,.08);color:#0d1424}
-/* Prueba de Infinity 7 días */
-.pl-trial{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:11px 13px;border-radius:14px;text-align:left;cursor:pointer;color:#fff;
-  border:1px solid rgba(180,123,255,.6);background:linear-gradient(135deg,rgba(124,77,255,.35),rgba(94,160,255,.18));box-shadow:0 8px 26px -10px rgba(140,100,255,.8)}
-.pl-trial svg{flex:none;color:#e3d4ff}.pl-trial span{display:flex;flex-direction:column;gap:2px}.pl-trial b{font-size:14px}.pl-trial small{font-size:11.5px;opacity:.85}
-.pl-trial:not(.on):hover{filter:brightness(1.12)}.pl-trial.on{cursor:default;border-color:rgba(32,191,159,.55);background:rgba(32,191,159,.12)}
-.pl-trial:disabled{opacity:.7}
-.vw-trial{margin-top:-4px!important;font-size:13px;color:#e3d4ff}.vw-trial b{color:#fff}
-
 /* ───────── Configuración › Seguridad y privacidad (security.js) ───────── */
 .sec{margin:8px 0 14px;padding:14px;border-radius:16px;border:1px solid rgba(32,191,159,.28);background:rgba(32,191,159,.05);display:grid;gap:10px;animation:bfIn .25s ease both}
 .sec-hero{display:flex;gap:12px;align-items:flex-start}.sec-hero>svg{width:28px;height:28px;flex:none;color:#20bf9f}.sec-hero b{display:block;font-size:14px}.sec-hero small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:2px}
@@ -2661,6 +2646,57 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 #watchRows .watch-row .spark{flex:0 30 72px!important;width:auto!important;min-width:32px;max-width:72px}
 @media(min-width:1024px){#watchRows .watch-row .spark{max-width:60px}}
 
+/* Acciones, índices, forex y materias primas en el buscador y en Mi seguimiento */
+.coin-icon.trad{background:#33415c;font-size:.9em}
+.coin-icon.trad-stock{background:#3b5bb5}.coin-icon.trad-index{background:#6a4bb0}.coin-icon.trad-forex{background:#1f7a6d}.coin-icon.trad-commodity{background:#9a6b1f}.coin-icon.trad-etf{background:#475569}
+#symTabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+#symTabs button{flex:0 0 auto;white-space:nowrap}
+#symModal.trad-only #symEx{display:none}
+#symModal.trad-only .sym-side{display:none}
+#symModal.trad-only .sym-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+
+/* ───────── Celular acostado (horizontal): el gráfico usa TODA la pantalla y la barra de abajo pasa a un lado ─────────
+   Antes se quedaba en una columna de 480 px al centro. Solo pantallas bajitas y anchas; tablets y computadora no cambian. */
+@media (orientation:landscape) and (max-height:600px) and (max-width:1023px) and (min-aspect-ratio:13/9){
+  html body:not(.pane) #app{display:grid!important;grid-template-columns:calc(56px + env(safe-area-inset-left,0px)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    max-width:none!important;width:100%;margin:0!important;border:0!important;min-height:0!important;height:var(--app-h,100dvh);padding-right:env(safe-area-inset-right,0px)}
+  html body:not(.pane) #app>.topbar{grid-column:2;grid-row:1;height:40px!important;min-height:40px!important;padding-top:2px!important;padding-bottom:2px!important}
+  html body:not(.pane).chart-mode #app>.topbar{display:none!important}
+  html body:not(.pane) #app>main{grid-column:2;grid-row:2;min-height:0;min-width:0;height:100%}
+  html body:not(.pane) #app>.bottom-nav{grid-column:1;grid-row:1/3;display:flex!important;flex-direction:column;align-items:stretch;justify-content:space-around;
+    position:static!important;width:auto!important;height:100%!important;min-height:0!important;margin:0!important;padding:4px 0 4px env(safe-area-inset-left,0px)!important;
+    border:0!important;border-right:1px solid var(--line)!important;border-radius:0!important;transform:none!important;overflow-y:auto;scrollbar-width:none}
+  html body:not(.pane) #app>.bottom-nav button{flex:1 1 0;min-height:44px;width:100%;gap:2px;padding:0!important;transform:none!important}
+  html body:not(.pane) #app>.bottom-nav button small{font-size:8.5px;white-space:nowrap}
+  html body:not(.pane) #chartView{height:100%;min-height:0}
+  html body:not(.pane) #chartView .chart-area{min-height:0!important;flex:1 1 auto}
+  html body:not(.pane) .view:not(.chart-view){min-height:0;overflow-y:auto}
+  html body:not(.pane){--navh:0px!important}
+  html body:not(.pane) #app>main{margin:0!important}
+  html body:not(.pane) #app>main>.view{height:100%!important}
+  html body:not(.pane) #app>main>:is(#watchView,#newsView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView){padding-bottom:20px!important;scroll-padding-bottom:0}
+  html:root body #app>.bottom-nav::before{content:none!important}
+  html body:not(.pane) #app>.bottom-nav button{display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;border-radius:12px}
+  html body:not(.pane) #app>.bottom-nav button.active{background:rgba(84,143,255,.18)!important}
+  html:root body:not(.pane) #app>.bottom-nav button{flex:0 0 48px!important;width:46px!important;min-height:40px;align-self:center;margin:0 auto}
+  html:root body:not(.pane) #app>.bottom-nav button small{display:none!important}
+  /* buscador de activos acostado: pantalla completa y sin renglones de más, para ver más resultados */
+  .sym-backdrop{padding:0!important;align-items:stretch!important}
+  .sym-modal{width:100%!important;max-height:none!important;height:100%!important;border-radius:0!important;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .sym-modal .sym-top{padding-top:4px!important;padding-bottom:0!important}
+  .sym-modal .sym-tabs{min-height:36px;padding-top:2px!important;padding-bottom:2px!important}
+  .sym-modal .sym-tabs button{padding:5px 10px}
+  .sym-modal .sym-search{margin-top:2px!important;margin-bottom:6px!important;height:38px!important;min-height:38px}
+  .sym-modal .sym-search input{padding-top:4px!important;padding-bottom:4px!important}
+  .sym-modal .sym-foot{display:none!important}
+  .sym-modal .sym-side{display:none!important}
+  html .sym-modal .sym-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+  html #symModal.trad-only .sym-body{grid-template-columns:minmax(0,1fr)!important}
+  .chart-symhead{top:3px;left:6px}
+  .bk-panel{bottom:0!important;left:56px!important;max-height:80dvh!important}
+  .sheet{max-height:94dvh!important}
+}
+
 /* ── Logo del exchange junto al nombre de la moneda en el gráfico ── */
 .chart-symhead .sym-title{display:flex;align-items:center;gap:5px}
 .chart-symhead .chart-ex{display:inline-flex;flex:none;font-style:normal;line-height:0}
@@ -2709,3 +2745,29 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 .ck-top{display:flex;align-items:center;gap:9px;margin:2px 2px 8px;font-size:13px;line-height:1.35}.ck-top i{flex:none;width:14px;height:14px;border-radius:50%}.ck-top.green i{background:#20bf9f}.ck-top.yellow i{background:#f0b90b}.ck-top.red i{background:#f23645}
 .ck-list{list-style:none;margin:0 2px 6px;padding:0;font-size:12px;line-height:1.45;max-width:290px}.ck-list li{display:flex;gap:8px;padding:4px 0}.ck-list li>i{flex:none;width:16px;font-style:normal;font-weight:800;text-align:center}.ck-list .ok>i{color:#20bf9f}.ck-list .warn>i{color:#f0b90b}.ck-list .bad>i{color:#f23645}.ck-list .na{color:#868993}
 @media(prefers-reduced-motion:reduce){.tc-think i{animation:none;opacity:.6}}
+/* Planes · pago mensual o anual (2 meses gratis) */
+.pl-per{display:inline-flex;gap:2px;padding:3px;margin:0 0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+.pl-per button{border:0;background:none;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:650;line-height:1;padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.pl-per button[aria-pressed="true"]{background:rgba(255,255,255,.12);color:#fff}
+.pl-per em{font-style:normal;font-size:10.5px;font-weight:800;color:#20bf9f;background:rgba(32,191,159,.14);padding:3px 6px;border-radius:999px}
+.pl-price:has(.pl-save){flex-wrap:wrap;row-gap:2px}.pl-price .pl-save{flex-basis:100%;max-width:max-content;white-space:nowrap;display:inline-block;margin-top:4px;font-style:normal;font-size:11px;font-weight:800;color:#20bf9f;background:rgba(32,191,159,.14);padding:3px 8px;border-radius:999px}
+.light .pl-per{border-color:rgba(0,0,0,.12);background:rgba(0,0,0,.03)}.light .pl-per button[aria-pressed="true"]{background:rgba(0,0,0,.08);color:#0d1424}
+/* Prueba de Infinity 7 días */
+.pl-trial{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:11px 13px;border-radius:14px;text-align:left;cursor:pointer;color:#fff;
+  border:1px solid rgba(180,123,255,.6);background:linear-gradient(135deg,rgba(124,77,255,.35),rgba(94,160,255,.18));box-shadow:0 8px 26px -10px rgba(140,100,255,.8)}
+.pl-trial svg{flex:none;color:#e3d4ff}.pl-trial span{display:flex;flex-direction:column;gap:2px}.pl-trial b{font-size:14px}.pl-trial small{font-size:11.5px;opacity:.85}
+.pl-trial:not(.on):hover{filter:brightness(1.12)}.pl-trial.on{cursor:default;border-color:rgba(32,191,159,.55);background:rgba(32,191,159,.12)}
+.pl-trial:disabled{opacity:.7}
+.pl-manage .pl-btn[data-pl-toyear]{margin-top:8px;font-size:12.5px}
+/* Anuncio de los 7 días gratis: la galaxia de Infinity ocupa la ventana */
+.pl-gift-ov{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(2,3,8,.72);opacity:0;transition:opacity .22s ease;overflow-y:auto}.pl-gift-ov.open{opacity:1}
+.pl-gift{position:relative;width:min(400px,100%);border-radius:26px;overflow:hidden;isolation:isolate;background:#07060f;color:#f4f1ff;border:1px solid rgba(180,140,255,.28);box-shadow:0 30px 80px rgba(0,0,0,.6);opacity:0;transform:translateY(18px) scale(.96);transition:opacity .3s ease,transform .5s cubic-bezier(.16,1,.3,1)}.pl-gift-ov.open .pl-gift{opacity:1;transform:none}
+.pl-gift>.pl-bg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}.pl-gift::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,6,15,0) 12%,rgba(7,6,15,.72) 46%,rgba(7,6,15,.94) 78%)}
+.pl-gift-in{display:flex;flex-direction:column;padding:34px 26px 20px}.pl-gift-ic{align-self:center;display:grid;margin-bottom:18px;color:#ffe3a1;filter:drop-shadow(0 0 16px rgba(245,196,81,.65))}
+.pl-gift h2{margin:0;font-size:25px;line-height:1.15;font-weight:800;text-align:center;letter-spacing:-.2px;text-wrap:balance}.pl-gift p{margin:8px 0 20px;text-align:center;font-size:14px;line-height:1.45;color:#cfc7e8}
+.pl-gift ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:11px}.pl-gift li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}.pl-gift li svg{flex:none;margin-top:2px;color:#ffd36b}
+.pl-gift .pl-btn.inf{min-height:50px;font-size:15.5px;border-radius:15px}.pl-gift-no{border:0;background:none;color:#cfc7e8;font:inherit;font-size:14px;font-weight:600;min-height:44px;margin-top:4px;cursor:pointer;border-radius:12px}.pl-gift-no:hover{color:#fff}
+.pl-gift .pl-msg:empty{display:none}.pl-gift .pl-msg{text-align:center}.pl-gift-n{text-align:center;font-size:12px;line-height:1.45;color:#a79fc4;margin-top:2px;text-wrap:balance}
+.pl-gift-x{position:absolute;top:12px;right:12px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}.pl-gift button:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}
+.us-pl small{display:block;font-size:10px;font-weight:600;opacity:.85;margin-top:1px}.us-pl.t{background:rgba(111,140,255,.18);color:#a9bcff;border-radius:10px;text-align:center}.us-tn{display:block;margin-top:8px;font-size:11.5px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.pl-gift-ov,.pl-gift{transition:none}}

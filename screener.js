@@ -51,11 +51,18 @@
   }
   const kindOfFilter = (r, f) => kindOf(r.sig) === f;
 
+  /* Estrella dorada: las monedas que el radar de Nexus Pixel marcó como gran oportunidad (solo para quien tiene Pixel en su plan). */
+  const STAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>';
+  const pixelOp = r => { const R = window.CCTRadar; if (!R || !R.mark || !window.CCTPlans || !window.CCTPlans.can('pixel')) return null; return R.mark(r.symbol, st.tf, r.sig ? r.sig.side : null); };
+
   function rowHtml(r) {
     const k = kindOf(r.sig), s = r.sig, b = r.name || r.symbol.replace(/USDT$/, ''), chgC = r.chg >= 0 ? 'positive' : 'negative';
     const badge = s ? `<span class="scr-badge ${k}">${s.side === 'buy' ? ICON.up : ICON.down}<b>${s.div ? (s.side === 'buy' ? 'DIV+' : 'DIV-') : LABEL[k]}</b><i title="Vela ${s.age} de ${SIG_BARS} desde que salió la señal">${s.age}/${SIG_BARS}</i></span>` : `<span class="scr-none">${r.ok ? 'Sin señal' : 'Sin datos'}</span>`;
     const extra = s ? `<small>${s.side === 'buy' ? 'Compra' : 'Venta'} · puntaje ${s.score}/5${s.div ? ' · divergencia' : ''} · ${s.ago === 0 ? 'en esta vela (recién salida)' : 'hace ' + s.ago + (s.ago === 1 ? ' vela' : ' velas')}</small>` : `<small>${r.price ? '$' + r.price.toLocaleString('en-US', {maximumFractionDigits: r.price < 1 ? 5 : 2}) : ''}</small>`;
-    return `<button class="scr-row" data-scr-open="${esc(r.symbol)}"><div class="scr-coin"><b>${esc(b)}</b>${extra}</div><div class="scr-px"><span class="${chgC}">${r.chg >= 0 ? '+' : ''}${(+r.chg || 0).toFixed(2)}%</span>${badge}</div><span class="scr-go">${ICON.chev}</span></button>`;
+    const op = pixelOp(r), what = op ? `${op.v === 'fuerte' ? 'Gran oportunidad' : 'Buena oportunidad'} ${op.side === 'buy' ? 'LONG' : 'SHORT'}` : '';
+    const star = op ? `<i class="scr-star" role="img" aria-label="${what} de Nexus Pixel" title="${esc(what + ' de Nexus Pixel · confianza IA ' + op.ai + '%' + (op.why ? '. ' + op.why : ''))}">${STAR}</i>` : '';
+    const tag = op ? `<small class="scr-pix-tx">Nexus Pixel · ${what}</small>` : '';
+    return `<button class="scr-row${op ? ' scr-pix' : ''}" data-scr-open="${esc(r.symbol)}"><div class="scr-coin"><b>${esc(b)}${star}</b>${extra}${tag}</div><div class="scr-px"><span class="${chgC}">${r.chg >= 0 ? '+' : ''}${(+r.chg || 0).toFixed(2)}%</span>${badge}</div><span class="scr-go">${ICON.chev}</span></button>`;
   }
 
   function paint() {
@@ -84,11 +91,12 @@
   }
   function open() {
     const h = H(); if (!h) return; bind(); if (!st.tf) st.tf = TFS.includes(h.interval()) ? h.interval() : '1h';
-    paint(); if (!st.rows.length || Date.now() - st.at > 120e3 || st.tfDone !== st.tf) { st.tfDone = st.tf; scan(); }
+    paint(); if (window.CCTRadar && window.CCTRadar.refresh) window.CCTRadar.refresh(); if (!st.rows.length || Date.now() - st.at > 120e3 || st.tfDone !== st.tf) { st.tfDone = st.tf; scan(); }
   }
   /* Solo los botones que abren el Screener. Ojo: <body data-side="screenerView"> también coincidía, así que CUALQUIER clic (por ejemplo en el
      gráfico) volvía a pintar la lista y la recargaba. */
   document.addEventListener('click', e => { const b = e.target.closest('#scrOpen, [data-side="screenerView"], [data-view="screenerView"]'); if (b && b !== document.body && b !== document.documentElement) open(); });
   document.addEventListener('vx:view', e => { if (e.detail === 'screenerView') open(); }); // tablet y Nexus Pixel abren la sección sin esos botones: antes no cargaba
+  document.addEventListener('vx:radar', () => { if (st.tf) paint(); }); // Pixel encontró (o cerró) una oportunidad: se actualizan las estrellas
   window.CCTScreener = {signalOf, kindOf, open, sortRows, SIG_BARS, rows: () => st.rows.slice(), tf: () => st.tf, busy: () => !!st.busy};
 })();

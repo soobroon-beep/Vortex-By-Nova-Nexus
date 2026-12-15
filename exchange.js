@@ -157,7 +157,7 @@
   const famOf = id => String(id || '').toLowerCase().replace(/^huobi$/, 'htx').replace(/^gateio$/, 'gate').replace(/(usdm|coinm|futures|f)$/, '');
   function onChart(p, key) {
     if (!p || !cfg || !key) return false; const M = root.CCTMarkets; if (!M) return false;
-    const src = M.srcOf(key), sym = M.norm(M.symOf(key)), q = M.splitQ(sym); if (!q || src === 'dom') return false;
+    const src = M.srcOf(key), sym = M.norm(M.symOf(key)), q = M.splitQ(sym); if (!q || src === 'dom' || src === 'yh') return false;
     if (famOf(src) !== famOf(cfg.id)) return false;
     const perpSrc = famOf(cfg.id) + 'f', hasPerp = !!(M.EXCH && M.EXCH[perpSrc]), spot = cfg.market === 'spot';
     if (spot ? M.isPerp(src) : (hasPerp ? src !== perpSrc : M.isPerp(src))) return false;

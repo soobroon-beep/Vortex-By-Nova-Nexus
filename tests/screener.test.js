@@ -29,3 +29,15 @@ test('Screener: el oscilador usa el máx/mín de hl2 (como el Pine del Screener)
   assert.ok(Number.isFinite(hh - ll + av)); // la rama hl2 solo cambia el rango; ambas devuelven series finitas
   assert.ok(Number.isFinite(b.osc[i]));
 });
+
+test('Screener: la estrella de Nexus Pixel solo sale en su moneda, temporalidad y lado, mientras la oportunidad sigue vigente', () => {
+  delete global.document; const R = require('../radar.js'), now = 1e12, op = {symbol: 'SOLUSDT', tf: '1h', side: 'buy', at: now - 36e5, v: 'fuerte', ai: 82};
+  assert.equal(R.markFor([op], 'SOLUSDT', '1h', 'buy', now), op);
+  assert.equal(R.markFor([op], 'SOLUSDT@bingx', '1h', null, now), op); // Mi seguimiento (con exchange) y fila sin señal
+  assert.equal(R.markFor([op], 'SOLUSDT', '4h', 'buy', now), null);
+  assert.equal(R.markFor([op], 'SOLUSDT', '1h', 'sell', now), null); // señal contraria: ya no se marca
+  assert.equal(R.markFor([op], 'BTCUSDT', '1h', 'buy', now), null);
+  assert.equal(R.markFor([op], 'SOLUSDT', '15m', 'buy', now), null);
+  assert.equal(R.markFor([{...op, res: 'loss'}], 'SOLUSDT', '1h', 'buy', now), null); // ya tocó su stop
+  assert.equal(R.markFor([{...op, at: now - 5 * 36e5}], 'SOLUSDT', '1h', 'buy', now), null); // caducó
+});
