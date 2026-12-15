@@ -9,6 +9,10 @@
   if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && self instanceof WorkerGlobalScope) {
     self.onmessage = e => { // protocolo del Worker: {id, code, candles, opts} → {id, result}
       const m = e.data || {};
+      if (/^\/\/@vlib\s/.test(m.code || '')) { // indicador de la librería abierta (oss/lib): su módulo se descarga y corre aquí mismo, con el mismo formato de resultado
+        import(new URL('oss/lib/run.js', self.location.href).href).then(R => R.run(m.code, m.candles, m.opts || {})).catch(err => ({ok: false, error: {msg: String(err && err.message || err), line: 0}})).then(result => self.postMessage({id: m.id, result}));
+        return;
+      }
       try { self.postMessage({id: m.id, result: api.run(m.code, m.candles, m.opts || {})}); }
       catch (err) { self.postMessage({id: m.id, result: {ok: false, error: {msg: String(err && err.message || err), line: 0}}}); }
     };

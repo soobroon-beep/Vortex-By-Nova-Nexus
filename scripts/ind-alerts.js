@@ -24,6 +24,13 @@ async function post(path, body) {
 
 /* Scripts Pine de cada cuenta: tus scripts (Firestore users/<uid>/data/scripts), los del catálogo y los PRO (colección «pro») */
 function catalog() { try { const vm = require('vm'), fs = require('fs'), ctx = {}; vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'catalog.js'), 'utf8'), ctx); return ctx.CCTCatalog || []; } catch { return []; } }
+let freeList = null;
+function freeCode(id) {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..');
+  if (!freeList) { freeList = new Map(); for (const f of ['free-ind.js', 'free-ind-oss.js', 'free-ind-lib.js']) { try { const ctx = {}; require('vm').runInNewContext('var self=this;' + fs.readFileSync(path.join(dir, f), 'utf8'), ctx); for (const x of ctx.CCTFree || []) freeList.set(x.id, x); } catch (e) { console.log('gratuitos', f, e.message); } } }
+  const x = freeList.get(id); if (!x) return null; if (x.lib) return {code: '//@vlib ' + x.lib, name: x.name};
+  if (!x.code && x.lazy) { try { x.code = fs.readFileSync(path.join(dir, 'oss', id + '.txt'), 'utf8'); } catch {} } return x.code ? {code: x.code, name: x.name} : null;
+}
 function makeScripts(db) {
   const cat = catalog(), byUid = new Map(), pro = new Map();
   return async (uid, sid) => {
@@ -32,12 +39,14 @@ function makeScripts(db) {
       if (!db) return null; if (!pro.has(id)) { try { const sn = await db.collection('pro').doc(id).get(); pro.set(id, sn.exists ? sn.data().code : ''); } catch { pro.set(id, ''); } }
       return pro.get(id) ? {code: pro.get(id), name: (c && c.name) || id} : null;
     }
+    if (sid.startsWith('free:')) return freeCode(sid.slice(5)); // indicadores gratuitos (incluidos los de código abierto)
     if (!db || !uid) return null;
     if (!byUid.has(uid)) { let list = []; try { const sn = await db.doc(`users/${uid}/data/scripts`).get(); if (sn.exists) { let it = sn.data().items || '[]'; if (typeof it === 'string' && it.startsWith('gz1:')) it = require('zlib').gunzipSync(Buffer.from(it.slice(4), 'base64')).toString('utf8'); const v = JSON.parse(it); list = Array.isArray(v) ? v : (v.items || []); } } catch {} byUid.set(uid, list); }
     const s = byUid.get(uid).find(x => x && x.id === sid); return s && s.code ? {code: s.code, name: s.name} : null;
   };
 }
 async function pineRun(code, cs, opts, getK) { // igual que la app: si el script pide otra moneda/temporalidad (request.security) se descargan esas velas y se vuelve a correr
+  if (/^\/\/@vlib\s/.test(code)) return (await import('../oss/lib/run.js')).run(code, cs, opts); // indicador de la librería abierta
   let res = Pine.run(code, cs, Object.assign({timeLimitMs: 60000, alertCap: 30000}, opts));
   if (res && res.ok && res.needs && res.needs.length) {
     const sec = {}; for (const n of res.needs.slice(0, 40)) { try { sec[n.symbol + '|' + n.interval] = await getK(n.symbol, n.interval); } catch {} }
