@@ -516,6 +516,8 @@ function setSide(id) {
   document.body.dataset.side = id;
   if (id === 'lensView' && window.CCTLens) CCTLens.open(); // Nexus Lens (lens.js): se pinta y lee tu exchange al abrirlo
   if (id === 'mapView' && window.CCTMap) CCTMap.open(); // Radar del mercado (market-map.js)
+  if (id === 'codeView' && window.CCTCode) CCTCode.show(); // Editor de código (pine-editor.js)
+  if (window.CCT_sideApply) CCT_sideApply(); // el editor de código tiene su propio ancho
   $$('.right-rail [data-side]').forEach(b => b.classList.toggle('active', b.dataset.side === (id === 'customView' || id === 'notifView' ? 'settingsView' : id)));
 }
 /* Tablet en horizontal: Seguimiento, Noticias, IA, Bots… se abren en una columna a la derecha y el gráfico sigue a la vista (pantalla dividida) */
@@ -525,13 +527,14 @@ addEventListener('resize', () => { const sp = tabSplitOk() && currentView !== 'c
 function switchView(id) {
   if (!viewAllowed(id)) { viewDenied(id); if (!viewAllowed(currentView)) id = 'chartView'; else return; }
   if (isDesktop()) { // computadora: seguimiento + gráfico siempre visibles; Indicadores/Ajustes en el panel derecho
-    if (id === 'watchView' || id === 'newsView' || id === 'aiView' || id === 'settingsView' || id === 'alertsView' || id === 'screenerView' || id === 'lensView' || id === 'mapView' || id === 'discordView' || id === 'botLabView' || id === 'customView' || id === 'notifView' || id === 'devView') { setSide(id); if (id === 'customView') renderCustom(); if (id === 'notifView') { renderPrefs(); if (window.VortexPush) VortexPush.render(); } if (id === 'watchView') { wlOpenSym = null; renderWatch(); } if (id === 'alertsView') { renderAlerts(); checkAlertsPoll(); } return; }
+    if (id === 'watchView' || id === 'newsView' || id === 'aiView' || id === 'settingsView' || id === 'alertsView' || id === 'screenerView' || id === 'lensView' || id === 'mapView' || id === 'discordView' || id === 'botLabView' || id === 'customView' || id === 'notifView' || id === 'codeView' || id === 'devView') { setSide(id); if (id === 'customView') renderCustom(); if (id === 'notifView') { renderPrefs(); if (window.VortexPush) VortexPush.render(); } if (id === 'watchView') { wlOpenSym = null; renderWatch(); } if (id === 'alertsView') { renderAlerts(); checkAlertsPoll(); } return; }
     id = 'chartView';
   }
   if (id === 'alertsView' && currentView !== id && !SUB_VIEWS.includes(currentView)) alBackTo = currentView;
   currentView = id; try { wakeSync(); } catch {} if (id === 'customView') renderCustom(); if (id === 'notifView') { renderPrefs(); if (window.VortexPush) VortexPush.render(); }
   if (id === 'lensView' && window.CCTLens) CCTLens.open();
   if (id === 'mapView' && window.CCTMap) CCTMap.open();
+  if (id === 'codeView' && window.CCTCode) CCTCode.show();
   $$('.view').forEach(x => x.classList.toggle('active', x.id === id));
   $$('.bottom-nav button').forEach(x => x.classList.toggle('active', x.dataset.view === id));
   { const ta = $('#topAlertsBtn'); if (ta) ta.classList.toggle('active', id === 'alertsView'); } // celular: Alertas vive arriba, junto a Notificaciones
@@ -2242,10 +2245,11 @@ function ibItems() {
   for (const x of userScripts()) { const p = state.pine.find(q => q.sid === x.id); out.push({kind: 'mine', x, title: x.name, desc: '', cat: 'mine', on: !!(p && p.on), p}); }
   return out;
 }
+const codeBtn = (t, id, n) => codeOk(t, id) ? `<button class="ib-ib" data-code="${esc(id)}" data-code-t="${t}" title="Ver código" aria-label="Ver código de ${esc(n)}">${ibIc(IC_CODE)}</button>` : '';
 function ibCard(it) {
   const tog = (attr, on, t) => `<button class="toggle ${on ? 'on' : ''}" ${attr} aria-label="${esc(t)}" aria-pressed="${!!on}"></button>`;
-  if (it.kind === 'std') return `<div class="ib-card ${it.on ? 'on' : ''}"${it.key === 'liqmap' ? ' data-pl="inf"' : PLUS_IND.includes(it.key) ? ' data-pl="plus"' : ''}>${indArt(it.key, it.col)}<div class="ib-t"><b>${esc(it.title)}${it.premium ? ' <span class="prem-tag"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>PRO</span>' : ''}</b><small>${esc(it.desc)}</small></div><div class="ib-act">${it.copyable ? `<button class="ib-ib ib-copy" data-std-copy="${it.key}" title="Agregar otra ${esc(COPYABLE[it.key])} al gráfico" aria-label="Agregar otra ${esc(COPYABLE[it.key])}">${I('plus', 15)}</button>` : ''}${STD_SCHEMA[it.key] ? `<button class="ib-ib" data-std-set="${it.key}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${tog(`data-ind="${it.key}"`, it.on, it.title)}</div></div>`;
-  if (it.kind === 'free') return `<div class="ib-card ${it.on ? 'on' : ''}"${PLUS_FREE.includes(it.key) ? ' data-pl="plus"' : ''}>${it.pic ? `<span class="ib-pic"><img src="oss/p/${esc(it.key)}.webp" alt="" loading="lazy" decoding="async" width="88" height="50"></span>` : indArt(it.art, it.col)}<div class="ib-t"><b>${esc(it.title)}</b><small>${esc(it.desc)}</small></div><div class="ib-act">${it.p ? `<button class="ib-ib" data-pine-set="${it.sid}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${tog(`data-free="${it.key}"`, it.on, it.title)}</div></div>`;
+  if (it.kind === 'std') return `<div class="ib-card ${it.on ? 'on' : ''}"${it.key === 'liqmap' ? ' data-pl="inf"' : PLUS_IND.includes(it.key) ? ' data-pl="plus"' : ''}>${indArt(it.key, it.col)}<div class="ib-t"><b>${esc(it.title)}${it.premium ? ' <span class="prem-tag"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>PRO</span>' : ''}</b><small>${esc(it.desc)}</small></div><div class="ib-act">${it.copyable ? `<button class="ib-ib ib-copy" data-std-copy="${it.key}" title="Agregar otra ${esc(COPYABLE[it.key])} al gráfico" aria-label="Agregar otra ${esc(COPYABLE[it.key])}">${I('plus', 15)}</button>` : ''}${STD_SCHEMA[it.key] ? `<button class="ib-ib" data-std-set="${it.key}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${codeBtn('std', it.key, it.title)}${tog(`data-ind="${it.key}"`, it.on, it.title)}</div></div>`;
+  if (it.kind === 'free') return `<div class="ib-card ${it.on ? 'on' : ''}"${PLUS_FREE.includes(it.key) ? ' data-pl="plus"' : ''}>${it.pic ? `<span class="ib-pic"><img src="oss/p/${esc(it.key)}.webp" alt="" loading="lazy" decoding="async" width="88" height="50"></span>` : indArt(it.art, it.col)}<div class="ib-t"><b>${esc(it.title)}</b><small>${esc(it.desc)}</small></div><div class="ib-act">${it.p ? `<button class="ib-ib" data-pine-set="${it.sid}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${codeBtn('pine', it.sid, it.title)}${tog(`data-free="${it.key}"`, it.on, it.title)}</div></div>`;
   if (it.kind === 'cat') return catalogCards([it.c]);
   const x = it.x, p = it.p, r = p && pineRes[p.sid]; let st = `${x.lines} líneas · ${Math.max(1, Math.round(x.size / 1024))} KB`;
   if (p && p.on && r && !r.ok) st = `<span class="pine-err">Error${r.error.line ? ' · línea ' + r.error.line : ''}: ${esc(r.error.msg)}</span>`;
@@ -2253,7 +2257,7 @@ function ibCard(it) {
   else if (p && p.on && !r) st += ' · calculando…';
   const bad = (p && r && (!r.ok || r.warnings.some(w => w.level === 'unsupported'))) || scriptPrev(x) === 'err';
   return `<div class="ib-card mine ${it.on ? 'on' : ''}"><div class="ib-thumb">${prevImg(x)}</div><div class="ib-t"><b>${esc(nnName(x.name))}</b><small>${st}</small>
-    <div class="ib-btns">${p ? `<button class="ib-pill" data-pine-set="${x.id}">${I('gear', 13)} Ajustes</button><button class="ib-pill" data-pine-del="${x.id}">Quitar del gráfico</button>` : `<button class="ib-pill main" data-pine-add="${x.id}">＋ Al gráfico</button>`}${bad ? `<button class="ib-pill warn" data-pine-conv="${x.id}">${I('wrench', 13)} Convertir de nuevo</button>` : ''}<button class="ib-pill" data-ib-view="${x.id}">Código</button><button class="ib-pill del" data-ib-del="${x.id}" aria-label="Eliminar ${esc(x.name)}">${I('trash', 13)}</button></div></div>${p ? `<div class="ib-act">${tog(`data-pine-tog="${x.id}"`, p.on, x.name)}</div>` : ''}</div>`;
+    <div class="ib-btns">${p ? `<button class="ib-pill" data-pine-set="${x.id}">${I('gear', 13)} Ajustes</button><button class="ib-pill" data-pine-del="${x.id}">Quitar del gráfico</button>` : `<button class="ib-pill main" data-pine-add="${x.id}">＋ Al gráfico</button>`}${bad ? `<button class="ib-pill warn" data-pine-conv="${x.id}">${I('wrench', 13)} Convertir de nuevo</button>` : ''}${codeOk('pine', x.id) ? `<button class="ib-pill" data-code="${x.id}">${ibIc(IC_CODE).replace(/17/g, '13')} Código</button>` : ''}<button class="ib-pill del" data-ib-del="${x.id}" aria-label="Eliminar ${esc(x.name)}">${I('trash', 13)}</button></div></div>${p ? `<div class="ib-act">${tog(`data-pine-tog="${x.id}"`, p.on, x.name)}</div>` : ''}</div>`;
 }
 const isProItem = it => (it.kind === 'std' && (it.key === 'liqmap' || PLUS_IND.includes(it.key))) || (it.kind === 'free' && PLUS_FREE.includes(it.key)); // pestaña «Pro»: los indicadores premium que no son Nova Nexus
 /* Con cientos de indicadores, la lista pinta 60 y agrega más al acercarse al final (abrir el panel sigue siendo inmediato) */
@@ -2280,7 +2284,7 @@ function ibList() {
 }
 function indBrowser() {
   const all = ibItems(), n = c => c === 'pro' ? all.filter(isProItem).length : c === 'active' ? all.filter(i => i.on).length : c === 'free' ? all.filter(i => i.kind === 'std' || i.kind === 'free').length : all.filter(i => i.cat === c).length;
-  return `<div class="ib"><div class="ib-top"><label class="ib-search">${ibIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input id="ibQ" type="search" placeholder="Buscar indicador…" autocomplete="off" value="${esc(ibQ)}"></label><button class="ib-new" data-pine-new="1">${ibIc('<path d="M12 5v14M5 12h14"/>')}<span>Importar Pine</span></button></div>
+  return `<div class="ib"><div class="ib-top"><label class="ib-search">${ibIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input id="ibQ" type="search" placeholder="Buscar indicador…" autocomplete="off" value="${esc(ibQ)}"></label><button class="ib-new alt" data-code-open="1" title="Editor de código">${ibIc(IC_CODE)}<span>Editor</span></button><button class="ib-new" data-pine-new="1">${ibIc('<path d="M12 5v14M5 12h14"/>')}<span>Importar Pine</span></button></div>
     <div class="ib-main"><nav class="ib-cats" aria-label="Categorías">${IB_CATS.map(([k, t, ic]) => `<button data-ibcat="${k}" class="${ibCat === k && !ibQ ? 'on' : ''}${k === 'trend' || k === 'osc' || k === 'volume' || k === 'volat' || k === 'struct' ? ' sub' : ''}">${ibIc(ic)}<span>${t}</span><em>${n(k)}</em></button>`).join('')}</nav><div class="ib-list">${ibList()}</div></div></div>`;
 }
 document.addEventListener('input', e => { if (e.target.id !== 'ibQ') return; ibQ = e.target.value; ibMax = IB_STEP; const l = e.target.closest('.ib').querySelector('.ib-list'); if (l) { l.innerHTML = ibList(); l.scrollTop = 0; } e.target.closest('.ib').querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', !ibQ && b.dataset.ibcat === ibCat)); });
@@ -2288,7 +2292,6 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-ibcat]'); if (c) { ibCat = c.dataset.ibcat; ibQ = ''; ibMax = IB_STEP; const box = c.closest('.ib'); const qi = box.querySelector('#ibQ'); if (qi) qi.value = ''; box.querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', b === c)); const l = box.querySelector('.ib-list'); l.innerHTML = ibList(); l.scrollTop = 0; return; }
   const f = e.target.closest('[data-free]'); if (f) { const sid = 'free:' + f.dataset.free, p = state.pine.find(x => x.sid === sid); if (p) { if (!p.on && pineFull()) return; p.on = !p.on; } else { if (pineFull()) return; state.pine.push({sid, on: true, inputs: {}}); } save(); countIndicators(); pineKey = ''; schedulePine(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); scheduleRender(); return; }
   const cv = e.target.closest('[data-pine-conv]'); if (cv) { const x = scripts.find(y => y.id === cv.dataset.pineConv); if (x && window.CCTConvert) { closeSheet(); if (!candles.length) { toast('Abre un gráfico y espera a que carguen las velas'); return; } CCTConvert.open(x.code, x.name, {replaceId: x.id}); } return; }
-  const v = e.target.closest('[data-ib-view]'); if (v) { viewScriptId = v.dataset.ibView; openSheet('script'); return; }
   const fl = e.target.closest('[data-ib-file]'); if (fl) { $('#scriptFile').click(); return; }
   const d = e.target.closest('[data-ib-del]'); if (d) { const x = scripts.find(y => y.id === d.dataset.ibDel); if (x) vxAsk({title: '¿Eliminar este indicador?', text: `«${x.name}» se quita de tus indicadores.`, ok: 'Eliminar', danger: true, always: true}).then(y => { if (!y) return; scripts = scripts.filter(y2 => y2.id !== x.id); state.pine = state.pine.filter(q => q.sid !== x.id); delete pineRes[x.id]; save(); saveScripts(); renderScripts(); countIndicators(); scheduleRender(); ibRefresh(); }); }
 });
@@ -2316,7 +2319,7 @@ function openSheet(mode = 'select') {
   if (mode === 'select' || mode === 'add') { sheetMode = mode; openSym(mode); return; }
   sheetMode = mode; $('#sheet').dataset.mode = mode;
   $('#sheetTitle').textContent = {add: 'Añadir a seguimiento', tools: 'Herramientas de dibujo', indicators: 'Indicadores', select: 'Seleccionar criptomoneda', script: 'Código del script', paste: 'Pegar script de Pine', pine: 'Convertir script de Pine', pineSet: 'Script de Pine', novaSet: 'Nova Nexus'}[mode];
-  $('#sheetSearch').style.display = ['tools', 'indicators', 'script', 'paste', 'pine', 'pineSet', 'novaSet'].includes(mode) ? 'none' : 'block';
+  $('#sheetSearch').style.display = ['tools', 'indicators', 'paste', 'pine', 'pineSet', 'novaSet'].includes(mode) ? 'none' : 'block';
   $('#sheetSearch').value = '';
   $('#sheetBackdrop').classList.add('open'); $('#sheet').classList.add('open');
   renderSheet(); if (['add', 'select'].includes(mode)) loadSheetUniverse();
@@ -2509,11 +2512,6 @@ function renderSheet() {
   if (sheetMode === 'novaSet') { renderNovaSettings(list); return; }
   if (sheetMode === 'pine') { renderPineEditor(list); return; }
   if (sheetMode === 'pineSet') { renderPineSettings(list); return; }
-  if (sheetMode === 'script') {
-    const sc = scripts.find(x => x.id === viewScriptId); if (!sc) { list.innerHTML = ''; return; }
-    const MAXV = 30000, shown = sc.code.length > MAXV ? sc.code.slice(0, MAXV) : sc.code;
-    list.innerHTML = `<p class="small-note">${esc(sc.name)} · ${sc.lines} líneas${sc.code.length > MAXV ? ' · se muestran los primeros 30,000 caracteres (el script completo está guardado)' : ''}</p><pre class="code">${esc(shown)}</pre>`; return;
-  }
   if (sheetMode === 'paste') {
     list.innerHTML = `<input id="pasteName" class="paste-name" placeholder="Nombre (opcional)" autocomplete="off"><textarea id="pasteCode" placeholder="Pega aquí tu código Pine…" spellcheck="false"></textarea><div class="paste-actions"><button class="primary" id="pasteSave" style="margin:0">Convertir y guardar</button></div>`;
     $('#pasteSave').onclick = () => { const code = $('#pasteCode').value; if (!code.trim()) { toast('Pega primero el código'); return; } closeSheet(); convertPine(code, $('#pasteName').value.trim() || 'Script pegado'); };
@@ -3693,7 +3691,7 @@ function objTreeHtml() {
     if (r.grp !== lastG) { lastG = r.grp; if (inds.filter(x => x.grp === r.grp).length) iRows += `<div class="ot-sub">${gName[r.grp] || ''}</div>`; }
     const d = `data-leg="${esc(r.act.t)}" data-id="${esc(r.id)}"`, many = r.grp && inds.filter(x => x.grp === r.grp).length > 1;
     iRows += `<div class="ot-row ind${r.dim ? ' off' : ''}" data-oti="${esc(r.pk)}" data-otg="${esc(r.grp)}">${many ? `<span class="ot-grip" title="Arrastra para cambiar el orden">${SVX(OT_IC.grip, 14)}</span>` : '<span class="ot-grip ghost"></span>'}<span class="ot-ic">${SVX(OT_IC.ind, 15)}</span><span class="ot-n">${esc(r.text)}</span>`
-      + `<button type="button" class="ot-b" ${d} data-do="set" title="Ajustes" aria-label="Ajustes">${SVX(OT_IC.gear, 15)}</button><button type="button" class="ot-b" ${d} data-do="eye" title="${r.dim ? 'Mostrar' : 'Ocultar'}" aria-label="${r.dim ? 'Mostrar' : 'Ocultar'}">${SVX(r.dim ? IC.eyeoff : IC.eye, 15)}</button><button type="button" class="ot-b" ${d} data-do="del" title="Quitar del gráfico" aria-label="Quitar del gráfico">${SVX(IC.trash, 15)}</button></div>`;
+      + `<button type="button" class="ot-b" ${d} data-do="set" title="Ajustes" aria-label="Ajustes">${SVX(OT_IC.gear, 15)}</button>${codeOk(r.act.t, r.id) ? `<button type="button" class="ot-b" ${d} data-do="code" title="Ver código" aria-label="Ver código">${SVX(IC_CODE, 15)}</button>` : ''}<button type="button" class="ot-b" ${d} data-do="eye" title="${r.dim ? 'Mostrar' : 'Ocultar'}" aria-label="${r.dim ? 'Mostrar' : 'Ocultar'}">${SVX(r.dim ? IC.eyeoff : IC.eye, 15)}</button><button type="button" class="ot-b" ${d} data-do="del" title="Quitar del gráfico" aria-label="Quitar del gráfico">${SVX(IC.trash, 15)}</button></div>`;
   }
   return `<div class="ot-head"><b>Árbol de objetos</b><button type="button" class="ot-x" data-ot-close aria-label="Cerrar">✕</button></div>
     <div class="ot-scroll"><div class="ot-sec"><span>Dibujos</span><em>${ds.length}</em></div>${dRows || '<p class="ot-empty">Aún no hay dibujos en este gráfico.</p>'}
@@ -4163,7 +4161,7 @@ function legGlass(text, x, y, act) {
   const cv = g.canvas, k = cv.width / (cv.clientWidth || cv.width) || 1, prev = g.fillStyle, pa = g.globalAlpha;
   g.save(); g.globalAlpha = 1; g.beginPath(); g.roundRect ? g.roundRect(x0, y0, w, H, r) : g.rect(x0, y0, w, H); g.clip();
   try { if ('filter' in g) { g.filter = 'blur(12px) saturate(1.2)'; const m = 14; g.drawImage(cv, Math.max(0, (x0 - m) * k), Math.max(0, (y0 - m) * k), (w + 2 * m) * k, (H + 2 * m) * k, x0 - m, y0 - m, w + 2 * m, H + 2 * m); g.filter = 'none'; } } catch (e) {}
-  g.fillStyle = 'rgba(14,18,28,.34)'; g.fillRect(x0, y0, w, H); // velo plano y translúcido (sin reflejo): estilo liquid glass minimalista
+  g.fillStyle = document.body.classList.contains('light') || document.documentElement.classList.contains('light') ? 'rgba(255,255,255,.62)' : 'rgba(14,18,28,.34)'; g.fillRect(x0, y0, w, H); // velo plano y translúcido (sin reflejo): estilo liquid glass minimalista
   g.restore(); g.save(); g.beginPath(); g.roundRect ? g.roundRect(x0 + .5, y0 + .5, w - 1, H - 1, r) : g.rect(x0 + .5, y0 + .5, w - 1, H - 1); g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 1; g.stroke(); g.restore();
   g.fillStyle = prev; g.globalAlpha = pa;
 }
@@ -4175,6 +4173,20 @@ function syncLegToggle() {
   b.classList.toggle('open', legOpen); b.setAttribute('aria-expanded', legOpen ? 'true' : 'false');
   b.title = legOpen ? 'Ocultar las opciones de los indicadores' : 'Mostrar los indicadores y sus opciones (ocultar, ajustes, eliminar)';
 }
+/* Ver código: quién lo ofrece. Los Nova Nexus NUNCA (ni los del catálogo, ni el integrado, ni scripts tuyos con ese nombre): su código es privado.
+   Tampoco los que no tienen Pine (librería abierta en JS, VPVR, figuras, liquidaciones…) ni los de un plan que no tienes. */
+const IC_CODE = '<path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5"/>';
+const codePriv = n => /nova\s*(nexus|lite|©)/i.test(String(n || ''));
+function codeOk(t, id) {
+  id = String(id || ''); if (!window.CCTCode) return false;
+  if (t === 'std') { const k = baseOf(id); return !k.startsWith('nn') && !!window.CCTPineStd && CCTPineStd.has(k); }
+  if (t !== 'pine' || /^cat:|^free:lib-/.test(id)) return false;
+  if (PLUS_FREE.some(x => id === 'free:' + x) && !planOk('proInd')) return false;
+  const s = scripts.find(x => x.id === id); return !!s && !isLib(s.code) && !codePriv(s.name) && !codePriv(codeTitle(s.code));
+}
+const codeTitle = c => (/(?:indicator|study|strategy)\s*\(\s*(?:title\s*=\s*)?["']([^"']+)["']/.exec(c || '') || [])[1] || '';
+function openCode(t, id) { if (!codeOk(t, id)) return; closeSheet(); CCTCode.open(t === 'std' ? 'std:' + id : id); }
+document.addEventListener('click', e => { if (e.target.closest('[data-code-open]')) { closeSheet(); CCTCode.open(); return; } const b = e.target.closest('[data-code]'); if (b) openCode(b.dataset.codeT || 'pine', b.dataset.code); });
 function setTxt(el, t) { if (el && el.textContent !== t) el.textContent = t; }
 (() => { const b = $('#legToggle'); if (!b) return; b.insertAdjacentHTML('beforeend', SV(IC.chevron, 12));
   b.addEventListener('click', e => { e.stopPropagation(); legOpen = !legOpen; try { localStorage.setItem('cct_legOpen_v1', legOpen ? '1' : '0'); } catch {} legSig = ''; legStruct = ''; $('#legMenu')?.remove(); scheduleRender(); }); })();
@@ -4194,13 +4206,14 @@ function syncLegend() {
   }
   legStruct = struct; queueMicrotask(legMeasure);
   box.innerHTML = grips.map(q => `<div class="pane-grip${q.key === gripSel ? ' sel' : ''}" data-gk="${esc(q.key)}" data-gd="${q.dir}" data-gh="${q.h}" style="top:${Math.round(q.y) - 10}px;left:${geo ? geo.left : 6}px;width:${gw}px" title="Arrastra para cambiar la altura (doble toque: automática)"></div>`).join('') + legRows.map(r => { const a = r.act, id = a.sid || a.key || '', d = `data-leg="${a.t}" data-id="${esc(id)}"`;
-    return `<div class="leg-row" style="left:${Math.round(r.x)}px;top:${Math.round(r.y)}px">${r.hk ? `<span class="leg-handle" data-hk="${esc(r.hk)}" title="Mantén pulsado el nombre y arrastra para subirlo o bajarlo" style="left:-${Math.round(r.tw + 8)}px;width:${Math.round(r.tw)}px"></span>` : ''}<button ${d} data-do="eye" title="${r.dim ? 'Mostrar' : 'Ocultar'}" aria-label="${r.dim ? 'Mostrar' : 'Ocultar'}">${SV(r.dim ? IC.eyeoff : IC.eye, 15)}</button><button ${d} data-do="set" title="Ajustes" aria-label="Ajustes">${SV(IC.gear, 15)}</button>${a.t === 'pine' ? `<button ${d} data-do="move" title="Mover de panel" aria-label="Mover de panel">${SV(IC.swap, 15)}</button>` : ''}<button ${d} data-do="del" title="Eliminar del gráfico" aria-label="Eliminar">${SV(IC.close, 15)}</button></div>`; }).join('');
+    return `<div class="leg-row" style="left:${Math.round(r.x)}px;top:${Math.round(r.y)}px">${r.hk ? `<span class="leg-handle" data-hk="${esc(r.hk)}" title="Mantén pulsado el nombre y arrastra para subirlo o bajarlo" style="left:-${Math.round(r.tw + 8)}px;width:${Math.round(r.tw)}px"></span>` : ''}<button ${d} data-do="eye" title="${r.dim ? 'Mostrar' : 'Ocultar'}" aria-label="${r.dim ? 'Mostrar' : 'Ocultar'}">${SV(r.dim ? IC.eyeoff : IC.eye, 15)}</button><button ${d} data-do="set" title="Ajustes" aria-label="Ajustes">${SV(IC.gear, 15)}</button>${codeOk(a.t, id) ? `<button ${d} data-do="code" title="Ver código" aria-label="Ver código">${SV(IC_CODE, 15)}</button>` : ''}${a.t === 'pine' ? `<button ${d} data-do="move" title="Mover de panel" aria-label="Mover de panel">${SV(IC.swap, 15)}</button>` : ''}<button ${d} data-do="del" title="Eliminar del gráfico" aria-label="Eliminar">${SV(IC.close, 15)}</button></div>`; }).join('');
 }
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-leg-pane]');
   if (m) { const p = state.pine.find(x => x.sid === m.dataset.id); if (p) { if (m.dataset.legPane) p.pane = m.dataset.legPane; else delete p.pane; save(); renderIndicators(); scheduleRender(); } $('#legMenu')?.remove(); return; }
   const b = e.target.closest('[data-leg]'); if (!b) { $('#legMenu')?.remove(); return; }
   const t = b.dataset.leg, id = b.dataset.id, act = b.dataset.do; $('#legMenu')?.remove();
+  if (act === 'code') { openCode(t, id); return; }
   if (t === 'pine') {
     const p = state.pine.find(x => x.sid === id); if (!p) return;
     if (act === 'eye') { if (p.hide) delete p.hide; else p.hide = true; save(); scheduleRender(); }
@@ -6418,7 +6431,7 @@ const ossCache = {}, isLib = code => /^\/\/@vlib\s/.test(code || ''); // «//@vl
 const ossLoad = s => { if (!s || !s.lazy || s.code) return Promise.resolve(); const id = String(s.id).slice(5); if (id.startsWith('lib-')) { s.code = '//@vlib ' + id.slice(4); s.lines = 1; return Promise.resolve(); } return ossCache[id] || (ossCache[id] = fetch(`oss/${encodeURIComponent(id)}.txt`, {cache: 'default'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => { s.code = t; s.lines = t.split('\n').length; const f = (window.CCTFree || []).find(q => q.id === id); if (f) f.code = t; }).catch(() => { delete ossCache[id]; })); };
 const withCatalog = arr => catalogScripts().concat((Array.isArray(arr) ? arr : []).filter(x => x && !x.builtin && !String(x.id).startsWith('cat:')));
 const userScripts = () => scripts.filter(x => !x.builtin && !x.temp); // los de prueba del Laboratorio IA (temp) no se guardan
-let scripts = withCatalog(readScripts()), viewScriptId = null, scriptsRemote = '', scriptsTimer = 0;
+let scripts = withCatalog(readScripts()), scriptsRemote = '', scriptsTimer = 0;
 const scriptsBytes = arr => arr.reduce((a, x) => a + (x.size || 0), 0);
 function saveScripts() { saveScriptsLocal(); pushScripts(); }
 function saveScriptsLocal() {
@@ -6464,13 +6477,12 @@ function migrateCatalog() { // copias antiguas (pegadas a mano) de los scripts i
 function renderScripts() {
   migrateCatalog();
   const mine = userScripts();
-  $('#scriptList').innerHTML = mine.length ? mine.map(x => `<div class="setting-row script-row"><div><b>${esc(nnName(x.name))}</b><small>${x.lines} líneas · ${Math.max(1, Math.round(x.size / 1024))} KB · guardado</small></div><div class="script-btns"><button class="small-button" data-pine-add="${x.id}">Al gráfico</button><button class="small-button" data-view-script="${x.id}">Ver</button><button class="small-button danger" data-del-script="${x.id}" aria-label="Eliminar">✕</button></div></div>`).join('')
+  $('#scriptList').innerHTML = mine.length ? mine.map(x => `<div class="setting-row script-row"><div><b>${esc(nnName(x.name))}</b><small>${x.lines} líneas · ${Math.max(1, Math.round(x.size / 1024))} KB · guardado</small></div><div class="script-btns"><button class="small-button" data-pine-add="${x.id}">Al gráfico</button>${codeOk('pine', x.id) ? `<button class="small-button" data-code="${x.id}">Código</button>` : ''}<button class="small-button danger" data-del-script="${x.id}" aria-label="Eliminar">✕</button></div></div>`).join('')
     : '<div class="setting-row"><div><b>Sin scripts guardados</b><small>Importa un archivo .pine o pega el código.</small></div></div>';
   renderIndicators(); pineKey = ''; schedulePine();
 }
 $('#scriptList').addEventListener('click', e => {
-  const v = e.target.closest('[data-view-script]'), d = e.target.closest('[data-del-script]');
-  if (v) { viewScriptId = v.dataset.viewScript; openSheet('script'); }
+  const d = e.target.closest('[data-del-script]');
   if (d) { const x = scripts.find(y => y.id === d.dataset.delScript); if (x) vxAsk({title: '¿Eliminar este script?', text: `«${x.name}»`, ok: 'Eliminar', danger: true, always: true}).then(y => { if (!y) return; scripts = scripts.filter(y2 => y2.id !== x.id); state.pine = state.pine.filter(q => q.sid !== x.id); delete pineRes[x.id]; save(); saveScripts(); renderScripts(); scheduleRender(); }); }
 });
 /* ───────── Nova Nexus: un solo indicador con todos sus módulos ───────── */
@@ -6601,16 +6613,18 @@ async function pineRunFull(code, opts) {
   }
   return res;
 }
+const codeDraft = new Map();
 async function pineRunOne(p) {
   if (pineBusy[p.sid]) { pineDirty[p.sid] = true; return; }
   const sc0 = scripts.find(x => x.id === p.sid); if (sc0 && sc0.lazy && !sc0.code) await ossLoad(sc0);
-  const code = (sc0 || {}).code; if (!code || !candles.length) return;
+  const code = codeDraft.get(p.sid) || (sc0 || {}).code; if (!code || !candles.length) return; // lo que estás escribiendo en el editor se ve en vivo sin guardarlo
   const key = `${state.symbol}|${state.interval}|${candles[0].t}`, N0 = candles.length, win = pineWindow(p.sid, N0), cs = win < N0 ? candles.slice(N0 - win) : null; pineBusy[p.sid] = true;
   let res = await pineRunFull(code, {cs: cs || undefined, inputs: p.inputs, interval: state.interval, symbol: symOf(state.symbol), name: pineName(p.sid), timeLimitMs: pineHeavy.has(p.sid) ? 40000 : 12000}); // un script pesado se recalcula con más tiempo
   if (res && res.ok && res.stats && res.stats.bars > 0) pineRate[p.sid] = res.stats.ms / res.stats.bars;
   if (cs && res && res.ok) res = pineShift(res, N0 - win); // con mucha historia: el script corrió sobre las últimas velas y se acomoda en su lugar del gráfico
   pineBusy[p.sid] = false;
   { const t0 = +key.split('|').pop(); if (res && res.ok && candles.length && candles[0].t !== t0 && key === `${state.symbol}|${state.interval}|${t0}`) { const j = Math.round(idxOfTime(t0)); if (j > 0 && candles[j] && candles[j].t === t0) { res = pineShift(res, j); res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; } else res._key = key; } else res._key = key; } // llegaron velas viejas mientras corría: se acomoda igual
+  if ((codeDraft.get(p.sid) || (sc0 || {}).code) !== code) { pineDirty[p.sid] = false; pineKey = ''; schedulePine(); return; } // el código cambió mientras corría
   pineRes[p.sid] = res;
   if (!res.ok && /tard/.test((res.error && res.error.msg) || '') && !pineRetried.has(p.sid)) { pineRetried.add(p.sid); pineHeavy.add(p.sid); setTimeout(() => { pineKey = ''; schedulePine(); }, 3000); } else if (res.ok) pineRetried.delete(p.sid); if (res.stats) pineLastMs = Math.max(pineLastMs * .5, res.stats.ms); // los scripts pesados se recalculan con menos frecuencia
   if (pineDirty[p.sid]) { pineDirty[p.sid] = false; pineKey = ''; schedulePine(); }
@@ -6900,14 +6914,13 @@ function renderPineSettings(list) {
   };
   list.innerHTML = `<p class="small-note"><b>${esc(s.name)}</b> · ${s.lines} líneas</p>${r ? pineMsgHtml(r, s.code) : '<p class="small-note">Calculando…</p>'}`
     + (inputs.length ? `<div class="pine-head"><b>Parámetros</b></div>` + inputs.map(i => `<div class="setting-row pine-in"><label for="pin_${i.key}"><b>${esc(i.title)}</b>${i.group ? `<small>${esc(i.group)}</small>` : ''}</label>${ctl(i)}</div>`).join('') + `<div class="pine-actions"><button class="primary" id="pineApply">Aplicar</button><button class="small-button" id="pineReset">Restablecer</button></div>` : '')
-    + `<div class="pine-actions"><button class="small-button" id="pineView">Ver código</button></div>`;
+    + (codeOk('pine', pineSetSid) ? `<div class="pine-actions"><button class="small-button" data-code="${esc(pineSetSid)}">Ver código</button></div>` : '');
   $$('#sheetList .toggle[data-k]').forEach(b => b.onclick = () => { const on = b.dataset.on !== '1'; b.dataset.on = on ? 1 : 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const ap = $('#pineApply'); if (ap) ap.onclick = () => {
     const o = {}; $$('#sheetList [data-k]').forEach(el => { const t = el.dataset.t; o[el.dataset.k] = t === 'bool' ? el.dataset.on === '1' : (t === 'int' || t === 'float' || t === 'time') ? (el.value === '' ? null : +el.value) : el.value; });
     p.inputs = o; save(); pineKey = ''; schedulePine(); toast('Parámetros aplicados'); closeSheet();
   };
   const rs = $('#pineReset'); if (rs) rs.onclick = () => { p.inputs = {}; save(); pineKey = ''; schedulePine(); toast('Parámetros restablecidos'); closeSheet(); };
-  $('#pineView').onclick = () => { viewScriptId = pineSetSid; openSheet('script'); };
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-pine-new],[data-pine-set],[data-pine-del],[data-pine-tog],[data-pine-add],[data-pine-rep]'); if (!t) return;
@@ -7486,14 +7499,14 @@ async function initCloud() {
 
 /* ───────── Ancho de los paneles laterales (solo escritorio): arrastrar, doble clic para ocultar ───────── */
 (function layoutSplit() {
-  const main = document.querySelector('main'), KEY = 'cct_layout_v1', LIM = {wl: [230, 520, 270], side: [260, 680, 310]}; // wl (columna izquierda) ya no se redimensiona: ahora es la barra de dibujo
+  const main = document.querySelector('main'), KEY = 'cct_layout_v1', LIM = {wl: [230, 520, 270], side: [260, 680, 310], code: [340, 980, 520]}; // wl (columna izquierda) ya no se redimensiona: ahora es la barra de dibujo
   let L = {}; try { L = JSON.parse(lsGet(KEY) || '{}') || {}; } catch {}
-  const wide = () => window.innerWidth;
+  const wide = () => window.innerWidth, K = () => document.body.dataset.side === 'codeView' ? 'code' : 'side'; // K: qué ancho se usa (el editor de código guarda el suyo)
   const apply = () => {
-    const mx = k => Math.min(LIM[k][1], Math.max(LIM[k][0], wide() * (k === 'wl' ? .4 : .45)));
+    const mx = k => Math.min(LIM[k][1], Math.max(LIM[k][0], wide() * (k === 'wl' ? .4 : k === 'code' ? .62 : .45)));
     main.style.removeProperty('--wl-w'); document.body.classList.remove('wl-off');
     for (const [k, v] of [['side', '--side-w']]) {
-      const off = L[k + 'Off'], w = L[k] ? Math.min(mx(k), Math.max(LIM[k][0], L[k])) : null;
+      const q = K(), v0 = L[q] || (q === 'code' ? Math.max(LIM.code[2], wide() * .34) : 0), off = L[k + 'Off'], w = v0 ? Math.min(mx(q), Math.max(LIM[q][0], v0)) : null;
       document.body.classList.toggle(k + '-off', !!off);
       if (off) main.style.setProperty(v, '0px'); else if (w) main.style.setProperty(v, w + 'px'); else main.style.removeProperty(v);
     }
@@ -7509,7 +7522,7 @@ async function initCloud() {
     el.addEventListener('pointerdown', e => {
       if (e.target.closest('.split-btn') || !isDesktop()) return; e.preventDefault();
       const x0 = e.clientX, w0 = L[k + 'Off'] ? 0 : curW(k); el.setPointerCapture(e.pointerId); el.classList.add('drag');
-      const mv = ev => { const d = ev.clientX - x0, w = k === 'wl' ? w0 + d : w0 - d; if (w < 90) { L[k + 'Off'] = true; } else { L[k + 'Off'] = false; L[k] = Math.round(Math.min(LIM[k][1], Math.max(LIM[k][0], w))); } apply(); };
+      const mv = ev => { const d = ev.clientX - x0, w = k === 'wl' ? w0 + d : w0 - d; if (w < 90) { L[k + 'Off'] = true; } else { const q = k === 'side' ? K() : k; L[k + 'Off'] = false; L[q] = Math.round(Math.min(LIM[q][1], Math.max(LIM[q][0], w))); } apply(); };
       const up = () => { el.classList.remove('drag'); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); store(); };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     });
@@ -7518,6 +7531,7 @@ async function initCloud() {
     el.querySelector('.split-btn').addEventListener('click', toggle);
   };
   bind('splitR', 'side');
+  let lastK = 'side'; window.CCT_sideApply = () => { if (K() !== lastK) { lastK = K(); apply(); } };
   window.CCT_sideShow = () => { if (L.sideOff) { L.sideOff = false; store(); apply(); } }; // botones fuera de la barra derecha (Discord, abajo) también muestran el panel
   // al cambiar de panel derecho (indicadores / alertas / ajustes) se mantiene el ancho; si estaba oculto, se muestra al elegir una pestaña
   document.querySelectorAll('.right-rail [data-side]').forEach(b => b.addEventListener('click', () => { if (L.sideOff) L.sideOff = false; else if (prevSide === b.dataset.side) L.sideOff = true; else return; store(); apply(); })); // si estaba oculto se muestra; tocar el icono del panel abierto lo oculta
@@ -7708,6 +7722,48 @@ window.CCT_ai = {
   },
   toggle(sid, on) { const p = state.pine.find(q => q.sid === sid); if (on && !(p && p.on) && pineFull()) return false; if (p) p.on = on; else if (on) state.pine.push({sid, on: true, inputs: {}}); save(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); scheduleRender(); },
   res: sid => pineRes[sid] || null
+};
+/* ───────── Puente del editor de código (pine-editor.js) ───────── */
+window.CCT_codeHost = {
+  ok: ref => /^std:/.test(ref) ? codeOk('std', ref.slice(4)) : codeOk('pine', ref), priv: codePriv, title: codeTitle,
+  ready: () => candles.length > 0, example: PINE_EXAMPLE, maxBytes: SCRIPTS_MAX,
+  async load(ref) { // {title, code, mine, on, credit}: nunca entrega un Nova Nexus
+    if (!this.ok(ref)) return null;
+    if (/^std:/.test(ref)) { const k = ref.slice(4), b = baseOf(k), v = Object.fromEntries((STD_SCHEMA[k] || STD_SCHEMA[b] || []).map(q => [q[0], sp(k, q[0])])); if (b === 'cross') { v.a = sp('ema20', 'len'); v.b = sp('ema50', 'len'); } const m = indicatorMeta.find(q => q[0] === b); return {title: isCopy(k) ? stdName(k) : m ? m[1] : b, code: CCTPineStd.code(b, v), mine: false, on: !!state.indicators[k]}; }
+    const s = scripts.find(x => x.id === ref); if (s.lazy && !s.code) await ossLoad(s); if (!s.code || isLib(s.code) || codePriv(codeTitle(s.code))) return null;
+    const f = s.free ? (window.CCTFree || []).find(q => 'free:' + q.id === ref) : null, o = f && f.oss;
+    return {title: nnName(s.name), code: s.code, mine: !s.builtin, temp: !!s.temp, on: state.pine.some(p => p.sid === ref && p.on), credit: o ? [f.name, o.author, o.license, o.url].filter(Boolean).join(' · ') : ''};
+  },
+  list() { // lo que se puede abrir: en el gráfico y en «Mis indicadores»
+    const on = []; for (const k of Object.keys(state.indicators)) if (state.indicators[k] && codeOk('std', k)) { const m = indicatorMeta.find(q => q[0] === baseOf(k)); on.push({ref: 'std:' + k, title: isCopy(k) ? stdName(k) : m ? m[1] : k}); }
+    for (const p of state.pine) if (p.on && codeOk('pine', p.sid)) on.push({ref: p.sid, title: pineName(p.sid)});
+    return {on, mine: userScripts().filter(x => codeOk('pine', x.id)).map(x => ({ref: x.id, title: nnName(x.name)}))};
+  },
+  async run(code, name) { if (!candles.length) return null; return pineRunFull(code, {interval: state.interval, symbol: symOf(state.symbol), name: name || 'Editor', timeLimitMs: 12000}); },
+  preview(sid, code, res) { // enseña el borrador en el gráfico; code = null: vuelve a lo guardado
+    if (code == null) codeDraft.delete(sid); else codeDraft.set(sid, code);
+    const p = state.pine.find(q => q.sid === sid), has = p && Object.keys(p.inputs || {}).length; // con ajustes propios se recalcula con ellos
+    if (code != null && res && res.ok && !has && candles.length) { res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; pineRes[sid] = res; scheduleRender(); } else if (p && p.on) pineRunOne(p); legStruct = ''; legSig = '';
+  },
+  shown: sid => state.pine.some(p => p.sid === sid && p.on), exists: sid => scripts.some(x => x.id === sid && !x.builtin),
+  place(code, res, from) { // script nuevo, todavía sin guardar, en el gráfico; si sale de otro indicador (from), ocupa su lugar
+    if (from) this.hide(from); if (pineFull()) return null;
+    const sid = 'ed' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+    scripts.push({id: sid, name: (codeTitle(code) || 'Indicador').slice(0, 80), code, size: new Blob([code]).size, lines: code.split('\n').length, addedAt: Date.now(), temp: true});
+    if (res && res.ok && candles.length) { res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; pineRes[sid] = res; }
+    state.pine.push({sid, on: true, inputs: {}}); save(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); scheduleRender(); return sid;
+  },
+  hide(ref) { if (/^std:/.test(ref)) { const k = ref.slice(4); if (isCopy(k)) removeCopy(k); else state.indicators[k] = false; if (candles.length) calcExtra(); } else { const p = state.pine.find(q => q.sid === ref); if (p) p.on = false; } save(); renderIndicators(); countIndicators(); scheduleRender(); },
+  toggle: (sid, on) => window.CCT_ai.toggle(sid, on) !== false,
+  save(sid, code) { // sid = null: script nuevo que no está en el gráfico. Devuelve el id o null si no cabe
+    const size = new Blob([code]).size; let x = sid && scripts.find(y => y.id === sid && !y.builtin);
+    if (scriptsBytes(userScripts().filter(y => y !== x)) + size > SCRIPTS_MAX) { toast('Se pasa del límite de 3 MB de scripts por cuenta: borra alguno que no uses'); return null; }
+    if (!x) { x = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), addedAt: Date.now()}; scripts.push(x); }
+    codeDraft.delete(x.id); delete x.temp; x.code = code; x.size = size; x.lines = code.split('\n').length; x.name = (codeTitle(code) || x.name || 'Script').slice(0, 80);
+    save(); saveScripts(); renderScripts(); countIndicators(); if (sheetMode === 'indicators') ibRefresh(); setTimeout(() => genPrev(x), 300); return x.id;
+  },
+  drop(sid) { window.CCT_ai.remove(sid, true); codeDraft.delete(sid); },
+  settings: sid => { pineSetSid = sid; openPineDialog(sid); }, toast: t => toast(t)
 };
 /* ───────── Instantánea del mercado para el «Brief del día» de la IA (las 25 monedas con más volumen en Binance Spot) ───────── */
 window.CCT_getMarketSnapshot = async function (n) {

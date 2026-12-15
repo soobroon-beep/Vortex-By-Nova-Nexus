@@ -187,7 +187,7 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
     if (!L.code) { out.innerHTML = ''; return; }
     const val = L.res ? (good(L.res) ? '<div class="pine-box ok">✔ Código validado con el motor de tu app y ejecutado sobre las velas reales de este gráfico.</div>' + (L.res.warnings && L.res.warnings.length ? window.CCT_ai.msg(L.res, L.code) : '') : '<div class="pine-box err">No pude dejar el código libre de errores tras 3 intentos. Puedes pedirle un cambio con «Editar con IA».</div>' + window.CCT_ai.msg(L.res, L.code)) : '';
     out.innerHTML = `${val}
-      <div class="aiv-actions"><button class="aiv-btn" data-act="try" ${good(L.res) ? '' : 'disabled'}>Probar en gráfico</button><button class="aiv-btn" data-act="save" ${L.sid && good(L.res) ? '' : 'disabled'}>Guardar indicador</button><button class="aiv-btn ghost" data-act="copy">Copiar código</button><button class="aiv-btn ghost" data-act="edit">Editar con IA</button><button class="aiv-btn ghost danger" data-act="del" ${L.sid ? '' : 'disabled'}>Eliminar</button></div>
+      <div class="aiv-actions"><button class="aiv-btn" data-act="try" ${good(L.res) ? '' : 'disabled'}>Probar en gráfico</button><button class="aiv-btn" data-act="save" ${L.sid && good(L.res) ? '' : 'disabled'}>Guardar indicador</button><button class="aiv-btn ghost" data-act="copy">Copiar código</button><button class="aiv-btn ghost" data-act="edit">Editar con IA</button><button class="aiv-btn ghost" data-act="code">Abrir en el editor</button><button class="aiv-btn ghost danger" data-act="del" ${L.sid ? '' : 'disabled'}>Eliminar</button></div>
       <details class="aiv-det"><summary>Ver código Pine (${L.code.split('\n').length} líneas)</summary><pre class="aiv-code">${esc(L.code)}</pre></details>
       ${good(L.res) ? `<details class="aiv-det" open><summary>Señales sobre el historial cargado (descriptivo)</summary>${metricsHtml(L.metrics)}</details>` : ''}`;
     scroll();
@@ -331,6 +331,7 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
     else if (a === 'attach') { const f = $('#labFile'); if (f) f.click(); }
     else if (a === 'unattach') { L.img = null; renderPrev(); }
     else if (a === 'copy') { copyText(L.code).then(ok => { const b = t; const o = b.textContent; b.textContent = ok ? '¡Copiado!' : 'No se pudo copiar'; setTimeout(() => { b.textContent = o; }, 1500); }); }
+    else if (a === 'code') { if (window.CCTCode) CCTCode.open(L.sid && A.list().some(x => x.id === L.sid) ? L.sid : null, L.code); }
     else if (a === 'edit') { const i = $('#labIn'); if (i) { i.focus(); i.placeholder = 'Dime qué cambiar: «hazlo más sensible», «añade una alerta»…'; } }
     else if (a === 'del') { if (L.sid && confirm('¿Quitar este indicador del gráfico y eliminarlo?')) { A.remove(L.sid); L.sid = null; L.code = ''; L.res = null; L.hist = []; renderTail(); renderSaved(); } }
     else if (a === 'cfsave') { LLM.save(readCfg()); home(); }
@@ -348,7 +349,7 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
     home();
     document.addEventListener('click', e => { if (e.target.closest('button[data-side="aiView"],[data-view="aiView"]')) { if (st.view === 'home') setTimeout(home, 60); else if (st.view === 'chart' && !root.querySelector('.typing')) setTimeout(() => chartView(), 60); } });
   }
-  window.CCTAIUI = Object.assign(window.CCTAIUI || {}, {md,
+  window.CCTAIUI = Object.assign(window.CCTAIUI || {}, {md, EDIT_SYS, supportedList,
     ask(q, extra) { if (!root) return; chartView(); window.CCTAIChat.ask(q, extra); }, // «Platicarlo con la IA» desde la revisión antes de entrar
     review(id) { const P = window.CCT_pixel; if (P) P.go('aiView'); setTimeout(() => { chartView('rev'); window.CCTAIChat.review(id); }, 120); }}); // «Repasar este trade» desde Nexus Lens
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
