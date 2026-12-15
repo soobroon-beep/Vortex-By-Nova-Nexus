@@ -1,6 +1,7 @@
 // Estado de tus bots de Nova Bot Lab (solo lectura): si están encendidos, si el servidor los avanza y si se reentrenan.
 // Se corre a mano (.github/workflows/bots-status.yml). No imprime cuentas, correos ni montos: solo nombres de bots, estados, fechas y conteos.
 'use strict';
+const unz = v => typeof v === 'string' && v.startsWith('gz1:') ? require('zlib').gunzipSync(Buffer.from(v.slice(4), 'base64')).toString('utf8') : v;
 const ago = t => t ? ((Date.now() - t) / 36e5).toFixed(1) + ' h' : '—';
 (async () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) { console.log('Sin FIREBASE_SERVICE_ACCOUNT'); return; }
@@ -13,7 +14,7 @@ const ago = t => t ? ((Date.now() - t) / 36e5).toFixed(1) + ' h' : '—';
   const users = await db.collection('users').listDocuments(); let n = 0;
   for (const u of users) {
     { let pl = {}; try { pl = (await db.collection('plans').doc(u.id).get()).data() || {}; } catch {} if (pl.by !== 'creador') continue; } // los registros de GitHub son públicos: solo la cuenta del creador, nunca bots de otras personas
-    const bd = await u.collection('data').doc('botlab').get(); if (!bd.exists) continue; let S; try { S = JSON.parse(bd.data().items || '{}'); } catch (e) { console.log('botlab ilegible:', e.message); continue; }
+    const bd = await u.collection('data').doc('botlab').get(); if (!bd.exists) continue; let S; try { S = JSON.parse(unz(bd.data().items) || '{}'); } catch (e) { console.log('botlab ilegible:', e.message); continue; }
     const sd = await u.collection('data').doc('botlab_server').get(), srv = sd.exists ? sd.data() : {};
     { const sc = await u.collection('data').doc('scripts').get(); let it = sc.exists ? sc.data().items || '' : '', gz = typeof it === 'string' && it.startsWith('gz1:'); try { if (gz) it = require('zlib').gunzipSync(Buffer.from(it.slice(4), 'base64')).toString('utf8'); const v = JSON.parse(it || '[]'), l = Array.isArray(v) ? v : v.items || []; console.log(`Mis indicadores: ${l.length} scripts${gz ? ' (guardados comprimidos)' : ''} · ${l.map(x => x.id + ' «' + x.name + '»').join(', ')}`); } catch (e) { console.log('Mis indicadores: ilegibles · ' + e.message); } }
     const upd = bd.data().updatedAt && bd.data().updatedAt.toMillis ? bd.data().updatedAt.toMillis() : 0, kb = Math.round(JSON.stringify(bd.data()).length / 1024);

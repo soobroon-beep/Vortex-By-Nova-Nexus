@@ -66,7 +66,7 @@
     if (N.owner && N.owner !== u) N = {owner: u, map: {}};
     try { const d = await C.get('lens_notes'); let m = {}; try { m = d && d.items ? JSON.parse(d.items) : {}; } catch {} let ch = false;
       for (const [k, v] of Object.entries(m || {})) { const cur = N.map[k]; if (v && (!cur || (v.at || 0) > (cur.at || 0))) { N.map[k] = v; ch = true; } }
-      N.owner = u; try { localStorage.setItem(NOTES, JSON.stringify(N)); } catch {} if (ch && visible()) paint(); } catch {}
+      N.owner = u; try { localStorage.setItem(NOTES, JSON.stringify(N)); } catch {} if (ch && visible()) paint(); if (Object.entries(N.map).some(([k, v]) => hasNote(v) && !((m && m[k] && m[k].at) >= (v.at || 0)))) notesPush(); /* notas que solo estaban en este dispositivo: suben a tu cuenta */ } catch {}
   }
   async function notesPush() {
     const C = root.CCTCloudPriv, u = cuid(); if (!C || !C.ready || !C.ready() || !u) return;

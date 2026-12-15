@@ -22,7 +22,7 @@
   const mainV0 = x => (x.versions || []).find(z => z.v === x.mainV), mainAt = x => { const v = mainV0(x); return v ? v.at || 0 : 0; };
   const promoAt = x => { const v = mainV0(x); return v && v.auto && /^servidor/.test(v.origin || '') ? v.at || 0 : 0; };
   function merge(a, b) { // une dos copias: gana la versión más reciente de cada bot; los borrados se respetan
-    const del = Object.assign({}, a.deleted, b.deleted), map = new Map(); for (const x of [...a.bots, ...b.bots]) { const y = map.get(x.id); if (!y) { map.set(x.id, x); continue; } let win = (x.updatedAt || 0) > (y.updatedAt || 0) ? x : y; const lose = win === x ? y : x; if (promoAt(lose) > mainAt(win)) win = lose; map.set(x.id, win); } /* una mejora automática del servidor más nueva que la versión principal de la otra copia gana (antes la app la pisaba) */
+    const del = Object.assign({}, a.deleted, b.deleted), map = new Map(); for (const x of [...a.bots, ...b.bots]) { const y = map.get(x.id); if (!y) { map.set(x.id, x); continue; } let win = (x.updatedAt || 0) > (y.updatedAt || 0) ? x : y; const lose = win === x ? y : x; if (promoAt(lose) > mainAt(win)) win = lose; { const o = win === x ? y : x; if (CPT.autoArch(win) && o.status !== 'archived') win = Object.assign({}, o, {updatedAt: Date.now()}); } /* un bot que archivó solo la vieja limpieza nunca le gana a la copia que sigue encendida */ map.set(x.id, win); } /* una mejora automática del servidor más nueva que la versión principal de la otra copia gana (antes la app la pisaba) */
     const ra = a.risk, rb = b.risk, risk = !ra ? rb : !rb ? ra : ((rb.updatedAt || 0) > (ra.updatedAt || 0) ? rb : ra);
     const CK = window.CCTClaudio, mergeAg = (ca, cb) => !ca ? cb : !cb ? ca : {cfg: ((cb.cfg || {}).at || 0) > ((ca.cfg || {}).at || 0) ? cb.cfg : ca.cfg, s: CK ? CK.newer(ca.s, cb.s) : ca.s}, claudio = mergeAg(a.claudio, b.claudio), felipe = mergeAg(a.felipe, b.felipe), claudia = mergeAg(a.claudia, b.claudia);
     return dedupe({v: 1, bots: [...map.values()].filter(x => !(del[x.id] >= (x.updatedAt || 0))), deleted: del, risk: risk || null, claudio: claudio || null, felipe: felipe || null, claudia: claudia || null, seeded: Object.assign({}, a.seeded, b.seeded)});
@@ -37,22 +37,15 @@
     return o;
   }
   window.CCTBotLabSave = () => save(); // al cambiar el interruptor de Discord, se recalcula a dónde avisan los bots
+  function putLocal() { const k = H.key ? H.key() : 'cct_botlab_v1'; for (const mx of [2200000, 850000, 400000]) { try { localStorage.setItem(k, CPT.pack(S, mx)); return; } catch {} } } // poco espacio en el dispositivo: se guarda una copia más ligera (la completa está en tu cuenta)
   function save() {
     if (window.__vxAcctSwitch) return; // cambiando de cuenta: nada de esta cuenta se guarda en la otra
     try { const D = window.CCT_discordStore && window.CCT_discordStore.get(); const dcOff = !!(window.CCT_discordOn && !window.CCT_discordOn('bots')) || ((D && D.on) || {}).bots === false; S.notify = D && D.url && !dcOff ? {url: D.url, bots: true} : null; S.dcOff = dcOff; } catch {} /* dcOff: Discord apagado → ningún bot manda a Discord, ni a su canal propio */
-    const str = JSON.stringify(S); try { localStorage.setItem(H.key ? H.key() : 'cct_botlab_v1', str); } catch { H.toast && H.toast('No se pudo guardar en este dispositivo (almacenamiento lleno)'); }
-    clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudFn = async () => { cloudTimer = 0; const c = H.cloud && H.cloud(); if (!c) return; const ep = acctEp; try { const rem = await c.get(); if (ep !== acctEp) return; if (rem && rem !== cloudStr) { const m = merge(S, JSON.parse(rem)); if (JSON.stringify(m.bots.map(x => [x.id, x.mainV, x.updatedAt])) !== JSON.stringify(S.bots.map(x => [x.id, x.mainV, x.updatedAt]))) { S = m; try { localStorage.setItem(H.key ? H.key() : 'cct_botlab_v1', JSON.stringify(S)); } catch {} if (typeof render === 'function') try { render(); } catch {} } cloudStr = rem; } } catch {} /* antes de guardar se lee tu cuenta: no se pisa lo que cambió el servidor (mejoras automáticas) */ const s2 = cloudCopy(); if (s2 === cloudStr) return; if (s2.length > 990000) { if (!save.warned) { save.warned = 1; toast('Tus bots ocupan demasiado para guardarse completos en tu cuenta: archiva o elimina algunos.'); } return; } if (ep !== acctEp) return; /* cambió la cuenta: lo de la anterior nunca se sube a la nueva */ try { await c.set(s2); cloudStr = s2; save.warned = 0; } catch (e) { if (!save.err) { save.err = 1; toast('No se pudieron guardar tus bots en tu cuenta: ' + (e.message || e)); } } }, 1500);
+    putLocal();
+    clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudFn = async () => { cloudTimer = 0; const c = H.cloud && H.cloud(); if (!c) return; const ep = acctEp; try { const rem = await c.get(); if (ep !== acctEp) return; if (rem && rem !== cloudStr) { const m = merge(S, JSON.parse(rem)); if (JSON.stringify(m.bots.map(x => [x.id, x.mainV, x.updatedAt])) !== JSON.stringify(S.bots.map(x => [x.id, x.mainV, x.updatedAt]))) { S = m; putLocal(); if (typeof render === 'function') try { render(); } catch {} } cloudStr = rem; } } catch {} /* antes de guardar se lee tu cuenta: no se pisa lo que cambió el servidor (mejoras automáticas) */ const s2 = cloudCopy(); if (s2 === cloudStr) return; if (ep !== acctEp) return; /* cambió la cuenta: lo de la anterior nunca se sube a la nueva */ try { await c.set(s2); cloudStr = s2; save.err = 0; } catch (e) { if (!save.err) { save.err = 1; toast('No se pudieron guardar tus bots en tu cuenta: ' + (e.message || e)); } } }, 1500);
   }
   /* Copia ligera para tu cuenta: guarda TODO lo que importa (versiones, ediciones, consejos aplicados, simulaciones, apariencia, historial) y recorta lo que se puede recalcular (detalle de backtests viejos). */
-  function cloudCopy() {
-    const agL = (a, lvl) => a && a.s && lvl ? Object.assign({}, a, {s: Object.assign({}, a.s, {preds: (a.s.preds || []).slice(-(lvl > 1 ? 80 : 250)), events: (a.s.events || []).slice(-60)})}) : a; // Claudio y Felipe: el servidor guarda su sesión completa
-    const lite = (lvl) => JSON.stringify(Object.assign({}, S, {claudio: agL(S.claudio, lvl), felipe: agL(S.felipe, lvl), claudia: agL(S.claudia, lvl), bots: S.bots.map(b => { const main = runOf(b); return Object.assign({}, b, {chat: (b.chat || []).slice(-30), journal: (b.journal || []).slice(-150),
-      runs: (b.runs || []).slice(-6).map(r => r === main && lvl < 2 ? Object.assign({}, r, {trades: r.trades.slice(-(lvl ? 120 : 400)), avoid: (r.avoid || []).slice(-(lvl ? 40 : 300))}) : Object.assign({}, r, {trades: [], avoid: [], bh: [], equity: r === main ? r.equity : []})),
-      paper: (b.paper || []).map(x => Object.assign({}, x, {ledger: x.ledger.slice(-(lvl ? 150 : 400)), curve: x.curve.slice(-(lvl ? 200 : 400))}))}); })}));
-    let str = lite(0); if (str.length > 900000) str = lite(1); if (str.length > 900000) str = lite(2);
-    if (str.length > 900000) { const ag = a => a ? {cfg: a.cfg, s: null} : a; str = JSON.stringify(Object.assign(JSON.parse(str), {claudio: ag(S.claudio), felipe: ag(S.felipe), claudia: ag(S.claudia)})); } // último recurso: la sesión completa de cada agente ya vive en data/<agente>_server; así tus bots nunca dejan de guardarse
-    return str;
-  }
+  const CPT = window.CCTBotCompact, cloudCopy = () => CPT.pack(S);
   const mine = () => !!(window.CCTPlans && window.CCTPlans.owner); // la cuenta del creador de VORTEX (comprobada con su sesión de Google)
   /* Cada cuenta empieza VACÍA: los bots de plantilla del creador (Seguro, Nova v2.7, Lucas, Pachita) y sus agentes (Claudio, Felipe, Claudia)
      se quitan de cualquier otra cuenta o de la sesión cerrada. Solo se quitan cuando YA se comprobó que no es la cuenta del creador
@@ -73,8 +66,8 @@
   document.addEventListener('vx:account', onAccount);
   document.addEventListener('vx:owner', () => { if (ownOnly() && root) try { render(); } catch {} });
   async function pullCloud() {
-    const c = H.cloud && H.cloud(); if (!c) return; const ep = acctEp; let got = false; try { const str = await c.get(); if (ep !== acctEp) return; /* cambió la cuenta mientras llegaba: no se mezcla */ got = true; if (str) { cloudStr = str; const m = merge(readLocal(), JSON.parse(str)); S = m; ownOnly(); save(); } } catch {}
-    try { if (c.server) { const r = await c.server(); if (ep !== acctEp) return; if (r) { mergeServer(r.results); mergePaper(r.paper); } } } catch {} if (got) { if (mine()) { seedSafe(); fixNov26(); seedLucas(); seedPachita(); pruneBots(); } else ownOnly(); learnOn(); fixQuick(); healBots(); } /* los bots de plantilla (Seguro, Nova v2.7, Lucas, Pachita) son del creador: solo se crean en SU cuenta; cada persona arma los suyos */ if (view === 'lib') render();
+    const c = H.cloud && H.cloud(); if (!c) return; const ep = acctEp; let got = false, srvP = null; try { const str = await c.get(); if (ep !== acctEp) return; /* cambió la cuenta mientras llegaba: no se mezcla */ got = true; if (str) { cloudStr = str; const m = merge(readLocal(), JSON.parse(str)); S = m; ownOnly(); save(); } } catch {}
+    try { if (c.server) { const r = await c.server(); if (ep !== acctEp) return; if (r) { mergeServer(r.results); mergePaper(r.paper); srvP = r.paper; } } } catch {} if (got) { if (mine()) { seedSafe(); fixNov26(); seedLucas(); seedPachita(); allOn(srvP); } else ownOnly(); learnOn(); fixQuick(); healBots(); } /* los bots de plantilla (Seguro, Nova v2.7, Lucas, Pachita) son del creador: solo se crean en SU cuenta; cada persona arma los suyos */ if (view === 'lib') render();
   }
 
   /* ───────── Modelo de bot ───────── */
@@ -380,23 +373,22 @@
     }
     if (ch) save();
   }
-  /* Limpieza única (dic 2026, versión estable): se ARCHIVAN los bots que van peor o casi no operan, para que no ocupen espacio ni datos.
-     Archivar no borra: siguen en «Ver archivados» (de ahí se restauran o se eliminan para siempre). Claudio, Felipe y Claudia no se tocan.
-     · en vivo con 6+ operaciones cerradas y en pérdida con menos de 45 % de aciertos
-     · en vivo 5+ días con 1 operación o menos (casi no opera)
-     · nunca encendido y su prueba con datos reales salió en pérdida
-     Siempre se quedan al menos los 3 mejores. */
-  function pruneBots() {
-    S.seeded = S.seeded || {}; if (S.seeded.prune1 || !PP()) return; S.seeded.prune1 = Date.now();
-    const now = Date.now(), act = S.bots.filter(b => b.status !== 'archived'), score = new Map(), bad = [];
-    for (const b of act) { let L = null; try { L = liveOf(b); } catch {} const r = runOf(b), m = r && r.metrics;
-      const ret = L && L.nClosed ? L.retPct : m ? m.retPct : 0; score.set(b.id, ret);
-      if (L && L.nClosed >= 6 && L.retPct < 0 && (L.winRate == null || L.winRate < 45)) bad.push([b, `en vivo va ${pct(L.retPct)} con ${Math.round(L.winRate || 0)} % de aciertos`]);
-      else if (L && isLive(b) && now - L.startT > 5 * 864e5 && L.nClosed <= 1) bad.push([b, 'casi no opera (1 operación o menos en 5 días)']);
-      else if (!L && m && m.n >= 5 && m.retPct < 0) bad.push([b, `su prueba con datos reales salió ${pct(m.retPct)}`]); }
-    const keep = new Set(act.slice().sort((x, y) => score.get(y.id) - score.get(x.id)).slice(0, 3).map(b => b.id)), gone = bad.filter(([b]) => !keep.has(b.id));
-    for (const [b, why] of gone) { pauseSess(b, (b.paper || []).filter(x => x.status === 'running')); b.status = 'archived'; log(b, 'estado', `Archivado en la limpieza de la versión estable: ${why}. Desde «Ver archivados» lo restauras o lo eliminas.`); b.updatedAt = now; }
-    save(); if (gone.length) toast(`Nova Bot Lab: ${gone.length} bot${gone.length === 1 ? '' : 's'} que iba${gone.length === 1 ? '' : 'n'} peor se archivó${gone.length === 1 ? '' : 'aron'} (en «Ver archivados»)`);
+  /* 15 dic 2026: se quitó la limpieza automática que archivaba bots. Ningún bot se archiva, pausa o apaga solo: eso solo lo haces tú.
+     Una sola vez se vuelve a encender todo lo que quedó apagado (incluidos Claudio, Felipe y Claudia); lo que apagues después se respeta. */
+  function adoptRun(x, sv) { // la pausa se quedó en este dispositivo y el servidor siguió operando la MISMA simulación: se toma la del servidor (no se pierde nada)
+    if (!sv || !Array.isArray(sv.ledger)) return false; const L0 = x.ledger || []; let n = 0; while (n < L0.length && n < sv.ledger.length && L0[n].h === sv.ledger[n].h) n++;
+    if (L0.slice(n).some(t => !/paus/i.test(t.why || ''))) return false; // aquí hubo operaciones que el servidor no tiene: se respeta lo de este dispositivo
+    for (const k of ['ledger', 'cash', 'peak', 'anchorT', 'curve', 'open', 'last', 'gaps', 'notes', 'halted', 'err', 'checkedAt', 'nN', 'oN']) if (k in sv) x[k] = sv[k]; x.status = 'running'; x.pausedAt = null; x.byBot = false; return true;
+  }
+  function allOn(srv) {
+    S.seeded = S.seeded || {}; if (S.seeded.allOn1 || !PP()) return; S.seeded.allOn1 = Date.now(); let n = 0;
+    for (const b of S.bots) {
+      if (b.status === 'archived') { if (!CPT.autoArch(b)) continue; b.journal = (b.journal || []).map(j => /Archivado en la limpieza de la versión estable/.test(j.text || '') ? Object.assign({}, j, {text: j.text.replace('Archivado en la limpieza de la versión estable', 'Se archivó por una limpieza automática (ya no existe)')}) : j); b.status = runOf(b) ? 'tested' : 'draft'; touch(b); }
+      if (isLive(b)) { if (b.status === 'paused' || b.status === 'running') { b.status = runOf(b) ? 'tested' : 'draft'; touch(b); } continue; }
+      try { const g = lastGrp(b, 'paused'); if (g.length) { const pl = (srv && srv[b.id]) || [], rest = g.filter(x => !adoptRun(x, pl.find(y => y.id === x.id))); resumeSess(b, rest); if (b.status === 'paused') b.status = runOf(b) ? 'tested' : 'draft'; log(b, 'paper', 'Encendido otra vez: sigue con su historial.'); } else startLive(b, b.mainV, mainSpec(b).risk.capital); if (b.status === 'running') b.status = 'draft'; touch(b); n++; } catch (e) { log(b, 'paper', 'No se pudo encender solo: ' + String(e && e.message || e).slice(0, 120)); }
+    }
+    for (const [k, U] of [['claudio', window.CCTClaudioUI], ['felipe', window.CCTFelipeUI], ['claudia', window.CCTClaudiaUI]]) { if (!U) continue; const c = (S[k] && S[k].cfg) || {}; if (c.enabled && !c.kill) continue; S[k] = {cfg: Object.assign({capital: 10000, auto: true}, c, {enabled: true, kill: false, at: Date.now()}), s: (S[k] && S[k].s) || null}; n++; try { U.load(); } catch {} }
+    save(); if (n) toast(`Nova Bot Lab: ${n} bot${n === 1 ? '' : 's'} que estaba${n === 1 ? '' : 'n'} apagado${n === 1 ? '' : 's'} ya está${n === 1 ? '' : 'n'} en vivo (simulado)`);
   }
   function fixQuick() {
     S.seeded = S.seeded || {}; if (S.seeded.quick2 || !B.fixQuickClose || !PP()) return; S.seeded.quick2 = Date.now(); let n = 0;
@@ -1200,7 +1192,7 @@ Máximo 3 tips. "patch" es un fragmento de la especificación con el MISMO esque
       ((b.optHistory || []).length ? `<div class="bl-box"><h4>Historial de experimentos</h4><ul class="bl-log">${b.optHistory.slice().reverse().map(h => `<li><small>${dt(h.at)} · ${esc(h.who)}</small><br>${esc((decText[h.decision] || [h.decision])[0])}${h.oos != null ? ` · fuera de muestra: candidata ${money(h.oos)} vs actual ${money(h.base)}` : ''}</li>`).join('')}</ul></div>` : '');
   }
   function addCandidate(b, r, who) { // la propuesta entra como versión CANDIDATA; con la mejora automática encendida pasa a ser la principal
-    if (!r || r.decision !== 'propuesta' || !r.candidate) return false; const nv = Math.max(...b.versions.map(x => x.v)) + 1, sp = B.normalizeSpec(r.candidate); if (!B.validateSpec(sp).ok) return false;
+    if (!r || r.decision !== 'propuesta' || !r.candidate) return false; const nv = Math.max(...b.versions.map(x => x.v)) + 1, sp = B.normalizeSpec(r.candidate); if (!B.validateSpec(sp).ok) return false; if (b.versions.some(x => x.spec && keyOf(x.spec) === keyOf(sp))) return false; // esa misma versión ya la tiene: no se crea ni se avisa otra vez
     setTimeout(() => autoPromote(b, nv, r, who), 0);
     b.versions.push({v: nv, spec: sp, at: Date.now(), note: r.note ? String(r.note).slice(0, 200) : 'Reentrenamiento: ' + (r.changes || []).map(c => `${pathLabel(mainSpec(b), c.path)} ${num(c.from, 2)}→${num(c.to, 2)}`).join('; ').slice(0, 200), origin: who + (r.note ? ' (cerebro)' : ' (reentrenamiento)'), state: 'candidata'}); log(b, 'reentrenamiento', `El ${who} propuso la v${nv} (candidata, pendiente de tu aprobación).`); return nv;
   }
@@ -1213,11 +1205,13 @@ Máximo 3 tips. "patch" es un fragmento de la especificación con el MISMO esque
     const why = r.oos ? ` En los tramos que no vio, la nueva ganó ${money(r.oos.cand.net)} contra ${money(r.oos.base.net)} de la anterior.` : '';
     log(b, 'versión', `Mejora automática: la v${nv} (propuesta por el ${who}) pasó a ser la principal en lugar de la v${prev}.${why} Queda a prueba en vivo: si rinde peor que la v${prev}, regresa sola.`);
     relive(b); touch(b);
-    if (window.CCT_botNotify) window.CCT_botNotify(`VORTEX · ${b.name} aprendió`, `La v${nv} es ahora la principal (mejor que la v${prev} en datos que no vio).${why}`, 'bot-learn-' + b.id + '-' + nv);
+    if (window.CCT_botNotify && !told(b.id + ':' + keyOf(v.spec))) window.CCT_botNotify(`VORTEX · ${b.name} aprendió`, `La v${nv} es ahora la principal (mejor que la v${prev} en datos que no vio).${why}`, 'bot-learn-' + b.id + '-' + nv);
   }
   function noteHistory(b, r, who) { (b.optHistory = b.optHistory || []).push({at: r.at, who, decision: r.status === 'error' ? 'error' : r.decision, oos: r.oos ? r.oos.cand.net : null, base: r.oos ? r.oos.base.net : null}); if (b.optHistory.length > 12) b.optHistory.shift(); }
   /* Aviso de mejora: cuando el servidor reentrenó un bot y la versión nueva ganó, sale un aviso al abrir la app (y una marca «Mejoró» en la lista 2 días) */
-  const upNews = [];
+  const upNews = [], UPK = 'cct_bot_up_seen_v1'; // «ya te avisé»: aparte de los bots, para que no dependa de que su documento se guarde
+  const told = k => { let m = {}; try { m = JSON.parse(localStorage.getItem(UPK) || '{}') || {}; } catch {} if (m[k]) return true; m[k] = Date.now(); const l = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 150); try { localStorage.setItem(UPK, JSON.stringify(Object.fromEntries(l))); } catch {} return false; };
+  const keyOf = sp => { let h = 5381; const t = JSON.stringify(B.normalizeSpec(sp)); for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
   function announceUp(list) {
     if (!list.length || typeof document === 'undefined') return;
     let box = document.getElementById('botUpBox'); if (!box) { box = document.createElement('div'); box.id = 'botUpBox'; box.className = 'bot-up-box'; document.body.appendChild(box); }
@@ -1230,7 +1224,7 @@ Máximo 3 tips. "patch" es un fragmento de la especificación con el MISMO esque
     }
   }
   function mergeServer(res) { // resultados del trabajo programado → bots (sin tocar versiones principales)
-    let ch = false; for (const b of S.bots) { const r = res && res[b.id]; if (!r || (b.server && b.server.at === r.at)) continue; b.server = r; log(b, 'reentrenamiento', r.status === 'error' ? 'El servidor no pudo reentrenar: ' + r.reason : `Reentrenamiento del servidor: ${(decText[r.decision] || [r.decision])[0]}.`); noteHistory(b, r, 'servidor'); if (!(r.applied && b.versions.some(x => x.v === r.applied.v))) addCandidate(b, r, 'servidor'); if (r.applied && b.upSeen !== r.applied.v) { b.upSeen = r.applied.v; b.upAt = r.applied.at || Date.now(); upNews.push({b, r}); } ch = true; } // si el servidor ya la aplicó (y tu cuenta ya la trae), no se duplica
+    let ch = false; for (const b of S.bots) { const r = res && res[b.id]; if (!r || (b.server && b.server.at === r.at)) continue; b.server = r; log(b, 'reentrenamiento', r.status === 'error' ? 'El servidor no pudo reentrenar: ' + r.reason : `Reentrenamiento del servidor: ${(decText[r.decision] || [r.decision])[0]}.`); noteHistory(b, r, 'servidor'); if (!(r.applied && b.versions.some(x => x.v === r.applied.v))) addCandidate(b, r, 'servidor'); if (r.applied && b.upSeen !== r.applied.v) { b.upSeen = r.applied.v; b.upAt = r.applied.at || Date.now(); if (!told(b.id + ':v' + r.applied.v) && Date.now() - b.upAt < 36 * 36e5) upNews.push({b, r}); } /* cada mejora se avisa UNA vez, y solo si es reciente */ ch = true; } // si el servidor ya la aplicó (y tu cuenta ya la trae), no se duplica
     if (upNews.length) setTimeout(() => announceUp(upNews.splice(0)), 1500);
     if (ch) save(); return ch;
   }
@@ -1383,7 +1377,7 @@ Máximo 3 tips. "patch" es un fragmento de la especificación con el MISMO esque
     saveDraft, showDesc() { $('#blDesc').innerHTML = `<div class="bl-box">${mdLite(B.describeSpec(B.normalizeSpec(draft)))}</div>`; },
     open(el) { diaryMode = 'auto'; cur = el.dataset.id; tab = 'sum'; view = 'bot'; replay = Object.assign(replay, {t: null, ver: null, seg: 'all'}); marksOn = false; H.marks && H.marks(null); render(); },
     dup(el) { dupBot(getBot(el.dataset.id)); }, async pause(el) { const b = getBot(el.dataset.id); if (b.status !== 'paused' && isLive(b) && !(await askOff(b.name, (b.paper || []).some(x => x.status === 'running' && x.open)))) return; if (b.status === 'paused') { const g = (b.paper || []).filter(x => x.status === 'paused' && x.byBot); resumeSess(b, g); b.status = runOf(b) ? 'tested' : 'draft'; log(b, 'estado', 'Bot reanudado (con todo su historial).'); touch(b); render(); g.forEach(x => paperUpdate(b, x, true)); return; } pauseSess(b, b.paper || [], true); b.status = 'paused'; log(b, 'estado', 'Bot pausado (también su simulación en vivo; se conserva el historial).'); touch(b); render(); },
-    arch(el) { const b = getBot(el.dataset.id); b.status = b.status === 'archived' ? (runOf(b) ? 'tested' : 'draft') : 'archived'; sel.delete(b.id); touch(b); render(); }, exp(el) { exportBot(getBot(el.dataset.id)); },
+    arch(el) { const b = getBot(el.dataset.id); if (b.status === 'archived') { b.status = runOf(b) ? 'tested' : 'draft'; delete b.archBy; } else { b.status = 'archived'; b.archBy = 'tú'; } log(b, 'estado', b.status === 'archived' ? 'Lo archivaste.' : 'Lo sacaste del archivo.'); sel.delete(b.id); touch(b); render(); }, exp(el) { exportBot(getBot(el.dataset.id)); },
     del(el) { const b = getBot(el.dataset.id); if (!confirm(`¿Eliminar «${b.name}» y todo su historial? No se puede deshacer.`)) return; S.bots = S.bots.filter(x => x.id !== b.id); S.deleted[b.id] = Date.now(); sel.delete(b.id); if (marksOn) { marksOn = false; H.marks && H.marks(null); } save(); render(); },
     import() { const f = document.createElement('input'); f.type = 'file'; f.accept = 'application/json,.json'; f.onchange = () => { const r = new FileReader(); r.onload = () => importBot(r.result); f.files[0] && r.readAsText(f.files[0]); }; f.click(); },
     cmp() { if (!pick) pick = true; else if (sel.size >= 2) { pick = false; view = 'cmp'; } render(); }, cmpCancel() { pick = false; sel.clear(); render(); }, toggleArch() { showArch = !showArch; render(); },
