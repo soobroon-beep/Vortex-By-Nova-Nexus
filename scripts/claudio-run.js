@@ -6,6 +6,7 @@
    · Simulación con capital virtual: NO envía órdenes a ningún exchange ni usa claves de exchange.
    · Sin FIREBASE_SERVICE_ACCOUNT no hace nada. JEV_API_KEY (opcional) activa Jev real; sin ella usa el evaluador local con el mismo esquema. Nunca imprime secretos. */
 'use strict';
+const unz = v => typeof v === 'string' && v.startsWith('gz1:') ? require('zlib').gunzipSync(Buffer.from(v.slice(4), 'base64')).toString('utf8') : v;
 const K = require('../claudio-core.js'), R = require('../claudio-candidates.js');
 const BASES = ['https://data-api.binance.vision/api/v3', 'https://api.binance.com/api/v3'];
 const MAX_DOC = 900000;
@@ -52,7 +53,7 @@ async function main() {
   // Se busca directo esa cuenta (1 lectura) en vez de revisar el plan de cada usuario (con muchos usuarios gastaba la cuota diaria de Firestore).
   let owners = []; try { owners = (await db.collection('plans').where('by', '==', 'creador').get()).docs.map(d => db.collection('users').doc(d.id)); } catch (e) { console.log('No se pudo buscar la cuenta del creador: ' + e.message); }
   for (const u of owners) {
-    let items = null; try { const bd = await u.collection('data').doc('botlab').get(); if (bd.exists) items = JSON.parse(bd.data().items || '{}') || {}; } catch {}
+    let items = null; try { const bd = await u.collection('data').doc('botlab').get(); if (bd.exists) items = JSON.parse(unz(bd.data().items) || '{}') || {}; } catch {}
     let claudioOn = false;
     for (const A of AGENTS) {
       const app = items ? items[A.key] || null : null;

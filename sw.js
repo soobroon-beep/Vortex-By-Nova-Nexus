@@ -43,7 +43,10 @@ self.addEventListener('push', event => {
   let d = {}; try { d = event.data ? event.data.json() : {}; } catch { d = {body: event.data ? event.data.text() : ''}; }
   // Sin «icon» grande: la notificación muestra solo el icono de la app que tienes instalado y el texto (antes salía también el icono viejo de colores).
   const badge = new URL('icons/notif-badge-96.png', ROOT).href; // badge: V blanca sobre transparente (Android solo usa la silueta en la barra de estado)
-  event.waitUntil(self.registration.showNotification(d.title || 'VORTEX', {body: d.body || '', tag: d.tag || 'vortex', renotify: true, badge, vibrate: [200, 100, 200], data: {url: d.url || ROOT.href}}));
+  event.waitUntil((async () => {
+    const tag = d.tag || 'vortex'; let same = false; try { same = (await self.registration.getNotifications({tag})).some(n => n.body === (d.body || '') && n.title === (d.title || 'VORTEX')); } catch {} // el mismo aviso ya está en pantalla: no vuelve a sonar
+    await self.registration.showNotification(d.title || 'VORTEX', {body: d.body || '', tag, renotify: !same, silent: same, badge, ...(same ? {} : {vibrate: [200, 100, 200]}), data: {url: d.url || ROOT.href}});
+  })());
 });
 // Si el sistema renueva la suscripción push con la app cerrada, se vuelve a suscribir sola y avisa al servidor: los avisos no se apagan.
 self.addEventListener('pushsubscriptionchange', event => {

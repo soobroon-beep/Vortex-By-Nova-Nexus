@@ -8,7 +8,7 @@
    · Nunca envía órdenes reales: todo es simulación (paper trading).
    · Sin la variable FIREBASE_SERVICE_ACCOUNT no hace nada (sale sin error). Nunca imprime secretos ni datos de usuarios. */
 'use strict';
-const G = require('../botlab-guard.js'), BR = require('../botlab-brain.js'), NT = require('../botlab-notify.js'), B = require('../botlab-engine.js'), O = require('../botlab-optimizer.js'), P = require('../botlab-paper.js'), RK = require('../botlab-risk.js');
+const CPT = require('../botlab-compact.js'), G = require('../botlab-guard.js'), BR = require('../botlab-brain.js'), NT = require('../botlab-notify.js'), B = require('../botlab-engine.js'), O = require('../botlab-optimizer.js'), P = require('../botlab-paper.js'), RK = require('../botlab-risk.js');
 try { require('../nova-nexus.js'); } catch {}
 let Pine = null; try { Pine = require('../pine.js'); } catch {}
 /* Indicadores incluidos en la app (catálogo: Nova Nexus, Señales iA 2.7…): los bots los usan como 'cat:<id>' y no viven en data/scripts */
@@ -185,6 +185,7 @@ function widen(bot, now) {
 const due = (bot, prev, now, force) => { const c = cycOf(bot); if (!c.enabled || bot.status === 'archived' || bot.status === 'paused') return false; if (force) return true; const every = Math.max(6, Math.min(12, c.everyHours || 12)) * 36e5; return !prev || now - (prev.at || 0) >= every - 30 * 6e4; };
 
 /* La app comprime tus scripts cuando son grandes («gz1:» + base64 gzip): sin esto el servidor no los encontraba («ya no existe en tu cuenta») */
+const gz = s => s.length > 850000 ? 'gz1:' + require('zlib').gzipSync(Buffer.from(s, 'utf8')).toString('base64') : s; // solo si aun adelgazado no cabe
 function unpackStr(v) { return typeof v === 'string' && v.startsWith('gz1:') ? require('zlib').gunzipSync(Buffer.from(v.slice(4), 'base64')).toString('utf8') : v; }
 /* Si el servidor ya había avanzado una sesión más que la copia de la app (la app estuvo cerrada), se sigue desde la del servidor:
    así no se repiten operaciones ni avisos. Solo si es el MISMO libro (cadena de hashes), igual que hace la app al juntar. */
@@ -207,17 +208,17 @@ async function main() {
   const actOf = S => !!((Array.isArray(S.bots) && S.bots.some(b => b && b.status !== 'archived')) || (S.claudio && S.claudio.cfg && S.claudio.cfg.enabled));
   let users = null; const fullScan = process.env.FULL_SCAN === '1' || new Date(now).getUTCHours() === 9;
   if (!fullScan) { try { users = (await db.collectionGroup('data').where('act', '==', true).get()).docs.filter(d => d.id === 'botlab' && d.ref.parent.parent).map(d => d.ref.parent.parent); console.log(`Cuentas con bots: ${users.length}`); } catch (e) { console.log('Índice «act» aún no disponible: se revisan todas las cuentas'); users = null; } }
-  if (!users) { users = await db.collection('users').listDocuments(); for (const u of users) { try { const d = await u.collection('data').doc('botlab').get(); if (d.exists && typeof d.data().act !== 'boolean') { let S0 = {}; try { S0 = JSON.parse(d.data().items || '{}'); } catch {} await d.ref.update({act: actOf(S0)}); } } catch {} } }
+  if (!users) { users = await db.collection('users').listDocuments(); for (const u of users) { try { const d = await u.collection('data').doc('botlab').get(); if (d.exists && typeof d.data().act !== 'boolean') { let S0 = {}; try { S0 = JSON.parse(unpackStr(d.data().items) || '{}'); } catch {} await d.ref.update({act: actOf(S0)}); } } catch {} } }
   let nb = 0, nr = 0, np = 0, nps = 0, nbr = 0, rG = 0, cG = 0, nmir = 0;
   for (const u of users) {
-    const bd = await u.collection('data').doc('botlab').get(); if (!bd.exists) continue; let S; try { S = JSON.parse(bd.data().items || '{}'); } catch { continue; }
+    const bd = await u.collection('data').doc('botlab').get(); if (!bd.exists) continue; let S; try { S = JSON.parse(unpackStr(bd.data().items) || '{}'); } catch { continue; }
     let links = {}; try { const bb = await u.collection('data').doc('brain_bots').get(); links = (bb.exists && bb.data().bots) || {}; } catch {} const linked = b => links[b.id] && links[b.id].auto !== false;
     const upd0 = new Map((S.bots || []).filter(b => b && b.id).map(b => [b.id, b.updatedAt || 0])); // cómo estaba cada bot al leerlo (para no pisar lo que hagas en la app mientras corre el servidor)
     const all = S.bots || [], cyc = MODE !== 'paper' ? all.filter(b => b && b.id && b.status !== 'archived' && cycOf(b).enabled) : [], pap = MODE !== 'retrain' ? all.filter(b => b && (b.paper || []).some(x => x.status === 'running')) : []; if (!cyc.length && !pap.length) continue;
     const sd = await u.collection('data').doc('botlab_server').get(), prev = sd.exists ? sd.data() : {}, results = Object.assign({}, prev.results || {}), paper = Object.assign({}, prev.paper || {}), brainMem = Object.assign({}, prev.brainMem || {}); let scripts = null, changed = false, botsChanged = false;
     const loadScripts = async () => { if (scripts !== null) return; try { const s = await u.collection('data').doc('scripts').get(); scripts = s.exists ? JSON.parse(unpackStr(s.data().items || '[]')) : []; if (!Array.isArray(scripts)) scripts = scripts.items || []; } catch { scripts = []; } scripts = scripts.concat(catalogScripts().filter(c => c.code && !scripts.some(x => x.id === c.id))); try { const pro = await db.collection('pro').get(); for (const d of pro.docs) if (!scripts.some(x => x.id === 'cat:' + d.id)) scripts.push({id: 'cat:' + d.id, name: d.id, code: d.data().code, builtin: true}); } catch {} }; // los Nova Nexus PRO ya no están en el repo: se leen de Firestore
     for (const b of all) if (b && b.id && widen(b, now)) { botsChanged = true; console.log('· el bot de Señales 2.7 ahora opera en 8 monedas'); }
-    const improved = [], guarded = [];
+    const improved = [], guarded = [], told = Object.assign({}, prev.told || {}); let savedOk = new Set(); // told: mejoras que ya te avisé (cada una, una sola vez)
     for (const b of cyc) { // vigilante: juzga en vivo la versión que está a prueba (regresa o confirma)
       adoptServer(b, (prev.paper || {})[b.id]); const ev = G.evaluate(b, now);
       if (ev.action === 'rollback') { const v = rollback(b, ev, now); if (v) { botsChanged = true; guarded.push({b, ev, v, kind: 'rollback'}); console.log(`· vigilante: un bot regresó a su versión anterior (${ev.live.n} operaciones en vivo)`); } }
@@ -227,15 +228,19 @@ async function main() {
       if (r.status === 'ok') { const pa = (results[b.id] || {}).analysis; if (force || !pa || now - (pa.at || 0) > 20 * 36e5 || pa.v !== b.mainV) { try { const mv = b.versions.find(x => x.v === b.mainV); r.analysis = await analyzeBot(b, B.normalizeSpec(mv.spec), scripts, getCandles, now); if (r.analysis) console.log(`  análisis: ${r.analysis.best[0] ? 'mejor ' + r.analysis.best[0].sym + ' ' + r.analysis.best[0].iv : 'sin datos'}`); } catch (e) { console.log('  análisis: ' + String(e.message || e).slice(0, 100)); } } else r.analysis = pa; } results[b.id] = JSON.parse(JSON.stringify(r)); changed = true; nr++; console.log(`· bot ${nr}${bc ? ' (con cerebro)' : ''}: ${r.status}${r.status === 'error' ? ' · ' + String(r.reason || '').slice(0, 120) : ' · ' + r.decision + (r.brain ? ` · ideas probadas: ${(r.brain.tried || []).length}` : '')}`); if (r.decision === 'propuesta') np++; }
     if (botsChanged) { // la versión nueva también queda en tus bots (tu cuenta) aunque no abras la app
       // se vuelve a leer tu documento justo antes de guardar y solo se reemplazan los bots que cambió el servidor (no se pisa lo que hiciste en la app mientras tanto)
-      let fresh = S; try { const fd = await u.collection('data').doc('botlab').get(); const F = fd.exists ? JSON.parse(fd.data().items || '{}') : null; if (F && Array.isArray(F.bots)) { const mine = new Map((S.bots || []).filter(b => b && b.updatedAt === now).map(b => [b.id, b])); F.bots = F.bots.map(b => { const m = mine.get(b.id); if (!m) return b; if ((b.updatedAt || 0) !== (upd0.get(b.id) || 0)) { console.log('· un bot se cambió en la app mientras corría el servidor: se respeta lo tuyo (la mejora se aplica al abrir la app)'); return b; } return m; }); fresh = F; } } catch {}
-      const str = JSON.stringify(fresh);
-      if (str.length < 990000) { try { await u.collection('data').doc('botlab').set({items: str, act: actOf(fresh), updatedAt: admin.firestore.FieldValue.serverTimestamp()}); console.log('· mejora aplicada sola en tus bots'); } catch (e) { console.log('· no se pudo guardar la mejora en tus bots (la app la aplica al abrir): ' + String(e.message || e).slice(0, 100)); } }
-      else console.log('· tus bots ocupan mucho: la mejora la aplica la app al abrir');
+      let fresh = S; try { const fd = await u.collection('data').doc('botlab').get(); const F = fd.exists ? JSON.parse(unpackStr(fd.data().items) || '{}') : null; if (F && Array.isArray(F.bots)) { const mine = new Map((S.bots || []).filter(b => b && b.updatedAt === now).map(b => [b.id, b])); F.bots = F.bots.map(b => { const m = mine.get(b.id); if (!m) return b; if ((b.updatedAt || 0) !== (upd0.get(b.id) || 0)) { mine.delete(b.id); console.log('· un bot se cambió en la app mientras corría el servidor: se respeta lo tuyo (la mejora se aplica al abrir la app)'); return b; } return m; }); fresh = F; savedOk = new Set(mine.keys()); } } catch {}
+      const str = gz(CPT.pack(fresh)); let ok = false; // siempre cabe: se quita solo lo repetido (botlab-compact.js)
+      try { await u.collection('data').doc('botlab').set({items: str, act: actOf(fresh), updatedAt: admin.firestore.FieldValue.serverTimestamp()}); ok = true; console.log('· mejora aplicada sola en tus bots'); } catch (e) { console.log('· no se pudo guardar la mejora en tus bots (la app la aplica al abrir): ' + String(e.message || e).slice(0, 100)); }
+      if (!ok) savedOk = new Set();
+      for (const {b} of improved) if (!savedOk.has(b.id) && results[b.id]) delete results[b.id].applied; // no quedó guardada: no se anuncia como aplicada (la app la aplica al abrir)
+    } else if (String(bd.data().items).length > 700000) { // se está llenando: se adelgaza sin cambiar nada de tus bots (si no lo tocaste mientras tanto)
+      const n0 = String(bd.data().items).length; try { const S0 = JSON.parse(unpackStr(bd.data().items)); const str = CPT.pack(S0, 650000); if (str.length < n0 * .9) { await bd.ref.update({items: str}, {lastUpdateTime: bd.updateTime}); console.log(`· documento de bots adelgazado: ${Math.round(n0 / 1024)} → ${Math.round(str.length / 1024)} KB`); } } catch (e) { console.log('· adelgazar: ' + String(e.message || e).slice(0, 80)); }
     }
     const gateF = RK.gateFor(S.risk, all.flatMap(x => x.status === 'archived' ? [] : x.paper || []), now);
     const pushOut = [];
     // aviso de cada mejora: a tu celular y a Discord (también sale en la app al abrir Nova Bot Lab)
     for (const {b, nv, r} of improved) {
+      const tk = b.id + ':' + specKey(b.versions.find(x => x.v === nv).spec); if (!savedOk.has(b.id) || told[tk]) continue; told[tk] = now; changed = true;
       const how = r.oos ? `ganó ${Math.round(r.oos.cand.net)} contra ${Math.round(r.oos.base.net)} de la anterior en pruebas que no vio (${r.oos.cand.n} operaciones${r.coins > 1 ? `, ${r.coins} monedas` : ''})` : 'ganó en pruebas que no vio';
       const what = (r.changes || []).slice(0, 3).map(c => `${c.path.replace(/^risk\./, '').replace(/\.v$/, '')} ${c.from}→${c.to}`).join(', ');
       pushOut.push({title: `🚀 ${b.name} mejoró solo (v${nv})`, body: `La nueva versión ${how}.${what ? ' Cambió: ' + what + '.' : ''} Ya opera en simulación.`, tag: 'bot-up-' + b.id});
@@ -243,6 +248,7 @@ async function main() {
       if (dUrl) await postDiscord(dUrl, [{title: `🚀 ${b.name} mejoró solo · v${nv}`, description: `La nueva versión ${how}.${what ? '\n**Cambió:** ' + what : ''}\nLa simulación en vivo ya sigue con la v${nv}. En Versiones puedes regresar a la anterior.`, color: 0x20bf9f, timestamp: new Date(now).toISOString()}]);
     }
     for (const {b, ev, v, kind} of guarded) {
+      const tk = b.id + ':' + kind + v; if (!savedOk.has(b.id) || told[tk]) continue; told[tk] = now; changed = true;
       const t = kind === 'rollback' ? `↩️ ${b.name} regresó a la v${v}` : `✅ ${b.name}: mejora confirmada (v${v})`, body = kind === 'rollback' ? `La versión nueva ${ev.why}. Volvió la que sí funcionaba y probará otra variante.` : `La versión nueva ${ev.why}. Se queda.`;
       pushOut.push({title: t, body, tag: 'bot-guard-' + b.id});
       const HK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\//, own = !S.dcOff && b.dcDest === 'own' && HK.test(b.dcHook || '') ? b.dcHook : null, dUrl = S.dcOff ? null : own || (S.notify && S.notify.url && S.notify.bots !== false && HK.test(S.notify.url) ? S.notify.url : null);
@@ -253,7 +259,7 @@ async function main() {
       else { const run = (b.paper || []).filter(x => x.status === 'running'), have = new Set((paper[b.id] || []).map(x => x.id)); if (run.some(x => !have.has(x.id))) { paper[b.id] = run.map(x => x); changed = true; nmir++; } } } // la app lo avanzó primero (estaba abierta): el servidor guarda su copia igual, para seguirlo en cuanto la cierres
     if (pushOut.length) await botPush(u.id, pushOut);
     if (changed) { for (const id of Object.keys(results)) if (!all.some(b => b.id === id)) delete results[id]; for (const id of Object.keys(paper)) if (!all.some(b => b.id === id)) delete paper[id]; for (const id of Object.keys(brainMem)) if (!all.some(b => b.id === id)) delete brainMem[id]; const clean = o => JSON.parse(JSON.stringify(o || {})); // Firestore no acepta «undefined» (p. ej. ctx de una posición abierta): antes el guardado fallaba y los bots no avanzaban
-      await u.collection('data').doc('botlab_server').set({results: clean(results), paper: clean(paper), brainMem: clean(brainMem), updatedAt: admin.firestore.FieldValue.serverTimestamp()}); }
+      await u.collection('data').doc('botlab_server').set({results: clean(results), paper: clean(Object.fromEntries(Object.entries(paper).map(([id, l]) => [id, (l || []).map(x => CPT.session(x))]))), brainMem: clean(brainMem), told: Object.fromEntries(Object.entries(told).sort((x, y) => y[1] - x[1]).slice(0, 200)), updatedAt: admin.firestore.FieldValue.serverTimestamp()}); }
   }
   console.log(`Modo ${MODE} · ciclos: ${nb} · reentrenados: ${nr} · con cerebro: ${nbr} · con propuesta: ${np} · sesiones paper avanzadas: ${nps} · bots que llevaba la app y ahora también sigue el servidor: ${nmir} · regresos: ${rG} · confirmadas: ${cG}`);
 }

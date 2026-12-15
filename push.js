@@ -163,5 +163,9 @@
   setInterval(() => sync(false), 10000); // si cambian tus alertas, se mandan al servidor en ≤10 s
   window.addEventListener('pageshow', () => { if (cfg.on) sync(true); }); // al volver desde otra app (Android puede congelar la página)
   render(); if (cfg.on) { meta(true); sync(true); }
+  /* Al abrir VORTEX se quitan de la barra del celular los avisos informativos que ya viste (mejoras y operaciones de bots, Screener).
+     Tus alertas de precio e indicador y las cajas inteligentes se quedan hasta que tú las quites. */
+  async function sweep() { if (document.hidden || !navigator.serviceWorker) return; try { const r = await navigator.serviceWorker.getRegistration(); if (r && r.getNotifications) for (const n of await r.getNotifications()) if (/^(bot|scr)-/.test(n.tag || '')) n.close(); } catch {} }
+  document.addEventListener('visibilitychange', () => setTimeout(sweep, 1200)); setTimeout(sweep, 3000);
   window.VortexPush = {sync, enable, disable, render, get on() { return !!cfg.on; }, get master() { return master(); }};
 })();
