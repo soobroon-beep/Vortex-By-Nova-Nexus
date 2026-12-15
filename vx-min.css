@@ -181,10 +181,10 @@
   :root.vx-min body #chartStatus :is(.st-acct,.st-econ){background:var(--m-fill)!important;border:0!important;box-shadow:none!important}
   :root.vx-min body .favbar{background:var(--m-pop)!important;border:0!important;border-radius:12px!important;box-shadow:0 8px 24px rgba(0,0,0,.3),0 0 0 .5px var(--m-line)!important}
 
-  :root.vx-min body :is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#discordView,#botLabView,#devView){
+  :root.vx-min body :is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#discordView,#botLabView,#codeView,#devView){
     background:var(--m-card)!important;border:0!important;border-radius:14px;box-shadow:var(--m-shadow)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
     padding:16px 14px 20px!important;scrollbar-width:thin;scrollbar-color:var(--m-fill2) transparent}
-  :root.vx-min body:not(.light) :is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#discordView,#botLabView,#devView){box-shadow:0 0 0 1px var(--m-line)!important}
+  :root.vx-min body:not(.light) :is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#discordView,#botLabView,#codeView,#devView){box-shadow:0 0 0 1px var(--m-line)!important}
 
   :root.vx-min body .right-rail{top:8px!important;bottom:8px!important;right:8px!important;width:var(--rail-w)!important;background:var(--m-card)!important;border:0!important;border-radius:14px;box-shadow:var(--m-shadow)!important;padding:6px 0!important;gap:2px}
   :root.vx-min body:not(.light) .right-rail{box-shadow:0 0 0 1px var(--m-line)!important}
