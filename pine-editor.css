@@ -57,3 +57,4 @@ body.light #codeView,.light #codeView{--ce-kw:#7c2fb8;--ce-fn:#1257b5;--ce-own:#
 @media(max-width:1023px){#codeView.active{display:flex!important;flex-direction:column}#codeView.active>*{max-width:none!important}#ceAsk{font-size:16px}#codeView .cm-editor{font-size:14px}#codeRoot .ce-i{width:40px;height:40px}#codeRoot .ce-chips button{padding:9px 12px}}
 .ib-top .ib-new.alt{background:var(--raised)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:none!important}
 #codeView .cm-deletedChunk{position:relative}
+body.light .leg-row button,.light .leg-row button{color:#33415c!important;opacity:1}
