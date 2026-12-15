@@ -1,0 +1,71 @@
+/* VORTEX · Fluidez: se carga al final y manda sobre las demás hojas.
+   Regla: lo que se anima es solo opacidad y movimiento (los resuelve la tarjeta gráfica). Nada de desenfocar la pantalla entera ni ventanas que se desenfocan
+   al entrar: eso obligaba a repintar todo en cada cuadro y las ventanas abrían a saltos. Se mide con /tests/e2e/fluidez.js */
+
+/* 1 · Entradas y salidas sin desenfoque */
+@keyframes vxmPop{from{opacity:0;scale:.95;translate:0 8px}to{opacity:1;scale:1;translate:0 0}}
+@keyframes vxmDrop{from{opacity:0;scale:.97 .94;translate:0 -6px}to{opacity:1;scale:1;translate:0 0}}
+@keyframes vxmSide{from{opacity:0;translate:-8px 0;scale:.98}to{opacity:1;translate:0 0;scale:1}}
+@keyframes vxmOut{to{opacity:0;scale:.97;translate:0 5px}}
+@keyframes vxmBye{to{opacity:0}}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes vxPanelIn{from{opacity:0;translate:10px 0}to{opacity:1;translate:0 0}}
+.view.active:not(.chart-view){animation-duration:.3s}
+.ux-out{filter:none!important;transition:opacity .16s ease-in,transform .16s ease-in!important}
+/* capas de fondo: solo se desvanecen (nunca se encogen) */
+.vxm-bye{pointer-events:none!important}.vxm-bye:not(.vxm-out){animation:vxmBye .17s ease-in forwards!important}
+.vxm-in,.vxm-out,.ux-out{backface-visibility:hidden}
+
+/* 2 · Fondos oscuros detrás de las ventanas: se oscurecen, no se desenfocan (desenfocar toda la pantalla con el gráfico en vivo detrás era lo más pesado de la app) */
+body :is(.sheet-backdrop,.cfg-overlay,.dz-back,.pc-back,.rk-back,.vw-ov,.vg-ov,.sm-modal-ov,.sym-backdrop,.xc-ov,.vxa-back,.emo-back){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body:not(.light) :is(.dz-back,.pc-back,.rk-back,.sym-backdrop,.sheet-backdrop,.xc-ov,.vxa-back,.emo-back),body:not(.light) .cfg-overlay:not(.cfg-live){background:rgba(3,5,10,.66)!important}
+body.light :is(.dz-back,.pc-back,.rk-back,.sym-backdrop,.sheet-backdrop,.xc-ov,.vxa-back,.emo-back),body.light .cfg-overlay:not(.cfg-live){background:rgba(24,34,56,.36)!important}
+
+/* 3 · Ventanas grandes: mismo color de cristal, ya mezclado con el fondo (sin recalcular el cristal en cada cuadro mientras se mueven) */
+:root:root:root body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-dlg,.xc-box,.cfg-dlg,.bl-box){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not(.vx-min):not(.vx-space) body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-dlg,.xc-box){background:linear-gradient(var(--glass-2),var(--glass-2)),var(--bg)!important}
+:root.vx-space body :is(.sheet,.cfg-dlg,.pc-dlg,.rk-dlg,.dz-box,.xc-box,.sym-modal,.bl-box){background:linear-gradient(var(--s-pop),var(--s-pop)),var(--bg)!important}
+:root:root:root body main>.view{-webkit-backdrop-filter:none!important;backdrop-filter:none!important} /* los paneles van sobre el fondo liso: ahí el cristal no se nota y sí cuesta */
+
+/* 4 · Hoja de Indicadores / Dibujar */
+.sheet{filter:none!important}
+.sheet:not(.open){visibility:hidden}
+@media(min-width:1024px){
+  .sheet{transition:transform .3s var(--vxm-ease),opacity .2s ease,visibility 0s .3s!important}
+  .sheet.open{transition:transform .34s var(--vxm-ease),opacity .18s ease,visibility 0s!important}
+  .sheet:not(.open){transform:translate(-50%,-48%) scale(.97)!important}
+  /* paneles de la derecha: entran con un deslizamiento corto al cambiar de icono */
+  main>:is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#mapView,#discordView,#botLabView,#codeView,#devView){animation:vxPanelIn .24s var(--vxm-ease)}
+}
+@media(max-width:1023px){ /* la hoja sube sin rebotar: el rebote la despegaba del borde de abajo y se veía cortada */
+  .sheet{transition:transform .34s cubic-bezier(.32,.72,0,1),visibility 0s .34s!important}
+  .sheet.open{transition:transform .4s cubic-bezier(.32,.72,0,1),visibility 0s!important}
+}
+.sheet-backdrop{transition:opacity .24s ease,visibility 0s .24s!important}
+.sheet-backdrop.open{transition:opacity .24s ease!important;animation:none!important}
+.vxa-back{transition-property:opacity,visibility!important}
+
+/* 5 · Barras del gráfico: si no caben se deslizan (antes los botones de la izquierda quedaban fuera de alcance) */
+@media(min-width:1024px){
+  .chart-bar .chart-toolbar{justify-content:safe flex-end!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
+  .chart-bar .chart-toolbar::-webkit-scrollbar{display:none}
+  .chart-bar .chart-toolbar.cut-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+  .chart-bar .chart-toolbar.cut-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px);mask-image:linear-gradient(90deg,transparent,#000 34px)}
+  .chart-bar .chart-toolbar.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
+}
+/* 6 · Barra de estado en ventana angosta: lo primero que se guarda es lo que menos se usa */
+html.vx-pc .chart-status .st-econ{min-width:150px}
+@container (max-width:620px){.chart-status .st-acct.empty{display:none}}
+@container (max-width:520px){.chart-status .ss-clock,.chart-status #ssClock{display:none}}
+@container (max-width:400px){.chart-status #sessStrip,.chart-status .ss-mini{display:none}}
+
+@media (prefers-reduced-motion:reduce){main>.view,.view.active{animation:none!important}.sheet,.sheet.open,.sheet-backdrop,.sheet-backdrop.open{transition:none!important}}
+
+/* PC con ventana angosta: la caja del precio deja fuera Funding e Interés abierto (siguen en su botón) para no tapar las velas */
+html.vx-nar #dvChips{display:none!important}
+
+/* 7 · Detalles que se veían cortados o no se leían */
+@media(min-width:1024px){.sheet{border-radius:22px!important;border-bottom:1px solid var(--glass-hi)!important}}
+.ib-top .ib-new{flex:0 0 auto;min-width:44px;justify-content:center}.ib-top .ib-new svg{flex:none;width:17px;height:17px}
+:root.vx-space body.light :is(.pop-menu,.ctx-menu,.acct-menu,.rail-fly,.wl-lists-pop,.dv-pop,.ec-pop,.pbar-pop){background:rgba(255,255,255,.96)!important}
+.ib-top .ib-search{flex:1 1 0;min-width:0}.ib-top .ib-search input{min-width:0;width:100%}

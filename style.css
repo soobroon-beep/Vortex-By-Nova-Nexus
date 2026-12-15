@@ -809,3 +809,8 @@ body[data-tier="infinity"] .prem-tag{display:none!important}
 .chart-area.cur-star,.chart-area.cur-star canvas{cursor:none}
 .chart-area.cur-arrow.drawing,.chart-area.cur-arrow.drawing canvas,.chart-area.cur-star.drawing,.chart-area.cur-star.drawing canvas{cursor:crosshair}
 .rail-fly .cur-sub{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+
+/* ───────── PC con la ventana angosta: mismo diseño de escritorio; el panel derecho se abre encima del gráfico ───────── */
+body.side-off :is(#mapView,#botLabView,#codeView,#devView){display:none!important}
+html.vx-nar body.side-float #splitR{display:none!important}
+html.vx-nar body.side-float:not(.side-off) main>:is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#mapView,#discordView,#botLabView,#codeView,#devView){grid-area:auto!important;position:absolute!important;top:0;bottom:0;right:var(--rail-w);width:var(--float-w,340px);height:auto!important;z-index:7;background:var(--bg)!important;border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(0,0,0,.32)}

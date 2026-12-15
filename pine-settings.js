@@ -155,9 +155,9 @@
     const clamp = () => { box.style.transform = ''; const r = box.getBoundingClientRect(), m = 40; // siempre queda a la vista
       off.x = Math.max(-r.left - r.width + m * 3, Math.min(innerWidth - r.right + r.width - m * 3, off.x)); off.y = Math.max(-r.top, Math.min(innerHeight - r.top - m, off.y));
       box.style.transform = `translate(${off.x}px,${off.y}px)`; };
-    if (innerWidth > 640) requestAnimationFrame(() => { box.style.animation = 'none'; clamp(); });
+    if (vxW() > 640) requestAnimationFrame(() => { box.style.animation = 'none'; clamp(); });
     let d = null;
-    head.addEventListener('pointerdown', e => { if (e.target.closest('button') || innerWidth <= 640 || e.button > 0) return; d = {x: e.clientX - off.x, y: e.clientY - off.y}; el.classList.add('cfg-moving'); try { head.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); });
+    head.addEventListener('pointerdown', e => { if (e.target.closest('button') || vxW() <= 640 || e.button > 0) return; d = {x: e.clientX - off.x, y: e.clientY - off.y}; el.classList.add('cfg-moving'); try { head.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); });
     head.addEventListener('pointermove', e => { if (!d) return; off = {x: e.clientX - d.x, y: e.clientY - d.y}; box.style.transform = `translate(${off.x}px,${off.y}px)`; });
     const end = () => { if (!d) return; d = null; el.classList.remove('cfg-moving'); clamp(); try { localStorage.setItem(POS, JSON.stringify(off)); } catch (e) {} };
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
