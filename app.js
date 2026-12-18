@@ -4469,7 +4469,11 @@ function renderCore() {
   legRows = []; legN = 0; treeInds = [];
   const prAll = activePine().filter(p => pineVisibleOn(p, state.interval)).map(p => ({p, r: pineStyled(pineRes[p.sid], p)})).filter(x => x.r && x.r.ok && x.r._key === pineKeyNow), pr = prAll.filter(x => !x.p.hide), pHid = prAll.filter(x => x.p.hide);
   const paneOf = x => x.p.pane || (x.r.meta.overlay ? 'main' : 'bottom'); // dónde se dibuja cada script: sobre el precio, en un panel arriba o en un panel abajo
-  const pOver = pr.filter(x => paneOf(x) === 'main'); let pSub = pr.filter(x => paneOf(x) === 'bottom'), pTop = pr.filter(x => paneOf(x) === 'top');
+  /* Al cambiar de moneda/temporalidad el script se recalcula (tarda un poco). Antes su panel (p. ej. el oscilador) desaparecía mientras tanto y volvía a aparecer:
+     parecía que se cerraba y se abría, y los demás paneles se reacomodaban. Ahora su lugar y su altura se conservan con el panel vacío hasta que llega el resultado nuevo. */
+  const pWait = activePine().filter(p => pineVisibleOn(p, state.interval) && !p.hide && !prAll.some(x => x.p === p)).map(p => ({p, r: pineStyled(pineRes[p.sid], p), stale: true})).filter(x => x.r && x.r.ok && x.r.meta && paneOf(x) !== 'main');
+  const pOver = pr.filter(x => paneOf(x) === 'main'); let pSub = pr.concat(pWait).filter(x => paneOf(x) === 'bottom'), pTop = pr.concat(pWait).filter(x => paneOf(x) === 'top');
+  const pFind = k => pSub.find(x => 'pine:' + x.p.sid === k) || pr.find(x => 'pine:' + x.p.sid === k);
   // Panel expandido (botón de la esquina): solo se dibuja ese panel ocupando todo el alto; «price» = solo el gráfico de precio
   let PMX = paneMax;
   if (PMX && PMX !== 'price') { const okK = PMX === 'rsi' ? stdOn('rsi') : PMX.startsWith('pine:') ? [...pSub, ...pTop].some(x => 'pine:' + x.p.sid === PMX) : (PANELS.includes(PMX) && stdOn(PMX) && !!ind[PMX]); if (!okK) { PMX = paneMax = null; queueMicrotask(syncPaneMax); } }
@@ -4491,7 +4495,7 @@ function renderCore() {
   const panelKeys = [...PANELS.filter(k => stdOn(k) && ind[k] && (!PMX || k === PMX)), ...pSub.map(x => 'pine:' + x.p.sid)];
   const isC = k => PHX[k] > 0;
   const tblOnly = x => !!(x && x.r && x.r.tables && x.r.tables.length && !x.r.plots.length && !(x.r.shapes || []).length);
-  const tblW = panelKeys.length + pTop.length > 3 ? 2 : 4, wBot = panelKeys.map(k => k.startsWith('pine:') && tblOnly(pr.find(x => 'pine:' + x.p.sid === k)) ? tblW : 1), wTop = pTop.map(x => tblOnly(x) ? tblW : 1), wSum = wBot.map((x, i) => isC(panelKeys[i]) ? 0 : x).concat(wTop.map((x, i) => isC('pine:' + pTop[i].p.sid) ? 0 : x)).reduce((a, b) => a + b, 0), nAuto = panelKeys.filter(k => !isC(k)).length + pTop.filter(x => !isC('pine:' + x.p.sid)).length, customSum = panelKeys.filter(isC).reduce((s2, k) => s2 + clamp(PHX[k], 40, cap), 0) + pTop.filter(x => isC('pine:' + x.p.sid)).reduce((s2, x) => s2 + clamp(PHX['pine:' + x.p.sid], 40, cap), 0);
+  const tblW = panelKeys.length + pTop.length > 3 ? 2 : 4, wBot = panelKeys.map(k => k.startsWith('pine:') && tblOnly(pFind(k)) ? tblW : 1), wTop = pTop.map(x => tblOnly(x) ? tblW : 1), wSum = wBot.map((x, i) => isC(panelKeys[i]) ? 0 : x).concat(wTop.map((x, i) => isC('pine:' + pTop[i].p.sid) ? 0 : x)).reduce((a, b) => a + b, 0), nAuto = panelKeys.filter(k => !isC(k)).length + pTop.filter(x => !isC('pine:' + x.p.sid)).length, customSum = panelKeys.filter(isC).reduce((s2, k) => s2 + clamp(PHX[k], 40, cap), 0) + pTop.filter(x => isC('pine:' + x.p.sid)).reduce((s2, x) => s2 + clamp(PHX['pine:' + x.p.sid], 40, cap), 0);
   const panelBudget = Math.max(0, Math.min(h - axisH - (wSum > nAuto ? 120 : 170) - rsiH - volH - customSum, h * Math.min(.85, .6 + (psc - 1) * .25 + (wSum > nAuto ? .2 : 0)) - rsiH - volH - customSum));
   const unitH = wSum ? Math.max(56, Math.min(clamp(h * .16, 52, 110) * psc, panelBudget / wSum)) : 0; let hBot = wBot.map((x, i) => isC(panelKeys[i]) ? Math.round(clamp(PHX[panelKeys[i]], 40, cap)) : Math.round(Math.max(56, unitH * x))), hTop = wTop.map((x, i) => isC('pine:' + pTop[i].p.sid) ? Math.round(clamp(PHX['pine:' + pTop[i].p.sid], 40, cap)) : Math.round(Math.max(56, unitH * x)));
   { // todos los paneles (volumen, RSI, los de abajo y los de arriba) deben caber en el lienzo: si no, el último (p. ej. el oscilador) quedaba fuera de pantalla y parecía que no se había agregado
@@ -4694,7 +4698,7 @@ function renderCore() {
   }
   if (stdOn('psar') && ind.psar) { const P = ind.psar, cu = sp('psar', 'up'), cd = sp('psar', 'down'), rr = clamp(step * .22, 1.3, 3); for (let i = lo; i < hi; i++) { if (P.v[i] == null) continue; g.fillStyle = P.dir[i] > 0 ? cu : cd; g.beginPath(); g.arc(X(i), Y(P.v[i]), rr, 0, 7); g.fill(); } }
   for (const {r} of pOver) CCTPineDraw.draw(g, r, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, zoneBack: true});
-  for (const {r} of pSub.concat(pTop)) if (r.strategy) CCTPineDraw.drawTrades(g, r.strategy, {X, Y, lo, hi, candles}); // estrategias con panel propio: las operaciones se marcan igual sobre el precio
+  for (const {r, stale} of pSub.concat(pTop)) if (r.strategy && !stale) CCTPineDraw.drawTrades(g, r.strategy, {X, Y, lo, hi, candles}); // estrategias con panel propio: las operaciones se marcan igual sobre el precio
   if (state.indicators.nnTrail && ind.trail) drawNovaTrailLine(ind.trail, lo, hi);
   if (stdOn('liqmap') && ind.lm) drawLiqOver(ind.lm, lo, hi); // imanes y liquidaciones reales encima de las velas
   if (state.indicators.nnSR && ind.sr) drawNovaSRLabels(ind.sr, lo, hi);
@@ -4913,7 +4917,7 @@ function renderCore() {
     for (let i = lo; i < hi; i++) { const v = ind.rsi[i]; if (v == null) { on = false; continue; } const yy = rY(v); if (!on) { g.moveTo(X(i), yy); on = true; } else g.lineTo(X(i), yy); }
     g.stroke(); g.restore();
   }
-  panelKeys.forEach((k, idx) => k.startsWith('pine:') ? drawPinePane(pr.find(x => 'pine:' + x.p.sid === k), botY[k], hBot[idx], lo, hi, {left, w, right, line, text, step, plotW}) : drawSubPanel(k, botY[k], hBot[idx], lo, hi, {left, w, right, line, text}));
+  panelKeys.forEach((k, idx) => k.startsWith('pine:') ? drawPinePane(pFind(k), botY[k], hBot[idx], lo, hi, {left, w, right, line, text, step, plotW}) : drawSubPanel(k, botY[k], hBot[idx], lo, hi, {left, w, right, line, text}));
   pTop.forEach((x, idx) => drawPinePane(x, topY['pine:' + x.p.sid], hTop[idx], lo, hi, {left, w, right, line, text, step, plotW}));
   /* dibujos sobre los paneles (y la vista previa si estás dibujando en uno): cada uno con la escala y el recorte de su panel */
   if (dPanes.length) { const one = (q, fn) => { g.save(); g.beginPath(); g.rect(left, q.top0, plotW, q.H); g.clip(); try { fn(); } finally { g.restore(); } };
@@ -7074,7 +7078,15 @@ function drawPinePane(x, top0, H, lo, hi, o) {
   if (!x) return; const {left, w, right, line, text, step, plotW} = o, r = x.r, top = top0 + 4, height = H - 10;
   const rg = CCTPineDraw.range(r, lo, hi); let mn = rg ? rg.min : 0, mx = rg ? rg.max : 1;
   if (mx === mn) { mx += 1; mn -= 1; } let pad = (mx - mn) * .08; mn -= pad; mx += pad;
-  const pkey = 'pine:' + x.p.sid, pm = paneMan[pkey]; if (pm) { mn = pm.min; mx = pm.max; pad = 0; } else [mn, mx] = smoothRange('p:' + pkey, mn, mx);
+  const pkey = 'pine:' + x.p.sid, pm = paneMan[pkey];
+  if (x.stale) { // resultado de la moneda anterior: el panel conserva su lugar y altura, vacío (solo su nombre) hasta que termine el cálculo de la moneda nueva
+    if (pm) { mn = pm.min; mx = pm.max; }
+    paneHit.push({key: pkey, top0, H, mn, mx}); dPanes.push({key: pkey, top0, H, top, h: height, mn, mx});
+    g.save(); g.strokeStyle = line; g.lineWidth = .6; g.setLineDash([]); g.beginPath(); g.moveTo(left, top0); g.lineTo(w - right + 2, top0); g.stroke();
+    g.font = '10px system-ui'; g.fillStyle = text; g.textAlign = 'left'; legLabel(nnName(r.meta.title || r.meta.short || '').slice(0, 30), left + 4, top + 16, {t: 'pine', sid: x.p.sid, pane: x.p.pane || 'bottom'}); g.restore();
+    return;
+  }
+  if (pm) { mn = pm.min; mx = pm.max; pad = 0; } else [mn, mx] = smoothRange('p:' + pkey, mn, mx);
   paneHit.push({key: pkey, top0, H, mn, mx}); dPanes.push({key: pkey, top0, H, top: top0 + 4, h: H - 10, mn, mx});
   const Yp = v => top + (mx - v) / (mx - mn) * height;
   g.save(); g.beginPath(); g.rect(left, top0, w - left, H); g.clip();
