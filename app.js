@@ -6084,9 +6084,9 @@ $('#autoScale').onclick = () => { priceMan = null; updateAutoBtn(); render(); };
 $('#zoomIn').onclick = () => glide({visible: clamp((glideT && glideT.visible != null ? glideT.visible : visible) / 1.3, 15, VIS_MAX)});
 $('#zoomOut').onclick = () => glide({visible: clamp((glideT && glideT.visible != null ? glideT.visible : visible) * 1.3, 15, VIS_MAX)});
 
-/* Clic derecho sobre el gráfico (como en TradingView): Restablecer gráfico = vuelve el zoom, el desplazamiento, la escala de precio y las alturas de los paneles a su tamaño original */
+/* Clic derecho sobre el gráfico (como en TradingView): Restablecer gráfico = vuelve el zoom, el desplazamiento y la escala de precio a su tamaño original (las alturas de los paneles se quedan como las dejaste) */
 function resetChart() {
-  priceMan = null; paneMan = {_k: state.symbol + '|' + state.interval}; paneManSaved = {}; try { localStorage.removeItem('cct_paneMan_v1'); } catch {} if (typeof paneH === 'object') { for (const k of Object.keys(paneH)) delete paneH[k]; savePaneH(); }
+  priceMan = null; paneMan = {_k: state.symbol + '|' + state.interval}; paneManSaved = {}; try { localStorage.removeItem('cct_paneMan_v1'); } catch {} // las alturas de los paneles se respetan: restablecer no las toca
   updateAutoBtn(); legSig = ''; glide({visible: defaultVisible(), pan: 0}); scheduleRender(); toast('Gráfico restablecido');
 }
 /* ───────── Diseños: guardar la configuración completa del gráfico (indicadores, colores, orden, fondo, tamaños…) y aplicarla en cualquier gráfico ─────────
