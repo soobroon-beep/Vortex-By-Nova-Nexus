@@ -3,6 +3,118 @@
 (function (root) {
   'use strict';
   root.CCTFree = [
+    {id: 'halftrend', cat: 'trend', col: '#4564ff', name: 'HalfTrend (compra / venta)', desc: 'Línea de tendencia con zona de color y etiquetas Buy / Sell en cada giro; con temporalidad, suavidad, colores y grosor editables', art: 'halftrend', kw: 'half trend buy sell señales tendencia zona canal atr', code: `//@version=5
+indicator("HalfTrend", "HalfTrend", overlay=true)
+gC = "Cálculo"
+amp = input.int(2, "Amplitud", minval=1, maxval=100, group=gC, tooltip="Velas que mira para decidir el giro. Más alto = menos señales y más filtradas; más bajo = más señales.")
+desv = input.float(2, "Desviación del canal", minval=0.1, step=0.1, group=gC, tooltip="Qué tan ancha es la zona de color (en medios ATR).")
+atrLen = input.int(100, "Período del ATR", minval=1, group=gC)
+suave = input.int(1, "Suavidad de la línea", minval=1, maxval=50, group=gC, tooltip="1 = línea original. Más alto = línea más redondeada. Solo cambia el dibujo: las señales salen en la misma vela.")
+tfs = input.string("La del gráfico", "Temporalidad", options=["La del gráfico", "15 minutos", "30 minutos", "1 hora", "2 horas", "4 horas", "1 día", "1 semana"], group=gC, tooltip="Calcula el indicador en una temporalidad mayor que la del gráfico, usando solo velas ya cerradas (no se repinta). Si eliges una menor o igual, usa la del gráfico.")
+gS = "Señales"
+verS = input.bool(true, "Mostrar señales de compra y venta", group=gS)
+cierre = input.bool(true, "Solo con la vela cerrada", group=gS, tooltip="La señal aparece cuando cierra la vela, así ya no desaparece. Si lo apagas sale antes, pero puede borrarse si el precio regresa.")
+filtro = input.bool(false, "Solo a favor de la tendencia (EMA)", group=gS, tooltip="Compras solo con el precio arriba de la EMA y ventas solo abajo. Quita señales en contra de la tendencia.")
+emaLen = input.int(100, "Período de la EMA", minval=1, group=gS)
+txB = input.string("Buy", "Texto de compra", group=gS)
+txS = input.string("Sell", "Texto de venta", group=gS)
+tam = input.string("Pequeño", "Tamaño de la etiqueta", options=["Diminuto", "Pequeño", "Normal", "Grande"], group=gS)
+gE = "Colores y línea"
+cUp = input.color(#4564ff, "Color de compra", group=gE)
+cDn = input.color(#df5a53, "Color de venta", group=gE)
+cTx = input.color(#ffffff, "Color del texto", group=gE)
+lw = input.int(2, "Grosor de la línea", minval=1, maxval=4, group=gE)
+forma = input.string("Continua", "Forma de la línea", options=["Continua", "Escalonada", "Círculos", "Cruces"], group=gE, tooltip="Para rayas o puntos usa la pestaña Estilo.")
+verZ = input.bool(true, "Mostrar zona de color", group=gE)
+op = input.int(15, "Opacidad de la zona, %", minval=0, maxval=100, group=gE)
+verP = input.bool(true, "Mostrar puntos del canal", group=gE)
+
+half() =>
+    var int tr = 0
+    var int nx = 0
+    var float maxLow = nz(low[1], low)
+    var float minHigh = nz(high[1], high)
+    var float up = 0.0
+    var float dn = 0.0
+    a2 = nz(ta.atr(atrLen), ta.cum(ta.tr(true)) / (bar_index + 1)) / 2
+    hiP = nz(ta.highest(high, amp), high)
+    loP = nz(ta.lowest(low, amp), low)
+    hiMa = ta.sma(high, amp)
+    loMa = ta.sma(low, amp)
+    trP = nz(tr[1], tr)
+    upP = up[1]
+    dnP = dn[1]
+    if nx == 1
+        maxLow := math.max(loP, maxLow)
+        if hiMa < maxLow and close < nz(low[1], low)
+            tr := 1
+            nx := 0
+            minHigh := hiP
+    else
+        minHigh := math.min(hiP, minHigh)
+        if loMa > minHigh and close > nz(high[1], high)
+            tr := 0
+            nx := 1
+            maxLow := loP
+    if tr == 0
+        up := trP != 0 ? nz(dnP, dn) : na(upP) ? maxLow : math.max(maxLow, upP)
+    else
+        dn := trP != 1 ? nz(upP, up) : na(dnP) ? minHigh : math.min(minHigh, dnP)
+    [tr, tr == 0 ? up : dn, a2]
+
+[t0, l0, a0] = half()
+tfSel = switch tfs
+    "15 minutos" => "15"
+    "30 minutos" => "30"
+    "1 hora" => "60"
+    "2 horas" => "120"
+    "4 horas" => "240"
+    "1 día" => "D"
+    "1 semana" => "W"
+    => timeframe.period
+mayor = timeframe.in_seconds(tfSel) > timeframe.in_seconds(timeframe.period)
+[t1, l1, a1] = request.security(syminfo.tickerid, mayor ? tfSel : timeframe.period, [t0[1], l0[1], a0[1]], lookahead=barmerge.lookahead_on)
+t = mayor ? t1 : t0
+l = mayor ? l1 : l0
+a = mayor ? a1 : a0
+
+giro = not na(t[1]) and t != t[1]
+var float sm = na
+sm := na(sm) or giro ? l : sm + (l - sm) * 2 / (suave + 1)
+alza = t == 0
+baja = t == 1
+arriba = sm + desv * a
+abajo = sm - desv * a
+
+est = switch forma
+    "Escalonada" => plot.style_steplinebr
+    "Círculos" => plot.style_circles
+    "Cruces" => plot.style_cross
+    => plot.style_linebr
+pB = plot(alza ? sm : na, "Línea de compra", cUp, lw, est)
+pS = plot(baja ? sm : na, "Línea de venta", cDn, lw, est)
+pH = plot(arriba, "Canal superior", verP ? color.new(cDn, 25) : color.new(cDn, 100), 1, plot.style_circles)
+pL = plot(abajo, "Canal inferior", verP ? color.new(cUp, 25) : color.new(cUp, 100), 1, plot.style_circles)
+fill(pB, pL, verZ ? color.new(cUp, 100 - op) : na, "Zona de compra")
+fill(pS, pH, verZ ? color.new(cDn, 100 - op) : na, "Zona de venta")
+
+ema = ta.ema(close, emaLen)
+abierta = barstate.islast and timenow < time_close
+listo = not cierre or not abierta
+compra = giro and alza and listo and (not filtro or close > ema)
+venta = giro and baja and listo and (not filtro or close < ema)
+sz = switch tam
+    "Diminuto" => size.tiny
+    "Normal" => size.normal
+    "Grande" => size.large
+    => size.small
+plotshape(verS and compra ? l - a : na, "Punto de compra", shape.circle, location.absolute, cUp, size=size.tiny)
+plotshape(verS and venta ? l + a : na, "Punto de venta", shape.circle, location.absolute, cDn, size=size.tiny)
+plotshape(verS and compra ? l - a * 1.3 : na, "Compra", shape.labelup, location.absolute, cUp, text=txB, textcolor=cTx, size=sz)
+plotshape(verS and venta ? l + a * 1.3 : na, "Venta", shape.labeldown, location.absolute, cDn, text=txS, textcolor=cTx, size=sz)
+alertcondition(compra, "HalfTrend: compra", "HalfTrend dio señal de compra")
+alertcondition(venta, "HalfTrend: venta", "HalfTrend dio señal de venta")
+`},
     {id: 'sma', cat: 'trend', col: '#4dd0e1', name: 'SMA', desc: 'Media móvil simple con período y fuente editables', art: 'ema20', code: `//@version=5
 indicator("SMA", overlay=true)
 len = input.int(50, "Período", minval=1)
