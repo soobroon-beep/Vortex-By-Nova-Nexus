@@ -1939,7 +1939,7 @@ function liveGlideStart(k, last) {
   const L = liveGlide = {t: k.t, k, from, to: k.c, t0: performance.now(), raf: 0}, D = 170;
   candles[candles.length - 1] = {...k, c: from};
   const step = now => { if (liveGlide !== L) return; const n = candles.length; if (!n || candles[n - 1].t !== L.t) { liveGlide = null; return; }
-    const p = Math.min(1, (now - L.t0) / D), e = 1 - Math.pow(1 - p, 3);
+    const p = Math.max(0, Math.min(1, (now - L.t0) / D)), e = 1 - Math.pow(1 - p, 3); // nunca negativo: en equipos lentos «now» puede ser anterior a t0 y el precio se disparaba
     if (p >= 1) { candles[n - 1] = L.k; liveGlide = null; recalcSoon(); try { updateChartHeader(); } catch {} } else { candles[n - 1] = {...L.k, c: L.from + (L.to - L.from) * e}; L.raf = requestAnimationFrame(step); }
     render(); };
   L.raf = requestAnimationFrame(step); return true;
