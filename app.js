@@ -1999,6 +1999,7 @@ const IND_ART = {
   rsi: '<path d="M2 17l6-6 5 4 6-9 6 8 5-4 8 3"/><path d="M2 6h36M2 19h36" opacity=".25" stroke-dasharray="2 2"/>',
   vwap: '<path d="M2 18C10 16 16 12 38 9" stroke-dasharray="0"/><path d="M4 21l8-6 6 2 8-8 8 2" opacity=".35"/>',
   supertrend: '<path d="M2 18h12l3-3h8l3-8h10" />',
+  halftrend: '<path d="M2 15l5-7h11v8H2zM21 9l5 7h12V6z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M2 15l5-7h11"/><path d="M21 9l5 7h12" opacity=".6"/><circle cx="2.6" cy="20" r="1.6" fill="currentColor"/><circle cx="21" cy="4" r="1.6" fill="currentColor"/>',
   cross: '<path d="M2 18 38 6M2 8l36 10"/><circle cx="20" cy="12" r="2.4" fill="currentColor"/>',
   ichimoku: '<path d="M2 14C12 12 22 12 38 10"/><path d="M12 6l26 4v8l-26-4z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M12 6l26 4M12 14l26 4" opacity=".6"/>',
   psar: '<circle cx="6" cy="19" r="1.6"/><circle cx="13" cy="16" r="1.6"/><circle cx="20" cy="12" r="1.6"/><circle cx="27" cy="5" r="1.6"/><circle cx="34" cy="3" r="1.6"/>',
