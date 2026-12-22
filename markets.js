@@ -298,6 +298,7 @@
     throw err || Error('Ningún exchange respondió');
   }
   async function klinesAny(key, tf, limit = 1000, opts = {}) {
+    { const dv = /^(\w+USDT)_(OI|FR)@dv$/.exec(key); if (dv) { const D = root.CCTDerivs, cs = D && IVMS[tf] ? (await D.candles(dv[1], dv[2], IVMS[tf])).slice(-limit) : []; return opts.meta ? {cs, src: 'dv'} : cs; } } // interés abierto y funding (derivs.js)
     const xm = /^x(\d+)$/.exec(tf); if (xm) { // temporalidad sin velas propias (3 h, 2 D, 45 min…): se juntan velas de la mayor que la divide
       const M = +xm[1], b = [[10080, '1w'], [1440, '1d'], [720, '12h'], [360, '6h'], [240, '4h'], [120, '2h'], [60, '1h'], [30, '30m'], [15, '15m'], [5, '5m'], [1, '1m']].find(([q]) => q <= M && M % q === 0);
       const r = await klinesAny(key, b[1], Math.min(1000, limit * M / b[0]), Object.assign({}, opts, {meta: true, closedOnly: false})), span = M * 6e4, out = [];
