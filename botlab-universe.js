@@ -51,8 +51,8 @@
   /* Aplica lo aprendido a cada moneda (las operaciones ya abiertas conservan su stop y sus TP) y deja una nota resumen */
   function applyLearn(D, L, now) {
     const first = !D.lat, list = D.s.filter(s => !s.out); let ch = 0; const cnt = {};
-    for (const s of D.s) { const l = L.by[s.sym] || L.pool, o = s.lr; if (!o || o.sl !== l.sl || o.tp[0] !== l.tp[0]) ch++; s.lr = clone(l); }
-    if (D.lat === L.at) return; D.lat = L.at; for (const s of list) { const t = cfgText(s.lr); cnt[t] = (cnt[t] || 0) + 1; }
+    for (const s of D.s) { const l = L.by[s.sym] || L.pool, o = s.lr; if (l.sl && (!o || o.sl !== l.sl || o.tp[0] !== l.tp[0])) ch++; s.lr = clone(l); }
+    if (D.lat === L.at) return; D.lat = L.at; for (const s of list) { if (!s.lr.sl) continue; const t = cfgText(s.lr); cnt[t] = (cnt[t] || 0) + 1; }
     const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0], rank = list.filter(s => s.lr.n >= 10).sort((a, b) => b.lr.h - a.lr.h), nm = l => l.map(s => base(s.sym)).join(', ');
     if (first || ch) note(D, now, 'ajuste', null, `${first ? 'Primer estudio' : 'Nuevo estudio'} de ${list.length} monedas: ${ch} ${ch === 1 ? 'cambió' : 'cambiaron'} de stop y take profit. ${top ? `Lo más usado: ${top[0]} ATR (${top[1]} monedas).` : ''}`);
     if (rank.length >= 6) note(D, now, 'estudio', null, `Con esta estrategia, en su historial las mejores son ${nm(rank.slice(0, 3))} y las peores ${nm(rank.slice(-3).reverse())}.`);

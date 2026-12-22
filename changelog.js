@@ -2,6 +2,12 @@
    SOLO hitos grandes: lanzamiento, IA, Nova Bot Lab, publicación con planes y un resumen de mejoras.
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
 window.CCT_CHANGELOG = [
+  {v: '3.52', d: '22 dic 2026', t: 'Radar Atlas', items: [
+    'El plan de Atlas para todas tus monedas en una sola lista: cuáles tienen entrada, cuáles están por darla y cuáles conviene esperar.',
+    'Avisos de Atlas con la app cerrada, solo de tus monedas y en las temporalidades que elijas.',
+    'Marcador en vivo: cada entrada queda guardada con su resultado, ya con comisiones.',
+    'Atlas explica en palabras qué marcó en el gráfico y por qué, con una vista nueva para celular.'
+  ]},
   {v: '3.51', d: '1 dic 2026', t: 'Seguridad reforzada', items: [
     'Nueva sección Configuración › Seguridad y privacidad: 10 capas de protección con su estado en vivo, qué datos usamos y para qué, exportar tus datos y eliminar tu cuenta.',
     'Bóveda cifrada por cuenta (AES-256-GCM): webhooks, tokens y la clave de «Tu IA» ya no se guardan legibles en la nube.',

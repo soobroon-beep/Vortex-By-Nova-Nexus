@@ -27,7 +27,8 @@ const PRO = [['nova-nexus', 'nova-nexus.pine'], ['nova-osc', 'nova-oscillator.pi
       const e = JSON.parse(fs.readFileSync(path.join(catDir, f), 'utf8'));
       const key = crypto.privateDecrypt({key: priv, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256'}, Buffer.from(e.k, 'base64'));
       const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(e.iv, 'base64')); d.setAuthTag(Buffer.from(e.tag, 'base64'));
-      const code = Buffer.concat([d.update(Buffer.from(e.ct, 'base64')), d.final()]).toString('utf8').replace(/\r\n?/g, '\n');
+      let code = Buffer.concat([d.update(Buffer.from(e.ct, 'base64')), d.final()]).toString('utf8').replace(/\r\n?/g, '\n');
+      if (id === 'nova-atlas') { const m = await db.collection('pro').doc('atlas_model').get(); if (m.exists) code = require('./atlas-learn.js').applyModel(code, require('./atlas-lib.js').unz(m.data().items)); } // conserva lo que aprendió en sus estudios mensuales
       await db.collection('pro').doc(id).set({code, lines: code.split('\n').length, updatedAt: admin.firestore.FieldValue.serverTimestamp()}); up++;
       console.log(`${id}: subido desde cifrado (${code.split('\n').length} líneas)`);
     } catch (err) { console.log(`${id}: no se pudo descifrar (${err.message})`); }

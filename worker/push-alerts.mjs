@@ -108,6 +108,7 @@ export function mergeInd(incoming, server, since = 0) {
   return {ind: out.slice(0, MAX_ALERTS), back};
 }
 const smartPlan = sp => sp ? [sp.sd, sp.e, sp.t, sp.s0, sp.be, sp.tr].join('|') : '';
+export function sanAtlas(x) { const q = x && typeof x === 'object' ? x : {}, syms = (Array.isArray(q.syms) ? q.syms : []).filter(s => typeof s === 'string' && /^[A-Z0-9]{5,20}$/.test(s)).slice(0, 40); return {on: q.on === true && syms.length > 0, h1: q.h1 === true, h4: q.h4 !== false, syms}; }
 export function sanScr(x) { const q = x && typeof x === 'object' ? x : {}; return {on: q.on === true, h1: q.h1 !== false, h4: q.h4 !== false}; }
 export function sanMove(m) { const q = m && typeof m === 'object' ? m : {}; return {on: q.on !== false, pct: Math.max(0.5, Math.min(25, +q.pct || 2))}; }
 /* Solo servicios push reales (Chrome/Android, Firefox, Edge/Windows, Safari/iPhone): el servidor nunca le manda nada a otra dirección */
@@ -665,6 +666,7 @@ export default {
       return json({colo: (req.cf && req.cf.colo) || '', out});
     }
     if (req.method === 'POST' && path === '/bot-push') return botPush(req, env);
+    if (req.method === 'POST' && path === '/ext/atlas') return atlasExt(req, env); // el Motor revisó Atlas: qué monedas interesan y a quién avisar
     if (req.method === 'POST' && path === '/ext/scr') return scrExt(req, env); // el Motor (GitHub Actions) calculó el Screener con Binance: aquí se aparta la franja y se avisa a los celulares + radar
     if (req.method === 'POST' && (path === '/ind/jobs' || path === '/ind/report')) return indRoute(req, env, path); // alertas con indicador (GitHub Actions) // Nova Bot Lab (GitHub Actions): avisos de tus bots a tus celulares
     if (!ok) return json({error: 'Origen no permitido'}, 403);
@@ -712,7 +714,7 @@ export default {
       }
       const incoming = (Array.isArray(b.alerts) ? b.alerts : []).map(sanAlert).filter(Boolean).slice(0, MAX_ALERTS);
       const m = mergeAlerts(incoming, cur.alerts, b.since);
-      const d = {sub, lastPush: cur.lastPush, alerts: m.alerts, move: sanMove(b.move), scr: b.scr ? sanScr(b.scr) : sanScr(cur.scr), radar: b.radar == null ? !!cur.radar : b.radar === true, priceOn: b.priceOn !== false, dc: sanDc(b.dc, b.dcUrl), dcUrl: typeof b.dcUrl === 'string' && b.dcUrl.length < 300 && /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[\w/-]+$/.test(b.dcUrl) ? b.dcUrl : '', moveLast: cur.moveLast || {}, updated: cur.updated || Date.now(), cx: b.cx === undefined ? cur.cx || {} : sanCx(b.cx),
+      const d = {sub, lastPush: cur.lastPush, alerts: m.alerts, move: sanMove(b.move), scr: b.scr ? sanScr(b.scr) : sanScr(cur.scr), atlas: sanAtlas(b.atlas || cur.atlas), radar: b.radar == null ? !!cur.radar : b.radar === true, priceOn: b.priceOn !== false, dc: sanDc(b.dc, b.dcUrl), dcUrl: typeof b.dcUrl === 'string' && b.dcUrl.length < 300 && /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[\w/-]+$/.test(b.dcUrl) ? b.dcUrl : '', moveLast: cur.moveLast || {}, updated: cur.updated || Date.now(), cx: b.cx === undefined ? cur.cx || {} : sanCx(b.cx),
         uid, bots: b.bots == null ? cur.bots !== false : b.bots !== false,
         trades: TW.merge(b.trades, cur.trades), indOn: b.indOn == null ? cur.indOn !== false : b.indOn !== false, smartOn: b.smartOn == null ? cur.smartOn !== false : b.smartOn !== false, tradeStep: TW.STEPS.includes(+b.tradeStep) ? +b.tradeStep : TW.DEF_STEP, syncAt: cur.syncAt || 0};
       if (cur.testAt) d.testAt = cur.testAt; // una prueba «con la app cerrada» pendiente no se pierde al sincronizar
@@ -864,6 +866,19 @@ async function botPush(req, env) {
    Binance bloquea las IP de Cloudflare, así que el Screener lo calcula el Motor (scripts/motor.js) con los mismos datos que la app.
    Antes de mandarlo a Discord llama aquí: si la franja ya salió, contesta skip (no se duplica); si no, la aparta, avisa a los
    celulares que activaron las señales y le pasa las señales al radar de Nexus Pixel. */
+/* Radar Atlas: cada dispositivo recibe solo las novedades de SUS monedas y de las temporalidades que eligió */
+export function atlasMsg(d, tf, news) {
+  const a = d && d.atlas; if (!a || !a.on || !(tf === '1h' ? a.h1 : a.h4)) return null; const l = news.filter(n => a.syms.includes(n.s)).sort((x, y) => (x.e === 'in' ? 0 : x.e === 'out' ? 1 : 2) - (y.e === 'in' ? 0 : y.e === 'out' ? 1 : 2)); if (!l.length) return null; const b = n => n.s.replace(/(USDT|USDC)$/, '');
+  return {title: l.length === 1 ? `Atlas ${tf} · ${b(l[0])}` : `Atlas ${tf} · ${l.length} novedades`, body: l.slice(0, 5).map(n => (l.length === 1 ? '' : b(n) + ': ') + n.x).join('\n') + (l.length > 5 ? `\ny ${l.length - 5} más` : ''), tag: 'atlas-' + tf, url: APP_URL + '#atlas'};
+}
+async function atlasExt(req, env) {
+  let b; try { b = JSON.parse((await req.text()).slice(0, 100000)); } catch { return J({error: 'JSON inválido'}, 400); }
+  if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401); const S = storeOf(env), ids = await S.ids('atlas');
+  if (b.want) { const n = new Map(); for (const part of chunkArr(ids, 40)) for (const [, d] of await S.getMany(part)) for (const s of (d.atlas && d.atlas.syms) || []) n.set(s, (n.get(s) || 0) + 1); return J({ok: true, syms: [...n].sort((x, y) => y[1] - x[1]).slice(0, 60).map(x => x[0])}); }
+  const tf = b.tf === '1h' ? '1h' : '4h', slot = +b.slot || 0, st = (await env.KV.get('atlas', 'json')) || {}; if (!(slot > (+st[tf] || 0))) return J({ok: true, skip: 'ya enviado', sent: 0}); await env.KV.put('atlas', JSON.stringify(Object.assign(st, {[tf]: slot})));
+  const news = (Array.isArray(b.news) ? b.news : []).slice(0, 120).filter(n => n && /^[A-Z0-9]{2,20}$/.test(n.s) && typeof n.x === 'string').map(n => ({s: n.s, e: n.e === 'in' ? 'in' : n.e === 'out' ? 'out' : 'rg', x: n.x.slice(0, 160)}));
+  return J({ok: true, sent: news.length ? sumOf(await fanout(env, ids, PUSH_BATCH, '/int/atlas', {tf, news}), 'sent') : 0});
+}
 async function scrExt(req, env) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 200000)); } catch { return J({error: 'JSON inválido'}, 400); }
   if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401);
@@ -976,6 +991,11 @@ async function scrInternal(req, env, path) {
     for (const [id, d] of await S.getMany((b.ids || []).slice(0, 40))) { if (!d || !d.sub) continue; try { const s0 = await sendPush(d.sub, b.msg, v); if (s0 < 300) sent++; else if (s0 === 404 || s0 === 410) gone.push(id); } catch {} }
     if (gone.length) await S.delMany(gone);
     return J({sent, gone: gone.length});
+  }
+  if (path === '/int/atlas') { // novedades de Atlas: un mensaje propio para cada dispositivo
+    const S = storeOf(env), v = await vapidKeys(env), gone = []; let sent = 0;
+    for (const [id, d] of await S.getMany((b.ids || []).slice(0, 40))) { const msg = d && d.sub && atlasMsg(d, b.tf, b.news || []); if (!msg) continue; try { const s0 = await sendPush(d.sub, msg, v); if (s0 < 300) sent++; else if (s0 === 404 || s0 === 410) gone.push(id); } catch {} }
+    if (gone.length) await S.delMany(gone); return J({sent, gone: gone.length});
   }
   if (path === '/radar/push') { // grandes oportunidades: solo a los celulares que encendieron el radar
     const res = await fanout(env, await storeOf(env).ids('radar'), PUSH_BATCH, '/int/pushmany', {msg: b.msg});

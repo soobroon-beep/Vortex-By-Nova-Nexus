@@ -18,7 +18,7 @@ test('orbita.js se carga y está en la copia sin conexión', () => { assert.matc
 
 test('Atlas: el plan sale de las reglas y en rango siempre dice esperar', () => {
   assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /src="atlas\.js"/); assert.match(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), /'atlas\.js'/);
-  const w = {}; require('vm').runInNewContext('var window=this;' + fs.readFileSync(path.join(root, 'atlas.js'), 'utf8'), w); const {plan, parse} = w.CCTAtlas._;
+  const w = {}; require('vm').runInNewContext('var window=this;' + fs.readFileSync(path.join(root, 'atlas-core.js'), 'utf8') + fs.readFileSync(path.join(root, 'atlas.js'), 'utf8'), w); const {plan, parse} = w.CCTAtlas._;
   const d = o => Object.assign({reg: 0, pU: .2, pR: .7, pD: .1, est: 0, R1: 110, S1: 90, mayor: .5, btc: .4, conf: .5, minCtx: .4, atr: 2, cierre: 102, velas: 9, motivo: 'x'}, o);
   assert.equal(plan(d({})).k, 'esperar'); assert.equal(plan(d({reg: 1, pU: .7})).t, 'Preparar long'); assert.equal(plan(d({reg: 1, pU: .7, mayor: -.5})).k, 'esperar'); assert.equal(plan(d({reg: -1, pD: .4})).k, 'esperar');
   assert.equal(plan(d({est: -1, ent: 102, stp: 110, velas: 0})).t, 'Entrar short'); assert.equal(plan(d({est: 1, ent: 90, stp: 95, velas: 30})).t, 'Long en curso');

@@ -45,7 +45,7 @@ const child = (script, env) => new Promise(res => {
   // franjas del Screener ya enviadas (en Firestore, para no repetirlas al relanzarse el Motor)
   let db = null, scr = {}; try { db = require('firebase-admin').firestore(); const d = await db.doc('server/motor').get(); scr = (d.exists && d.data().scr) || {}; } catch (e) { console.log('estado del Screener:', String(e.message || e).slice(0, 120)); }
   if (db) MK.setStore(CS.reader(db)); // si los exchanges fallan, alertas y Screener usan las velas guardadas por VORTEX
-  let learning = false, learnHour = -1; const memC = {}; let retrainAt = 0, beatKey = -1, rescueKey = -1;
+  let learning = false, learnHour = -1, atl = false, atlKey = -1; const memC = {}; let retrainAt = 0, beatKey = -1, rescueKey = -1;
   console.log(`Motor encendido hasta ${new Date(end).toISOString()}`);
   while (Date.now() < end) {
     const t0 = Date.now(), d = new Date(), hourKey = Math.floor(t0 / 36e5);
@@ -63,6 +63,7 @@ const child = (script, env) => new Promise(res => {
       await child('botlab-retrain.js', {MODE: 'paper'});
     }
     if (!learning && learnHour !== hourKey && d.getUTCMinutes() >= 20) { learnHour = hourKey; learning = true; child('bots-learn.js', {}).finally(() => { learning = false; }); } // bots del Screener: su estudio diario por moneda (aparte, sin detener lo demás; él mismo ve si ya toca)
+    if (!atl && Math.floor(t0 / 6e5) !== atlKey && d.getUTCMinutes() >= 1) { atlKey = Math.floor(t0 / 6e5); atl = true; child('atlas-run.js', {}).finally(() => { atl = false; }); } // Radar Atlas: plan, marcador y avisos al cerrar cada vela (aparte, sin detener lo demás)
     if (hourKey !== lastHour && d.getUTCMinutes() >= 8) { // Claudio, cada hora
       lastHour = hourKey;
       await child('claudio-run.js', {MODE: 'tick'});

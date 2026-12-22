@@ -228,14 +228,20 @@ function adoptServer(b, srvPaper) {
 }
 /* Bots que siguen al Screener completo (50 monedas): corren solo en el servidor y guardan su libro en su propio documento
    (data/botlab_server_<id>), porque 50 simulaciones por bot no caben en el documento de tus bots. */
+/* Señales de Atlas que dejó scripts/atlas-run.js, y cómo le ha ido a cada moneda con ellas (lo poco se acerca al promedio de todas, para no confundir suerte con historial) */
+let atlSig = null;
+async function atlasSig(db) { if (!atlSig) { const d = await db.collection('pro').doc('atlas_sig').get(); atlSig = d.exists ? require('./atlas-lib.js').unz(d.data().items) : {}; } return atlSig; }
+function atlasLearn(G, now) { const e = Object.entries(G.s), n = e.reduce((a, [, x]) => a + x.n, 0), avg = n ? e.reduce((a, [, x]) => a + x.z, 0) / n : 0, r3 = x => Math.round(x * 1000) / 1000, by = {}; for (const [s, x] of e) by[s] = {n: x.n, win: x.n ? Math.round(x.w / x.n * 100) : null, a: x.n ? r3(x.z / x.n) : 0, h: r3((x.z + 30 * avg) / (x.n + 30))}; return {at: Math.floor(now / 864e5) * 864e5, by, pool: {n: 0, a: r3(avg), h: r3(avg)}, base: r3(avg)}; }
 async function runUni(u, db, b, S, getCandles, now) {
   const v = (b.versions || []).find(x => x.v === b.mainV); if (!v) return 0; const spec = B.normalizeSpec(v.spec), iv = B.IV_MS[spec.interval], ref = u.collection('data').doc('botlab_server_' + b.id), d0 = await ref.get();
   let D = null; if (d0.exists) D = JSON.parse(unpackStr(d0.data().items)); /* si no se puede leer, falla y no se pisa */
   const on = b.uniOn !== false && b.status !== 'paused', slot = Math.floor(now / iv); let L = null; try { const l = await u.collection('data').doc('botlab_learn_' + b.id).get(); if (l.exists) L = JSON.parse(l.data().items); } catch {} // lo que aprendió (scripts/bots-learn.js)
+  let atl = null; if (spec.learn === 'atlas') { const G = (await atlasSig(db))[spec.interval]; if (!G || G.slot < (slot - 1) * iv) return 0; /* el servidor aún no revisa esa vela */ L = atlasLearn(G, now); const mem = new Map(); atl = {G, nova: {atlas: s => { if (!mem.has(s)) { const x = G.s[s]; mem.set(s, x ? require('./atlas-lib.js').decode(x.t0, iv, x.b) : null); } return mem.get(s); }}}; }
   if (D && D.slot === slot && D.on === on && D.v === b.mainV && !D.retry && !(L && D.lat !== L.at)) return 0; // aún no cierra una vela nueva
   let top = on ? (await require('./discord-screener.js').topSymbols(spec.universe)).map(t => t.symbol) : [];
   if (on && D && top.length < spec.universe * .6) { const l = D.s.filter(s => !s.out).map(s => s.sym); if (l.length > top.length) top = l; } // Binance no dio la lista: se sigue con la anterior
-  const r = await U.round(D, b, spec, top, on, getCandles, {learn: L, nova: globalThis.NovaNexus, gate: ss => RK.gateFor(S.risk, ss, now), quote: await quotes()}, now);
+  if (atl) top = top.filter(s => atl.G.s[s]);
+  const r = await U.round(D, b, spec, top, on, getCandles, {learn: L, nova: atl ? atl.nova : globalThis.NovaNexus, gate: ss => RK.gateFor(S.risk, ss, now), quote: await quotes()}, now);
   await ref.set({items: 'gz1:' + require('zlib').gzipSync(Buffer.from(JSON.stringify(r.doc), 'utf8')).toString('base64'), at: now});
   console.log(`· bot del Screener ${spec.interval}: ${r.stepped} monedas revisadas, ${r.opened.length} entradas, ${r.closed.length} cierres${r.failed ? `, ${r.failed} sin velas` : ''}`);
   if (r.opened.length + r.closed.length) { // UN solo aviso por vuelta con todo junto (serían decenas al día)
@@ -322,4 +328,4 @@ async function main() {
   console.log(`Modo ${MODE} · ciclos: ${nb} · reentrenados: ${nr} · con cerebro: ${nbr} · con propuesta: ${np} · sesiones paper avanzadas: ${nps} · bots que llevaba la app y ahora también sigue el servidor: ${nmir} · regresos: ${rG} · confirmadas: ${cG}`);
 }
 if (require.main === module) main().catch(e => { console.error('Error:', String(e.message || e).slice(0, 200)); process.exit(1); });
-module.exports = {retrainBot, paperBot, due, history, userSeries, promote, rollback, confirmV, pairOf, adviseAll};
+module.exports = {atlasLearn, retrainBot, paperBot, due, history, userSeries, promote, rollback, confirmV, pairOf, adviseAll};

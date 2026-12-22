@@ -71,6 +71,7 @@ function d1Store(db, kv) {
     async ids(what, arg) {
       await init();
       const q = what === 'active' ? 'SELECT id FROM devices WHERE active = 1' : what === 'radar' ? 'SELECT id FROM devices WHERE radar = 1'
+        : what === 'atlas' ? `SELECT id FROM devices WHERE data LIKE '%"atlas":{"on":true%'`
         : what === 'scr' ? 'SELECT id FROM devices WHERE scr > 0 AND (scr & ?) <> 0' : what === 'ind' ? 'SELECT id FROM devices WHERE ind = 1'
         : what === 'uid' ? 'SELECT id FROM devices WHERE uid = ? ORDER BY updated ASC' : 'SELECT id FROM devices';
       const st = db.prepare(q), r = await (what === 'scr' ? st.bind(arg === '4h' ? 2 : 1) : what === 'uid' ? st.bind(String(arg || '')) : st).all();
@@ -82,7 +83,7 @@ function d1Store(db, kv) {
     async count() { await init(); const r = await db.prepare('SELECT COUNT(*) AS n FROM devices').first(); return r ? +r.n : 0; },
     async newFromIp(iph, since) { await init(); if (!iph) return 0; const r = await db.prepare('SELECT COUNT(*) AS n FROM devices WHERE iph = ? AND created > ?').bind(iph, since).first(); return r ? +r.n : 0; },
     /* dispositivos abandonados: sin sincronizar en mucho tiempo y sin nada encendido */
-    async prune(before) { await init(); const r = await db.prepare("DELETE FROM devices WHERE updated < ? AND active = 0 AND radar = 0 AND scr = 0 AND ind = 0 AND uid = ''").bind(before).run(); return (r.meta && r.meta.changes) || 0; },
+    async prune(before) { await init(); const r = await db.prepare("DELETE FROM devices WHERE updated < ? AND active = 0 AND radar = 0 AND scr = 0 AND ind = 0 AND uid = '' AND data NOT LIKE '%\"atlas\":{\"on\":true%'").bind(before).run(); return (r.meta && r.meta.changes) || 0; },
     async mget(k) { await init(); const r = await db.prepare('SELECT v, exp FROM meta WHERE k = ?').bind(k).first(); if (!r || (r.exp && r.exp < Date.now())) return null; return parse(r.v); },
     async mset(k, v, ttlMs) { await init(); await db.prepare('INSERT OR REPLACE INTO meta (k, v, exp) VALUES (?, ?, ?)').bind(k, JSON.stringify(v), ttlMs ? Date.now() + ttlMs : 0).run(); }
   };
@@ -104,7 +105,7 @@ function kvStore(kv) {
     async delMany(gone) { if (!gone.length) return; for (const id of gone) await kv.delete('dev:' + id); const ids = await list(); await kv.put('devs', JSON.stringify(ids.filter(x => !gone.includes(x)))); },
     async ids(what, arg) {
       const now = Date.now(), rows = await all();
-      return rows.filter(([, d]) => { const f = flags(d, now); return what === 'active' ? f.active : what === 'radar' ? f.radar : what === 'scr' ? f.scr & (arg === '4h' ? 2 : 1) : what === 'ind' ? f.ind : what === 'uid' ? f.uid && f.uid === arg : true; })
+      return rows.filter(([, d]) => { const f = flags(d, now); return what === 'active' ? f.active : what === 'radar' ? f.radar : what === 'scr' ? f.scr & (arg === '4h' ? 2 : 1) : what === 'ind' ? f.ind : what === 'atlas' ? d.sub && d.atlas && d.atlas.on : what === 'uid' ? f.uid && f.uid === arg : true; })
         .sort((a, b) => (a[1].updated || 0) - (b[1].updated || 0)).map(([id]) => id);
     },
     async any(what) { return (await this.ids(what)).length > 0; },
