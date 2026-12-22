@@ -8,7 +8,7 @@
    · Nunca envía órdenes reales: todo es simulación (paper trading).
    · Sin la variable FIREBASE_SERVICE_ACCOUNT no hace nada (sale sin error). Nunca imprime secretos ni datos de usuarios. */
 'use strict';
-const {planOf} = require('./usage.js');
+const {planOf} = require('./usage.js'), LV = require('./bots-live.js');
 const CPT = require('../botlab-compact.js'), G = require('../botlab-guard.js'), BR = require('../botlab-brain.js'), NT = require('../botlab-notify.js'), B = require('../botlab-engine.js'), O = require('../botlab-optimizer.js'), P = require('../botlab-paper.js'), RK = require('../botlab-risk.js'), U = require('../botlab-universe.js'), X = require('../botlab-exam.js');
 try { require('../nova-nexus.js'); } catch {}
 let Pine = null; try { Pine = require('../pine.js'); } catch {}
@@ -223,7 +223,7 @@ function adoptServer(b, srvPaper) {
   for (const lo of b.paper || []) {
     if (lo.status !== 'running') continue; const sv = (srvPaper || []).find(x => x.id === lo.id); if (!sv || !Array.isArray(sv.ledger) || !Array.isArray(lo.ledger)) continue;
     const n = Math.min(lo.ledger.length, sv.ledger.length); let same = true; for (let i = 0; i < n; i++) if (lo.ledger[i].h !== sv.ledger[i].h) { same = false; break; } if (!same) continue;
-    if (sv.ledger.length > lo.ledger.length || (sv.last && (!lo.last || sv.last.t > lo.last.t)) || (sv.nN != null && lo.nN == null)) for (const k of ['ledger', 'cash', 'peak', 'anchorT', 'curve', 'open', 'last', 'gaps', 'notes', 'halted', 'err', 'checkedAt', 'nN', 'oN', 'by']) if (k in sv) lo[k] = sv[k];
+    if (sv.ledger.length > lo.ledger.length || (sv.last && (!lo.last || sv.last.t > lo.last.t)) || (sv.nN != null && lo.nN == null)) for (const k of ['ledger', 'cash', 'peak', 'anchorT', 'curve', 'open', 'last', 'gaps', 'notes', 'halted', 'err', 'checkedAt', 'nN', 'oN', 'by', 'kst', 'kday']) if (k in sv) lo[k] = sv[k];
   }
 }
 /* Bots que siguen al Screener completo (50 monedas): corren solo en el servidor y guardan su libro en su propio documento
@@ -258,7 +258,7 @@ async function main() {
   let users = null; const fullScan = process.env.FULL_SCAN === '1' || new Date(now).getUTCHours() === 9;
   if (!fullScan) { try { users = (await db.collectionGroup('data').where('act', '==', true).get()).docs.filter(d => d.id === 'botlab' && d.ref.parent.parent).map(d => d.ref.parent.parent); console.log(`Cuentas con bots: ${users.length}`); } catch (e) { console.log('Índice «act» aún no disponible: se revisan todas las cuentas'); users = null; } }
   if (!users) { users = await db.collection('users').listDocuments(); for (const u of users) { try { const d = await u.collection('data').doc('botlab').get(); if (d.exists && typeof d.data().act !== 'boolean') { let S0 = {}; try { S0 = JSON.parse(unpackStr(d.data().items) || '{}'); } catch {} await d.ref.update({act: actOf(S0)}); } } catch {} } }
-  let nb = 0, nr = 0, np = 0, nps = 0, nbr = 0, rG = 0, cG = 0, nmir = 0;
+  let owner; let nb = 0, nr = 0, np = 0, nps = 0, nbr = 0, rG = 0, cG = 0, nmir = 0;
   for (const u of users) {
     /* Nova Bot Lab es del plan Infinity: sin el plan (p. ej. terminó la prueba de 7 días) los bots de esa cuenta esperan, sin borrarse ni pausarse, y siguen solos si vuelve.
        Si no se puede leer el plan, siguen corriendo: nunca se detiene un bot por un error de lectura. */
@@ -268,7 +268,9 @@ async function main() {
     const upd0 = new Map((S.bots || []).filter(b => b && b.id).map(b => [b.id, b.updatedAt || 0])); // cómo estaba cada bot al leerlo (para no pisar lo que hagas en la app mientras corre el servidor)
     const all = S.bots || [], cyc = MODE !== 'paper' ? all.filter(b => b && b.id && b.status !== 'archived' && cycOf(b).enabled) : [], pap = MODE !== 'retrain' ? all.filter(b => b && (b.paper || []).some(x => x.status === 'running')) : []; const uni = MODE !== 'retrain' ? all.filter(b => b && b.uni && b.status !== 'archived') : [];
     for (const b of uni) { try { nps += await runUni(u, db, b, S, getCandles, now); } catch (e) { console.log('· bot del Screener: ' + String(e.message || e).slice(0, 160)); } }
-    if (!cyc.length && !pap.length) { if (uni.length) { const po = []; try { await adviseAll(u, all, S, now, po); } catch (e) { console.log('· revisión de bots: ' + String(e.message || e).slice(0, 120)); } if (po.length) await botPush(u.id, po); } continue; }
+    const execAll = async (scriptsOf, push) => { if (MODE === 'retrain') return; try { if (owner === undefined) owner = await require('./owner.js').ownerUid(admin, db); await LV.round({u, uid: u.id, owner: u.id === owner, all, scriptsOf, userSeries, getCandles, now: Date.now(), pushOut: push, unpack: unpackStr, gz: x => 'gz1:' + require('zlib').gzipSync(Buffer.from(x, 'utf8')).toString('base64')}); } catch (e) { console.log('· ejecución: ' + String(e.message || e).slice(0, 100)); } };
+    if (!cyc.length && !pap.length) { if (uni.length) { const pe = []; await execAll(async () => catalogScripts(), pe); if (pe.length) await botPush(u.id, pe); }
+      if (uni.length) { const po = []; try { await adviseAll(u, all, S, now, po); } catch (e) { console.log('· revisión de bots: ' + String(e.message || e).slice(0, 120)); } if (po.length) await botPush(u.id, po); } continue; }
     const sd = await u.collection('data').doc('botlab_server').get(), prev = sd.exists ? sd.data() : {}, results = Object.assign({}, prev.results || {}), paper = Object.assign({}, prev.paper || {}), brainMem = Object.assign({}, prev.brainMem || {}); let scripts = null, changed = false, botsChanged = false;
     const loadScripts = async () => { if (scripts !== null) return; try { const s = await u.collection('data').doc('scripts').get(); scripts = s.exists ? JSON.parse(unpackStr(s.data().items || '[]')) : []; if (!Array.isArray(scripts)) scripts = scripts.items || []; } catch { scripts = []; } scripts = scripts.concat(catalogScripts().filter(c => c.code && !scripts.some(x => x.id === c.id))); try { const pro = await db.collection('pro').get(); for (const d of pro.docs) if (!scripts.some(x => x.id === 'cat:' + d.id)) scripts.push({id: 'cat:' + d.id, name: d.id, code: d.data().code, builtin: true}); } catch {} }; // los Nova Nexus PRO ya no están en el repo: se leen de Firestore
     for (const b of all) if (b && b.id && widen(b, now)) { botsChanged = true; console.log('· el bot de Señales 2.7 ahora opera en 8 monedas'); }
@@ -311,6 +313,7 @@ async function main() {
     if (guarded.length) { rG += guarded.filter(x => x.kind === 'rollback').length; cG += guarded.filter(x => x.kind === 'confirm').length; }
     for (const b of pap) { await loadScripts(); adoptServer(b, (prev.paper || {})[b.id]); const ss = await paperBot(b, scripts, getCandles, now, gateF, S.dcOff ? false : S.notify, pushOut); if (ss.length) { paper[b.id] = (b.paper || []).filter(x => x.status === 'running').map(x => x); changed = true; nps += ss.length; }
       else { const run = (b.paper || []).filter(x => x.status === 'running'), have = new Set((paper[b.id] || []).map(x => x.id)); if (run.some(x => !have.has(x.id))) { paper[b.id] = run.map(x => x); changed = true; nmir++; } } } // la app lo avanzó primero (estaba abierta): el servidor guarda su copia igual, para seguirlo en cuanto la cierres
+    await execAll(async () => { await loadScripts(); return scripts; }, pushOut);
     if (MODE !== 'retrain') { try { await adviseAll(u, all, S, now, pushOut); } catch (e) { console.log('· revisión de bots: ' + String(e.message || e).slice(0, 120)); } }
     if (pushOut.length) await botPush(u.id, pushOut);
     if (changed) { for (const id of Object.keys(results)) if (!all.some(b => b.id === id)) delete results[id]; for (const id of Object.keys(paper)) if (!all.some(b => b.id === id)) delete paper[id]; for (const id of Object.keys(brainMem)) if (!all.some(b => b.id === id)) delete brainMem[id]; const clean = o => JSON.parse(JSON.stringify(o || {})); // Firestore no acepta «undefined» (p. ej. ctx de una posición abierta): antes el guardado fallaba y los bots no avanzaban

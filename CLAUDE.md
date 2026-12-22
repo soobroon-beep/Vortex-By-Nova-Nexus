@@ -62,5 +62,8 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 - Operar real: `exchange.js`, `trade*.js`, `vault.js`, `worker/exchange-proxy.mjs`. Nexus Lens: `lens.js`
 - IA: `ai*.js`, `llm.js`, `own-ai.js`. Pixel: `pixel*.js`
 - `botlab-exam.js`: examen de 10 requisitos para dinero real y consejo por bot (listo / seguir / cambiar / eliminar). Un bot solo «Mejoró» cuando `botlab-guard.js` confirma que la versión nueva ganó a la anterior en las mismas velas. Toda simulación cobra comisión, deslizamiento y financiación.
+- `botlab-kinds.js`: DCA y Grid (un solo simulador para backtest y en vivo; el estado viaja en `kst`/`kday`). Su pérdida abierta siempre cuenta.
+- `botlab-lab.js` (prueba larga: Monte Carlo, mercados, meses), `botlab-data.js` (años de velas en IndexedDB), `botlab-worker.js` (cálculo aparte), `botlab-pro.js` (pantallas Laboratorio y Operar en BingX).
+- Dinero real: `botlab-live.js` (reglas), `scripts/bots-live.js` (servidor), `worker/trader.mjs` (llaves, topes y órdenes). Irrompible: sombra → demo → real; toda entrada con stop; llaves sin retiro; solo la cuenta del creador; nunca tocar posiciones que no abrió el bot; el registro público no dice monedas, montos ni resultados. Antes de tocarlo: `node --test tests/trader-worker.test.js tests/botlab-live.test.js`.
 - Los trabajos programados y el Motor corren solo desde `main`: un cambio de servidor en `dev` no hace nada hasta publicarse.
 - Planes y pagos: `plans.js`, `worker/pay.mjs`, `worker/trial.mjs`. Avisos: `push.js`, `worker/push-alerts.mjs`. Uso: `vx-usage.js`, `scripts/usage.js`

@@ -44,6 +44,8 @@
     const r = spec.risk, f = spec.filters || {}; // el tamaño de la posición (riesgo por operación, capital) NO se optimiza a propósito: subirlo «mejora» el resultado sin mejorar la estrategia
     if (r.sl && r.sl.v) add('risk.sl.v', r.sl.v, [.6, .8, 1.25, 1.5, 2]); if (r.tp && r.tp.v) add('risk.tp.v', r.tp.v, [.6, .8, 1.25, 1.5, 2, 2.5]); if (r.trail && r.trail.v) add('risk.trail.v', r.trail.v, [.6, .8, 1.25, 1.6]); if (r.maxBars > 0) add('risk.maxBars', r.maxBars, [.5, .75, 1.5, 2], true);
     if (f.minVolRatio > 0) add('filters.minVolRatio', f.minVolRatio, [.6, .8, 1.25, 1.5]); if (f.minAtrPct > 0) add('filters.minAtrPct', f.minAtrPct, [.6, .8, 1.25, 1.5]); if (f.maxAtrPct > 0) add('filters.maxAtrPct', f.maxAtrPct, [.6, .8, 1.25, 1.5]);
+    if (spec.kind === 'dca' && spec.dca) { const d = spec.dca, M = [.6, .8, 1.25, 1.6]; add('dca.tpPct', d.tpPct, M); add('dca.stepPct', d.stepPct, M); if (d.slPct) add('dca.slPct', d.slPct, M); if (d.start === 'rsi') addAbs('dca.rsiV', d.rsiV, [-8, -4, 4, 8], 5, 60); return dims; } // el tamaño y el número de compras no se optimizan: subirlos esconde riesgo
+    if (spec.kind === 'grid' && spec.grid) { const g = spec.grid, M = [.6, .8, 1.25, 1.6]; add('grid.rangePct', g.rangePct, M); add('grid.n', g.n, M, true); if (g.stopPct) add('grid.stopPct', g.stopPct, M); return dims; }
     const OSC = /^(rsi|adx)$/, RATIO = /^volRatio$/;
     for (const g of ['entry', 'exit']) for (const side of ['long', 'short']) (spec[g][side] || []).forEach((c, i) => {
       for (const ab of ['a', 'b']) { const o = c[ab]; if (!o) continue; const def = B.OPERANDS[o.k]; if (!def || !def.p || o.k === 'user') continue;
@@ -137,5 +139,5 @@
     if (!why.length) { out.decision = 'propuesta'; out.candidate = apply(spec, f.assign); } else out.decision = 'sin_mejora';
     if (opts.onProgress) opts.onProgress(total, total, 'Listo'); return out;
   }
-  return {runS, optimize, space, apply, extractSources, pickSource, hash, validAssign};
+  return {setP, runS, optimize, space, apply, extractSources, pickSource, hash, validAssign};
 });

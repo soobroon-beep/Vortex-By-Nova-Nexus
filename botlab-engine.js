@@ -8,6 +8,7 @@
    · El histórico se divide por tiempo en entrenamiento (60 %) / validación (20 %) / prueba (20 %); las métricas se reportan por tramo. Un resultado en datos históricos NO es una predicción ni una ganancia real. */
 (function (root) {
   'use strict';
+  const KD = () => root.CCTBotKinds || (typeof module === 'object' && module.exports && typeof require === 'function' ? require('./botlab-kinds.js') : null); // bots DCA y Grid
   const NA = null, isNum = x => typeof x === 'number' && Number.isFinite(x);
   const IV_MS = {'1m': 6e4, '3m': 18e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '8h': 288e5, '12h': 432e5, '1d': 864e5, '3d': 2592e5, '1w': 6048e5};
 
@@ -22,8 +23,9 @@
   function bb(cl, n, d) { const m = sma(cl, n), up = [], lo = []; for (let i = 0; i < cl.length; i++) { if (m[i] === NA) { up.push(NA); lo.push(NA); continue; } let s = 0; for (let j = i - n + 1; j <= i; j++) s += (cl[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); up.push(m[i] + d * sd); lo.push(m[i] - d * sd); } return {mid: m, up, lo}; }
   function adx(c, n) { const N = c.length, pdm = [0], mdm = [0]; for (let i = 1; i < N; i++) { const up = c[i].h - c[i - 1].h, dn = c[i - 1].l - c[i].l; pdm.push(up > dn && up > 0 ? up : 0); mdm.push(dn > up && dn > 0 ? dn : 0); } const tr = rma(trueRange(c), n), p = rma(pdm, n), m = rma(mdm, n); const dx = c.map((_, i) => tr[i] === NA || !tr[i] ? NA : (() => { const pi = 100 * p[i] / tr[i], mi = 100 * m[i] / tr[i]; return pi + mi === 0 ? 0 : 100 * Math.abs(pi - mi) / (pi + mi); })()); return rma(dx.map(x => x === NA ? NA : x), n); }
   /* Máximo / mínimo de las N velas ANTERIORES (sin la actual): con la actual incluida, «el precio cruza el máximo de N velas» era imposible y esos bots nunca operaban */
-  function highest(v, n) { return v.map((_, i) => i < n ? NA : Math.max(...v.slice(i - n, i))); }
-  function lowest(v, n) { return v.map((_, i) => i < n ? NA : Math.min(...v.slice(i - n, i))); }
+  function slide(v, n, up) { const o = new Array(v.length).fill(NA), q = []; let h = 0; for (let i = 0; i < v.length; i++) { if (i >= n) { while (q[h] < i - n) h++; o[i] = v[q[h]]; } while (q.length > h && (up ? v[q[q.length - 1]] <= v[i] : v[q[q.length - 1]] >= v[i])) q.pop(); q.push(i); } return o; } // en una sola pasada (con años de velas, lo anterior tardaba demasiado)
+  const highest = (v, n) => slide(v, n, true);
+  const lowest = (v, n) => slide(v, n, false);
   const FUND_MS = 288e5, FUND_PCT = .01, fundTimes = (a, b) => Math.max(0, Math.floor(b / FUND_MS) - Math.floor(a / FUND_MS)); // cobros de financiación entre dos momentos
 
   /* ───────── Operandos (lo que puede compararse en una condición) ───────── */
@@ -42,7 +44,8 @@
   const key = o => o.k + ':' + JSON.stringify(Object.keys(o).filter(x => x !== 'k').sort().map(x => [x, o[x]]));
 
   function series(C, o, ctx) { // serie del operando sobre todas las velas (cacheada por contexto)
-    const id = key(o); if (ctx.cache[id]) return ctx.cache[id]; let s;
+    const W = ctx.ref || (ctx.ref = new WeakMap()), hit = W.get(o); if (hit) return hit;
+    const id = key(o); if (ctx.cache[id]) { W.set(o, ctx.cache[id]); return ctx.cache[id]; } let s;
     const cl = () => C.map(x => x.c), P = Object.assign({}, (OPERANDS[o.k] || {}).p || {}, o);
     switch (o.k) {
       case 'close': s = cl(); break; case 'open': s = C.map(x => x.o); break; case 'high': s = C.map(x => x.h); break; case 'low': s = C.map(x => x.l); break; case 'volume': s = C.map(x => x.v); break;
@@ -60,7 +63,7 @@
             : o.k === 'novaScore' ? C.map((_, i) => r.bySignal[i] ? r.bySignal[i].score : 0) : o.k === 'novaRange' ? C.map((_, i) => isNum(r.adx && r.adx[i]) ? (r.adx[i] < 25 ? 1 : 0) : NA) : o.k === 'novaOsc' ? flat(r.osc) : o.k === 'novaFlux' ? flat(r.flux) : o.k === 'novaAdx' ? flat(r.adx) : C.map((_, i) => r.bull[i] ? 1 : 0);
         } else throw new Error('Operando desconocido: ' + o.k);
     }
-    return (ctx.cache[id] = s);
+    W.set(o, s); return (ctx.cache[id] = s);
   }
   function condOk(cond, i, C, ctx) { // ¿se cumple la condición en la vela CERRADA i?
     const a = series(C, cond.a, ctx), av = a[i]; if (!isNum(av)) return false;
@@ -83,12 +86,13 @@
       risk: {capital: 10000, riskPct: 1, sizePct: 10, maxLeverage: 1, atrLen: 14, sl: {type: 'atr', v: 2}, tp: {type: 'rr', v: 2}, trail: null, maxBars: 0, minBars: 0, maxDailyLossPct: 0, maxDrawdownPct: 0},
       costs: {feePct: 0.1, slipPct: 0.05}};
   }
-  function normalizeSpec(s) { const d = defaultSpec(), o = Object.assign({}, d, s || {}); o.filters = Object.assign({}, d.filters, o.filters); o.risk = Object.assign({}, d.risk, o.risk); o.costs = Object.assign({}, d.costs, o.costs); o.entry = Object.assign({long: [], short: []}, o.entry); o.exit = Object.assign({long: [], short: []}, o.exit); return o; }
+  function normalizeSpec(s) { const d = defaultSpec(), o = Object.assign({}, d, s || {}); o.filters = Object.assign({}, d.filters, o.filters); o.risk = Object.assign({}, d.risk, o.risk); o.costs = Object.assign({}, d.costs, o.costs); o.entry = Object.assign({long: [], short: []}, o.entry); o.exit = Object.assign({long: [], short: []}, o.exit); if (o.kind) { const K = KD(); if (K && K.DEF[o.kind]) { o[o.kind] = K.cfg(o); o.sides = o.kind === 'dca' ? o.dca.side : o.grid.dir === 'neutral' ? 'both' : o.grid.dir; } } return o; }
   function validateSpec(spec) {
     const s = normalizeSpec(spec), er = [], chkOp = (o, where) => { if (!o || !OPERANDS[o.k]) er.push(`${where}: indicador desconocido`); else if (o.k === 'user' && !(typeof o.sid === 'string' && o.sid && typeof o.src === 'string' && o.src)) er.push(`${where}: elige el indicador y su señal`); else for (const [k, v] of Object.entries(Object.assign({}, OPERANDS[o.k].p || {}, o))) if (k !== 'k' && typeof v === 'number' && (!Number.isFinite(v) || (k !== 'v' && k !== 'd' && v < 1) || v > 5000)) er.push(`${where}: valor fuera de rango (${k} = ${v})`); };
     const chk = (list, where) => list.forEach((c, i) => { if (!OPS[c.op]) er.push(`${where} #${i + 1}: operador inválido`); chkOp(c.a, `${where} #${i + 1}`); if (c.op !== 'is') chkOp(c.b, `${where} #${i + 1}`); });
     if (!/^[A-Z0-9]{5,20}$/.test(s.symbol)) er.push('Símbolo inválido (ej. BTCUSDT)'); if (s.basket != null && (!Array.isArray(s.basket) || s.basket.length < 2 || s.basket.length > 8 || s.basket.some(x => !/^[A-Z0-9]{5,20}$/.test(x)) || new Set(s.basket).size !== s.basket.length)) er.push('La cesta debe tener de 2 a 8 monedas distintas (ej. BTCUSDT, ETHUSDT)'); if (!IV_MS[s.interval]) er.push('Temporalidad no soportada');
     if (!['long', 'short', 'both'].includes(s.sides)) er.push('Dirección inválida');
+    if (s.kind) { const K = KD(); if (!K || !K.DEF[s.kind]) er.push('Tipo de bot desconocido'); else er.push(...K.validate(s)); if (!(s.risk.capital >= 10)) er.push('Capital inicial inválido'); if (s.universe || s.intervals && s.intervals.length > 1) er.push('Los bots DCA y Grid usan una sola temporalidad y hasta 8 monedas'); if (!(s.costs.feePct >= 0 && s.costs.feePct <= 2) || !(s.costs.slipPct >= 0 && s.costs.slipPct <= 5)) er.push('Comisión o slippage fuera de rango'); return {ok: !er.length, errors: er}; }
     const wantL = s.sides !== 'short', wantS = s.sides !== 'long';
     if (wantL && !s.entry.long.length) er.push('Falta al menos una condición de ENTRADA para compras (largos)'); if (wantS && !s.entry.short.length) er.push('Falta al menos una condición de ENTRADA para ventas (cortos)');
     chk(s.entry.long, 'Entrada larga'); chk(s.entry.short, 'Entrada corta'); chk(s.exit.long, 'Salida larga'); chk(s.exit.short, 'Salida corta');
@@ -103,6 +107,7 @@
   function describeSpec(spec) { // texto en español con EXACTAMENTE lo que hará el bot (para que el usuario lo confirme antes de probarlo)
     const s = normalizeSpec(spec), L = [], list = (a, sep) => a.length ? a.map(condText).join(sep) : '— (ninguna)', r = s.risk;
     L.push(`**${s.name}** · ${s.universe ? `las ${s.universe} monedas del Screener (el capital se reparte por igual)` : Array.isArray(s.basket) && s.basket.length ? 'cesta de ' + s.basket.length + ' monedas (' + s.basket.map(x => x.replace(/USDT$/, '')).join(', ') + '), el capital se reparte por igual' : s.symbol} · ${s.interval} · ${s.sides === 'long' ? 'solo compras (largos)' : s.sides === 'short' ? 'solo ventas (cortos)' : 'compras y ventas'}`);
+    if (s.kind && KD()) { L[0] = `**${s.name}** · bot ${s.kind === 'dca' ? 'DCA' : 'Grid'} · ${Array.isArray(s.basket) && s.basket.length ? s.basket.map(x => x.replace(/USDT$/, '')).join(', ') + ' (el capital se reparte por igual)' : s.symbol} · velas de ${s.interval}`; L.push(...KD().describe(s), `**Costos simulados:** capital ${r.capital} USDT · comisión ${s.costs.feePct} % a mercado y ${isNum(s.costs.makerPct) ? s.costs.makerPct : Math.min(.02, s.costs.feePct)} % en órdenes límite · deslizamiento ${s.costs.slipPct} % · financiación ${isNum(s.costs.fundPct) ? s.costs.fundPct : FUND_PCT} % cada 8 h.`); return L.join('\n'); }
     if (s.sides !== 'short') { L.push(`**Compra** cuando se cumplan TODAS: ${list(s.entry.long, ' Y ')}.`); L.push(`**Cierra la compra** cuando se cumpla ALGUNA: ${s.exit.long.length ? list(s.exit.long, ' O ') : 'solo por stop loss / take profit / trailing' + (r.maxBars ? ' / tiempo máximo' : '')}.`); }
     if (s.sides !== 'long') { L.push(`**Vende (corto)** cuando se cumplan TODAS: ${list(s.entry.short, ' Y ')}.`); L.push(`**Cierra el corto** cuando se cumpla ALGUNA: ${s.exit.short.length ? list(s.exit.short, ' O ') : 'solo por stop loss / take profit / trailing' + (r.maxBars ? ' / tiempo máximo' : '')}.`); }
     const f = s.filters, ev = []; if (f.minVolRatio) ev.push(`volumen < ${f.minVolRatio}× su media`); if (f.minAtrPct) ev.push(`volatilidad (ATR) < ${f.minAtrPct} % del precio`); if (f.maxAtrPct) ev.push(`volatilidad (ATR) > ${f.maxAtrPct} % del precio`); if (f.hoursUtc) ev.push(`fuera del horario ${f.hoursUtc[0]}:00–${f.hoursUtc[1]}:00 UTC`);
@@ -115,13 +120,22 @@
   }
 
   /* ───────── Backtest ───────── */
+  function backtestKind(C, spec, opts, fee, slip) { // DCA y Grid: el mismo simulador que usa la simulación en vivo
+    const K = KD(), cap = spec.risk.capital, iv = IV_MS[spec.interval], N = C.length, go = K.signals(C, spec, rsi), st = K.init(spec, cap, C[0].t), trades = [], eq = [], warnings = [], cx = {cache: {}}, e200 = series(C, {k: 'ema', n: 200}, cx), at = series(C, {k: 'atr', n: 14}, cx), ix = new Map(C.map((c, i) => [c.t, i]));
+    let used = 0, minEq = cap; for (let i = 0; i < N; i++) { const c = C[i]; for (const t of K.step(st, c, iv, spec, go(i))) trades.push(t); if (st.pos || st.grid && st.grid.c.some(x => x.h)) used++; const e = K.equity(st, c.c); if (e < minEq) minEq = e; eq.push({t: c.t, e: i ? e : cap}); }
+    const last = C[N - 1], o = K.openOf(st, last.c); if (o) trades.push({side: o.side, entryT: o.entryT, exitT: last.t, entry: o.entry, exit: last.c, qty: o.qty, net: o.unreal - o.fee, fees: o.fee, why: 'Fin de los datos (posición aún abierta)', open: true, fills: o.fills});
+    trades.forEach((t, k) => { t.id = k + 1; t.entryBar = ix.get(t.entryT) || 0; t.exitBar = ix.get(t.exitT) || 0; t.bars = t.bars != null ? t.bars : t.exitBar - t.entryBar; t.reasonIn = spec.kind === 'dca' ? 'DCA' : 'Grid'; t.r = null; t.retPct = t.net / (t.entry * t.qty) * 100; const b = t.entryBar, ap = at[b] ? at[b] / C[b].c * 100 : null; t.ctx = {trend: isNum(e200[b]) ? (C[b].c > e200[b] ? 'alcista' : 'bajista') : 'sin dato', vol: ap == null ? 'sin dato' : ap < .3 ? 'baja' : ap < .8 ? 'media' : 'alta', hour: new Date(C[b].t).getUTCHours()}; });
+    if (st.dead) warnings.push(st.dead + '.'); if (o && o.unreal < 0) warnings.push(`Al final quedó una posición abierta perdiendo ${Math.abs(Math.round(o.unreal * 100) / 100)} USDT: ya está restada del resultado.`);
+    const out = finish({avoid: [], spec, bars: N, from: C[0].t, to: last.t, trades, equity: eq, warnings, halted: !!st.dead, capital: cap, interval: spec.interval, symbol: spec.symbol}, C, 1, fee, slip); out.metrics.exposurePct = used / N * 100; return out;
+  }
   const utcDay = t => Math.floor(t / 864e5);
   function backtest(candles, specIn, opts) {
     opts = opts || {}; const spec = normalizeSpec(specIn), v = validateSpec(spec); if (!v.ok) throw new Error('Estrategia inválida: ' + v.errors.join('; '));
     const C = candles, N = C.length, r = spec.risk, fee = spec.costs.feePct / 100, slip = spec.costs.slipPct / 100, fundR = (isNum(spec.costs.fundPct) ? spec.costs.fundPct : FUND_PCT) / 100, ctx = {cache: {}, nova: opts.nova || root.NovaNexus, novaOpts: opts.novaOpts, user: opts.user || null};
     if (N < 60) throw new Error('Hacen falta al menos 60 velas para evaluar una estrategia');
+    if (spec.kind) return backtestKind(C, spec, opts, fee, slip);
     const atrS = series(C, {k: 'atr', n: r.atrLen}, ctx), ema200 = series(C, {k: 'ema', n: 200}, ctx), volR = series(C, {k: 'volRatio', n: 20}, ctx);
-    const trades = [], avoid = [], eq = new Array(N).fill(0), warnings = []; let cash = r.capital, pos = null, pend = null, peak = opts.peak || r.capital, halted = false, tradeFrom = opts.tradeFrom | 0, dayKey = -1, dayStartCash = cash, dayBlocked = false, start = -1;
+    const trades = [], avoid = [], eq = new Array(N).fill(0), warnings = []; const out0 = {}, amb = {n: 0, ok: 0, t: []}; let cash = r.capital, pos = null, pend = null, peak = opts.peak || r.capital, halted = false, tradeFrom = opts.tradeFrom | 0, dayKey = -1, dayStartCash = cash, dayBlocked = false, start = -1;
     /* carry (paper trading): posición que YA estaba abierta al terminar la actualización anterior. Se reanuda EXACTAMENTE como quedó en la vela
        carry.lastT (sin volver a decidir su entrada): así una operación avisada no «desaparece» aunque el indicador dé otro resultado al recalcular. */
     const carry = opts.carry && isNum(opts.carry.entry) && isNum(opts.carry.qty) ? opts.carry : null, carryAt = carry ? C.findIndex(x => x.t === carry.lastT) : -1;
@@ -182,8 +196,12 @@
       // 2) SL / TP dentro de la vela i (si ambos: primero el stop)
       if (pos) {
         const long = pos.side === 'long';
-        if (isNum(pos.sl) && (long ? c.l <= pos.sl : c.h >= pos.sl)) close(long ? Math.min(pos.sl, c.o) * (1 - slip) : Math.max(pos.sl, c.o) * (1 + slip), i, slWhy());
-        else if (isNum(pos.tp) && (long ? c.h >= pos.tp : c.l <= pos.tp)) close(long ? Math.max(pos.tp, Math.min(c.o, c.h)) : Math.min(pos.tp, Math.max(c.o, c.l)), i, pos.lv ? 'Take profit 3' : 'Take profit');
+        const hs = isNum(pos.sl) && (long ? c.l <= pos.sl : c.h >= pos.sl), ht = isNum(pos.tp) && (long ? c.h >= pos.tp : c.l <= pos.tp), D = long ? 1 : -1;
+        const lq = r.maxLeverage > 1 ? (pos.entry * D - cash / pos.qty) / (D - .005) : NaN, hl = lq > 0 && (long ? c.l <= lq : c.h >= lq) && !(hs && (pos.sl - lq) * D >= 0); // sin stop (o con el stop más lejos), el apalancamiento puede liquidar la cuenta
+        let first = hs ? 'sl' : ht ? 'tp' : ''; if (hs && ht && (c.o - pos.tp) * D >= 0) first = 'tp'; else if (hs && ht && !((c.o - pos.sl) * D <= 0)) { amb.n++; const m = opts.fine && opts.fine(c.t, spec.symbol); if (m && m.length) { amb.ok++; for (const z of m) { if (long ? z.l <= pos.sl : z.h >= pos.sl) break; if (long ? z.h >= pos.tp : z.l <= pos.tp) { first = 'tp'; break; } } } else if (amb.t.length < 400) amb.t.push(c.t); } // tocó stop y objetivo en la misma vela: las velas de 1 minuto dicen cuál fue primero; sin ellas se supone el stop
+        if (hl && first !== 'tp') { close(lq, i, 'LIQUIDACIÓN: se acabó el margen'); halted = true; warnings.push('El apalancamiento liquidó la cuenta el ' + new Date(c.t).toISOString().slice(0, 10) + '.'); }
+        else if (first === 'sl') close(long ? Math.min(pos.sl, c.o) * (1 - slip) : Math.max(pos.sl, c.o) * (1 + slip), i, slWhy());
+        else if (first === 'tp') close(long ? Math.max(pos.tp, Math.min(c.o, c.h)) : Math.min(pos.tp, Math.max(c.o, c.l)), i, pos.lv ? 'Take profit 3' : 'Take profit');
         else if (r.maxBars && i - pos.bar >= r.maxBars) { /* se cierra en la apertura de i+1 vía señal de tiempo */ }
       }
       if (i === carryAt && !pos) { // reanuda la posición abierta (su SL/TP de esta vela ya se revisó en la actualización anterior)
@@ -212,7 +230,12 @@
     }
     if (start < 0) start = Math.min(N - 1, 1);
     if (tradeFrom > start) start = Math.min(N - 1, tradeFrom);
-    const out = {avoid, spec, bars: N, from: C[0].t, to: C[N - 1].t, trades, equity: eq.map((e, i) => ({t: C[i].t, e: i === 0 ? r.capital : e})), warnings, halted, capital: r.capital, interval: spec.interval, symbol: spec.symbol};
+    if (amb.n) out0.amb = amb;
+    const out = Object.assign(out0, {avoid, spec, bars: N, from: C[0].t, to: C[N - 1].t, trades, equity: eq.map((e, i) => ({t: C[i].t, e: i === 0 ? r.capital : e})), warnings, halted, capital: r.capital, interval: spec.interval, symbol: spec.symbol});
+    return finish(out, C, start, fee, slip);
+  }
+  function finish(out, C, start, fee, slip) {
+    const {trades, warnings, spec} = out, r = spec.risk;
     out.metrics = metrics(trades, out.equity, r.capital, C, start); out.segments = segments(C, trades, out.equity, r.capital, start); out.buyHold = buyHold(C, start, r.capital, fee, slip); out.daily = dailyStats(out.equity, trades); out.breakdown = breakdown(trades);
     if (trades.length < 30) warnings.push(`Solo ${trades.length} operaciones: la muestra es demasiado pequeña para sacar conclusiones fiables.`);
     out.verdict = verdict(out); return out;
@@ -272,6 +295,7 @@
     const out = {avoid: parts.flatMap(r => r.avoid).sort((a, b) => a[0] - b[0]).slice(-400), spec, bars: m.bars, from, to, trades, equity, warnings: [...new Set(parts.flatMap(r => r.warnings).filter(w => !/^Solo \d+ operaciones/.test(w)))], halted: parts.some(r => r.halted), capital: cap, interval: spec.interval, symbol: syms.join(','), basket: syms,
       metrics: m, segments: segs, buyHold: {final: cap * (1 + parts.reduce((a, r) => a + r.buyHold.retPct, 0) / n / 100), retPct: parts.reduce((a, r) => a + r.buyHold.retPct, 0) / n, maxDDPct: Math.max(...parts.map(r => r.buyHold.maxDDPct))},
       daily: {days: Math.max(...parts.map(r => r.daily.days)), pos: 0, neg: 0, flat: 0}, breakdown: {hour: sumMap('hour'), trend: sumMap('trend'), vol: sumMap('vol'), side: sumMap('side')}, perSymbol: parts.map((r, k) => ({symbol: syms[k], n: r.metrics.n, retPct: r.metrics.retPct, winRate: r.metrics.winRate, maxDDPct: r.metrics.maxDDPct}))};
+    { const am = {n: 0, ok: 0, t: []}; parts.forEach((r, k) => { if (r.amb) { am.n += r.amb.n; am.ok += r.amb.ok; for (const t of r.amb.t) am.t.push([syms[k], t]); } }); if (am.n) out.amb = am; }
     if (trades.length < 30) out.warnings.push(`Solo ${trades.length} operaciones en total: la muestra es demasiado pequeña para sacar conclusiones fiables.`);
     out.verdict = verdict(out); return out;
   }
@@ -304,7 +328,12 @@
     s.risk = Object.assign(s.risk, {capital: 10000, riskPct: 1, maxLeverage: 5, atrLen: 14, sl: {type: 'atr', v: 1}, tp: null, ladder: [1.5, 2.5, 4], flip: true, trail: null, maxBars: 0, maxDailyLossPct: 0, maxDrawdownPct: 0});
     s.costs = {feePct: 0.05, slipPct: 0.03}; return s;
   }
+  const kindSpec = (kind, name, o) => Object.assign(defaultSpec(), {name, kind, symbol: 'BTCUSDT', interval: '15m', costs: {feePct: .05, slipPct: .03, makerPct: .02}}, {[kind]: Object.assign({}, KD() ? KD().DEF[kind] : {}, o)});
   const PRESETS = {
+    dcaBasico: () => kindSpec('dca', 'DCA con stop', {slPct: 18, stepPct: 1.8, soMax: 5}),
+    dcaRsi: () => kindSpec('dca', 'DCA en caídas (RSI)', {start: 'rsi', rsiV: 32, slPct: 18, tpPct: 2}),
+    gridLateral: () => kindSpec('grid', 'Grid lateral', {dir: 'neutral', rangePct: 8, n: 16}),
+    gridLargo: () => kindSpec('grid', 'Grid largo', {dir: 'long', rangePct: 12, n: 20, stopPct: 6}),
     emaRsi: () => Object.assign(defaultSpec(), {name: 'EMA 20/50 + RSI', entry: {long: [{a: {k: 'ema', n: 20}, op: 'crossUp', b: {k: 'ema', n: 50}}, {a: {k: 'rsi', n: 14}, op: 'gt', b: {k: 'num', v: 50}}], short: []}, exit: {long: [{a: {k: 'ema', n: 20}, op: 'crossDown', b: {k: 'ema', n: 50}}], short: []}}),
     novaNexus: () => Object.assign(defaultSpec(), {name: 'Nova Nexus + volumen', entry: {long: [{a: {k: 'novaBuy'}, op: 'is'}, {a: {k: 'volRatio', n: 20}, op: 'gt', b: {k: 'num', v: 1}}], short: []}, exit: {long: [{a: {k: 'novaSell'}, op: 'is'}], short: []}}),
     /* «Seguro»: solo compras, solo en tendencia alcista confirmada, entrando en un retroceso que ya se recupera; stop amplio, objetivo cercano (más aciertos), riesgo bajo y freno de pérdidas. Opera poco a propósito. */
@@ -361,9 +390,9 @@
     return ch.length ? {spec: sp, changes: ch} : null;
   }
 
-  for (const k of Object.keys(PRESETS)) { const f0 = PRESETS[k]; PRESETS[k] = () => { const sp = f0(), f = fixQuickClose(sp); return f ? Object.assign(f.spec, {name: sp.name}) : sp; }; } // ninguna plantilla abre y cierra enseguida
+  for (const k of Object.keys(PRESETS)) { const f0 = PRESETS[k]; PRESETS[k] = () => { const sp = f0(); if (sp.kind) return normalizeSpec(sp); const f = fixQuickClose(sp); return f ? Object.assign(f.spec, {name: sp.name}) : sp; }; } // ninguna plantilla abre y cierra enseguida
 
-  const api = {fixQuickClose, novaVolBoth, NOVA8, IV_MS, OPERANDS, OPS, ema, sma, rsi, atr, macd, bb, adx, backtest, backtestBasket, verdict, tradeStats, defaultSpec, normalizeSpec, validateSpec, describeSpec, condText, opText, PRESETS, series, maxDD, fundTimes, FUND_PCT};
+  const api = {fixQuickClose, novaVolBoth, NOVA8, IV_MS, OPERANDS, OPS, ema, sma, rsi, atr, macd, bb, adx, backtest, backtestBasket, verdict, tradeStats, defaultSpec, normalizeSpec, validateSpec, describeSpec, condText, opText, PRESETS, series, maxDD, fundTimes, FUND_PCT, buyHold};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTBotLab = api;
 })(typeof self !== 'undefined' ? self : this);

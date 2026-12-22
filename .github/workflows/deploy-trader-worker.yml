@@ -1,0 +1,35 @@
+name: Publicar ejecutor de bots (vortex-trader)
+# Publica worker/trader.mjs: el servidor que envía a BingX las órdenes de los bots (demo o real) cuando el creador lo activa.
+# Sus secretos se derivan solos de FIREBASE_SERVICE_ACCOUNT. Nada sale en el registro: ni llaves, ni el uid del creador.
+on:
+  push:
+    branches: [main]
+    paths: ['worker/trader.mjs', 'worker/fbauth.mjs', 'worker/wrangler-trader.toml', 'scripts/trader-key.js', '.github/workflows/deploy-trader-worker.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: deploy-trader-worker, cancel-in-progress: false}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Pruebas
+        run: node --test tests/trader-worker.test.js
+      - run: npm install --no-save --no-audit --no-fund firebase-admin@12 >/dev/null 2>&1
+      - name: Publicar en Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "Faltan secretos: no se publica."; exit 0; fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
+          umask 077; node scripts/trader-secrets.js > "$RUNNER_TEMP/s.json"
+          npx --yes wrangler@4 deploy --config worker/wrangler-trader.toml
+          npx --yes wrangler@4 secret bulk "$RUNNER_TEMP/s.json" --config worker/wrangler-trader.toml > /dev/null && echo "Secretos listos"
+          rm -f "$RUNNER_TEMP/s.json"
+          sleep 5; curl -s -o /dev/null -w "Ejecutor responde HTTP %{http_code} (405 = encendido)\n" https://vortex-trader.soobroon.workers.dev/

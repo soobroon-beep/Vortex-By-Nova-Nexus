@@ -1,0 +1,16 @@
+# Ejecutor de bots en BingX (vortex-trader). Lo publica .github/workflows/deploy-trader-worker.yml.
+name = "vortex-trader"
+main = "trader.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "TRADER"
+class_name = "Trader"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Trader"]

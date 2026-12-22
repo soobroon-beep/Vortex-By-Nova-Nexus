@@ -7,7 +7,7 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./botlab-engine.js')); else root.CCTBotPaper = factory(root.CCTBotLab);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (B) {
-  'use strict';
+  'use strict'; const KD = () => (typeof globalThis !== 'undefined' && globalThis.CCTBotKinds) || (typeof require === 'function' ? require('./botlab-kinds.js') : null);
   const clone = o => JSON.parse(JSON.stringify(o)), WARM = 420, CAP = 6000;
   const fnv = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); };
   const core = t => `${t.side}|${t.entryT}|${t.exitT}|${t.entry}|${t.exit}|${Math.round(t.net * 1e6)}`;
@@ -18,9 +18,24 @@
   }
   function verify(s) { let h = s.old ? s.old.h : '0'; for (const t of s.ledger) { h = fnv(h + core(t)); if (t.h !== h) return false; } return true; }
   const thin = (a, n) => { while (a.length > n) { const out = [a[0]]; for (let i = 1; i < a.length - 1; i += 2) out.push(a[i]); out.push(a[a.length - 1]); a = out; } return a; };
+  /* DCA y Grid: el estado del simulador viaja con la sesión (s.kst) y avanza solo con velas nuevas. Las vueltas de una rejilla se anotan juntas
+     por día (pueden ser decenas): cada día terminado es una línea del libro, que ya no cambia. */
+  function book(s, t) { const h = fnv((s.ledger.length ? s.ledger[s.ledger.length - 1].h : s.old ? s.old.h : '0') + core(t)); s.ledger.push(Object.assign({n: s.ledger.length + 1}, t, {h})); }
+  function flushDay(s) { const d = s.kday; if (!d) return; s.kday = null; book(s, {side: d.side, entryT: d.a, exitT: d.b, entry: d.ev / d.q, exit: d.xv / d.q, qty: d.q, net: d.net, fees: d.fees, fund: d.fund, r: null, bars: null, why: `${d.n} ${d.n === 1 ? 'vuelta' : 'vueltas'} de la rejilla`, reasonIn: 'Grid', trips: d.n}); }
+  async function stepKind(s, getCandles, ropts, now) {
+    const K = KD(), spec = s.spec, iv = B.IV_MS[spec.interval], from = s.last ? s.last.t : s.anchorT, C = await getCandles(spec.symbol, spec.interval, Math.min(CAP, Math.max(260, Math.ceil((now - from) / iv) + 210)), s); if (!C || C.length < 80) throw new Error('Pocas velas disponibles para ' + spec.symbol);
+    const isNew = c => s.last ? c.t > s.last.t : c.t >= s.anchorT, i0 = C.findIndex(isNew); if (i0 < 0) return {changed: false, newTrades: 0}; if (s.last && C[i0].t - s.last.t > 1.5 * iv) s.gaps.push({from: s.last.t, to: C[i0].t, why: 'Hueco de datos: la app estuvo cerrada más tiempo del que se puede recalcular'});
+    const go = K.signals(C, spec, B.rsi), n0 = s.ledger.length; if (!s.kst) s.kst = K.init(spec, s.cash, C[i0].t);
+    for (let i = i0; i < C.length; i++) { const c = C[i], day = Math.floor(c.t / 864e5); if (s.kday && s.kday.day !== day) flushDay(s);
+      for (const t of K.step(s.kst, c, iv, spec, go(i), ropts && ropts.gate)) { if (t.trip) { const d = s.kday || (s.kday = {day, side: t.side, a: t.entryT, b: t.exitT, q: 0, ev: 0, xv: 0, net: 0, fees: 0, fund: 0, n: 0}); d.a = Math.min(d.a, t.entryT); d.b = Math.max(d.b, t.exitT); d.q += t.qty; d.ev += t.entry * t.qty; d.xv += t.exit * t.qty; d.net += t.net; d.fees += t.fees; d.fund += t.fund; d.n++; } else { flushDay(s); book(s, {side: t.side, entryT: t.entryT, exitT: t.exitT, entry: t.entry, exit: t.exit, qty: t.qty, sl: t.sl, tp: t.tp, net: t.net, fees: t.fees, fund: t.fund, r: null, bars: t.bars == null ? null : t.bars, why: t.why, reasonIn: spec.kind === 'dca' ? 'DCA' : 'Grid', fills: t.fills}); } }
+      const e = K.equity(s.kst, c.c); if (e > s.peak) s.peak = e; if (c.t >= s.startT) s.curve.push([c.t, Math.round(e * 100) / 100]); }
+    const last = C[C.length - 1]; s.last = {t: last.t, c: last.c}; s.cash = s.kst.cash; s.curve = thin(s.curve, 400); const o = K.openOf(s.kst, last.c); s.open = o; if (s.kst.dead && !s.halted) { s.halted = true; s.notes.push({t: now, text: s.kst.dead}); }
+    return {changed: true, newTrades: s.ledger.length - n0};
+  }
   /* Avanza la sesión hasta la última vela cerrada. getCandles(symbol, interval, count) → velas cerradas (orden ascendente). ropts: {nova, user(series alineadas a las velas devueltas)} */
   async function step(s, getCandles, ropts, now) {
     if (s.status !== 'running') return {changed: false, newTrades: 0};
+    if (s.spec.kind) return stepKind(s, getCandles, ropts, now || Date.now());
     now = now || Date.now(); const spec = s.spec, iv = B.IV_MS[spec.interval], warm = warmOf(spec), need = Math.ceil((now - s.anchorT) / iv) + warm, count = Math.min(CAP, Math.max(warm + (spec.live ? 10 : 5), need));
     const C = await getCandles(spec.symbol, spec.interval, count, s); if (!C || C.length < 80) throw new Error('Pocas velas disponibles para ' + spec.symbol);
     let ai = C.findIndex(c => c.t >= s.anchorT); if (ai < 0) return {changed: false, newTrades: 0}; // aún no cerró ninguna vela después del inicio
@@ -47,9 +62,11 @@
   }
   /* Cierra la posición abierta al último precio conocido y la anota en el libro (con su hash): al pausar/apagar un bot no se pierde la operación. */
   function closeOpen(s, now, why) {
+    if (s && s.kst) { flushDay(s); s.kst = null; } // al reanudar arma su posición desde cero con el capital que quedó
     if (!s || !s.open || !s.last || !(s.last.c > 0)) { if (s) s.open = null; return null; }
     const o = s.open, net = typeof o.unreal === 'number' && isFinite(o.unreal) ? o.unreal : (o.side === 'short' ? (o.entry - s.last.c) : (s.last.c - o.entry)) * o.qty, exitT = Math.max(s.last.t, o.entryT);
     const t = {side: o.side, entryT: o.entryT, exitT, entry: o.entry, exit: s.last.c, qty: o.qty, sl: o.sl, tp: o.tp, net, fees: 0, r: null, bars: null, why: why || 'Pausa', reasonIn: o.reasonIn, ctx: o.ctx};
+    if (o.fee) { t.net = net - o.fee; t.fees = o.fee; } // DCA y Grid: la comisión de entrada ya salió del capital
     if (o.rp) { t.rp = o.rp; t.rt = o.rt; }
     const h = fnv((s.ledger.length ? s.ledger[s.ledger.length - 1].h : s.old ? s.old.h : '0') + core(t)); s.ledger.push(Object.assign({n: s.ledger.length + 1}, t, {h})); s.cash += net; if (s.cash > s.peak) s.peak = s.cash;
     s.open = null; s.curve.push([Math.max(exitT, (s.curve[s.curve.length - 1] || [0])[0]), Math.round(s.cash * 100) / 100]); (s.notes = s.notes || []).push({t: now || Date.now(), text: 'Posición cerrada al pausar (' + (why || 'pausa') + ') al último precio: queda en el historial'}); return t;
@@ -62,5 +79,5 @@
     if (s.open && s.open.entryT !== o0 && !s.open.rp && fresh(s.open.entryT)) { s.open.rp = s.open.side === 'long' ? q.a : q.b; s.open.rt = now; }
     for (const t of s.ledger.slice(n0)) if (!t.xp && AT_MARKET.test(t.why || '') && fresh(t.exitT)) t.xp = t.side === 'long' ? q.b : q.a;
   }
-  return {newSession, step, stats, verify, fnv, closeOpen, stamp};
+  return {newSession, flushDay, step, stats, verify, fnv, closeOpen, stamp};
 });

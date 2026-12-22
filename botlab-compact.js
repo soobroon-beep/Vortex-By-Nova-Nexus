@@ -20,7 +20,7 @@
   const bare = t => { const o = Object.assign({}, t); delete o.reasonIn; delete o.ctx; delete o.sl; delete o.tp; return o; };
   function session(x, l) {
     const on = x.status === 'running' || x.status === 'paused', sp = x.spec || {}, led = list(x.ledger), o = Object.assign({}, x, {curve: thin(x.curve, on ? l.run : l.stop), ledger: on ? led.map((t, i) => i < led.length - l.full ? bare(t) : t) : led.map(bare), notes: list(x.notes).slice(-8), gaps: list(x.gaps).slice(-12)});
-    if (!on) { o.spec = {symbol: sp.symbol, interval: sp.interval, risk: {capital: sp.risk && sp.risk.capital}}; o.open = null; }
+    if (!on) { o.spec = {symbol: sp.symbol, interval: sp.interval, risk: {capital: sp.risk && sp.risk.capital}}; o.open = null; delete o.kst; delete o.kday; }
     return o;
   }
   function bot(b, l) {
