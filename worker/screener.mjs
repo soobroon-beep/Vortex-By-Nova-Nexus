@@ -8,7 +8,6 @@ import F from '../discord-format.js';
 
 const NN = globalThis.NovaNexus;
 const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com'];
-const STABLE = new Set(['USDC', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'BUSD', 'USDE', 'USDS', 'USD1', 'XUSD', 'PYUSD', 'BFUSD', 'EUR', 'AEUR', 'EURI', 'UST', 'USTC']);
 export const SIG_BARS = 5, TOP_N = 50, CHUNK = 3, LIMIT = 501;
 export const SLOT_MS = {'1h': 36e5, '4h': 144e5};
 export const WINDOW_MIN = 20; // el servidor lo intenta en los primeros 20 min de la franja; después, GitHub queda de respaldo
@@ -21,7 +20,7 @@ async function getJSON(path) {
 }
 export async function topSymbols(n = TOP_N) {
   const d = await getJSON('/api/v3/ticker/24hr?type=MINI'); // versión ligera: menos CPU al leerla
-  return d.filter(t => /^[A-Z0-9]{2,12}USDT$/.test(t.symbol) && !STABLE.has(t.symbol.replace(/USDT$/, '')) && +t.quoteVolume > 2e6 && +t.lastPrice > 0)
+  return d.filter(t => /^[A-Z0-9]{2,12}USDT$/.test(t.symbol) && !F.isStable(t) && +t.quoteVolume > 2e6 && +t.lastPrice > 0)
     .sort((a, b) => +b.quoteVolume - +a.quoteVolume).slice(0, n).map(t => ({symbol: t.symbol, price: +t.lastPrice}));
 }
 // misma regla que el Screener de la app: la misma señal que marca el indicador en el gráfico, vigente SIG_BARS velas (solo velas cerradas)

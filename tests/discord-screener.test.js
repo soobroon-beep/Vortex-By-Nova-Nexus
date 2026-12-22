@@ -28,7 +28,7 @@ test('flujo completo con Binance y Discord simulados', async () => {
   const mk = (i, k) => { const t0 = Date.now() - (300 - i) * 36e5, c = 100 + Math.sin(i / 9) * 12 + i * .02; return [t0, String(c - .3), String(c + 1.2), String(c - 1.5), String(c), '10', t0 + 36e5 - 1]; };
   globalThis.fetch = async (u, o) => {
     u = String(u);
-    if (u.includes('/ticker/24hr')) return {ok: true, json: async () => ['BTC', 'ETH', 'SOL'].map(b => ({symbol: b + 'USDT', quoteVolume: '9000000', lastPrice: '100'})).concat([{symbol: 'USDCUSDT', quoteVolume: '9e9', lastPrice: '1'}])};
+    if (u.includes('/ticker/24hr')) return {ok: true, json: async () => ['BTC', 'ETH', 'SOL'].map(b => ({symbol: b + 'USDT', quoteVolume: '9000000', lastPrice: '100'})).concat([{symbol: 'USDCUSDT', quoteVolume: '9e9', lastPrice: '1'}, {symbol: 'RLUSDUSDT', quoteVolume: '9e9', lastPrice: '1'}, {symbol: 'NUEVAUSDT', quoteVolume: '9e9', lastPrice: '1.0002', highPrice: '1.0006', lowPrice: '0.9998'}])};
     if (u.includes('/klines')) return {ok: true, json: async () => Array.from({length: 300}, (_, i) => mk(i))};
     if (u.includes('discord.com')) { n++; if (n === 1) return {ok: false, status: 429, json: async () => ({retry_after: .01})}; sent.push(JSON.parse(o.body)); return {ok: true, status: 204}; }
     throw new Error('url inesperada ' + u);
@@ -39,4 +39,10 @@ test('flujo completo con Binance y Discord simulados', async () => {
     await S.post(HOOK, [{title: 'prueba'}]); // 429 → reintenta
     assert.equal(sent.length, 1); assert.equal(sent[0].username, 'VORTEX'); assert.deepEqual(sent[0].allowed_mentions, {parse: []});
   } finally { globalThis.fetch = real; }
+});
+
+test('estables: fuera por nombre o por comportamiento; una moneda de 1 dólar que sí se mueve se queda', () => {
+  const {isStable} = require('../discord-format.js'), t = (symbol, lastPrice, highPrice, lowPrice) => ({symbol, lastPrice, highPrice, lowPrice});
+  for (const s of ['RLUSDUSDT', 'RWUSDUSDT', 'USDCUSDT', 'FDUSDUSDT', 'USD1USDT', 'EURUSDT', 'DAIUSDT']) assert.ok(isStable(t(s, 1)), s);
+  assert.ok(!isStable(t('SUIUSDT', 1.01, 1.05, .98))); assert.ok(!isStable(t('BTCUSDT', 90000, 90100, 89900))); assert.ok(!isStable(t('XAUTUSDT', 4300, 4310, 4300))); assert.ok(!isStable(t('SOLUSDT', 1)));
 });

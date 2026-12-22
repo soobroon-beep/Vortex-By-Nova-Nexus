@@ -967,7 +967,7 @@ async function loadPopTickers() {
   let data; // si api.binance.com falla o limita, se prueba el espejo público de datos de mercado
   try { data = await getJSON(`${API}/ticker/24hr`); } catch (e1) { try { data = await getJSON('https://data-api.binance.vision/api/v3/ticker/24hr'); }
     catch (e2) { const l = window.CCTMarkets ? await CCTMarkets.universe('bybit').catch(() => []) : []; if (!l.length) throw e2; data = l.filter(r => r.quote === 'USDT').map(r => ({symbol: r.base + 'USDT', lastPrice: String(r.last), priceChangePercent: String(r.chg), quoteVolume: String(r.vol)})); } } // Binance caído: el top sale de Bybit
-  popAll = data.filter(t => /^[A-Z0-9]{2,12}USDT$/.test(t.symbol) && !POP_STABLE.has(base(t.symbol)) && +t.quoteVolume > 2e6 && +t.lastPrice > 0)
+  popAll = data.filter(t => /^[A-Z0-9]{2,12}USDT$/.test(t.symbol) && !POP_STABLE.has(base(t.symbol)) && !(window.CCTDiscordFmt && CCTDiscordFmt.isStable(t)) && +t.quoteVolume > 2e6 && +t.lastPrice > 0)
     .sort((a, b) => +b.quoteVolume - +a.quoteVolume);
   for (const t of popAll) tickers[t.symbol] = t; // así el gráfico también muestra su cabecera
 }
