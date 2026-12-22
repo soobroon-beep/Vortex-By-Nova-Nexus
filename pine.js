@@ -1938,6 +1938,7 @@ function secKey(raw, exch) { // → {key, sym, src} o null
   let s = String(raw).trim().toUpperCase(), src = exch || 'binance';
   if (s.startsWith('YH:')) { const y = s.slice(3); return {key: y + '@yh', sym: y, src: 'yh'}; } // el propio activo de bolsa/forex del gráfico (syminfo.tickerid)
   if (src === 'yh') src = 'binance';
+  { const dv = /^(?:BINANCE:)?([A-Z0-9]{2,20}USDT)\.P_(OI|FR)$/.exec(s); if (dv) return {key: dv[1] + '_' + dv[2] + '@dv', sym: dv[1] + '_' + dv[2], src: 'dv'}; } // datos de futuros: BTCUSDT.P_OI (interés abierto) y BTCUSDT.P_FR (funding %)
   { const mm = /^([A-Z0-9_]+):(.+)$/.exec(s), pfx = mm ? mm[1] : '', rest = mm ? mm[2] : s; if (!(pfx && SEC_PFX[pfx])) { const y = yhKey(pfx, rest); if (y) return y; } }
   const m = /^([A-Z0-9_]+):(.+)$/.exec(s);
   if (m) { const p = SEC_PFX[m[1]];
@@ -1964,6 +1965,7 @@ function evSecurity(n, env) {
   let data = same ? ctx.candles : ctx.opts.sec && ctx.opts.sec[key];
   if (data && ha) { const hk = key + '|ha'; data = (ctx.haCache || (ctx.haCache = new Map())).get(hk) || (ctx.haCache.set(hk, toHA(data)), ctx.haCache.get(hk)); }
   if (!data) { (ctx.needs || (ctx.needs = new Map())).set(key, {symbol: sym, interval: tfk}); ctx.incomplete = true; return null; }
+  if (!data.length && sk.src === 'dv') return null; // moneda sin futuros o sin historial: na, sin aviso
   if (!data.length) { warn(ctx, n.line, `No se pudieron obtener velas de ${sym} en ${tfk}: devuelve na`, 'secfail:' + key, 'unsupported'); ctx.incomplete = true; return null; }
   const rk = ha ? key + '|ha' : key; let run = ctx.secRuns.get(rk); if (!run) { run = runSecondary(ctx, sym, tfk, rk, data); ctx.secRuns.set(rk, run); }
   const arr = run.rec.get(n); if (!arr) return null;
@@ -2024,7 +2026,7 @@ function evSecurityLTF(n, env) {
 }
 function runSecondary(parent, sym, tfk, key, data) {
   const c2 = {candles: data, n: data.length, bar: 0, steps: 0, deadline: parent.deadline, warnings: [], wkeys: new Set(), fns: parent.fns, types: parent.types, enums: parent.enums, methods: parent.methods, frames: new Map(), frameList: [], depth: 0, ctrl: null,
-    legacy: parent.legacy, v6: parent.v6, incomplete: false, interval: tfk, symbol: String(sym).split('@')[0], exch: String(sym).split('@')[1] || 'binance', symKey: sym, mintick: parent.mintick, ms: tfms(tfk), opts: {inputs: parent.opts.inputs}, pal: new Map(), out: freshOut(), secondary: true, rec: new Map(), secRuns: new Map(), ast: parent.ast};
+    legacy: parent.legacy, v6: parent.v6, incomplete: false, interval: tfk, symbol: String(sym).split('@')[0].replace(/_(OI|FR)$/, ''), exch: String(sym).split('@')[1] || 'binance', symKey: sym, mintick: parent.mintick, ms: tfms(tfk), opts: {inputs: parent.opts.inputs}, pal: new Map(), out: freshOut(), secondary: true, rec: new Map(), secRuns: new Map(), ast: parent.ast};
   loopProgram(sliceForSecurity(parent.ast), c2);
   const j = new Int32Array(parent.n); let k = -1;
   for (let i = 0; i < parent.n; i++) { const t = parent.candles[i].t; while (k + 1 < data.length && data[k + 1].t <= t) k++; j[i] = k; }

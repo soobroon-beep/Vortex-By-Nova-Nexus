@@ -2785,3 +2785,22 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 .rv-n{flex:1;min-width:0}.rv-n b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rv-n small{font-size:12px;color:var(--muted);line-height:1.35;display:block}
 .rv-v{flex:0 0 74px;text-align:right}.rv-v small{display:block;font-size:10.5px;color:var(--muted);line-height:1.3}.rv-v b{font-size:13px;font-variant-numeric:tabular-nums}
 .rv-a{position:sticky;bottom:0;padding:10px 0}.bl-btn.rv-del{background:var(--red);color:#fff}
+
+/* Tablero de «Nova Nexus · Órbita» (orbita.js) */
+.orb-panel{position:absolute;z-index:6;right:calc(var(--orb-r,70px) + 8px);top:calc(var(--orb-t,0px) + 10px);max-width:calc(100% - var(--orb-r,70px) - 16px);border-radius:14px;background:rgba(10,14,22,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.09);color:var(--text);font-size:12px;overflow:hidden}
+.orb-panel.open{width:300px}
+.orb-panel.izq{right:auto;left:10px;top:calc(var(--orb-t,0px) + 112px)}
+.orb-panel.abajo{top:auto;bottom:calc(var(--orb-bt,30px) + 10px)}
+.orb-panel.izq.abajo{left:64px}
+.orb-h{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.orb-h b{font-size:15px;letter-spacing:.02em}.orb-n{font-weight:700;font-variant-numeric:tabular-nums}
+.orb-s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+.orb-c{display:inline-flex;opacity:.6;transition:transform .2s}.orb-panel.open .orb-c{transform:rotate(180deg)}
+.orb-b{padding:2px 10px 8px;border-top:1px solid rgba(255,255,255,.07)}
+.orb-r{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:21px;line-height:1.25}
+.orb-k,.orb-x{color:var(--muted,#8a94a6);font-size:11.5px}.orb-x{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.orb-v{font-weight:600;font-size:11.5px}
+.orb-m{display:inline-flex;gap:3px}.orb-m i{width:9px;height:4px;border-radius:2px;background:rgba(140,150,170,.28)}
+.light .orb-panel{background:rgba(255,255,255,.82);border-color:rgba(20,40,80,.12)}.light .orb-b{border-color:rgba(20,40,80,.1)}
+@media(max-width:899px){.orb-panel,.orb-panel.izq,.orb-panel.abajo,.orb-panel.izq.abajo{top:calc(var(--orb-t,0px) + 44px);bottom:auto;left:auto;right:calc(var(--orb-r,60px) + 6px)}.orb-panel:not(.open) .orb-s{display:none}.orb-panel:not(.open) .orb-h{min-height:32px;padding:3px 9px}.orb-panel.open{width:min(300px,calc(100% - var(--orb-r,60px) - 16px))}}
+@media(prefers-reduced-motion:reduce){.orb-c{transition:none}}
