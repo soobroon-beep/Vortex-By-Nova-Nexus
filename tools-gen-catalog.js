@@ -3,6 +3,7 @@ const fs = require('fs');
 const items = [
   {id: 'nova-lite', file: 'nova-lite.pine', tier: 'free', name: 'Nova LITE · Smart Money Concepts', desc: 'Estructura de mercado (BOS / CHoCH con barridos), order blocks volumétricos con actividad de compra y venta, breakers, FVG, EMA Cloud y señales'},
   {id: 'nova-nexus', tier: 'pro', file: 'nova-nexus.pine', name: 'Nova Nexus', desc: 'Tu script original completo: todas sus entradas, colores y opacidades configurables (estrategias Mobile / Cloud / SMC incluidas)'},
+  {id: 'nova-atlas', tier: 'pro', file: 'nova-atlas.pine', name: 'Nova Nexus · Atlas', desc: 'El mapa del mercado y tu plan: la IA reconoce tendencia o rango, marca soportes y resistencias, calcula cuál se tocaría primero y te explica si conviene esperar, long o short. También responde tus preguntas'},
   {id: 'nova-quasar', tier: 'pro', file: 'nova-quasar.pine', name: 'Nova Nexus · Quásar', desc: 'Lo esencial en una sola línea: dirección, cuándo entrar y dónde salir. Con IA entrenada que proyecta cuánto espacio puede recorrer el precio y lectura explicada con IA'},
   {id: 'nova-orbita', tier: 'pro', file: 'nova-orbita.pine', name: 'Nova Nexus · Órbita', desc: 'Cada movimiento dibujado como una órbita y un dial que junta fuerza, dirección y edad del movimiento, con señales LONG / SHORT'},
   {id: 'nova-osc', tier: 'pro', file: 'nova-oscillator.pine', name: 'Nova Oscillator 1.1', desc: 'Oscilador Flux + Momentum, medidores, squeeze, divergencias, cinta de fuerza y tabla institucional'},
