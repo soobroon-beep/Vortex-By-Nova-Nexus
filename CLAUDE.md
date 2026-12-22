@@ -51,7 +51,7 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 ## Bots (Nova Bot Lab)
 - Nunca se pierde historial, operaciones ni aprendizaje. Ningún bot se apaga, archiva o borra solo: se recomienda y él decide.
 - Todos con mejora automática: la versión que gana en datos que no vio pasa a principal. Solo se avisa «mejoró» si mejoró de verdad.
-- Nova 15 minutos / 1 hora / 4 horas: copian las señales long/short del indicador principal Nova Nexus (no «Señales»), entran al cierre de la vela de la señal y salen escalonado (TP1 → stop a la entrada, TP2 → stop a TP1, TP3 → cierra). Lo único que aprenden es el stop por moneda.
+- Nova 15 minutos / 1 hora / 4 horas: copian las señales long/short del indicador principal Nova Nexus (no «Señales»), entran al cierre de la vela de la señal y salen escalonado (TP1 → stop a la entrada, TP2 → stop a TP1, TP3 → cierra). Cada uno aprende por su cuenta y por moneda: stop, take profit y cuáles dejar de operar (3 pérdidas seguidas + mal historial → observación, y puede volver).
 - La simulación cobra comisiones, deslizamiento y funding, y no mira velas futuras.
 - Nova Bot Lab es para PC y tablet; en celular no sale.
 
