@@ -2259,18 +2259,24 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-indt
 function renderIndicators() { const l = $('#indicatorList'); if (l) { const sc = l.querySelector('.ib-list'), y = sc ? sc.scrollTop : 0; l.innerHTML = indicatorRows(); const n = l.querySelector('.ib-list'); if (n) n.scrollTop = y; } }
 
 /* ───────── Explorador de indicadores (por categorías, con buscador) ───────── */
-const IB_CATS = [['active', 'En el gráfico', '<path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/>'], ['free', 'Gratuitos', '<path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7z"/><path d="m9 12 2 2 4-4"/>'],
-  ['trend', 'Tendencia', '<path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/>'], ['osc', 'Osciladores', '<path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 3-4 5-2"/>'], ['volume', 'Volumen', '<path d="M5 20v-6M10 20V8M15 20v-9M20 20V4"/>'],
-  ['volat', 'Volatilidad y canales', '<path d="M3 8c4-3 8 3 18-2M3 16c4-3 8 3 18-2"/>'], ['struct', 'Estructura y patrones', '<path d="M3 18 9 6l5 8 3-5 4 9"/>'],
+const IB_CATS = [['active', 'En el gráfico', '<path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/>'],
   ['com', 'Comunidad', '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.4 2.9-5 6-5s5.4 1.6 6 5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.3c2 .6 3.2 2.2 3.5 4.7"/>'],
+  ['free', 'Gratuitos de VORTEX', '<path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7z"/><path d="m9 12 2 2 4-4"/>'],
+  ['trend', 'Tendencia', '<path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/>'],
+  ['osc', 'Osciladores', '<path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 3-4 5-2"/>'],
+  ['volume', 'Volumen', '<path d="M5 20v-6M10 20V8M15 20v-9M20 20V4"/>'],
+  ['volat', 'Volatilidad y canales', '<path d="M3 8c4-3 8 3 18-2M3 16c4-3 8 3 18-2"/>'],
+  ['struct', 'Estructura y patrones', '<path d="M3 18 9 6l5 8 3-5 4 9"/>'],
   ['deriv', 'Derivados', '<path d="M3 17 8 12l4 3 4-6 5 4"/><circle cx="8" cy="12" r="1.4"/><circle cx="16" cy="9" r="1.4"/><path d="M3 21h18"/>'],
-  ['pro', 'Pro', '<path d="M12 2.5c.7 6.2 3.3 8.8 9.5 9.5-6.2.7-8.8 3.3-9.5 9.5-.7-6.2-3.3-8.8-9.5-9.5 6.2-.7 8.8-3.3 9.5-9.5z"/>'], ['nova', 'Nova Nexus ©', '<path d="M12 2 14.6 9.4 22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/>'], ['mine', 'Mis indicadores', '<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/>']];
+  ['mine', 'Mis indicadores', '<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/>'],
+  ['nova', 'Nova Nexus ©', '<path d="M12 2 14.6 9.4 22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/>'],
+  ['pro', 'Pro', '<path d="M12 2.5c.7 6.2 3.3 8.8 9.5 9.5-6.2.7-8.8 3.3-9.5 9.5-.7-6.2-3.3-8.8-9.5-9.5 6.2-.7 8.8-3.3 9.5-9.5z"/>']];
 const STD_CAT = {ema20: 'trend', ema50: 'trend', sma200: 'trend', wma20: 'trend', vwap: 'trend', supertrend: 'trend', cross: 'trend', ichimoku: 'trend', psar: 'trend',
   rsi: 'osc', macd: 'osc', stoch: 'osc', stochrsi: 'osc', cci: 'osc', willr: 'osc', roc: 'osc', ao: 'osc', volume: 'volume', obv: 'volume', mfi: 'volume', cmf: 'volume', vpvr: 'volume',
   bollinger: 'volat', donchian: 'volat', keltner: 'volat', atr: 'volat', adx: 'volat', dchan: 'volat', patterns: 'struct', liqmap: 'struct', derivs: 'deriv', oi: 'deriv', funding: 'deriv', lsr: 'deriv', taker: 'deriv'};
-const FREE_GROUPS = ['trend', 'osc', 'volume', 'volat', 'struct'];
-let ibCat = 'free', ibQ = '', ibCom = 'all'; // ibCom: filtro dentro de «Comunidad»
-const ibIsCom = it => it.kind === 'free' && !!it.oss, ibOrd = t => ibNorm(t).replace(/^[^a-z0-9]+/, '').replace(/^\d/, '~$&'); // Comunidad = indicadores de código abierto de otros autores
+const FREE_GROUPS = ['trend', 'osc', 'volume', 'volat', 'struct'], IB_SUB = [...FREE_GROUPS, 'deriv']; // grupos dentro de «Gratuitos de VORTEX»
+let ibCat = 'com', ibPicked = false, ibQ = '', ibCom = 'all'; // ibCom: filtro dentro de «Comunidad»
+const ibIsCom = it => it.kind === 'free' && !!it.oss, ibOwn = it => (it.kind === 'std' || it.kind === 'free') && !it.oss && !isProItem(it), ibOrd = t => ibNorm(t).replace(/^[^a-z0-9]+/, '').replace(/^\d/, '~$&'); // Comunidad = indicadores de código abierto de otros autores
 const ibNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const ibIc = d => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 function ibItems() {
@@ -2315,23 +2321,23 @@ function ibList() {
   const all = ibItems(), q = ibNorm(ibQ).trim(), sec = (t, a) => a.length ? `<div class="ib-sec">${t}</div>${a.map(ibCard).join('')}` : '';
   if (q) { const hit = ibFind(all, q); return hit.length ? `<div class="ib-sec">${hit.length} resultado${hit.length === 1 ? '' : 's'}</div>` + ibPage(hit) : `<div class="ib-empty">Nada coincide con «${esc(ibQ)}».<br>¿Lo tienes en TradingView? Importa su código Pine y se convierte aquí.</div>`; }
   if (ibCat === 'pro') return `<div class="ib-sec">Indicadores Pro · se desbloquean con Plus (Liquidaciones con Infinity)</div>` + all.filter(isProItem).map(ibCard).join('');
-  if (ibCat === 'active') { const on = all.filter(it => it.on); return on.length ? on.map(ibCard).join('') : '<div class="ib-empty">No tienes indicadores en el gráfico.<br>Elige uno en «Gratuitos», «Comunidad» o «Mis indicadores».</div>'; }
+  if (ibCat === 'active') { const on = all.filter(it => it.on); return on.length ? on.map(ibCard).join('') : '<div class="ib-empty">No tienes indicadores en el gráfico.<br>Elige uno en «Comunidad», «Gratuitos de VORTEX» o «Mis indicadores».</div>'; }
   if (ibCat === 'com') { const c = all.filter(ibIsCom), a = c.filter(it => ibCom === 'all' || it.cat === ibCom).map(it => [ibOrd(it.title), it]).sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0).map(x => x[1]);
     return `<div class="ib-com"><p>Indicadores de código abierto hechos por ${new Set(c.map(it => it.oss.author)).size} desarrolladores. Cada uno es de su autor y conserva su licencia.</p><div class="ib-chips" role="group" aria-label="Filtrar Comunidad">${[['all', 'Todos'], ...FREE_GROUPS.map(g => [g, IB_CATS.find(q => q[0] === g)[1]])].map(([k, t]) => `<button type="button" data-ibcom="${k}" class="${ibCom === k ? 'on' : ''}" aria-pressed="${ibCom === k}">${t} <em>${k === 'all' ? c.length : c.filter(it => it.cat === k).length}</em></button>`).join('')}</div></div>` + ibPage(a) + IB_OSS; }
-  if (ibCat === 'free') { let left = ibMax, tot = 0; const out = FREE_GROUPS.map(g => { const a = all.filter(it => (it.kind === 'std' || it.kind === 'free') && !ibIsCom(it) && it.cat === g), k = Math.max(0, left); tot += a.length; left -= a.length; return sec(IB_CATS.find(c => c[0] === g)[1], a.slice(0, k)); }).join(''); return out + ibMore(tot - ibMax); }
+  if (ibCat === 'free') { let left = ibMax, tot = 0; const out = IB_SUB.map(g => { const a = all.filter(it => ibOwn(it) && it.cat === g), k = Math.max(0, left); tot += a.length; left -= a.length; return sec(IB_CATS.find(c => c[0] === g)[1], a.slice(0, k)); }).join(''); return out + ibMore(tot - ibMax); }
   if (ibCat === 'mine') { const m = all.filter(it => it.kind === 'mine'); return `<div class="ib-import"><div><b>Importa tus indicadores de TradingView</b><small>Pega el código Pine o sube el archivo: se convierte, se prueba en tus velas y se corrige solo si hace falta. Queda guardado en tu cuenta con su imagen.</small></div><div class="ib-btns"><button class="ib-pill main" data-pine-new="1">${I('clipboard', 13)} Pegar código</button><button class="ib-pill" data-ib-file="1">Subir archivo .pine</button></div></div>` + (m.length ? m.map(ibCard).join('') : '<div class="ib-empty">Aún no tienes scripts propios.</div>'); }
-  return ibPage(all.filter(it => it.cat === ibCat && !ibIsCom(it)));
+  return ibPage(all.filter(it => it.cat === ibCat && (!IB_SUB.includes(ibCat) || ibOwn(it))));
 }
 function indBrowser() {
-  const all = ibItems(), n = c => c === 'pro' ? all.filter(isProItem).length : c === 'active' ? all.filter(i => i.on).length : c === 'com' ? all.filter(ibIsCom).length : c === 'free' ? all.filter(i => (i.kind === 'std' || i.kind === 'free') && !ibIsCom(i)).length : all.filter(i => i.cat === c && !ibIsCom(i)).length;
+  const all = ibItems(), n = c => c === 'pro' ? all.filter(isProItem).length : c === 'active' ? all.filter(i => i.on).length : c === 'com' ? all.filter(ibIsCom).length : c === 'free' ? all.filter(ibOwn).length : all.filter(i => i.cat === c && (!IB_SUB.includes(c) || ibOwn(i))).length;
   return `<div class="ib"><div class="ib-top"><label class="ib-search">${ibIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input id="ibQ" type="search" placeholder="Buscar indicador…" autocomplete="off" value="${esc(ibQ)}"></label><button class="ib-new alt" data-code-open="1" title="Editor de código">${ibIc(IC_CODE)}<span>Editor</span></button><button class="ib-new" data-pine-new="1">${ibIc('<path d="M12 5v14M5 12h14"/>')}<span>Importar Pine</span></button></div>
-    <div class="ib-main"><nav class="ib-cats" aria-label="Categorías">${IB_CATS.map(([k, t, ic]) => `<button data-ibcat="${k}" class="${ibCat === k && !ibQ ? 'on' : ''}${k === 'trend' || k === 'osc' || k === 'volume' || k === 'volat' || k === 'struct' ? ' sub' : ''}">${ibIc(ic)}<span>${t}</span><em>${n(k)}</em></button>`).join('')}</nav><div class="ib-list">${ibList()}</div></div></div>`;
+    <div class="ib-main"><nav class="ib-cats" aria-label="Categorías">${IB_CATS.map(([k, t, ic]) => `<button data-ibcat="${k}" class="${ibCat === k && !ibQ ? 'on' : ''}${IB_SUB.includes(k) ? ' sub' : ''}">${ibIc(ic)}<span>${t}</span><em>${n(k)}</em></button>`).join('')}</nav><div class="ib-list">${ibList()}</div></div></div>`;
 }
 document.addEventListener('input', e => { if (e.target.id !== 'ibQ') return; ibQ = e.target.value; ibMax = IB_STEP; const l = e.target.closest('.ib').querySelector('.ib-list'); if (l) { l.innerHTML = ibList(); l.scrollTop = 0; } e.target.closest('.ib').querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', !ibQ && b.dataset.ibcat === ibCat)); });
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-ibcom]'); if (g) { ibCom = g.dataset.ibcom; ibMax = IB_STEP; const l = g.closest('.ib-list'), x = g.parentNode.scrollLeft; l.innerHTML = ibList(); l.scrollTop = 0; l.querySelector('.ib-chips').scrollLeft = x; return; }
   const by = e.target.closest('[data-ib-by]'); if (by) { const box = by.closest('.ib'), qi = box && box.querySelector('#ibQ'); if (qi) { qi.value = by.dataset.ibBy; qi.dispatchEvent(new Event('input', {bubbles: true})); } return; }
-  const c = e.target.closest('[data-ibcat]'); if (c) { ibCat = c.dataset.ibcat; ibQ = ''; ibMax = IB_STEP; const box = c.closest('.ib'); const qi = box.querySelector('#ibQ'); if (qi) qi.value = ''; box.querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', b === c)); const l = box.querySelector('.ib-list'); l.innerHTML = ibList(); l.scrollTop = 0; return; }
+  const c = e.target.closest('[data-ibcat]'); if (c) { ibCat = c.dataset.ibcat; ibPicked = true; ibQ = ''; ibMax = IB_STEP; const box = c.closest('.ib'); const qi = box.querySelector('#ibQ'); if (qi) qi.value = ''; box.querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', b === c)); const l = box.querySelector('.ib-list'); l.innerHTML = ibList(); l.scrollTop = 0; return; }
   const f = e.target.closest('[data-free]'); if (f) { const sid = 'free:' + f.dataset.free, p = state.pine.find(x => x.sid === sid); if (p) { if (!p.on && pineFull()) return; p.on = !p.on; } else { if (pineFull()) return; state.pine.push({sid, on: true, inputs: {}}); } save(); countIndicators(); pineKey = ''; schedulePine(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); scheduleRender(); return; }
   const cv = e.target.closest('[data-pine-conv]'); if (cv) { const x = scripts.find(y => y.id === cv.dataset.pineConv); if (x && window.CCTConvert) { closeSheet(); if (!candles.length) { toast('Abre un gráfico y espera a que carguen las velas'); return; } CCTConvert.open(x.code, x.name, {replaceId: x.id}); } return; }
   const fl = e.target.closest('[data-ib-file]'); if (fl) { $('#scriptFile').click(); return; }
@@ -2549,7 +2555,7 @@ const saveDopt = () => { try { localStorage.setItem(DOPT_KEY, JSON.stringify(DOP
 const isBrushTool = t => t === 'brush' || t === 'highlighter' || t === 'ghost';
 function renderSheet() {
   const list = $('#sheetList');
-  if (sheetMode === 'indicators') { list.innerHTML = indicatorRows(); return; }
+  if (sheetMode === 'indicators') { if (!ibPicked) { ibCat = ibItems().some(it => it.on) ? 'active' : 'com'; ibPicked = true; } list.innerHTML = indicatorRows(); return; }
   if (sheetMode === 'novaSet') { renderNovaSettings(list); return; }
   if (sheetMode === 'pine') { renderPineEditor(list); return; }
   if (sheetMode === 'pineSet') { renderPineSettings(list); return; }
