@@ -506,6 +506,3560 @@ Session Highs and Lows Indicator (SMC Sessions, DST-safe)
   Licencia: MPL-2.0
   Origen: https://github.com/tc3oliver/tradingview-indicators/blob/HEAD/session-highs-and-lows-indicator/main.pine
 
+════════ COMUNIDAD: INDICADORES PINE ════════
+Publicados por sus autores en GitHub o TradingView con licencia abierta. VORTEX no cambió sus cálculos; el código de cada uno está en la carpeta oss/ del sitio.
+Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0 · CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Licencia MIT (vale para cada indicador marcado MIT, con el copyright de su autor):
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+[@btc_charlie] Trader XO Macro Trend Scanner
+  Autor: btc_charlie / @TheParagonGrp
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/btc_charlie_trader_xo_macro_trend_scanner_Q95qqFgC.pine
+
+[blackcat] L3 Banker Fund Flow Trend Oscillator V2
+  Autor: blackcat1402
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/blackcat_l3_banker_fund_flow_trend_oscillator_791WkWcm.pine
+
+[CBB] MTF Penta RSI
+  Autor: bright_infinite
+  Licencia: MPL-2.0
+  Origen: https://github.com/codybbrown/pinescript/blob/HEAD/cbb-indicator-momentum-oscillator-MTF-PentaRsi.pine
+
+[CBB] Rising Falling Color Band
+  Autor: bright_infinite
+  Licencia: MPL-2.0
+  Origen: https://github.com/codybbrown/pinescript/blob/HEAD/cbb-indicator-trend-bands-RisingFallingColorBand.pine
+
+[hungpixi] ICT SSL Premium & Discount
+  Autor: hungpixi
+  Licencia: MPL-2.0
+  Origen: https://github.com/hungpixi/pinescript-ict/blob/HEAD/ICT_SSL_PremiumDiscount.pine
+
+[Viprasol] Multi-Timeframe Trend Signal Engine
+  Autor: Viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/multi-timeframe-trend-signal-engine.pine
+
+{Built-in} - Time-Index-Date-Duration
+  Autor: dg_factor
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/Time-Index-Date-Duration
+
+1x MA = Moving Average
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/1x-ma/1x-ma.pine
+
+200 EMA with Trend Color
+  Autor: Dennes Kohl
+  Licencia: MIT
+  Origen: https://github.com/kohld/tradingview-scripts/blob/HEAD/scripts/200-ema-with-trend-color.pine
+
+2x MA = Moving Average
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/2x-ma/2x-ma.pine
+
+3x MA = Moving Average
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/3x-ma/3x-ma.pine
+
+5 EMA SMA WMA + Cross [Alorse]
+  Autor: Alorse
+  Licencia: MPL-2.0
+  Origen: https://github.com/Alorse/pinescript-strategies/blob/HEAD/indicators/5%20EMA%20SMA%20%2B%20Cross.pine
+
+5 EMAs
+  Autor: yesgoods
+  Licencia: MPL-2.0
+  Origen: https://github.com/hirawatt/pineScripts/blob/HEAD/indicator/5MA.pine
+
+Aberration (ABBER)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/aberr.pine
+
+Acceleration Bands
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/channels/acceleration_bands.pine
+
+Acceleration Bands (ACCBANDS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/accbands.pine
+
+Accelerator Oscillator (AC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/ac.pine
+
+Accumulation / Distribution Density (VD)
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/volume/accumulation-distribution-density/accumulation-distribution-density.pine
+
+Accumulation Swing Index (ASI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/asi.pine
+
+Accumulation/Distribution Line (ADL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/adl.pine
+
+Accumulative Swing Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/accumulative_swing_index.pine
+
+Accurate Swing Trading System
+  Autor: ceyhun
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/accurate_swing_trading_system_vkAechsb.pine
+
+Adaptive Arithmetic Candles [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/adaptive_arithmetic_candles/adaptive_arithmetic_candles.pine
+
+Adaptive Decycler Supertrend
+  Autor: SchizoQuant
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/adaptive_decycler_supertrend_schizoquant_vEWWRSv8.pine
+
+Adaptive Fibonacci Retracement
+  Autor: dgfctr
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/Adaptive%20Fibonacci%20Retracement
+
+Adaptive Laguerre Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/adaptive_laguerre_filter.pine
+
+Adaptive Linear Regression
+  Autor: dg_factor
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/Adaptive%20Linear%20Regression
+
+Adaptive Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/apirine_adaptive_moving_average.pine
+
+Adaptive Pivot Trend Levels [ChartPrime]
+  Autor: ChartPrime
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/adaptive_pivot_trend_levels_chartprime_mDGDURJN.pine
+
+Adaptive Price Zone
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/apz.pine
+
+Adaptive RSI
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/adaptive_rsi.pine
+
+ADX Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_strength/adx_advanced/adx_advanced.pine
+
+ADX Variable Moving Average (ADXVMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/adxvma.pine
+
+Ahrens Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/ahrens_moving_average.pine
+
+Ahrens Moving Average (AHRENS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/ahrens.pine
+
+All Moving Averages
+  Autor: iLanat8
+  Licencia: MPL-2.0
+  Origen: https://github.com/joveteo/trading-view-scripts/blob/HEAD/All%20Moving%20Averages/all-moving-averages
+
+Anchored VWAP [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/mean_reversion/anchored_vwap/anchored_vwap.pine
+
+Andrews' Pitchfork (AP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/apchannel.pine
+
+AOBV - Archer On-Balance Volume (AOBV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/aobv.pine
+
+Archer Moving Averages Trends (AMAT)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/amat.pine
+
+Arnaud Legoux Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/arnaud_legoux_moving_average.pine
+
+Arnaud Legoux Moving Average (ALMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/alma.pine
+
+Aroon (AROON)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/aroon.pine
+
+Aroon Oscillator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/aroonosc.pine
+
+Aroon Trend Trail [BackQuant]
+  Autor: BackQuant
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/aroon_trend_trail_backquant_30BBpKLx.pine
+
+ATR Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/volatility/atr_advanced/atr_advanced.pine
+
+ATR Bands (ATRBANDS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/atrbands.pine
+
+ATR In Ticks
+  Autor: waldoibarra
+  Licencia: MPL-2.0
+  Origen: https://github.com/waldoibarra/atr-in-ticks-tradingview-indicator/blob/HEAD/atr-ticks-multiplier.pine
+
+ATR Percentile Bands [TradingFinder] Dynamic Extremes
+  Autor: TradingFinder
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/atr_percentile_bands_tradingfinder_dynamic_extremes_kEI4Kzlt.pine
+
+ATR SL/Profit Trailing
+  Autor: ZenithClown (Debmalya Pramanik)
+  Licencia: MPL-2.0
+  Origen: https://github.com/growthio/tradingview/blob/HEAD/indicators/atr_bands.pine
+
+Auto Fib Retracement Alerts
+  Autor: LucemAnb
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/auto_fib_retracement_alerts_3uRtT29G.pine
+
+Auto Trend Lines + Signals
+  Autor: theonetrade
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/auto_trend_lines_signals_supertrend_YhFUqQNi.pine
+
+Auto Trendlines [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/auto_trendlines/auto_trendlines.pine
+
+Autoregressive FIR Moving Average (AFIRMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/forecasts/afirma.pine
+
+Average Daily Range (ADR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/adr.pine
+
+Average Directional Movement Index (ADX)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/adx.pine
+
+Average Directional Movement Index Rating (ADXR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/adxr.pine
+
+Average Sentiment Oscillator
+  Autor: KivancOzbilgic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/average_sentiment_oscillator_hz1PKu3G.pine
+
+Average True Range (ATR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/atr.pine
+
+Average True Range Normalized (ATRN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/atrn.pine
+
+Average True Range Percent (ATRP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/atrp.pine
+
+AVGPRICE: Average Price
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/core/avgprice.pine
+
+Awesome Oscillator (AO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/ao.pine
+
+Balance of Power (BOP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/bop.pine
+
+Bandpass Filter (BPF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/bpf.pine
+
+Bandz Intraday Timing + FVG
+  Autor: samuelharting
+  Licencia: MPL-2.0
+  Origen: https://github.com/samuelharting/bandz-indicators/blob/HEAD/indicators/intraday/Bandz-Intraday.pine
+
+Bandz Po3 Profiler
+  Autor: samuelharting
+  Licencia: MPL-2.0
+  Origen: https://github.com/samuelharting/bandz-indicators/blob/HEAD/indicators/po3-profiler/Bandz_Po3_Profiler.pine
+
+Bandz Session Ranges + ORG + Opening Prices
+  Autor: samuelharting
+  Licencia: MPL-2.0
+  Origen: https://github.com/samuelharting/bandz-indicators/blob/HEAD/indicators/sessions/Bandz-Sessions.pine
+
+BarScope
+  Autor: dg_factor
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/BarScope
+
+Basic enculfing Caldles
+  Autor: cmoutafidis
+  Licencia: MPL-2.0
+  Origen: https://github.com/fiji-solutions/pinescript/blob/HEAD/05.%20Candlestick%20Patterns/02.%20Basic%20Engulfing%20Candles.pine
+
+Baxter-King Band-Pass Filter (BAXTERKING)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/baxterking.pine
+
+Bayesian Trend Factor [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_strength/bayesian_trend_factor/bayesian_trend_factor.pine
+
+Beardy Squeeze Pro
+  Autor: Beardy_Fred
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/ttm_squeeze_pro_0drMdHsO.pine
+
+Bessel 2nd Order Filter (BESSEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/bessel.pine
+
+Bessel-Weighted Moving Average (BWMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/bwma.pine
+
+Bias (BIAS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/bias.pine
+
+Bilateral Filter (BILATERAL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/bilateral.pine
+
+Blackman Moving Average (BLMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/blma.pine
+
+Body Mass Indicator
+  Autor: FxCloudTrader
+  Licencia: MPL-2.0
+  Origen: https://github.com/harryguiacorn/TradingView-Proprietary-Indicators/blob/HEAD/BodyMassIndicator.pine
+
+Bollinger %B
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/bbb.pine
+
+Bollinger Band Squeeze (BBS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/bbs.pine
+
+Bollinger Band Width (BBW)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/bbw.pine
+
+Bollinger Band Width Normalized (BBWN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/bbwn.pine
+
+Bollinger Band Width Percentile (BBWP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/bbwp.pine
+
+Bollinger Band Width Percentile (Deterministic)
+  Autor: The_Caretaker
+  Licencia: MPL-2.0
+  Origen: https://github.com/habibjassir/pinescripts-trading/blob/HEAD/indicators/bbwp-deterministic/bbwp_deterministic.pine
+
+Bollinger Bands
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/bollinger-bands/bollinger-bands.pine
+
+Bollinger Bands (BBANDS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/bbands.pine
+
+Bollinger Bands/MA Cross
+  Autor: xhoalee
+  Licencia: MPL-2.0
+  Origen: https://github.com/lehoa1806/tradingview/blob/HEAD/Bollinger_Bands-MA_Cross-Resistance_Support.pine
+
+Break and Retest - Swing Levels, Entry, Stop and Targets
+  Autor: TradingSignalBot
+  Licencia: MIT
+  Origen: https://github.com/TradingSignalBot/tradingview-strategies/blob/HEAD/indicators/break-and-retest.pine
+
+Bull-Bear Power Ratio (BRAR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/brar.pine
+
+Bulls Bears Index (BBI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/bbi.pine
+
+Butterworth 2nd Order Filter (BUTTER)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/butter.pine
+
+Buy And Sell Volume
+  Autor: CutlossTrade
+  Licencia: MPL-2.0
+  Origen: https://github.com/altela/TradingView-PineScript/blob/HEAD/Buy%20And%20Sell%20Volume
+
+Candle Pressure Index [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/money_flow/candle_pressure_index/candle_pressure_index.pine
+
+Candle Story Engine [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/candle_story_engine/candle_story_engine.pine
+
+Candlestick - Inside Bar Pattern
+  Autor: FxCloudTrader
+  Licencia: MPL-2.0
+  Origen: https://github.com/harryguiacorn/TradingView-Proprietary-Indicators/blob/HEAD/CandlestickInsideBar.pine
+
+Candlestick Pattern - Engulfing
+  Autor: FxCloudTrader
+  Licencia: MPL-2.0
+  Origen: https://github.com/harryguiacorn/TradingView-Proprietary-Indicators/blob/HEAD/CandlestickEngulfing.pine
+
+Candlestick Patterns
+  Autor: FxCloudTrader
+  Licencia: MPL-2.0
+  Origen: https://github.com/harryguiacorn/TradingView-Proprietary-Indicators/blob/HEAD/CandlestickPatterns.pine
+
+Candlestick Patterns (Pradip Mukhopadhyay)
+  Autor: Pradip Mukhopadhyay
+  Licencia: MIT
+  Origen: https://github.com/pradip-interra/PineScripts/blob/HEAD/my_candlestick.ps
+
+Capital41 ADX Filter v3
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_ADX_Filter/Capital41_ADX_Filter_v3.pine
+
+Capital41 ATR Volatility Bands v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_ATR_Volatility_Bands/Capital41_ATR_Volatility_Bands_v2.pine
+
+Capital41 Confluence Core v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Confluence_Core/Capital41_Confluence_Core_v2.pine
+
+Capital41 Core Strategy Oscillator v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Core%20Strategy/Capital41_Core_Strategy_Oscillator_v2.pine
+
+Capital41 Crypto Perp Stress v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Crypto_Perp_Stress/Capital41_Crypto_Perp_Stress_v2.pine
+
+Capital41 Divergence Detector v3
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Divergence_Detector/Capital41_Divergence_Detector_v3.pine
+
+Capital41 Duo Oscillator v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Duo/Capital41_Duo_Oscillator_v2.pine
+
+Capital41 Duo v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Duo/Capital41_Duo_v2.pine
+
+Capital41 Fusion Oscillator v4
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Fusion%20Strategy/Capital41_Fusion_Oscillator_v4.pine
+
+Capital41 Fusion Scalp v4
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Fusion%20Strategy/Capital41_Fusion_Scalp_v4.pine
+
+Capital41 Key Calendar v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_KeyCalendar/Capital41_Key_Calendar_v2.pine
+
+Capital41 Liquidity Sweep Simple v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Liquidity_Sweep/Capital41_Liquidity_Sweep_Simple_v2.pine
+
+Capital41 Liquidity Void + Imbalance Map v2
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_LiquidityVoid%20Imbalance%20Map/Capital41_Liquidity_Void_Imbalance_Map_v2.pine
+
+Capital41 Opening Drive Playbook v3
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_%20Opening%20Drive%20Playbook/Capital41_Opening_Drive_Playbook_v3.pine
+
+Capital41 Order Block Detector v3
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Order_Block/Capital41_Order_Block_v3.pine
+
+Capital41 PDH/PDL Levels v4
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_PDH_PDL/Capital41_PDH_PDL_v4.pine
+
+Capital41 Regime Matrix v4
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_RegimeMatrix/Capital41_Regime_Matrix_v4.pine
+
+Capital41 Session Flow Simple v3
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Session_Flow/Capital41_Session_Flow_Simple_v3.pine
+
+Capital41 Session VWAP v3
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Session_VWAP/Capital41_Session_VWAP_v3.pine
+
+Capital41 Structure Swings v4
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_%20StructureSwings/Capital41_Structure_Swings_v4.pine
+
+Capital41 Williams Flow Simple v3
+  Autor: Capital41
+  Licencia: MIT
+  Origen: https://github.com/damianpitt/capital41-indicators/blob/HEAD/Capital41_Williams_Flow_Simple/Capital41_Williams_Flow_Simple_v3.pine
+
+CC First Red / Green Day
+  Autor: bluesignalfx
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/verified/cc_first_red_green_day_W4rBSAtX.pine
+
+CCI Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/cci_advanced/cci_advanced.pine
+
+Center of Gravity (CG)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/cg.pine
+
+CG Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/center_of_gravity_oscillator.pine
+
+Chad's SFP Stop Suggestor (@tradeprophet)
+  Autor: TPCharts
+  Licencia: MPL-2.0
+  Origen: https://github.com/be-thomas/OpenPineScript/blob/HEAD/conformance/v2/corpus/chad_s_sfp_stop_suggestor.pine
+
+Chaikin A/D Oscillator (ADOSC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/adosc.pine
+
+Chaikin Money Flow (CMF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/cmf.pine
+
+Chaikin Oscillator
+  Autor: sbtnc
+  Licencia: MPL-2.0
+  Origen: https://github.com/sbtnc/tradingview-pinescript/blob/HEAD/Chaikin%20Oscillator.pine
+
+Chaikin's Volatility (CVI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/cvi.pine
+
+Chande Forecast Oscillator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/cfo.pine
+
+Chande Momentum Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/chande_momentum_oscillator.pine
+
+Chande Momentum Oscillator (CMO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/cmo.pine
+
+Chandelier Flip Radar [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/chandelier_flip_radar/chandelier_flip_radar.pine
+
+Chebyshev Type I Filter (CHEBY1)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/cheby1.pine
+
+Chebyshev Type II Filter (CHEBY2)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/cheby2.pine
+
+Choppiness Index
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/chop.pine
+
+Christiano-Fitzgerald Band-Pass Filter (CFITZ)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/cfitz.pine
+
+Close-to-Close Volatility (CCV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/ccv.pine
+
+CoilForge Zones v1.2.2 [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/coilforge_zones/coilforge_zones_v1.pine
+
+Colored TMA Trend Signals [josseliani]
+  Autor: josseliani
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/colored_tma_trend_signals_josseliani_LOqMbiyG.pine
+
+Commodity Channel Index (CCI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/cci.pine
+
+Commodity FlowTrend [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/money_flow/commodity_flow_trend/commodity_flow_trend.pine
+
+Complete System: Regime + Edge + Risk
+  Autor: jayadevrana
+  Licencia: MPL-2.0
+  Origen: https://github.com/jayadevrana/free-pine-script-indicators/blob/HEAD/scripts/complete-system.pine.txt
+
+Compression Fractal Release [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/volatility/compression_fractal_release/compression_fractal_release.pine
+
+Conditional Volatility (CV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/cv.pine
+
+Connors Relative Strength Index
+  Autor: LouisLetcher
+  Licencia: MIT
+  Origen: https://github.com/LouisLetcher/quant-pine/blob/HEAD/src/pinescripts/indicators/free/conners-relative-strength-index.pine
+
+Connors RSI (CRSI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/crsi.pine
+
+Convolution Moving Average (CONV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/conv.pine
+
+Coppock Curve (COPPOCK)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/coppock.pine
+
+Coral Filter (CORAL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/coral.pine
+
+Correlation Trend Indicator (CTI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/cti.pine
+
+Cross SMA - DataCrypto Analytics
+  Autor: DataCrypto Analytics
+  Licencia: MPL-2.0
+  Origen: https://github.com/datacrypto-analytics/scripts-tradingview/blob/HEAD/cross_sma.pine
+
+CRUDE OIL BUY/SELL
+  Autor: nicks1008
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/intraday_buy_sell_BqkzYNrk.pine
+
+Cubic Regression Moving Average (CRMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/crma.pine
+
+Cumulative Mean (CUMMEAN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/cummean.pine
+
+Cumulative Moving Average
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/cma.pine
+
+Cumulative Volume Delta Divergence [TradingFinder] Periodic EMA
+  Autor: TFlab
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/cumulative_volume_delta_divergence_tradingfinder_periodic_ema_HvOAnchA.pine
+
+Custom Supertrend + Weinstein Stages
+  Autor: iLanat8
+  Licencia: MPL-2.0
+  Origen: https://github.com/joveteo/trading-view-scripts/blob/HEAD/custom/Custom%20Supertrend/custom-supertrend
+
+CVD Bias [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/money_flow/cvd_bias/cvd_bias.pine
+
+Daily Range | Volatility in persental %%
+  Autor: DevSergo
+  Licencia: MPL-2.0
+  Origen: https://github.com/DevSergo/pine-scripts-TradingView-indicators/blob/HEAD/Daily-Range-Volatility/pinescript-v5.pine
+
+Daily Range Forecaster - NQ / ES / Index
+  Autor: William
+  Licencia: MIT
+  Origen: https://github.com/william05c/NQ-EQ-indicator/blob/HEAD/pine/nasdaq_range_forecaster.pine
+
+Daily Range Levels (intraday overlay)
+  Autor: William
+  Licencia: MIT
+  Origen: https://github.com/william05c/NQ-EQ-indicator/blob/HEAD/pine/nasdaq_range_intraday.pine
+
+Daily Range Nowcast (intraday)
+  Autor: William
+  Licencia: MIT
+  Origen: https://github.com/william05c/NQ-EQ-indicator/blob/HEAD/pine/nasdaq_range_nowcast.pine
+
+Daily Seasonality
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/seasonality/daily-seasonality/daily-seasonality.pine
+
+Decay Min-Max Channel (DECAYCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/decaychannel.pine
+
+Degreed Tillson Moving Average
+  Autor: dg_factor
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/Degreed%20Tillson%20Moving%20Average
+
+Delta Footprint Bubble
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators-premium/volume/delta-footprint-bubble/delta-footprint-bubble.pine
+
+Delta Reaction Zones [BOSWaves]
+  Autor: BOSWaves
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/delta_reaction_zones_boswaves_G8tUvoPI.pine
+
+DeltaPulse Wave [ChartPrime]
+  Autor: ChartPrime
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-indicators/blob/HEAD/assets/wave-chartprime-standardized-volume-delta-oscillator.pine
+
+DeMarker
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/demarker.pine
+
+DeMarker Oscillator (DEM)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/dem.pine
+
+Derivative Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/derivative_oscillator.pine
+
+Derivative Oscillator (DOSC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/dosc.pine
+
+Detrended Price Oscillator (DPO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/dpo.pine
+
+Detrended Synthetic Price (DSP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/dsp.pine
+
+Deviation-Scaled Moving Average (DSMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/dsma.pine
+
+Directional Kernel Filter [BackQuant]
+  Autor: BackQuant
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/directional_kernel_filter_backquant_5AnxLyjj.pine
+
+Directional Movement Index (DX)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/dx.pine
+
+Disparity Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/disparity_index.pine
+
+Dojis
+  Autor: cmoutafidis
+  Licencia: MPL-2.0
+  Origen: https://github.com/fiji-solutions/pinescript/blob/HEAD/05.%20Candlestick%20Patterns/05.%20Doji%20Candles.pine
+
+Donchian Channels (DCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/dchannel.pine
+
+Double Bollinger Bands
+  Autor: sbtnc
+  Licencia: MPL-2.0
+  Origen: https://github.com/sbtnc/tradingview-pinescript/blob/HEAD/Double%20Bollinger%20Bands.pine
+
+Double EMA Pullback - Buy Sell Signal
+  Autor: hanabil
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/double_ema_with_pullback_buy_sell_signal_smarter_algo_4H3SSSTg.pine
+
+Double Exponential Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/double_exponential_moving_average.pine
+
+Double Exponential Moving Average (DEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/dema.pine
+
+Double Weighted Moving Average (DWMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/dwma.pine
+
+Dynamic Momentum Index (DYMOI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/dymoi.pine
+
+Ease of Movement (EOM)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/eom.pine
+
+Easy Entry/Exit Trend Colors (With Alerts)
+  Autor: countseven12 (PostalCrypt)
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/easy_entry_exit_trend_colors_with_alerts_iheGVlUr.pine
+
+EDCF: Ehlers Distance Coefficient Filter
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/edcf.pine
+
+Efficiency Ratio (ER)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/er.pine
+
+Ehlers 3-Pole Butterworth Filter (BUTTER3)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/butter3.pine
+
+Ehlers 3-Pole Super Smoother Filter (SSF3)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/ssf3.pine
+
+Ehlers Adaptive Laguerre Filter (ALAGUERRE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/alaguerre.pine
+
+Ehlers Automatic Gain Control (AGC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/agc.pine
+
+Ehlers Correlation Cycle (CCOR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/ccor.pine
+
+Ehlers Cyber Cycle
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/ehlers_cyber_cycle.pine
+
+Ehlers Cyber Cycle (CCYC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/ccyc.pine
+
+Ehlers Decycler (DECYCLER)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/decycler.pine
+
+Ehlers Decycler Oscillator (DECO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/deco.pine
+
+Ehlers Deviation-Scaled Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/ehlers_deviation_scaled_moving_average.pine
+
+Ehlers Distance Coefficient Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/distance_coefficient_filter.pine
+
+Ehlers Even Better Sinewave (EBSW)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/ebsw.pine
+
+Ehlers Laguerre Filter (LAGUERRE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/laguerre.pine
+
+Ehlers Leading Indicator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/ehlers_leading_indicator.pine
+
+Ehlers MESA Adaptive Moving Averages (MAMA & FAMA)
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/ehlers_mesa_adaptive_moving_averages.pine
+
+Ehlers MESA Stochastic (MSTOCH)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/mstoch.pine
+
+Ehlers Phasor Analysis (PHASOR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/phasor.pine
+
+Ehlers Predictive Moving Average (PMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/pma.pine
+
+Ehlers Recursive Median Filter (RMED)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/rmed.pine
+
+Ehlers Reflex Indicator (REFLEX)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/reflex.pine
+
+Ehlers Reverse EMA (REVERSEEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/reverseema.pine
+
+Ehlers Roofing Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/ehlers_roofing_filter.pine
+
+Ehlers Roofing Filter (ROOFING)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/roofing.pine
+
+Ehlers Sine Wave (SINE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/sine.pine
+
+Ehlers Stochastic
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/ehlers_stochastic.pine
+
+Ehlers Stochastic Cyber Cycle
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/ehlers_stochastic_cyber_cycle.pine
+
+Ehlers Super Passband Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/ehlers_super_passband_filter.pine
+
+Ehlers Super Passband Filter (SPBF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/spbf.pine
+
+Ehlers Super Smoother Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/ehlers_super_smoother_filter.pine
+
+Ehlers Trendflex Indicator (TRENDFLEX)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/trendflex.pine
+
+Ehlers Ultimate Bands (UBANDS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/ubands.pine
+
+Ehlers Voss Predictive Filter (VOSS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/voss.pine
+
+Elastic Volume Weighted Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/elastic_volume_weighted_moving_average.pine
+
+Elastic Volume Weighted Moving Average (EVWMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/evwma.pine
+
+Elder Ray Index (ERI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/eri.pine
+
+Elder Ray Pressure Engine [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/elder_ray_pressure_engine/elder_ray_pressure_engine.pine
+
+Elder's Force Index (EFI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/efi.pine
+
+Elder's Thermometer
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/etherm.pine
+
+Elliott Wave Radar [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/elliott_wave_radar/elliott_wave_radar.pine
+
+Elliptic 2nd Order Filter (ELLIPTIC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/elliptic.pine
+
+EMA Crossover - 9/21 with 200 EMA Filter, Entry, Stop and Targets
+  Autor: TradingSignalBot
+  Licencia: MIT
+  Origen: https://github.com/TradingSignalBot/tradingview-strategies/blob/HEAD/indicators/ema-crossover.pine
+
+EMA Ribbon + Cross Alerts [Chaboss]
+  Autor: Chaboss Dev Kits
+  Licencia: MIT
+  Origen: https://github.com/chaboss-work/pine-ema-ribbon/blob/HEAD/ema_ribbon_alerts.pine
+
+Endpoint Moving Average (EPMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/epma.pine
+
+Entropy (ENTROPY)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/entropy.pine
+
+Envelopes
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/envelopes/envelopes.pine
+
+Ergodic Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/ergodic_oscillator.pine
+
+Exhaustion Scanner [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/exhaustion_scanner/exhaustion_scanner.pine
+
+Expanded Floor Pivots
+  Autor: LonesomeTheBlue
+  Licencia: MPL-2.0
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/indicators/Expanded%20Floor%20Pivots
+
+Exponential Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/exponential_moving_average.pine
+
+Exponential Moving Average (EMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/ema.pine
+
+Exponential Weighted MA Volatility
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/ewma.pine
+
+Extrapolated Pivot Connector
+  Autor: alexgrover
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/extrapolated_pivot_connector_lets_make_support_and_resistances_CtjX82Hp.pine
+
+Fibonacci Weighted Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/everget/tradingview-pinescript-indicators/blob/HEAD/movings/fibonacci_weighted_moving_average.pine
+
+Fibonacci Weighted Moving Average (FWMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/fwma.pine
+
+FICH
+  Autor: dg_factor
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/FICH%20(by%20An%C4%B1l%20%C3%96zek%C5%9Fi)
+
+Finite Impulse Response (FIR) Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/finite_impulse_response_filter.pine
+
+Fisher Transform
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/fisher.pine
+
+Fisher Transform Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/fisher_transform_advanced/fisher_transform_advanced.pine
+
+Fisher04 - Ehlers 2004 Cybernetic Analysis
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/fisher04.pine
+
+Force Index (FI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/fi.pine
+
+Forecast Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/forecast_oscillator.pine
+
+Fractal Adaptive Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/fractal_adaptive_moving_average.pine
+
+Fractal Adaptive Moving Average (FRAMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/frama.pine
+
+Fractal Chaos Bands (FCB)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/fcb.pine
+
+Fractal enculfing Caldles
+  Autor: cmoutafidis
+  Licencia: MPL-2.0
+  Origen: https://github.com/fiji-solutions/pinescript/blob/HEAD/05.%20Candlestick%20Patterns/10.%20Candlestick%20Pattern%20Filters.pine
+
+FusionBell Pro
+  Autor: Saleh_Toodarvari
+  Licencia: MPL-2.0
+  Origen: https://github.com/saleh-ato/pine-script-indicators/blob/HEAD/FusionBell%20Pro/FusionBell-Pro.pine
+
+Futures Prop Risk & Session Diagnostics
+  Autor: AIPID72
+  Licencia: MPL-2.0
+  Origen: https://github.com/AIPID72/futures-prop-risk-pinescript/blob/HEAD/Futures_Prop_Risk_Session_Diagnostics.pine
+
+FVG Scanner - Institutional Bridge
+  Autor: Castle Trade LLC
+  Licencia: MPL-2.0
+  Origen: https://github.com/castletrade/pine-script-smc-indicators/blob/HEAD/src/FairValueGap_Scanner.pine
+
+Gann High-Low Activator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/ghla.pine
+
+Gaps
+  Autor: cmoutafidis
+  Licencia: MPL-2.0
+  Origen: https://github.com/fiji-solutions/pinescript/blob/HEAD/05.%20Candlestick%20Patterns/07.%20Calculating%20Gaps.pine
+
+Garman-Klass Volatility (GKV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/gkv.pine
+
+Gaussian Filter (GAUSS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/gauss.pine
+
+Gaussian-Weighted Moving Average (GWMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/gwma.pine
+
+GemHunter
+  Autor: Finland93
+  Licencia: MPL-2.0
+  Origen: https://github.com/Finland93/GemHunter/blob/HEAD/GemHunter/gemhunter.pine
+
+Generalized Double Exponential Moving Average (GDEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/gdema.pine
+
+Geometric Mean (GEOMEAN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/geomean.pine
+
+GMMA = Guppy Multiple Moving Average
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/gmma/gmma.pine
+
+Golden / Death Cross
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/golden-death-cross/golden-death-cross.pine
+
+Grid Bot Simulator
+  Autor: mvs1231
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/grid_bot_simulator_mIig3gOU.pine
+
+HA: Heikin-Ashi
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/core/ha.pine
+
+Hammers & Shooting Stars
+  Autor: cmoutafidis
+  Licencia: MPL-2.0
+  Origen: https://github.com/fiji-solutions/pinescript/blob/HEAD/05.%20Candlestick%20Patterns/06.%20Hammers%20%26%20Shooting%20Stars.pine
+
+Hamming Moving Average (HAMMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/hamma.pine
+
+Hampel Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/hampel_filter.pine
+
+Hann FIR Filter (HANN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/hann.pine
+
+Hanning Moving Average (HANMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/hanma.pine
+
+Harmonic Mean (HARMEAN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/harmean.pine
+
+Henderson Moving Average (HEND)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/hend.pine
+
+HIGH AND LOW Optimized Trend Tracker
+  Autor: KivancOzbilgic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/high_and_low_optimized_trend_tracker_hott_lott_5qkKOlVg.pine
+
+High-Low Volatility (HLV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/hlv.pine
+
+Higher close and lower close
+  Autor: cmoutafidis
+  Licencia: MPL-2.0
+  Origen: https://github.com/fiji-solutions/pinescript/blob/HEAD/05.%20Candlestick%20Patterns/01.%20High%20Close%20Low%20Close.pine
+
+Highpass Filter (2-Pole) (HPF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/hpf.pine
+
+Hilbert Trendline (HTIT)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/htit.pine
+
+Historical Volatility (HV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/hv.pine
+
+Hodrick-Prescott Filter (HP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/hp.pine
+
+Holt Exponential Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/holt_exponential_moving_average.pine
+
+Holt Exponential Moving Average (HOLT)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/holt.pine
+
+Holt-Winters Moving Average (HWMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/hwma.pine
+
+HOMOD: Homodyne Discriminator Dominant Cycle
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/homod.pine
+
+Hourly Seasonality
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/seasonality/hourly-seasonality/hourly-seasonality.pine
+
+HT_DCPERIOD: Hilbert Transform Dominant Cycle Period
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/ht_dcperiod.pine
+
+HT_DCPHASE: Hilbert Transform Dominant Cycle Phase
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/ht_dcphase.pine
+
+HT_PHASOR: Hilbert Transform Phasor Components
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/ht_phasor.pine
+
+HT_SINE: Hilbert Transform - SineWave
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/ht_sine.pine
+
+HT_TRENDMODE: Hilbert Transform Trend Mode
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/ht_trendmode.pine
+
+Hull Exponential Moving Average (HEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/hema.pine
+
+Hull Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/hull_moving_average.pine
+
+Hull Moving Average (HMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/hma.pine
+
+Ichimoku + SuperTrend + 3MA + Bollinger Bands
+  Autor: PowerHat
+  Licencia: MPL-2.0
+  Origen: https://github.com/7PH/tradingview-script-bundle/blob/HEAD/main.pine
+
+Ichimoku Cloud
+  Autor: FxCloudTrader
+  Licencia: MPL-2.0
+  Origen: https://github.com/harryguiacorn/TradingView-Proprietary-Indicators/blob/HEAD/Cloud.pine
+
+Ichimoku Cloud (mihakralj)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/ichimoku.pine
+
+Ichimoku Oscillator
+  Autor: LonesomeTheBlue
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/ichimoku_oscillator_ypZ7TSjN.pine
+
+ICT Killzones & Pivots
+  Autor: Yusin-Kiril Sedrati
+  Licencia: MIT
+  Origen: https://github.com/yusin99/Pivots-and-Killzones-indicator/blob/HEAD/script.pine
+
+IDEAL BB with MA (With Alerts) by Adarsh
+  Autor: Adarsh
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/ideal_bb_with_ma_with_alerts_GL9WwKMO.pine
+
+Inertia
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/inertia.pine
+
+Infinite Impulse Response (IIR) Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/infinite_impulse_response_filter.pine
+
+Institutional Insight Indicator [Enhanced] v2.0
+  Autor: RuneDD
+  Licencia: MPL-2.0
+  Origen: https://github.com/RuneDD/Institutional-Insight-Indicator/blob/HEAD/script.pine
+
+Integral of Linear Regression Slope (ILRS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/ilrs.pine
+
+Interquartile Range (IQR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/iqr.pine
+
+Intraday Intensity Index (III)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/iii.pine
+
+Intraday Momentum Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/intraday_momentum_index.pine
+
+Intraday Momentum Index (IMI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/imi.pine
+
+Invalidation Stop Classic
+  Autor: SpinTrades
+  Licencia: MPL-2.0
+  Origen: https://github.com/345-strategies/thestrat-suite/blob/HEAD/invalidation-stop/invalidation_stop_classic.pine
+
+Jarque-Bera Test (JB)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/jb.pine
+
+Jurik Directional Movement Index (DMX)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/dmx.pine
+
+Jurik Moving Average (JMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/jma.pine
+
+Jurik Moving Average Surrogate
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/everget/tradingview-pinescript-indicators/blob/HEAD/movings/jurik_moving_average_surrogate.pine
+
+Jurik Volatility (JVOLTY)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/jvolty.pine
+
+Jurik Volatility Bands (JBANDS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/jbands.pine
+
+Kairi Relative Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/kairi_relative_index.pine
+
+Kairi Relative Index (KRI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/kri.pine
+
+Kaiser Window Moving Average (KAISER)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/kaiser.pine
+
+Kalman Filter (KALMAN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/kalman.pine
+
+Kaufman's Adaptive Moving Average (KAMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/kama.pine
+
+KDJ
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/kdj.pine
+
+Keltner Channel (KCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/kchannel.pine
+
+Kestrel Adaptive Smoother [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/kestrel_adaptive_smoother/kestrel_adaptive_smoother.pine
+
+Kestrel FVG Zones [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/kestrel_fvg_zones/kestrel_fvg_zones.pine
+
+Kestrel Opportunity Lens [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/composite/kestrel_opportunity_lens/kestrel_opportunity_lens.pine
+
+Kestrel Swing Structure [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/kestrel_swing_structure/kestrel_swing_structure.pine
+
+Khabib Takedown Fractal Nest Breakdown (Viprasol)
+  Autor: Viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/khabib-takedown-fractal-nest-breakdown.pine
+
+Kill Zone Liquidity Sweeps - Castle Trade
+  Autor: Castle Trade LLC
+  Licencia: MPL-2.0
+  Origen: https://github.com/castletrade/pine-script-smc-indicators/blob/HEAD/src/LiquiditySweeps.pine
+
+Klinger Volume Force Map [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/money_flow/klinger_volume_force_map/klinger_volume_force_map_v1_0_0.pine
+
+Klinger Volume Oscillator (KVO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/kvo.pine
+
+KST Oscillator (KST)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/kst.pine
+
+Kurtosis Indicator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/kurtosis_indicator.pine
+
+Kurtosis, tailedness (KURTOSIS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/kurtosis.pine
+
+Laguerre Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/laguerre_filter.pine
+
+Laguerre RSI
+  Autor: KivancOzbilgic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/laguerre_rsi_B094baNp.pine
+
+Laguerre RSI (Self Adjusting Alpha with Fractals Energy)
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/laguerre_rsi_self_adjusting_alpha_with_fractals_energy.pine
+
+Lanczos (Sinc) Window Moving Average (LANCZOS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/lanczos.pine
+
+Larry Williams VixFix
+  Autor: iLanat8
+  Licencia: MPL-2.0
+  Origen: https://github.com/joveteo/trading-view-scripts/blob/HEAD/Larry%20Williams%20VixFix/larry-williams-vixfix
+
+Leader EMA (LEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/lema.pine
+
+Least Mean Squares Adaptive Filter (LMS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/lms.pine
+
+Least Squares Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/least_squares_moving_average.pine
+
+Least Squares Moving Average (LSMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/lsma.pine
+
+Linear Regression (LINREG)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/linreg.pine
+
+Linear Regression ++
+  Autor: LucemAnb
+  Licencia: MPL-2.0
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/indicators/Linear%20Regression%20%2B%2B
+
+Linear Regression Channel
+  Autor: ChartPrime
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/linear_regression_channel_7a8mTJpS.pine
+
+Linear Time Moving Average (LTMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/ltma.pine
+
+Linear Weighted Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/linear_weighted_moving_average.pine
+
+LiqSweep+iFVG
+  Autor: Matswm86
+  Licencia: MIT
+  Origen: https://github.com/Matswm86/tradingview-indicators/blob/HEAD/LiqSweep_iFVG.pine
+
+Liquidity Hunt Pro [Viprasol]
+  Autor: Viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/liquidity-hunt-pro.pine
+
+Liquidity Hunter [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/liquidity_hunter/liquidity_hunter.pine
+
+Liquidity Model [Prop Firm]
+  Autor: LM Pro
+  Licencia: MPL-2.0
+  Origen: https://github.com/ananidze/pine-trading-models/blob/HEAD/liquidity-model.pine
+
+Liquidity Sweep - Previous Day High and Low, Entry, Stop and Targets
+  Autor: TradingSignalBot
+  Licencia: MIT
+  Origen: https://github.com/TradingSignalBot/tradingview-strategies/blob/HEAD/indicators/liquidity-sweep.pine
+
+Liquidity-Pulse - S/R Clusters & VPOC
+  Autor: midngtpickle
+  Licencia: MIT
+  Origen: https://github.com/midngtpickle/Liquidity-Pulse/blob/HEAD/liquidity_pulse_sr.pine
+
+LOESS Filter
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/loess.pine
+
+London Breakout - Asian Range, Entry, Stop and Targets
+  Autor: TradingSignalBot
+  Licencia: MIT
+  Origen: https://github.com/TradingSignalBot/tradingview-strategies/blob/HEAD/indicators/london-breakout.pine
+
+LRSI: Laguerre RSI
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/lrsi.pine
+
+MA Envelope (MAE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/maenv.pine
+
+MA Kesişimleri / MA Crosses
+  Autor: zeubetella
+  Licencia: MPL-2.0
+  Origen: https://github.com/zeubetella/MAKesisimleri-MACrosses/blob/HEAD/Indicator
+
+MA Regime Bands [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/ma_regime_bands/ma_regime_bands.pine
+
+MA Spread Histogram
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/oscillators/ma-spread-histogram/ma-spread-histogram.pine
+
+MACD = Moving Average Convergence Divergence
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/oscillators/macd/macd.pine
+
+MACD Crossover - Away From Zero, 200 EMA Filter, Entry, Stop and Targets
+  Autor: TradingSignalBot
+  Licencia: MIT
+  Origen: https://github.com/TradingSignalBot/tradingview-strategies/blob/HEAD/indicators/macd-crossover.pine
+
+MACD+
+  Autor: Finland93
+  Licencia: MPL-2.0
+  Origen: https://github.com/Finland93/GemHunter/blob/HEAD/GemHunter/MACD-integration.pine
+
+Madrid Moving Average Ribbon
+  Autor: Madrid
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/madrid_moving_average_ribbon_1JKqmEKy.pine
+
+Magnetic Zones - Multi Timeframe
+  Autor: ArunKBhaskar
+  Licencia: MPL-2.0
+  Origen: https://github.com/ArunKBhaskar/PineScript/blob/HEAD/%5BIndicator%5D%20Magnetic%20Zones%20-%20Multi%20Timeframe.txt
+
+Market Monitor - 1m
+  Autor: Chris Thomas
+  Licencia: MIT
+  Origen: https://github.com/chris-c-thomas/chrd-tradingview-pine-scripts/blob/HEAD/scripts/market-monitor/market-monitor-1min.pine
+
+Market Pressure Scale [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/market_pressure_scale/market_pressure_scale.pine
+
+Market Scenario Projector [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/market_scenario_projector/market_scenario_projector.pine
+
+Market Shift Levels [ChartPrime]
+  Autor: ChartPrime
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/market_shift_levels_chartprime_urTBALXa.pine
+
+Market Structure Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/market_structure_advanced/market_structure_advanced.pine
+
+Market Structure Pivot Map [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/market_structure_pivot_map/market_structure_pivot_map.pine
+
+Market Tradability Engine v2 [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/market_tradability_engine/market_tradability_engine_v2.pine
+
+MARKETFI: Market Facilitation Index
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/marketfi.pine
+
+Markov State Engine [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_strength/markov_state_engine/markov_state_engine.pine
+
+Mass Index (MASSI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/massi.pine
+
+McGinley Dynamic
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/mcginley_dynamic.pine
+
+McGinley Dynamic Indicator (MGDI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/mgdi.pine
+
+MCNMA - McNicholl EMA
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/mcnma.pine
+
+Mean Deviation (MEANDEV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/meandev.pine
+
+Median
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/median.pine
+
+MEDPRICE: Median Price
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/core/medprice.pine
+
+MESA Adaptive Moving Average (MAMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/mama.pine
+
+MFI Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/money_flow/mfi_advanced/mfi_advanced.pine
+
+MIDAS 2.0 [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/mean_reversion/midas_curves/midas_curves.pine
+
+Midpoint (MIDPOINT)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/core/midpoint.pine
+
+MIDPRICE: Midpoint Price over Period
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/core/midprice.pine
+
+Min-Max Channel (MMCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/mmchannel.pine
+
+Mode
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/mode.pine
+
+Modern Trend Regime [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/modern_trend_regime/modern_trend_regime.pine
+
+Modern Wyckoff State Machine Lite [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/modern_wyckoff_state_machine_visual/modern_wyckoff_state_machine_visual.pine
+
+Modified Moving Average (MMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/mma.pine
+
+Momentum (MOM)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/mom.pine
+
+Momentum Based Clean Buy/Sell
+  Autor: minaecer
+  Licencia: MPL-2.0
+  Origen: https://github.com/minaecer/pinescript/blob/HEAD/momentumbuysell.pinescript
+
+Momentum-based ZigZag
+  Autor: Peter_O
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/momentum_based_zigzag_incl_qqe_non_repainting_gY4ilk5N.pine
+
+Money Flow Delta Profile [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/money_flow/money_flow_delta_profile/money_flow_delta_profile.pine
+
+Money Flow Index (MFI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/mfi.pine
+
+Monthly Seasonality
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/seasonality/monthly-seasonality/monthly-seasonality.pine
+
+Moving Average Channel
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/channels/moving_average_channel.pine
+
+Moving Average Convergence Divergence
+  Autor: MoonSniper
+  Licencia: MIT
+  Origen: https://github.com/Zhekabas/MACD-with-alerts/blob/HEAD/src/macd_alerts.pine
+
+Moving Average Convergence Divergence (MACD)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/macd.pine
+
+Moving Average Shift [ChartPrime]
+  Autor: ChartPrime
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/moving_average_shift_chartprime_aApUyBnk.pine
+
+Moving Average Variable Period (MAVP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/mavp.pine
+
+Moving Averages
+  Autor: isgood
+  Licencia: MPL-2.0
+  Origen: https://github.com/vikaschouhan/algotrade/blob/HEAD/pinescript/ind_moving_averages.psc
+
+Moving Geometric Mean
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/moving_geometric_mean.pine
+
+Moving Harmonic Mean
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/moving_harmonic_mean.pine
+
+Moving Median
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/moving_median.pine
+
+Moving Quadratic Mean (RMS)
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/moving_quadratic_mean.pine
+
+MTF Structure Bias [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/mtf_structure_bias/mtf_structure_bias.pine
+
+MTF WaveTrend Tide/Wave/Ripple [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/mtf_wavetrend_confluence/mtf_wavetrend_confluence.pine
+
+Multi-Timeframe Period Separators
+  Autor: sbtnc
+  Licencia: MPL-2.0
+  Origen: https://github.com/sbtnc/tradingview-pinescript/blob/HEAD/MTF%20Separators.pine
+
+Multiple divergences rework NON-REPAINT by PeterO
+  Autor: Peter_O
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/multiple_divergences_non_repaint_by_petero_LXz2NC1b.pine
+
+Multiple Hull Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/multiple_hull_moving_average.pine
+
+Multiple Moving Averages
+  Autor: sbtnc
+  Licencia: MPL-2.0
+  Origen: https://github.com/sbtnc/tradingview-pinescript/blob/HEAD/Multiple%20Moving%20Averages.pine
+
+N Pattern
+  Autor: boitoki
+  Licencia: MPL-2.0
+  Origen: https://github.com/itmakesyousick/N-Pattern/blob/HEAD/N-Pattern.pine
+
+Negative Volume Index (NVI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/nvi.pine
+
+NMA - Natural Moving Average
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/nma.pine
+
+Non-Lag Moving Average (NLMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/nlma.pine
+
+Normalized Average True Range
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/natr.pine
+
+Normalized Jurik Volatility (JVOLTYN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/jvoltyn.pine
+
+Normalized Relative Vigor Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/normalized_relative_vigor_index.pine
+
+Notch Filter (NOTCH)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/notch.pine
+
+NW - Nadaraya-Watson Kernel Regression
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/nw.pine
+
+Nyquist Moving Average (NYQMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/nyqma.pine
+
+On Balance Volume
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/everget/tradingview-pinescript-indicators/blob/HEAD/volume/on_balance_volume.pine
+
+On Balance Volume (OBV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/obv.pine
+
+One Euro Filter (ONEEURO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/oneeuro.pine
+
+One-Sample t-Test (ZTEST)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/ztest.pine
+
+Opening Range Breakout - Range, Entry, Stop and Targets
+  Autor: TradingSignalBot
+  Licencia: MIT
+  Origen: https://github.com/TradingSignalBot/tradingview-strategies/blob/HEAD/indicators/opening-range-breakout.pine
+
+OPTD — Opening Range (ORB)
+  Autor: OPTD
+  Licencia: MIT
+  Origen: https://github.com/drewautomates/optd-starter/blob/HEAD/indicators/pine_reference/Opening_Range.pine
+
+Optimized Trend Tracker Oscillator
+  Autor: KivancOzbilgic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/optimized_trend_tracker_oscillator_otto_W3BqP7Nq.pine
+
+OSC Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/osc_oscillator.pine
+
+Oscillator Cycle Statistics [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/mean_reversion/oscillator_cycle_statistics/oscillator_cycle_statistics.pine
+
+Oscillator Divergence Zones [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/oscillator_divergence_zones/oscillator_divergence_zones.pine
+
+Parabolic RSI [ChartPrime]
+  Autor: ChartPrime
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/parabolic_rsi_chartprime_NI0Qhwy7.pine
+
+Parabolic SAR
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/reversals/psar.pine
+
+Parabolic SAR (Alex Orekhov (everget))
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/parabolic_sar.pine
+
+Parabolic SAR + EMA 200 + MACD Signals
+  Autor: Saleh_Toodarvari
+  Licencia: MPL-2.0
+  Origen: https://github.com/saleh-ato/pine-script-indicators/blob/HEAD/Parabolic%20SAR%20%2B%20EMA%20200%20%2B%20MACD%20Signals/SAR-EMA200-MACD.pine
+
+Parkinson Volatility (PV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/pv.pine
+
+Parzen Window Moving Average (PARZEN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/parzen.pine
+
+Pascal Weighted Moving Average (PWMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/pwma.pine
+
+Percent & Volatility [Alorse]
+  Autor: Alorse
+  Licencia: MPL-2.0
+  Origen: https://github.com/Alorse/pinescript-strategies/blob/HEAD/indicators/Candle%20Percent%20Volatility%20%5BAlorse%5D.pine
+
+Percentage Price Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/percentage_price_oscillator.pine
+
+Percentage Price Oscillator (PPO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/ppo.pine
+
+Percentage Volume Oscillator (PVO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/pvo.pine
+
+Percentile
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/percentile.pine
+
+PFE: Polarized Fractal Efficiency
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/pfe.pine
+
+Phase Change Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/phase_change_index.pine
+
+Piercing Line & Dark Cloud
+  Autor: cmoutafidis
+  Licencia: MPL-2.0
+  Origen: https://github.com/fiji-solutions/pinescript/blob/HEAD/05.%20Candlestick%20Patterns/08.%20Piercing%20Line%20%26%20Dark%20Cloud.pine
+
+Pivot Consolidation Zone
+  Autor: Uncle_the_shooter
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/pivot_consolidation_zone_8rFt5Wpp.pine
+
+Pivot Levels [MTF]
+  Autor: dg_factor
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/Pivot%20Levels%20%5BMTF%5D
+
+Pivot Points (Extended)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/reversals/pivotext.pine
+
+Poison Rat v2.1 - DataCrypto Analytics
+  Autor: DataCrypto Analytics
+  Licencia: MPL-2.0
+  Origen: https://github.com/datacrypto-analytics/scripts-tradingview/blob/HEAD/poison_rat_v2.pine
+
+Polarity Divergences
+  Autor: TradingView
+  Licencia: MPL-2.0
+  Origen: https://github.com/ivansoft/tradingview-pinescripts/blob/HEAD/edu_std/polarity_divergence.pine
+
+Positive Volume Index (PVI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/pvi.pine
+
+Pretty Good Oscillator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/pgo.pine
+
+Pretty Good Oscillator (Alex Orekhov (everget))
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/pretty_good_oscillator.pine
+
+Price Action in action
+  Autor: Pradip Mukhopadhyay
+  Licencia: MIT
+  Origen: https://github.com/pradip-interra/PineScripts/blob/HEAD/Price_Action_in_Action.ps
+
+Price Channel (PCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/pchannel.pine
+
+Price Momentum Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/price_momentum_oscillator.pine
+
+Price Momentum Oscillator (PMO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/pmo.pine
+
+Price Volume Divergence (PVD)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/pvd.pine
+
+Price Volume Trend (PVT)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/pvt.pine
+
+PriceCatch - Previous Hour Range
+  Autor: PriceCatch
+  Licencia: MPL-2.0
+  Origen: https://github.com/PriceCatch/AdvantEdge-TA/blob/HEAD/Pinescripts/PriceCatch%20-%20Previous%20Hour%20Range.pinescript
+
+PriceCatch Intraday Range
+  Autor: PriceCatch
+  Licencia: MPL-2.0
+  Origen: https://github.com/PriceCatch/AdvantEdge-TA/blob/HEAD/Pinescripts/PriceCatch%20Intraday%20Range.pinescript
+
+PriceCatch Opensource CPR
+  Autor: PriceCatch
+  Licencia: MPL-2.0
+  Origen: https://github.com/PriceCatch/AdvantEdge-TA/blob/HEAD/Pinescripts/PriceCatch%20Opensource%20CPR.pinescript
+
+PriceCatch Volume Analysis Fixed Range
+  Autor: PriceCatch
+  Licencia: MPL-2.0
+  Origen: https://github.com/PriceCatch/AdvantEdge-TA/blob/HEAD/Pinescripts/PriceCatch%20Volume%20Analysis%20Fixed%20Range.pinescript
+
+Profit Maximizer
+  Autor: KivancOzbilgic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/profit_maximizer_pmax_sU9molfV.pine
+
+Prop Firm Risk Panel: Position Size and Drawdown
+  Autor: PropSim
+  Licencia: MIT
+  Origen: https://github.com/PropSim-Enterprise/prop-firm-tradingview-indicator/blob/HEAD/prop-firm-risk-panel.pine
+
+Psychological Line (PSL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/psl.pine
+
+Pullback Candle
+  Autor: MINTYFRESH97
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/pullback_candles_candlestick_analysis_guaranteed_winners_qb0OGnPK.pine
+
+QQE + AK Trend + EFI
+  Autor: realanthonyc
+  Licencia: MPL-2.0
+  Origen: https://github.com/realanthonyc/QQE-AK-EFI/blob/HEAD/qqe-ak-trend.pine
+
+Qstick Indicator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/qstick.pine
+
+Quadratic Regression Moving Average (QRMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/qrma.pine
+
+Quadruple EMA (QEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/qema.pine
+
+Quantile (QUANTILE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/quantile.pine
+
+Quantitative Qualitative Estimation
+  Autor: KivancOzbilgic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/quantitative_qualitative_estimation_qqe_0vn4HZ7O.pine
+
+Quantitative Qualitative Estimation (QQE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/qqe.pine
+
+Quantum Momentum Analyzer [JOAT]
+  Autor: officialjackofalltrades
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-indicators/blob/HEAD/assets/quantum-momentum-analyzer-joat-multi-layer-rsi-with-regime-detection.pine
+
+Rainbow Moving Average (RAIN)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/rain.pine
+
+Random Walk Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/random_walk_index.pine
+
+Range Action Verification Index (RAVI)
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/range_action_verification_index.pine
+
+Range Filter [DW]
+  Autor: DonovanWall
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/range_filter_dw_lut7sBgG.pine
+
+Rapid RSI
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/rapid_rsi.pine
+
+Rate of Change (ROC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/roc.pine
+
+Rate of Change Percentage (ROCP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/rocp.pine
+
+Rate of Change Ratio (ROCR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/rocr.pine
+
+RAVI: Chande Range Action Verification Index
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/ravi.pine
+
+Reaction Path [BullByte]
+  Autor: BullByte
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/verified/reaction_path_bullbyte_8JLOZcNH.pine
+
+Realized Volatility (RV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/rv.pine
+
+Recursive Gaussian Moving Average (RGMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/rgma.pine
+
+Recursive Least Squares Adaptive Filter (RLS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/rls.pine
+
+Recursive Median Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/recursive_median_oscillator.pine
+
+Recursive Median Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/recursive_median_oscillator.pine
+
+Recursive Moving Trend Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/recursive_moving_trend_average.pine
+
+RedK Volume-Accelerated Directional Energy Ratio
+  Autor: RedKTrader
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/redk_volume_accelerated_directional_energy_ratio_redk_vader_7s0lx2Bw.pine
+
+Regime Classifier [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_strength/regime_classifier/regime_classifier.pine
+
+Regression Channel
+  Autor: ZenithClown (Debmalya Pramanik)
+  Licencia: MPL-2.0
+  Origen: https://github.com/growthio/tradingview/blob/HEAD/indicators/regression_channel.pine
+
+Regression Channels (REGCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/regchannel.pine
+
+Regression Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/regression_oscillator.pine
+
+Regularized EMA (REMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/rema.pine
+
+Regularized Exponential Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/regularized_exponential_moving_average.pine
+
+Relative Leg Efficiency [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/relative_strength/relative_leg_efficiency/relative_leg_efficiency.pine
+
+Relative Momentum Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/relative_momentum_index.pine
+
+Relative Spread Strength
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/relative_spread_strength.pine
+
+Relative Strength Index (RSI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/rsi.pine
+
+Relative Strength Xtra (RSX)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/rsx.pine
+
+Relative Vigor Index (RVGI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/rvgi.pine
+
+Relative Volatility Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/relative_volatility_index.pine
+
+Relative Volatility Index (RVI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/rvi.pine
+
+Reversal Engine Score v1 [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/reversal_engine_score/reversal_engine_score_v1.pine
+
+Reversal Signals [AlgoAlpha]
+  Autor: AlgoAlpha
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/reversal_signals_algoalpha_htGbg6VL.pine
+
+RISOTTO
+  Autor: zeubetella
+  Licencia: MPL-2.0
+  Origen: https://github.com/zentoliyan/Pinescript-Indicator-RISOTTO-RsiOptimizedTrendTracker/blob/HEAD/Source-Code
+
+ROC = Rate of Change
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/oscillators/roc/roc.pine
+
+ROC Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/roc_advanced/roc_advanced.pine
+
+Rocket RSI
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/rocket_rsi.pine
+
+Rogers-Satchell Volatility (RSV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/rsv.pine
+
+Rolling Sum
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/sum.pine
+
+RSI = Relative Strength Index
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/oscillators/rsi/rsi.pine
+
+RSI Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/rsi_advanced/rsi_advanced.pine
+
+RSI based support resistance levels
+  Autor: Pradip Mukhopadhyay
+  Licencia: MIT
+  Origen: https://github.com/pradip-interra/PineScripts/blob/HEAD/RSI_based_support_resistance.ps
+
+RSI cyclic smoothed
+  Autor: whentotrade (Lars von Thienen)
+  Licencia: CC BY 4.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/rsi_cyclic_smoothed_v2_TmqiR1jp.pine
+
+RSI Divergence - Swing Points, Entry, Stop and Targets
+  Autor: TradingSignalBot
+  Licencia: MIT
+  Origen: https://github.com/TradingSignalBot/tradingview-strategies/blob/HEAD/indicators/rsi-divergence.pine
+
+RSI Line
+  Autor: minaecer
+  Licencia: MPL-2.0
+  Origen: https://github.com/minaecer/pinescript/blob/HEAD/RSI.pinescript
+
+RWMA: Range Weighted Moving Average
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/rwma.pine
+
+Sabarobe
+  Autor: Jinjernot
+  Licencia: MPL-2.0
+  Origen: https://github.com/jinjernot/sabarobe-indicator/blob/HEAD/Sabarobe.txt
+
+SAK: Swiss Army Knife Indicator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/sak.pine
+
+SAM: Smoothed Adaptive Momentum
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/sam.pine
+
+Savitzky-Golay Filter (SGF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/sgf.pine
+
+Savitzky-Golay Moving Average (SGMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/sgma.pine
+
+Scalping Line
+  Autor: KivancOzbilgic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/scalping_line_indicator_irb0NAkB.pine
+
+scalping-BB-DC-RSI-EMA-SSMA
+  Autor: pradip-interra
+  Licencia: MPL-2.0
+  Origen: https://github.com/pradip-interra/PineScripts/blob/HEAD/indicator_bb_dc_rsi_ssma_ema.ps
+
+Schaff Trend Cycle (STC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/stc.pine
+
+Session Open Line
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/session-open-line/session-open-line.pine
+
+Sharp Modified Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/sharp_modified_moving_average.pine
+
+Signal Quality Engine [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/composite/signal_quality_engine/signal_quality_engine.pine
+
+Simple EMA Candle
+  Autor: minaecer
+  Licencia: MPL-2.0
+  Origen: https://github.com/minaecer/pinescript/blob/HEAD/simpleemacandle.pinescript
+
+Simple Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/simple_moving_average.pine
+
+Simple Moving Average (SMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/sma.pine
+
+Simple Volume
+  Autor: minaecer
+  Licencia: MPL-2.0
+  Origen: https://github.com/minaecer/pinescript/blob/HEAD/simplevolume.pinescript
+
+Sine Weighted Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/sine_weighted_moving_average.pine
+
+Sine-weighted Moving Average (SINEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/sinema.pine
+
+Situation Brief [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/composite/situation_brief/situation_brief.pine
+
+Skewness (SKEW)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/skew.pine
+
+SMA call buy/sale
+  Autor: nicks1008
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/swing_trade_signals_M7FfrxRY.pine
+
+Smart Money Concept (SMC)
+  Autor: sofiatechnology
+  Licencia: MPL-2.0
+  Origen: https://github.com/sofiatechnology/SMC-entry-model/blob/HEAD/main.pine
+
+SMC Structure & Expectation [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/smc_structure_expectation/smc_structure_expectation.pine
+
+SMI Ergodic Indicator
+  Autor: André Eduardo Pérez Álvarez
+  Licencia: MIT
+  Origen: https://github.com/andreperez/Stochastic-Oscilators-Collection/blob/HEAD/TradingView%20Default%20Scripts/Stochastic%20Momentum%20Index%20Ergodic%20(SMI).pine
+
+Smooth Trend Radar [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/smooth_trend_radar/smooth_trend_radar.pine
+
+Smoothed Rate of Change
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/smoothed_rate_of_change.pine
+
+SP15: Spencer 15-Point Moving Average
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/sp15.pine
+
+Spencer 21-Point Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/spencer_21_point_moving_average.pine
+
+SPMA Trend | NAL
+  Autor: NordicAlphaLab
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/spma_trend_nal_Q8RDxj5I.pine
+
+Squeeze M. + ADX + TTM (TradingLatino & John F. Carter) by [Rolgui]
+  Autor: rolgui
+  Licencia: MPL-2.0
+  Origen: https://github.com/GiustiRo/squeezem-adx-ttm/blob/HEAD/script
+
+Squeeze Momentum (SQUEEZE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/squeeze.pine
+
+SSF-Based Detrended Synthetic Price
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/cycles/ssfdsp.pine
+
+SSL Channel Pro [TradingFinder] Semaphore Signal Level Indicator
+  Autor: TradingFinder
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/ssl_channel_pro_tradingfinder_semaphore_signal_level_indicator_PERIWBXb.pine
+
+Standard Deviation (STDDEV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/stddev.pine
+
+Standard Deviation Channel (SDCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/sdchannel.pine
+
+Standard Error of Regression (STDERR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/stderr.pine
+
+Stoch RSI Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/stoch_rsi_advanced/stoch_rsi_advanced.pine
+
+Stochastic
+  Autor: André Eduardo Pérez Álvarez
+  Licencia: MIT
+  Origen: https://github.com/andreperez/Stochastic-Oscilators-Collection/blob/HEAD/TradingView%20Default%20Scripts/Stochastic%20(STOCH).pine
+
+Stochastic Connors RSI
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/stochastic_connors_rsi.pine
+
+Stochastic Fast (STOCHF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/stochf.pine
+
+Stochastic Momentum Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/stochastic_momentum_index.pine
+
+Stochastic Momentum Index (SMI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/smi.pine
+
+Stochastic Momentum Index (SMI) Ergodic [andre_007]
+  Autor: André Eduardo Pérez Álvarez
+  Licencia: MIT
+  Origen: https://github.com/andreperez/Stochastic-Oscilators-Collection/blob/HEAD/Stochastic%20RSI%20(STOCH%20RSI)%20%5Bandre_007%5D.pine
+
+Stochastic Oscillator
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/oscillators/stochastic-oscillator/stochastic-oscillator.pine
+
+Stochastic Oscillator (STOCH)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/stoch.pine
+
+Stochastic Oscillator (STOCH) [andre_007]
+  Autor: André Eduardo Pérez Álvarez
+  Licencia: MIT
+  Origen: https://github.com/andreperez/Stochastic-Oscilators-Collection/blob/HEAD/Stochastic%20(STOCH)%20%5Bandre_007%5D.pine
+
+Stochastic RSI
+  Autor: André Eduardo Pérez Álvarez
+  Licencia: MIT
+  Origen: https://github.com/andreperez/Stochastic-Oscilators-Collection/blob/HEAD/TradingView%20Default%20Scripts/Stochastic%20RSI%20(Stoch%20RSI).pine
+
+Stochastic RSI (STOCHRSI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/stochrsi.pine
+
+Stochastic RSI/RSI/Strength of Trend
+  Autor: xhoalee
+  Licencia: MPL-2.0
+  Origen: https://github.com/lehoa1806/tradingview/blob/HEAD/RSI-Stochastic_RSI-ADX.pine
+
+Stoller Average Range Channel (STARCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/starchannel.pine
+
+Stoller Average Range Channels (STARC) Bands
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/channels/stoller_average_range_channels.pine
+
+Structure Break Risk [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/structure_break_risk/structure_break_risk.pine
+
+Super Trend Bands (STBANDS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/stbands.pine
+
+Supersmooth Filter (SSF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/ssf.pine
+
+SuperTrend
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/super.pine
+
+SuperTrend (koraygocmen)
+  Autor: koraygocmen
+  Licencia: MPL-2.0
+  Origen: https://github.com/KorayGocmen/supertrend/blob/HEAD/supertrend.pine
+
+Supertrend Flip - Entry, Stop at the Line and Targets
+  Autor: TradingSignalBot
+  Licencia: MIT
+  Origen: https://github.com/TradingSignalBot/tradingview-strategies/blob/HEAD/indicators/supertrend.pine
+
+Support & Resistance Zones [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/support_resistance_zones/support_resistance_zones.pine
+
+Support and Resistance
+  Autor: RicardoSantos
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/rs_support_and_resistance_v0_JWdq2Bni.pine
+
+Support and Resistance (ahmad_naquib)
+  Autor: ahmad_naquib
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/support_and_resistance_C2KBKBfJ.pine
+
+Swing High/Low Detection
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/reversals/swings.pine
+
+SWMA: Symmetric Weighted Moving Average
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/swma.pine
+
+Swoosh Indicator
+  Autor: FxCloudTrader
+  Licencia: MPL-2.0
+  Origen: https://github.com/harryguiacorn/TradingView-Proprietary-Indicators/blob/HEAD/Swoosh%20Indicator.pine
+
+T3
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/t3_moving_average.pine
+
+TB: Auxiliary-indicators
+  Autor: Hecdin Farias
+  Licencia: MIT
+  Origen: https://github.com/farias-hecdin/TB-X/blob/HEAD/tb-auxiliary-indicators.pine
+
+TB: Main-indicators
+  Autor: Hecdin Farias
+  Licencia: MIT
+  Origen: https://github.com/farias-hecdin/TB-X/blob/HEAD/tb-main-indicators.pine
+
+TD Sequential (setup, countdown, TDST)
+  Autor: Moolish
+  Licencia: MIT
+  Origen: https://github.com/moolish-com/td-sequential-pine-script/blob/HEAD/td_sequential.pine
+
+TD Sequential (TD_SEQ)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/td_seq.pine
+
+Theil Index (THEIL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/theil.pine
+
+TheStrat Suite - v3.0.1
+  Autor: 345-strategies
+  Licencia: MPL-2.0
+  Origen: https://github.com/345-strategies/thestrat-suite/blob/HEAD/pine/TheStratSuite_v3.0.1.pine
+
+Tick Line Momentum Oscillator
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/tick_line_momentum_oscillator.pine
+
+Tillson T3 Moving Average (T3)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/t3.pine
+
+Time Range ORB Detector [34ematrader]
+  Autor: EMA34TRADER
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/time_range_orb_detector_34ematrader_G5VXZFMa.pine
+
+Time Series Forecast
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/tsf.pine
+
+Time Weighted Average Price (TWAP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/twap.pine
+
+Toleransi Average Chandle (TAC)
+  Autor: pidnam
+  Licencia: MPL-2.0
+  Origen: https://github.com/tuanona/tac-Indicator/blob/HEAD/tac.pine
+
+Trade Volume Index (TVI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/tvi.pine
+
+Trading Range State Machine [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/trading_range_state_machine/trading_range_state_machine.pine
+
+Trend Compass 15m
+  Autor: Chris Thomas
+  Licencia: MIT
+  Origen: https://github.com/chris-c-thomas/chrd-tradingview-pine-scripts/blob/HEAD/scripts/trend-compass/trend-compass-15m.pine
+
+Trend Compass 1H
+  Autor: Chris Thomas
+  Licencia: MIT
+  Origen: https://github.com/chris-c-thomas/chrd-tradingview-pine-scripts/blob/HEAD/scripts/trend-compass/trend-compass-1h.pine
+
+Trend Compass 4H
+  Autor: Chris Thomas
+  Licencia: MIT
+  Origen: https://github.com/chris-c-thomas/chrd-tradingview-pine-scripts/blob/HEAD/scripts/trend-compass/trend-compass-4h.pine
+
+Trend Compass Daily
+  Autor: Chris Thomas
+  Licencia: MIT
+  Origen: https://github.com/chris-c-thomas/chrd-tradingview-pine-scripts/blob/HEAD/scripts/trend-compass/trend-compass-daily.pine
+
+Trend Continuation Factor
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/trend_continuation_factor.pine
+
+Trend Detection Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/trend_detection_index.pine
+
+Trend Hub
+  Autor: Matswm86
+  Licencia: MIT
+  Origen: https://github.com/Matswm86/tradingview-indicators/blob/HEAD/Trend_Hub.pine
+
+Trend Intensity Index
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/trend_intensity_index.pine
+
+Trend Magic
+  Autor: KivancOzbilgic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/trend_magic_kRIjThLZ.pine
+
+Trend Persistence Score [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_strength/trend_persistence_score/trend_persistence_score.pine
+
+Trend Target Ribbon [BOSWaves]
+  Autor: BOSWaves
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/trend_target_ribbon_boswaves_tnQ7FvvW.pine
+
+Trend Trigger Factor
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/trend_trigger_factor.pine
+
+Trendscore
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/trendscore.pine
+
+Triangular Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/triangular_moving_average.pine
+
+Triangular Moving Average (TRIMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/trima.pine
+
+TriexDev - SuperBuySellTrend (PLUS+)
+  Autor: TriexDev
+  Licencia: MIT
+  Origen: https://github.com/Triex/TriexDev-SuperBuySellTrend-TradingView-Trend-Indicator/blob/HEAD/sbst-plus/TriexDev%20-%20SuperBuySellTrend%20Plus.pine
+
+TRIM: Trimmed Mean Moving Average
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/trim.pine
+
+Trinity ATR Levels
+  Autor: Saty Mahajan
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/trinity_atr_levels_eVg35p7Z.pine
+
+Trinity Reversal Pattern [AlgoAlpha]
+  Autor: AlgoAlpha
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/trinity_reversal_pattern_algoalpha_tpwLa60j.pine
+
+Triple Exponential Moving Average (TEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/tema.pine
+
+TRIX
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/trix.pine
+
+True Range
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/tr.pine
+
+True Range Double
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/true_range_double.pine
+
+True Strength Index (TSI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/tsi.pine
+
+TSI Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/tsi_advanced/tsi_advanced.pine
+
+TTM Scalper Alert
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/reversals/ttmscalper.pine
+
+TTM Trend
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/ttmtrend.pine
+
+TUKEY_W: Tukey (Tapered Cosine) Window MA
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/tukey_w.pine
+
+Tweezer & Kangaroo Zones [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/tweezer_kangaroo_zones/tweezer_kangaroo_zones.pine
+
+TYPPRICE: Typical Price
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/core/typprice.pine
+
+Ulcer Index (UI)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/ui.pine
+
+Ultimate Channel (UCHANNEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/uchannel.pine
+
+Ultimate Oscillator (ULTOSC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/ultosc.pine
+
+Ultrasmooth Filter (USF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/usf.pine
+
+UMA-SMA-PSAR-ATR-TS-MM
+  Autor: oguzhandilber
+  Licencia: MPL-2.0
+  Origen: https://github.com/oguzhandilber/PineScripts/blob/HEAD/UMA-EMA-PSAR-ATR-TS%5BNumchuck%5D-v1.2.pine
+
+VAR (Değişken Ortalama)
+  Autor: dg_factor
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/VAR%20(De%C4%9Fi%C5%9Fken%20Ortalama)
+
+Variable Index Dynamic Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/variable_index_dynamic_average.pine
+
+Variable Index Dynamic Average (VIDYA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/vidya.pine
+
+Variance, Dispersion or Spread (VARIANCE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/variance.pine
+
+Vein: Execution 15m [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/vein/vein_execution.pine
+
+Vein: Pullback [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/vein/vein_pullback.pine
+
+Vein: Reversal Score 4H [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/trend_direction/vein/vein_reversal_score.pine
+
+Velocity (VEL)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/momentum/vel.pine
+
+Vertical Horizontal Filter
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/vertical_horizontal_filter.pine
+
+Vertical Hour Lines
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators/overlays/vertical-hour-lines/vertical-hour-lines.pine
+
+VHF: Vertical Horizontal Filter
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/vhf.pine
+
+Viprasol Elite Advanced Pattern Scanner
+  Autor: Viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/elite-advanced-pattern-scanner.pine
+
+Viprasol Wyckoff Schematic
+  Autor: Viprasol
+  Licencia: MPL-2.0
+  Origen: https://github.com/Viprasol-Tech/tradingview-indicators/blob/HEAD/indicators/wyckoff-schematic.pine
+
+Volatility Adjusted Moving Average (VAMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/vama.pine
+
+Volatility of Volatility (VOV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/vov.pine
+
+Volatility Ratio
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/volatility_ratio.pine
+
+Volatility Ratio (VR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/vr.pine
+
+Volume Accumulation (VA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/va.pine
+
+Volume bar range
+  Autor: tradeswithashish
+  Licencia: MPL-2.0
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/strategies/Volume%20Bar%20Breakout%20and%20Breakdown
+
+Volume Delta [hapharmonic]
+  Autor: hapharmonic
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/verified/volume_delta_hapharmonic_n4NK9sLH.pine
+
+Volume Delta Histogram
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators-premium/volume/volume-delta-histogram/volume-delta-histogram.pine
+
+Volume Delta Table
+  Autor: Piotr Kowalski (piecioshka)
+  Licencia: MPL-2.0
+  Origen: https://github.com/piecioshka/tradingview-pine-scripts/blob/HEAD/indicators-premium/volume/volume-delta-table/volume-delta-table.pine
+
+Volume Extra (@ulong_Mask)
+  Autor: ulong_Mask
+  Licencia: MPL-2.0
+  Origen: https://github.com/ulongMask/VolumeExtra/blob/HEAD/VolumeExtra
+
+Volume Force (VF)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/vf.pine
+
+Volume Oscillator (VO)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/vo.pine
+
+Volume Rate of Change (VROC)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/vroc.pine
+
+Volume Weighted Accumulation/Distribution (VWAD)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/vwad.pine
+
+Volume Weighted Average Price (VWAP)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/vwap.pine
+
+Volume Weighted Moving Average (VWMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/vwma.pine
+
+Vortex Indicator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/vortex.pine
+
+VWAP Bands (VWAPBANDS)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/vwapbands.pine
+
+VWAP with Standard Deviation Bands
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/channels/vwapsd.pine
+
+Waindrops_v0.67beta
+  Autor: makit0
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/waindrops_makit0_dJr8hv4v.pine
+
+Wavelet Denoising Filter (WAVELET)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/wavelet.pine
+
+WaveTrend [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/wavetrend/wavetrend.pine
+
+WCLPRICE: Weighted Close Price
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/core/wclprice.pine
+
+Weighted Average (WAVG)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/wavg.pine
+
+Weighted Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/weighted_moving_average.pine
+
+Weighted Moving Average (WMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_FIR/wma.pine
+
+Weinstein Stage Analysis
+  Autor: iLanat8
+  Licencia: MPL-2.0
+  Origen: https://github.com/joveteo/trading-view-scripts/blob/HEAD/Weinstein%20Stage%20Analysis/weinstein-stage-analysis
+
+Weis Wyckoff Method
+  Autor: iLanat8
+  Licencia: MPL-2.0
+  Origen: https://github.com/joveteo/trading-view-scripts/blob/HEAD/Weis%20Wyckoff%20Method/weis-wyckoff-method
+
+Wick Power Shift
+  Autor: FxCloudTrader
+  Licencia: MPL-2.0
+  Origen: https://github.com/harryguiacorn/TradingView-Proprietary-Indicators/blob/HEAD/WickPowerShift.pine
+
+Wick Sequence Breakout
+  Autor: Uncle_the_shooter
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/wick_sequence_breakout_D6AvF0jw.pine
+
+Wiener Filter (WIENER)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/filters/wiener.pine
+
+Wilder Modified Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/wilder_modified_moving_average.pine
+
+Wilder's Moving Average (RMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/rma.pine
+
+Williams %R (WILLR)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/willr.pine
+
+Williams %R Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/momentum/williams_r_advanced/williams_r_advanced.pine
+
+Williams Accumulation/Distribution (WAD)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volume/wad.pine
+
+Williams Alligator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/dynamics/alligator.pine
+
+Williams Fractals
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/reversals/fractals.pine
+
+Williams Gator Oscillator
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/oscillators/gator.pine
+
+Williams VIX Fix Advanced [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/volatility/williams_vix_fix_advanced/williams_vix_fix_advanced.pine
+
+WINS: Winsorized Mean Moving Average
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/wins.pine
+
+Yang-Zhang Volatility (YZV)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/volatility/yzv.pine
+
+Yang-Zhang Volatility Adjusted Moving Average (YZVAMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/yzvama.pine
+
+Yön - Senaryo 4
+  Autor: dg_factor
+  Licencia: MPL-2.0
+  Origen: https://github.com/dgfctr/PineScript/blob/HEAD/Y%C3%B6n%20-%20Senaryo%204
+
+Z-Score
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/oscillators/z_score.pine
+
+Z-Score (ZSCORE)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/statistics/zscore.pine
+
+Zero Lag Exponential Moving Average
+  Autor: Alex Orekhov (everget)
+  Licencia: MIT
+  Origen: https://github.com/f13end/tradingview-custom-indicators/blob/HEAD/movings/zero_lag_exponential_moving_average.pine
+
+Zero Lag Trend Signals (MTF) [AlgoAlpha]
+  Autor: AlgoAlpha
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/zero_lag_trend_signals_mtf_algoalpha_tHK4O1Fi.pine
+
+Zero-Lag Double EMA (ZLDEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/zldema.pine
+
+Zero-Lag EMA (ZLEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/zlema.pine
+
+Zero-Lag MA Trend Levels [ChartPrime]
+  Autor: ChartPrime
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/zero_lag_ma_trend_levels_chartprime_pP2FhzAX.pine
+
+Zero-Lag Triple EMA (ZLTEMA)
+  Autor: mihakralj
+  Licencia: MIT
+  Origen: https://github.com/mihakralj/pinescript/blob/HEAD/indicators/trends_IIR/zltema.pine
+
+ZigZag Core [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/zigzag_core/zigzag_core.pine
+
+ZigZag HHLL + Leg Stats
+  Autor: GoldencatJM
+  Licencia: MIT
+  Origen: https://github.com/jinmao868/ZigZag-HHLL-Leg-Stats/blob/HEAD/zigzag_hhll.pine
+
+ZigZag Patterns [WavesUnchained]
+  Autor: WavesUnchained
+  Licencia: MIT
+  Origen: https://github.com/casoon/pine-scripts/blob/HEAD/indicators/market_structure/zigzag_patterns_framework/zigzag_patterns_framework.pine
+
+Zigzag Trend/Divergence Detector
+  Autor: HeWhoMustNotBeNamed
+  Licencia: MPL-2.0
+  Origen: https://github.com/theonetrade/pynecore-strategies/blob/HEAD/assets/indicator/bit-exact/zigzag_trend_divergence_detector_vnzbp63L.pine
+
 ════════ LIBRERÍA lightweight-charts-indicators ════════
 Versiones en JavaScript de indicadores abiertos, hechas por Odyssée (deepentropy) sobre oakscriptjs. VORTEX solo incluye los de licencia MIT, MPL-2.0 y CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/); cada uno conserva la licencia de su autor. El código fuente tal como se usó está en oss/lib/fuente.tar.gz y en el enlace de origen.

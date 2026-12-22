@@ -1,0 +1,148 @@
+//@version=5
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// Analytical session range and futures prop-firm position sizing utility (zero buy/sell signals).
+indicator("Futures Prop Risk & Session Diagnostics", shorttitle="Futures Prop Diag", overlay=true)
+
+// === INPUTS ===
+grpRisk = "Prop Firm Daily Risk & Sizing"
+i_dllUsd       = input.float(1000.0, "Daily Loss Limit ($)", minval=50.0, step=50.0, group=grpRisk)
+i_riskSharePct = input.float(25.0, "Max Risk Per Trade (% of DLL)", minval=5.0, maxval=100.0, step=5.0, group=grpRisk)
+i_slTicks      = input.int(40, "Planned Stop Loss (Ticks)", minval=1, step=1, group=grpRisk)
+i_rtFee        = input.float(4.30, "Round-Turn Fee ($ / contract)", minval=0.0, step=0.10, group=grpRisk)
+
+grpSpec = "Contract Specification"
+i_autoSpec     = input.bool(true, "Auto-Detect CME/COMEX/NYMEX Root Spec", group=grpSpec)
+i_manTickVal   = input.float(5.0, "Manual Tick Value ($)", minval=0.01, step=0.25, group=grpSpec)
+i_manPointVal  = input.float(20.0, "Manual Point Value ($)", minval=0.01, step=0.5, group=grpSpec)
+
+grpSess = "Session & Display"
+i_nyRthSess    = input.session("0930-1600", "NY Cash Session (America/New_York)", group=grpSess)
+i_shadeRth     = input.bool(true, "Highlight NY RTH Session", group=grpSess)
+i_showLevels   = input.bool(true, "Plot Session High / Low / Mid", group=grpSess)
+i_atrLen       = input.int(14, "ATR Length", minval=5, maxval=100, group=grpSess)
+i_pos          = input.string("bottom_right", "Panel Position", options=["top_right", "bottom_right", "bottom_left"], group=grpSess)
+
+// === INSTRUMENT SPEC LOOKUP (15 CME/COMEX/NYMEX CONTRACTS) ===
+f_getSpec(_root) =>
+    float tv = i_manTickVal
+    float pv = i_manPointVal
+    if _root == "ES"
+        tv := 12.50
+        pv := 50.0
+    else if _root == "MES"
+        tv := 1.25
+        pv := 5.0
+    else if _root == "NQ"
+        tv := 5.00
+        pv := 20.0
+    else if _root == "MNQ"
+        tv := 0.50
+        pv := 2.0
+    else if _root == "YM"
+        tv := 5.00
+        pv := 5.0
+    else if _root == "MYM"
+        tv := 0.50
+        pv := 0.5
+    else if _root == "RTY"
+        tv := 5.00
+        pv := 50.0
+    else if _root == "M2K"
+        tv := 0.50
+        pv := 5.0
+    else if _root == "GC"
+        tv := 10.00
+        pv := 100.0
+    else if _root == "MGC"
+        tv := 1.00
+        pv := 10.0
+    else if _root == "CL"
+        tv := 10.00
+        pv := 1000.0
+    else if _root == "MCL"
+        tv := 1.00
+        pv := 100.0
+    else if _root == "6E"
+        tv := 6.25
+        pv := 125000.0
+    else if _root == "ZB"
+        tv := 31.25
+        pv := 1000.0
+    else if _root == "ZN"
+        tv := 15.625
+        pv := 1000.0
+    [tv, pv]
+
+rootSym = syminfo.root
+[autoTv, autoPv] = f_getSpec(rootSym)
+isKnownRoot = rootSym == "ES" or rootSym == "MES" or rootSym == "NQ" or rootSym == "MNQ" or rootSym == "YM" or rootSym == "MYM" or rootSym == "RTY" or rootSym == "M2K" or rootSym == "GC" or rootSym == "MGC" or rootSym == "CL" or rootSym == "MCL" or rootSym == "6E" or rootSym == "ZB" or rootSym == "ZN"
+tickSz      = syminfo.mintick > 0 ? syminfo.mintick : 0.25
+fallbackPv  = syminfo.pointvalue > 0 ? syminfo.pointvalue : autoPv
+fallbackTv  = syminfo.pointvalue > 0 ? syminfo.pointvalue * tickSz : autoTv
+effAutoTv   = isKnownRoot ? autoTv : fallbackTv
+effAutoPv   = isKnownRoot ? autoPv : fallbackPv
+tickVal     = i_autoSpec ? effAutoTv : i_manTickVal
+pointVal    = i_autoSpec ? effAutoPv : i_manPointVal
+
+// === SESSION TRACKING (NO LOOKAHEAD) ===
+inRth  = not na(time(timeframe.period, i_nyRthSess, "America/New_York"))
+newDay = ta.change(time("D")) != 0
+
+var float dayHigh = na
+var float dayLow  = na
+if newDay or na(dayHigh)
+    dayHigh := high
+    dayLow  := low
+else
+    dayHigh := math.max(dayHigh, high)
+    dayLow  := math.min(dayLow, low)
+
+dayMid = not na(dayHigh) and not na(dayLow) ? (dayHigh + dayLow) * 0.5 : na
+
+plot(i_showLevels ? dayHigh : na, "Session High", color=color.new(#00d4aa, 35), style=plot.style_stepline, linewidth=1)
+plot(i_showLevels ? dayLow : na, "Session Low", color=color.new(#ff4d6d, 35), style=plot.style_stepline, linewidth=1)
+plot(i_showLevels ? dayMid : na, "Session Mid", color=color.new(#8b97ad, 55), style=plot.style_stepline, linewidth=1)
+bgcolor(i_shadeRth and inRth ? color.new(#00d4aa, 94) : na)
+
+// === SAFE METRICS & SIZING ===
+atrVal         = ta.atr(i_atrLen)
+atrTicks       = not na(atrVal) and tickSz > 0 ? atrVal / tickSz : na
+atrUsd1Ct      = not na(atrVal) ? atrVal * pointVal : na
+slAtrMult      = not na(atrTicks) and atrTicks > 0 ? i_slTicks / atrTicks : na
+
+sessRangePts   = not na(dayHigh) and not na(dayLow) ? (dayHigh - dayLow) : 0.0
+sessRangeTicks = tickSz > 0 ? sessRangePts / tickSz : 0.0
+sessRangeUsd   = sessRangePts * pointVal
+
+riskBudgetUsd  = i_dllUsd * (i_riskSharePct / 100.0)
+riskPerCtUsd   = (i_slTicks * tickVal) + i_rtFee
+maxSafeCts     = riskPerCtUsd > 0 ? math.floor(riskBudgetUsd / riskPerCtUsd) : 0
+
+// === COMPACT DIAGNOSTIC TABLE ===
+tblPos = i_pos == "top_right" ? position.top_right : (i_pos == "bottom_left" ? position.bottom_left : position.bottom_right)
+var table panel = table.new(tblPos, 2, 7, bgcolor=color.new(#111318, 12), border_color=#252b38, border_width=1)
+
+if barstate.islast
+    table.cell(panel, 0, 0, "Futures Prop Diag", text_color=#00d4aa, text_size=size.small, bgcolor=#181c24)
+    table.cell(panel, 1, 0, rootSym + " ($" + str.tostring(pointVal, "0.##") + "/pt)", text_color=#e2e8f0, text_size=size.small, bgcolor=#181c24)
+
+    table.cell(panel, 0, 1, "Tick Val / Fee RT", text_color=#8b97ad, text_size=size.tiny)
+    table.cell(panel, 1, 1, "$" + str.tostring(tickVal, "0.##") + " / $" + str.tostring(i_rtFee, "0.##"), text_color=#e2e8f0, text_size=size.tiny)
+
+    atrText = not na(atrTicks) ? str.tostring(atrTicks, "0.#") + "t ($" + str.tostring(atrUsd1Ct, "0.##") + ")" : "n/a"
+    table.cell(panel, 0, 2, "ATR(" + str.tostring(i_atrLen) + ") [1-Ct]", text_color=#8b97ad, text_size=size.tiny)
+    table.cell(panel, 1, 2, atrText, text_color=#e2e8f0, text_size=size.tiny)
+
+    table.cell(panel, 0, 3, "Session Range [1-Ct]", text_color=#8b97ad, text_size=size.tiny)
+    table.cell(panel, 1, 3, str.tostring(sessRangeTicks, "#0") + "t ($" + str.tostring(sessRangeUsd, "#,##0") + ")", text_color=#e2e8f0, text_size=size.tiny)
+
+    table.cell(panel, 0, 4, "Trade Risk Budget", text_color=#8b97ad, text_size=size.tiny)
+    table.cell(panel, 1, 4, "$" + str.tostring(riskBudgetUsd, "#,##0") + " (" + str.tostring(i_riskSharePct, "0") + "% DLL)", text_color=#f59e0b, text_size=size.tiny)
+
+    table.cell(panel, 0, 5, "Max Safe Contracts", text_color=#8b97ad, text_size=size.tiny)
+    table.cell(panel, 1, 5, str.tostring(maxSafeCts, "0") + " cts @ " + str.tostring(i_slTicks) + "t SL", text_color=maxSafeCts >= 1 ? #00d4aa : #ff4d6d, text_size=size.tiny)
+
+    ratioText  = not na(slAtrMult) ? str.tostring(slAtrMult, "0.00") + "x ATR" : "n/a"
+    ratioColor = not na(slAtrMult) ? (slAtrMult < 0.5 ? #ff4d6d : (slAtrMult < 1.0 ? #f59e0b : #00d4aa)) : #8b97ad
+    table.cell(panel, 0, 6, "Stop / ATR Ratio", text_color=#8b97ad, text_size=size.tiny)
+    table.cell(panel, 1, 6, ratioText, text_color=ratioColor, text_size=size.tiny)

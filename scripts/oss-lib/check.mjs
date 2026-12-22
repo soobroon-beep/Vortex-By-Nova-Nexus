@@ -13,12 +13,12 @@ export const count = (r, lo) => { // cuánto dibuja en las últimas velas
   return k + r.labels.length + r.lines.length + r.boxes.length + r.polylines.length + r.tables.filter(t => t.cells.some(c => c.text)).length + r.linefills.length;
 };
 // ¿el autor lo puso sobre el precio pero sus líneas viven en otra escala (0–100, ±1…)? entonces va en su propio panel: sobre el precio no se vería
-const fuera = (r, cs) => { if (!r.meta.overlay) return false; const a = cs.slice(-250), lo = Math.min(...a.map(c => c.l)) / 3, hi = Math.max(...a.map(c => c.h)) * 3, vis = r.plots.filter(p => !p.hidden && p.cc !== -1 && p.values.slice(-250).some(v => v !== null)); if (!vis.length || r.candles.length || r.boxes.length || r.lines.length || r.labels.length || r.polylines.length) return false;
+export const fuera = (r, cs) => { if (!r.meta.overlay) return false; const a = cs.slice(-250), lo = Math.min(...a.map(c => c.l)) / 3, hi = Math.max(...a.map(c => c.h)) * 3, vis = r.plots.filter(p => !p.hidden && p.cc !== -1 && p.values.slice(-250).some(v => v !== null)); if (!vis.length || r.candles.length || r.boxes.length || r.lines.length || r.labels.length || r.polylines.length) return false;
   return vis.every(p => { const v = p.values.slice(-250).filter(x => x !== null).sort((x, y) => x - y), m = v[v.length >> 1]; return m < lo || m > hi; }); };
-const bad = r => { const B = []; const n = r.stats.bars, P = r.palette.length, okc = c => c === null || c === undefined || c === -1 || (Number.isInteger(c) && c >= 0 && c < P);
+export const bad = r => { const B = []; const n = r.stats.bars, P = r.palette.length, okc = c => c === null || c === undefined || c === -1 || (Number.isInteger(c) && c >= 0 && c < P);
   for (const p of r.plots) { if (p.values.some(v => v !== null && !Number.isFinite(v))) B.push('valor'); if (p.ci ? p.ci.some(c => !okc(c)) : !okc(p.cc)) B.push('color'); if (p.values.length > n + 500) B.push('largo'); }
   for (const f of r.fills) for (const q of [f.a, f.b]) if (!(q.kind === 'plot' ? r.plots[q.id] : r.hlines[q.id])) B.push('relleno'); for (const s of r.shapes) for (const q of s.pts) if (!Number.isFinite(q[0])) B.push('forma'); return [...new Set(B)]; };
-const SETS = [['1h', candles(1200, 36e5, 64000)], ['15m', candles(1500, 9e5, 3.21, 99, .004)], ['4h', candles(1000, 144e5, .000412, 31, .013)], ['1d', candles(1000, 864e5, 172, 5, .03)]];
+export const SETS = [['1h', candles(1200, 36e5, 64000)], ['15m', candles(1500, 9e5, 3.21, 99, .004)], ['4h', candles(1000, 144e5, .000412, 31, .013)], ['1d', candles(1000, 864e5, 172, 5, .03)]];
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const VELAS = new Set(JSON.parse(fs.readFileSync(path.join(HERE, 'velas.json'), 'utf8'))), LARGO = candles(20000, 36e5, 64000, 77);
   const ok = {}, out = {}; let slow = [];
