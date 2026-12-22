@@ -654,13 +654,13 @@ Reglas: símbolos de Binance Spot terminados en USDT; temporalidades 1m,3m,5m,15
       <button type="button" class="bf-st" data-a="tab" data-k="ver" style="--i:3" title="Mejora">
         <svg class="bf-ic" viewBox="0 0 24 24"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.5 7.5 16.8l.9-5L4.8 8.3l5-.7z"/></svg>
         <b class="bf-big">v${b.mainV}</b><small>${nV} versión${nV === 1 ? '' : 'es'}${imp != null ? ` · <span class="${pc(imp)}">${imp >= 0 ? '+' : ''}${num(imp, 1)} % vs v${prev.v}</span>` : ''}</small>
-        <span class="bf-sub">${cyc(b).enabled ? 'se mejora solo cada día' : 'reglas fijas por ahora'}</span>
+        <span class="bf-sub">${b.uni || cyc(b).enabled ? 'se mejora solo cada día' : 'reglas fijas por ahora'}</span>
       </button>
     </div>
     <button type="button" class="bf-back bf-${st}" data-a="tab" data-k="ver" style="--bc:${col}" title="Lo que aprende vuelve al bot">
       <svg class="bf-loop" viewBox="0 0 1000 34" preserveAspectRatio="none"><path class="bf-l0" d="M880 0 V12 Q880 26 866 26 H134 Q120 26 120 12 V0"/><path class="bf-l1" d="M880 0 V12 Q880 26 866 26 H134 Q120 26 120 12 V0"/>
         <circle class="bf-lsp" r="3.2"><animateMotion dur="3.6s" repeatCount="indefinite" path="M880 0 V12 Q880 26 866 26 H134 Q120 26 120 12 V0"/></circle></svg>
-      <span class="bf-lesson"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg><b>${cyc(b).enabled ? 'Aprende de sí mismo' : 'Aprendizaje apagado'}</b>${lesson ? `<em>${esc(lesson)}</em>` : '<em>sus operaciones regresan como experiencia</em>'}</span>
+      <span class="bf-lesson"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg><b>${b.uni || cyc(b).enabled ? 'Aprende de sí mismo' : 'Aprendizaje apagado'}</b>${lesson ? `<em>${esc(lesson)}</em>` : '<em>sus operaciones regresan como experiencia</em>'}</span>
     </button>${healthBox(b, HL)}</div>`;
   }
   /* Versiones que salieron de un consejo, reentrenamiento u optimización */
@@ -692,7 +692,19 @@ Reglas: símbolos de Binance Spot terminados en USDT; temporalidades 1m,3m,5m,15
   }
   /* ───────── Cómo aprende el bot: el ciclo que se repite (opera → recuerda → analiza → prueba variantes → se queda con la mejor → vuelve a operar)
      con una luz que lo recorre, sus números reales y lo último que aprendió. Todo sale de lo guardado (versiones, experimentos, reentrenamiento). */
+  /* Bots del Screener: qué aprendió cada uno, moneda por moneda (notas, en observación, stop y take profit) */
+  function uniLearn(b) {
+    const D = uniD.get(b.id), wrap = x => `<div class="bl-box ul"><h4>Lo que va aprendiendo</h4>${x}</div>`; if (!D) return wrap(note('Aún no llega su primera vuelta del servidor.'));
+    const l = D.s.filter(s => !s.out), off = l.filter(s => s.off), nm = s => esc(s.sym.replace('USDT', '')), liveN = s => s.cash - s.capital + (s.open ? s.open.unreal || 0 : 0), nOf = s => s.ledger.length + (s.old ? s.old.n : 0);
+    const COL = {pausa: '#f06b79', vuelve: '#20bf9f', racha: '#f0b90b', ajuste: '#548fff', estudio: '#7c5cff'}, LAB = {pausa: 'Deja de operar', vuelve: 'Vuelve', racha: 'Mala racha', ajuste: 'Stop y TP', estudio: 'Mejores y peores'};
+    const ev = (D.notes || []).slice().reverse(), row = x => `<div class="bd-ev"><i style="background:${COL[x.k] || '#8796ab'}"></i><div><b>${LAB[x.k] || 'Nota'}</b><small>${esc(x.text)}</small></div><time>${dt(x.t)}</time></div>`;
+    const rows = l.slice().sort((a, c) => (!!c.off - !!a.off) || ((c.lr ? c.lr.h : 0) - (a.lr ? a.lr.h : 0))), hist = s => !s.lr || s.lr.n < 10 ? '<span class="bl-dim">poco</span>' : `<span class="${cls(s.lr.h)}">${s.lr.h >= 0 ? 'bueno' : 'malo'}</span>`;
+    return wrap(`<div class="bl-parts"><div class="bl-part"><b>Operando</b><span>${l.length - off.length}</span><small>monedas</small></div><div class="bl-part"><b>En observación</b><span class="${off.length ? 'neg' : ''}">${off.length}</span><small>${off.length ? off.slice(0, 6).map(nm).join(', ') + (off.length > 6 ? '…' : '') : 'ninguna'}</small></div></div>
+      ${ev.length ? ev.slice(0, 6).map(row).join('') : note('Todavía sin notas: hace su primer estudio hoy.')}${ev.length > 6 ? `<details class="pv-what"><summary>Ver todas las notas (${ev.length})</summary>${ev.slice(6).map(row).join('')}</details>` : ''}
+      <details class="pv-what"><summary>Moneda por moneda</summary><div class="bl-scroll"><table class="bl-t"><thead><tr><th>Moneda</th><th>Historial</th><th>Stop</th><th>TP 1 / 2 / 3</th><th>En vivo</th></tr></thead><tbody>${rows.map(s => `<tr><td>${nm(s)}${s.off ? ' <small class="neg">observando</small>' : ''}</td><td>${hist(s)}</td><td>${s.lr ? s.lr.sl : 1}×</td><td>${(s.lr ? s.lr.tp : [1.5, 2.5, 4]).join(' / ')}×</td><td class="${cls(liveN(s))}">${money(liveN(s))} <small class="bl-dim">${nOf(s)} op.</small></td></tr>`).join('')}</tbody></table></div>${note('Las × son veces el ATR (lo que suele moverse la moneda en una vela). El historial son las señales pasadas de esta temporalidad, con comisiones.')}</details>`);
+  }
   function learnLoop(b, run) {
+    if (b.uni) return uniLearn(b);
     const c = cyc(b), lv = liveOf(b), m = run && run.metrics, trades = lv ? lv.nClosed : m ? m.n : 0, exps = (b.optHistory || []).length, nV = b.versions.length;
     const firstRun = b.versions.map(v => runOf(b, v.v)).find(Boolean), gain = m && firstRun && firstRun !== run ? m.retPct - firstRun.metrics.retPct : null;
     const every = c.everyHours >= 168 ? 'cada semana' : c.everyHours >= 72 ? 'cada 3 días' : 'cada día', last = b.server && b.server.at;

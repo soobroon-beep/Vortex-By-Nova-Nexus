@@ -16,8 +16,8 @@ let Pine = null; try { Pine = require('../pine.js'); } catch {}
 function catalogScripts() { try { const vm = require('vm'), fs = require('fs'), ctx = {}; vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'catalog.js'), 'utf8'), ctx); return (ctx.CCTCatalog || []).map(c => ({id: 'cat:' + c.id, name: c.name, code: c.code, builtin: true})); } catch { return []; } }
 const BASES = ['https://data-api.binance.vision/api/v3', 'https://api.binance.com/api/v3']; // los runners de GitHub no siempre llegan a api.binance.com
 
-async function history(sym, itv, count) { // velas CERRADAS, paginadas hacia atrás
-  const want = Math.min(8000, Math.max(200, count | 0)), out = []; let end = Date.now();
+async function history(sym, itv, count, max) { // velas CERRADAS, paginadas hacia atrás
+  const want = Math.min(max || 8000, Math.max(200, count | 0)), out = []; let end = Date.now();
   while (out.length < want) {
     let raw = null; for (const base of BASES) { try { const r = await fetch(`${base}/klines?symbol=${encodeURIComponent(sym)}&interval=${itv}&limit=1000&endTime=${end}`); if (r.ok) { raw = await r.json(); break; } } catch {} }
     if (!raw) { // Binance no responde: velas guardadas por VORTEX o el mismo par de otro exchange (Bybit, OKX, BingX, MEXC…)
@@ -202,10 +202,11 @@ function adoptServer(b, srvPaper) {
 async function runUni(u, db, b, S, getCandles, now) {
   const v = (b.versions || []).find(x => x.v === b.mainV); if (!v) return 0; const spec = B.normalizeSpec(v.spec), iv = B.IV_MS[spec.interval], ref = u.collection('data').doc('botlab_server_' + b.id), d0 = await ref.get();
   let D = null; if (d0.exists) D = JSON.parse(unpackStr(d0.data().items)); /* si no se puede leer, falla y no se pisa */
-  const on = b.uniOn !== false && b.status !== 'paused', slot = Math.floor(now / iv); if (D && D.slot === slot && D.on === on && D.v === b.mainV && !D.retry) return 0; // aún no cierra una vela nueva
+  const on = b.uniOn !== false && b.status !== 'paused', slot = Math.floor(now / iv); let L = null; try { const l = await u.collection('data').doc('botlab_learn_' + b.id).get(); if (l.exists) L = JSON.parse(l.data().items); } catch {} // lo que aprendió (scripts/bots-learn.js)
+  if (D && D.slot === slot && D.on === on && D.v === b.mainV && !D.retry && !(L && D.lat !== L.at)) return 0; // aún no cierra una vela nueva
   let top = on ? (await require('./discord-screener.js').topSymbols(spec.universe)).map(t => t.symbol) : [];
   if (on && D && top.length < spec.universe * .6) { const l = D.s.filter(s => !s.out).map(s => s.sym); if (l.length > top.length) top = l; } // Binance no dio la lista: se sigue con la anterior
-  const r = await U.round(D, b, spec, top, on, getCandles, {nova: globalThis.NovaNexus, gate: ss => RK.gateFor(S.risk, ss, now)}, now);
+  const r = await U.round(D, b, spec, top, on, getCandles, {learn: L, nova: globalThis.NovaNexus, gate: ss => RK.gateFor(S.risk, ss, now)}, now);
   await ref.set({items: 'gz1:' + require('zlib').gzipSync(Buffer.from(JSON.stringify(r.doc), 'utf8')).toString('base64'), at: now});
   console.log(`· bot del Screener ${spec.interval}: ${r.stepped} monedas revisadas, ${r.opened.length} entradas, ${r.closed.length} cierres${r.failed ? `, ${r.failed} sin velas` : ''}`);
   if (r.opened.length + r.closed.length) { // UN solo aviso por vuelta con todo junto (serían decenas al día)
