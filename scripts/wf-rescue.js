@@ -11,6 +11,7 @@ const JOBS = [
   {wf: 'news.yml', every: 190 * M},            // Noticias y calendario, cada 3 h
   {wf: 'claudio-nightly.yml', daily: [6, 15]}, // Claudio · revisión nocturna, 00:15 Ciudad de México
   {wf: 'brain-learn.yml', daily: [9, 20]},     // Cerebro · aprendizaje nocturno, 3:20 a. m.
+  {wf: 'atlas-learn.yml', every: 32 * 24 * H},  // Atlas · estudio mensual
   {wf: 'backup-firestore.yml', daily: [9, 41]} // Respaldo cifrado, 3:41 a. m.
 ];
 const lastAt = runs => runs.reduce((m, r) => Math.max(m, Date.parse(r && r.created_at) || 0), 0);

@@ -11,7 +11,7 @@ const unz = v => typeof v === 'string' && v.startsWith('gz1:') ? zlib.gunzipSync
     let S; try { S = JSON.parse(unz(u.data().items)); } catch { continue; }
     for (const b of (S.bots || []).filter(b => b && b.uni && b.uniOn !== false && b.status !== 'archived' && b.status !== 'paused')) {
       try { const ref = u.ref.parent.doc('botlab_learn_' + b.id), old = await ref.get(), now = Date.now(); if (process.env.FORCE !== '1' && old.exists && now - old.data().at < 23 * 36e5) continue;
-        const spec = B.normalizeSpec(b.versions.find(v => v.v === b.mainV).spec); top = top || (await topSymbols(50)).map(t => t.symbol); const sd = await u.ref.parent.doc('botlab_server_' + b.id).get(), D = sd.exists ? JSON.parse(unz(sd.data().items)) : {s: []};
+        const spec = B.normalizeSpec(b.versions.find(v => v.v === b.mainV).spec); if (spec.learn === 'atlas') continue; // Atlas aprende por su lado (scripts/atlas-learn.js) top = top || (await topSymbols(50)).map(t => t.symbol); const sd = await u.ref.parent.doc('botlab_server_' + b.id).get(), D = sd.exists ? JSON.parse(unz(sd.data().items)) : {s: []};
         const L = await U.learn(spec, top.slice(0, spec.universe).concat(D.s.map(s => s.sym)), (s, i, n) => history(s, i, n, 17000), globalThis.NovaNexus, now); if (!L || Object.keys(L.by).length < 10) { console.log(`· ${spec.interval}: pocas velas, se queda lo anterior`); continue; }
         await ref.set({items: JSON.stringify(L), at: now}); done++; const v = Object.values(L.by); console.log(`· estudio ${spec.interval}: ${v.length} monedas · ${v.filter(x => x.h >= 0).length} con buen historial · en ${Math.round((Date.now() - now) / 1000)} s`);
       } catch (e) { console.log('· estudio: ' + String(e.message || e).slice(0, 160)); }

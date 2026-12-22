@@ -1,0 +1,21 @@
+name: Atlas · estudio mensual
+# Vuelve a entrenar la IA de Atlas con velas nuevas; solo cambia de versión si la nueva gana en los últimos 4 meses, que ninguna vio.
+# Si GitHub se salta el horario, lo lanza el Motor (scripts/wf-rescue.js).
+on:
+  schedule: [{cron: '40 7 2 * *'}]
+  workflow_dispatch:
+    inputs:
+      dry: {description: '1 = solo comparar', default: '0'}
+permissions: {contents: read}
+concurrency: {group: atlas-learn, cancel-in-progress: false}
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund firebase-admin@12 >/dev/null 2>&1
+      - run: node --max-old-space-size=6000 scripts/atlas-learn.js
+        env: {DRY: '${{ inputs.dry }}', FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'}

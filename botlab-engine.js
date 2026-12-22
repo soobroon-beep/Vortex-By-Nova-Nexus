@@ -38,6 +38,7 @@
     novaBuy: {label: 'Señal de COMPRA de Nova Nexus (1 = hay señal en esa vela)', nova: true}, novaSell: {label: 'Señal de VENTA de Nova Nexus (1 = hay señal)', nova: true},
     user: {label: 'Indicador mío (señal o serie)', user: true},
     novaSigBuy: {label: 'Señal LONG del indicador Nova Nexus', nova: true}, novaSigSell: {label: 'Señal SHORT del indicador Nova Nexus', nova: true},
+    atlasBuy: {label: 'Atlas: entrar LONG'}, atlasSell: {label: 'Atlas: entrar SHORT'}, atlasUp: {label: 'Atlas: la IA ve tendencia alcista'}, atlasDown: {label: 'Atlas: la IA ve tendencia bajista'},
     novaScore: {label: 'Puntaje de la señal de Nova Nexus (1–5; 0 = sin señal)', nova: true}, novaRange: {label: 'Nova Nexus: mercado en RANGO (ADX < 25; 1 = sí)', nova: true}, novaOsc: {label: 'Nova Oscillator', nova: true}, novaFlux: {label: 'Flujo de dinero de Nova Nexus', nova: true}, novaAdx: {label: 'ADX de Nova Nexus', nova: true}, novaBull: {label: 'Nova Nexus: precio sobre la nube EMA (1 = sí)', nova: true}
   };
   const OPS = {gt: 'es mayor que', lt: 'es menor que', gte: 'es mayor o igual que', lte: 'es menor o igual que', crossUp: 'cruza hacia ARRIBA a', crossDown: 'cruza hacia ABAJO a', is: 'está activa'};
@@ -56,7 +57,10 @@
       case 'hh': s = highest(C.map(x => x.h), P.n); break; case 'll': s = lowest(C.map(x => x.l), P.n); break; case 'num': s = C.map(() => +P.v); break;
       case 'user': { const u = ctx.user && ctx.user[o.sid + '|' + o.src]; if (!u) throw new Error('Falta la serie del indicador «' + (o.sname || o.sid) + '». Ejecuta el backtest desde el laboratorio.'); s = u; break; }
       default:
-        if (/^nova/.test(o.k)) {
+        if (/^atlas/.test(o.k)) { // señales que ya calculó el servidor (scripts/atlas-run.js); la fórmula es privada y no corre aquí
+          const m = ctx.nova && ctx.nova.atlas && ctx.nova.atlas(ctx.sym); if (!m) throw new Error('Las señales de Atlas las calcula el servidor: este bot se mide con su simulación en vivo');
+          const f = {atlasBuy: x => x.a > 0, atlasSell: x => x.a < 0, atlasUp: x => x.u, atlasDown: x => x.d}[o.k]; s = C.map(c => { const x = m.get(c.t); return x && f(x) ? 1 : 0; });
+        } else if (/^nova/.test(o.k)) {
           const nn = ctx.nova && ctx.nova.compute; if (!nn) throw new Error('Nova Nexus no está disponible en este entorno');
           const r = ctx.novaRes || (ctx.novaRes = nn(C, ctx.novaOpts || {})), flat = a => C.map((_, i) => isNum(a && a[i]) ? a[i] : NA);
           s = o.k === 'novaBuy' || o.k === 'novaSigBuy' ? C.map((_, i) => (r.bySignal[i] && r.bySignal[i].side === 'buy') ? 1 : 0) : o.k === 'novaSell' || o.k === 'novaSigSell' ? C.map((_, i) => (r.bySignal[i] && r.bySignal[i].side === 'sell') ? 1 : 0)
@@ -131,7 +135,7 @@
   const utcDay = t => Math.floor(t / 864e5);
   function backtest(candles, specIn, opts) {
     opts = opts || {}; const spec = normalizeSpec(specIn), v = validateSpec(spec); if (!v.ok) throw new Error('Estrategia inválida: ' + v.errors.join('; '));
-    const C = candles, N = C.length, r = spec.risk, fee = spec.costs.feePct / 100, slip = spec.costs.slipPct / 100, fundR = (isNum(spec.costs.fundPct) ? spec.costs.fundPct : FUND_PCT) / 100, ctx = {cache: {}, nova: opts.nova || root.NovaNexus, novaOpts: opts.novaOpts, user: opts.user || null};
+    const C = candles, N = C.length, r = spec.risk, fee = spec.costs.feePct / 100, slip = spec.costs.slipPct / 100, fundR = (isNum(spec.costs.fundPct) ? spec.costs.fundPct : FUND_PCT) / 100, ctx = {cache: {}, sym: spec.symbol, nova: opts.nova || root.NovaNexus, novaOpts: opts.novaOpts, user: opts.user || null};
     if (N < 60) throw new Error('Hacen falta al menos 60 velas para evaluar una estrategia');
     if (spec.kind) return backtestKind(C, spec, opts, fee, slip);
     const atrS = series(C, {k: 'atr', n: r.atrLen}, ctx), ema200 = series(C, {k: 'ema', n: 200}, ctx), volR = series(C, {k: 'volRatio', n: 20}, ctx);
@@ -328,6 +332,11 @@
     s.risk = Object.assign(s.risk, {capital: 10000, riskPct: 1, maxLeverage: 5, atrLen: 14, sl: {type: 'atr', v: 1}, tp: null, ladder: [1.5, 2.5, 4], flip: true, trail: null, maxBars: 0, maxDailyLossPct: 0, maxDrawdownPct: 0});
     s.costs = {feePct: 0.05, slipPct: 0.03}; return s;
   }
+  function atlasSpec(name, itv) {
+    const s = defaultSpec(); Object.assign(s, {name, symbol: 'BTCUSDT', universe: 50, learn: 'atlas', interval: itv, sides: 'both', entry: {long: [{a: {k: 'atlasBuy'}, op: 'is'}], short: [{a: {k: 'atlasSell'}, op: 'is'}]}, exit: {long: [{a: {k: 'atlasDown'}, op: 'is'}], short: [{a: {k: 'atlasUp'}, op: 'is'}]}});
+    s.risk = Object.assign(s.risk, {capital: 10000, riskPct: 1, maxLeverage: 5, atrLen: 100, sl: {type: 'atr', v: 4}, tp: null, trail: {type: 'atr', v: 5}, maxBars: 0, maxDailyLossPct: 0, maxDrawdownPct: 0});
+    s.costs = {feePct: 0.05, slipPct: 0.03}; return s;
+  }
   const kindSpec = (kind, name, o) => Object.assign(defaultSpec(), {name, kind, symbol: 'BTCUSDT', interval: '15m', costs: {feePct: .05, slipPct: .03, makerPct: .02}}, {[kind]: Object.assign({}, KD() ? KD().DEF[kind] : {}, o)});
   const PRESETS = {
     dcaBasico: () => kindSpec('dca', 'DCA con stop', {slPct: 18, stepPct: 1.8, soMax: 5}),
@@ -370,6 +379,7 @@
         risk: {capital: 10000, riskPct: 1, sizePct: 10, maxLeverage: 5, atrLen: 14, sl: {type: 'atr', v: 3}, tp: {type: 'atr', v: 3}, trail: null, maxBars: 96, minBars: 4, maxDailyLossPct: 6, maxDrawdownPct: 25}, costs: {feePct: 0.05, slipPct: 0.03}}); },
     /* NOVA 15 minutos / 1 hora / 4 horas (dic 2026, pedidos por Víctor): copian las señales LONG/SHORT que marca el indicador Nova Nexus, sin ningún
        filtro, en las 50 monedas del Screener. SL y TP del propio indicador (1 / 1.5 / 2.5 / 4× ATR) con stop escalonado. Solo pueden aprender el stop (learn: 'sl'). */
+    atlas1h: () => atlasSpec('Atlas 1 hora', '1h'), atlas4h: () => atlasSpec('Atlas 4 horas', '4h'),
     nova15m: () => novaSigSpec('Nova 15 minutos', '15m'), nova1h: () => novaSigSpec('Nova 1 hora', '1h'), nova4h: () => novaSigSpec('Nova 4 horas', '4h'),
     macdTrend: () => Object.assign(defaultSpec(), {name: 'Tendencia + MACD', entry: {long: [{a: {k: 'close'}, op: 'gt', b: {k: 'ema', n: 200}}, {a: {k: 'macd'}, op: 'crossUp', b: {k: 'macdSignal'}}], short: []}, exit: {long: [{a: {k: 'macd'}, op: 'crossDown', b: {k: 'macdSignal'}}], short: []}})
   };

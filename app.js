@@ -4535,7 +4535,7 @@ function renderCore() {
   // que se coloca varias decenas de barras después de la última vela). Se mide con lo que el script realmente genera, así que no se reserva nada si no hay nada ahí.
   const aheadBars = (() => {
     let m = 0; const N = n - 1, f = v => { if (Number.isFinite(v) && v > N && v < N + 400 && v - N > m) m = v - N; };
-    for (const {r} of pOver) { for (const b of r.boxes || []) { f(b.l); f(b.r); } for (const l of r.lines || []) { f(l.x1); f(l.x2); } for (const l of r.labels || []) f(l.x); for (const pl of r.polylines || []) for (const q of pl.pts || []) f(q && q[0]); }
+    for (const {p, r} of pOver) { const q = window.CCTOrbita ? CCTOrbita.ahead(p, r, w - left - right) : null; if (q != null) { f(N + q); continue; } for (const b of r.boxes || []) { f(b.l); f(b.r); } for (const l of r.lines || []) { f(l.x1); f(l.x2); } for (const l of r.labels || []) f(l.x); for (const pl of r.polylines || []) for (const q of pl.pts || []) f(q && q[0]); }
     return m;
   })();
   // Margen estable: guarda cuántas barras «futuras» dibuja cada script y, mientras el script aún se calcula (tarda unos segundos), reserva ese mismo margen
@@ -4567,6 +4567,7 @@ function renderCore() {
   for (let i = lo; i < hi; i++) { if (candles[i].l < min) min = candles[i].l; if (candles[i].h > max) max = candles[i].h; }
   const pineOff = [];
   for (const {r} of pOver) { const c = CCTPineDraw.contrib(r, lo, hi, min, max); if (Number.isFinite(c.min)) { min = Math.min(min, c.min); max = Math.max(max, c.max); } pineOff.push(...c.off); }
+  if (window.CCTOrbita && hi >= n) [min, max] = CCTOrbita.fit(pOver, min, max); // las zonas de Atlas que quedan cerca entran en la vista
   // cajas dibujadas en barras «futuras» (el perfil de volumen): su rango de precios entra en el autoajuste para que se vean todos los niveles y no solo los que caen en las velas visibles
   for (const {r} of pOver) for (const b of r.boxes || []) { if (Math.max(b.l, b.r) > n + .5 && Math.max(b.l, b.r) < n + 400 && Number.isFinite(b.t) && Number.isFinite(b.b) && b.t > min / 3 && b.t < max * 3 && b.b > min / 3 && b.b < max * 3) { min = Math.min(min, b.t, b.b); max = Math.max(max, b.t, b.b); } }
   const overlays = [];
@@ -4711,7 +4712,7 @@ function renderCore() {
     g.stroke(); g.setLineDash([]);
   }
   if (stdOn('psar') && ind.psar) { const P = ind.psar, cu = sp('psar', 'up'), cd = sp('psar', 'down'), rr = clamp(step * .22, 1.3, 3); for (let i = lo; i < hi; i++) { if (P.v[i] == null) continue; g.fillStyle = P.dir[i] > 0 ? cu : cd; g.beginPath(); g.arc(X(i), Y(P.v[i]), rr, 0, 7); g.fill(); } }
-  if (window.CCTOrbita) CCTOrbita.sync(pOver.filter(x => CCTOrbita.is(x.p)), {right: Math.round(w - left - plotW - (vpOn ? 0 : pineG)), top: Math.round(plotTop), bottom: Math.round(h - plotTop - plotH), ctx: n ? {sym: symOf(state.symbol), tf: state.interval, t: candles[n - 1].t, candles} : null, leg: legOpen, unleg: () => { const b = $('#legToggle') || document.querySelector('.leg-toggle'); if (b && legOpen) b.click(); }}); // Órbita y Quásar: su lectura va en un panel aparte, no sobre las velas (orbita.js)
+  if (window.CCTOrbita) CCTOrbita.sync(pOver.filter(x => CCTOrbita.is(x.p)), {right: Math.round(w - left - plotW - (vpOn ? 0 : pineG)), top: Math.round(plotTop), bottom: Math.round(h - plotTop - plotH), ctx: n ? {key: state.symbol, sym: symOf(state.symbol), tf: state.interval, t: candles[n - 1].t, candles} : null, leg: legOpen, unleg: () => { const b = $('#legToggle') || document.querySelector('.leg-toggle'); if (b && legOpen) b.click(); }}); // Órbita y Quásar: su lectura va en un panel aparte, no sobre las velas (orbita.js)
   for (const {p: p0, r} of pOver) CCTPineDraw.draw(g, window.CCTOrbita && CCTOrbita.is(p0) ? Object.assign({}, r, {tables: []}) : r, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, zoneBack: true});
   if (window.CCTOrbita) for (const x of pOver) CCTOrbita.draw(g, x, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, light: document.body.classList.contains('light')}); // mapa de Atlas (atlas.js)
   for (const {r, stale} of pSub.concat(pTop)) if (r.strategy && !stale) CCTPineDraw.drawTrades(g, r.strategy, {X, Y, lo, hi, candles}); // estrategias con panel propio: las operaciones se marcan igual sobre el precio
@@ -6766,6 +6767,15 @@ async function pineRunFull(code, opts) {
   return res;
 }
 const codeDraft = new Map();
+/* Lo que Atlas necesita de la app (atlas.js y atlas-radar.js) */
+window.CCT_atlasHost = {main: !PANE, img: b => symIcon(b), list: () => state.symbols.slice(), uid: () => (fbUser && fbUser.uid) || '',
+  can: () => !!((scripts.find(x => x.id === 'cat:nova-atlas') || {}).code),
+  async doc(id) { if (PANE || !db || !fbUser) return null; const sn = await db.collection('pro').doc(id).get(); return sn.exists ? sn.data() : null; },
+  async calc(key, tf) { // corre Atlas sobre otra moneda o temporalidad, solo con velas cerradas
+    const code = (scripts.find(x => x.id === 'cat:nova-atlas') || {}).code, ms = {'1h': 36e5, '4h': 144e5}[tf]; if (!code || !ms) return null;
+    const cs = (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); if (cs.length < 260) return null;
+    const r = await pineRunFull(code, {cs, interval: tf, symbol: key.includes('@') ? key : symOf(key), inputs: {}, name: 'Atlas', timeLimitMs: 20000}); return r && r.ok && r.tables && r.tables.length ? {d: CCTAtlasCore.read(r), cs} : null; },
+  open(key, tf) { if (INTERVALS.includes(tf)) state.interval = tf; const p = state.pine.find(x => x.sid === 'cat:nova-atlas'); if (p) p.on = true; else if (state.pine.length < 12) state.pine.unshift({sid: 'cat:nova-atlas', on: true, inputs: {}}); wlAdd(key); renderFrames(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); selectSymbol(key); }};
 async function pineRunOne(p) {
   if (pineBusy[p.sid]) { pineDirty[p.sid] = true; return; }
   const sc0 = scripts.find(x => x.id === p.sid); if (sc0 && sc0.lazy && !sc0.code) await ossLoad(sc0);
