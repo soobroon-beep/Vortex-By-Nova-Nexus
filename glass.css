@@ -2808,21 +2808,22 @@ small .ex-logo:not([class*=" ex-"]){color:var(--muted)}
 .ex-kill{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;margin-bottom:12px;background:color-mix(in srgb,var(--red) 14%,transparent)}.ex-kill small{display:block;font-size:12px;color:var(--muted)}.ex-k summary{cursor:pointer}.ex-k summary small{display:block;font-size:12px;color:var(--muted)}.ex-how{padding-left:18px;font-size:12.5px;line-height:1.55}.ex-w{margin:-2px 2px 12px;line-height:1.5}
 .ex-h .bl-mini:disabled{opacity:.4;cursor:default}
 
-/* Tablero de «Nova Nexus · Órbita» (orbita.js) */
-.orb-panel{position:absolute;z-index:6;right:calc(var(--orb-r,70px) + 8px);top:calc(var(--orb-t,0px) + 10px);max-width:calc(100% - var(--orb-r,70px) - 16px);border-radius:14px;background:rgba(10,14,22,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.09);color:var(--text);font-size:12px;overflow:hidden}
-.orb-panel.open{width:300px}
-.orb-panel.izq{right:auto;left:10px;top:calc(var(--orb-t,0px) + 112px)}
-.orb-panel.abajo{top:auto;bottom:calc(var(--orb-bt,30px) + 10px)}
-.orb-panel.izq.abajo{left:64px}
-.orb-h{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.orb-h b{font-size:15px;letter-spacing:.02em}.orb-n{font-weight:700;font-variant-numeric:tabular-nums}
-.orb-s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
-.orb-c{display:inline-flex;opacity:.6;transition:transform .2s}.orb-panel.open .orb-c{transform:rotate(180deg)}
-.orb-b{padding:2px 10px 8px;border-top:1px solid rgba(255,255,255,.07)}
-.orb-r{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:21px;line-height:1.25}
-.orb-k,.orb-x{color:var(--muted,#8a94a6);font-size:11.5px}.orb-x{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.orb-v{font-weight:600;font-size:11.5px}
+/* Lectura de «Órbita» y «Quásar» (orbita.js) */
+.vxi{position:absolute;z-index:6;display:flex;flex-direction:column;gap:8px;align-items:flex-end;right:calc(var(--orb-r,70px) + 8px);top:calc(var(--orb-t,0px) + 10px);max-width:calc(100% - var(--orb-r,70px) - 16px);pointer-events:none}
+.vxi>*{pointer-events:auto}.vxi button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.vxi.izq{right:auto;left:10px;align-items:flex-start;top:calc(var(--orb-t,0px) + 112px)}.vxi.abajo{top:auto;bottom:calc(var(--orb-bt,30px) + 10px)}.vxi.izq.abajo{left:64px}
+.qs-panel,.orb-panel{color:var(--text);font-size:12px}
+.qs-panel,.orb-b{background:rgba(10,14,22,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);border-radius:18px}
+.orb-panel{display:flex;align-items:flex-start;gap:8px}.orb-dial{position:relative;width:118px;height:118px;padding:0;border-radius:50%;background:radial-gradient(circle,rgba(10,14,22,.82) 55%,rgba(10,14,22,.35) 72%,transparent 74%)!important}
+.orb-dial svg{width:100%;height:100%;display:block}.o-path{fill:none;stroke:var(--text);opacity:.28;stroke-dasharray:1 6;stroke-linecap:round;stroke-width:1.6}.o-track{fill:none;stroke:var(--text);opacity:.1;stroke-width:6}.o-arc{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;transition:stroke-dasharray .5s}.o-planet{fill:currentColor}
+.orb-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.orb-mid b{font-size:15px;letter-spacing:.03em}.orb-mid span{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}.orb-mid small{font-size:9.5px;color:var(--muted)}
+.orb-b{width:290px;padding:8px 12px}.orb-r{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:21px;line-height:1.25}.orb-k,.orb-x{color:var(--muted);font-size:11.5px}.orb-x{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.orb-v{font-weight:600;font-size:11.5px}
 .orb-m{display:inline-flex;gap:3px}.orb-m i{width:9px;height:4px;border-radius:2px;background:rgba(140,150,170,.28)}
-.light .orb-panel{background:rgba(255,255,255,.82);border-color:rgba(20,40,80,.12)}.light .orb-b{border-color:rgba(20,40,80,.1)}
-@media(max-width:899px){.orb-panel,.orb-panel.izq,.orb-panel.abajo,.orb-panel.izq.abajo{top:calc(var(--orb-t,0px) + 44px);bottom:auto;left:auto;right:calc(var(--orb-r,60px) + 6px)}.orb-panel:not(.open) .orb-s{display:none}.orb-panel:not(.open) .orb-h{min-height:32px;padding:3px 9px}.orb-panel.open{width:min(300px,calc(100% - var(--orb-r,60px) - 16px))}}
-@media(prefers-reduced-motion:reduce){.orb-c{transition:none}}
+.qs-panel.open{width:252px}.qs-h{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 13px!important;text-align:left}.qs-h b{font-size:14px;letter-spacing:.04em}.qs-p{font-weight:600;font-variant-numeric:tabular-nums}
+.qs-core{width:9px;height:9px;border-radius:50%;background:var(--qs);box-shadow:0 0 0 3px color-mix(in srgb,var(--qs) 22%,transparent);flex:none}
+.qs-t{display:inline-flex;gap:4px;margin-left:auto;padding-left:4px}.qs-t i{width:5px;height:14px;border-radius:3px;background:rgba(140,150,170,.3)}.qs-t .u{background:#19d3a2}.qs-t .d{background:#ff4d7d}
+.qs-b{padding:0 13px 11px}.qs-r{display:flex;align-items:baseline;gap:8px;min-height:22px;font-size:12px}.qs-r span{color:var(--muted);flex:1}.qs-r b{font-weight:600;font-variant-numeric:tabular-nums}.qs-r em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.qs-ai{margin:7px 0 0;font-size:12px;line-height:1.5}.qs-ask{margin-top:7px;padding:4px 0!important;font-size:12px!important;font-weight:600!important;color:var(--accent,#5b8cff)!important}.qs-ask:disabled{opacity:.6;cursor:default}
+.light :is(.qs-panel,.orb-b){background:rgba(255,255,255,.84);border-color:rgba(20,40,80,.12)}.light .orb-dial{background:radial-gradient(circle,rgba(255,255,255,.9) 55%,rgba(255,255,255,.4) 72%,transparent 74%)!important}
+@media(max-width:899px){.vxi,.vxi.izq,.vxi.abajo,.vxi.izq.abajo{top:calc(var(--orb-t,0px) + 44px);bottom:auto;left:auto;right:calc(var(--orb-r,60px) + 6px);align-items:flex-end}.qs-h{min-height:32px;padding:3px 10px!important}.orb-dial{width:88px;height:88px}.orb-mid b{font-size:12px}.orb-mid span{font-size:10.5px}.orb-mid small{font-size:8.5px}.orb-panel{flex-direction:column;align-items:flex-end}.orb-b{width:min(290px,calc(100vw - 80px))}}
+@media(prefers-reduced-motion:reduce){.o-arc{transition:none}}

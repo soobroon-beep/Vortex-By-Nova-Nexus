@@ -3,7 +3,8 @@ const fs = require('fs');
 const items = [
   {id: 'nova-lite', file: 'nova-lite.pine', tier: 'free', name: 'Nova LITE · Smart Money Concepts', desc: 'Estructura de mercado (BOS / CHoCH con barridos), order blocks volumétricos con actividad de compra y venta, breakers, FVG, EMA Cloud y señales'},
   {id: 'nova-nexus', tier: 'pro', file: 'nova-nexus.pine', name: 'Nova Nexus', desc: 'Tu script original completo: todas sus entradas, colores y opacidades configurables (estrategias Mobile / Cloud / SMC incluidas)'},
-  {id: 'nova-orbita', tier: 'pro', file: 'nova-orbita.pine', name: 'Nova Nexus · Órbita', desc: 'Indicador completo: dirección, fuerza y edad del movimiento, nube de 100, volumen, Fibonacci, temporalidades mayores, Bitcoin y futuros en un solo tablero, con señales LONG / SHORT'},
+  {id: 'nova-quasar', tier: 'pro', file: 'nova-quasar.pine', name: 'Nova Nexus · Quásar', desc: 'Lo esencial en una sola línea: dirección, cuándo entrar y dónde salir. Con IA entrenada que proyecta cuánto espacio puede recorrer el precio y lectura explicada con IA'},
+  {id: 'nova-orbita', tier: 'pro', file: 'nova-orbita.pine', name: 'Nova Nexus · Órbita', desc: 'Cada movimiento dibujado como una órbita y un dial que junta fuerza, dirección y edad del movimiento, con señales LONG / SHORT'},
   {id: 'nova-osc', tier: 'pro', file: 'nova-oscillator.pine', name: 'Nova Oscillator 1.1', desc: 'Oscilador Flux + Momentum, medidores, squeeze, divergencias, cinta de fuerza y tabla institucional'},
   {id: 'nova-sig', tier: 'pro', file: 'nova-signals.pine', name: 'Nova Nexus · Señales iA 2.7', desc: 'Señales BUY / SELL con score de 1 a 5 estrellas, cooldown, divergencias y niveles TP1-TP3 / SL por ATR, con tabla de score'},
   {id: 'nova-scr', tier: 'pro', file: 'nova-screener.pine', name: 'Nova Screener 40 Cryptos', desc: 'Tabla de 40 criptos con señal, score y persistencia (se rellena con 40 pares de Binance; cámbialos en ⚙)'}

@@ -1,39 +1,70 @@
-/* VORTEX · Tablero de «Nova Nexus · Órbita»
-   Muestra la tabla del indicador como panel de cristal sobre el gráfico (en lugar de dibujarla encima de las velas).
-   Se pliega a una píldora con la dirección; en el celular empieza plegado. Solo presenta lo que el indicador ya calculó. */
+/* VORTEX · Lectura visual de los indicadores «Nova Nexus · Órbita» y «Nova Nexus · Quásar»
+   Órbita: un dial donde el arco es la fuerza de la dirección y el planeta recorre la edad del movimiento.
+   Quásar: una cápsula con lo esencial y un botón para que la IA de VORTEX lo explique.
+   Aquí solo se presenta lo que cada indicador ya calculó. */
 (function () {
   'use strict';
-  const SID = 'cat:nova-orbita', KEY = 'vx_orbita_open';
+  const KEY = {orb: 'vx_orbita_open', qs: 'vx_quasar_open'}, SID = {orb: 'cat:nova-orbita', qs: 'cat:nova-quasar'}, NS = 'http://www.w3.org/2000/svg';
   const mobile = () => !(window.matchMedia && matchMedia('(min-width: 900px)').matches);
-  let el = null, last = null, open = null;
-  const isOpen = () => { if (open === null) { let v = null; try { v = localStorage.getItem(KEY); } catch {} open = v === null ? !mobile() : v === '1'; } return open; };
+  let box = null; const V = {orb: {}, qs: {}};
+  const kind = p => { const s = String((p && p.sid) || ''); return s.startsWith(SID.orb) ? 'orb' : s.startsWith(SID.qs) ? 'qs' : ''; };
+  const isOpen = k => { const v = V[k]; if (v.open === undefined) { let x = null; try { x = localStorage.getItem(KEY[k]); } catch {} v.open = x === null ? k === 'qs' && !mobile() : x === '1'; } return v.open; };
   const mk = (tag, cls, txt, color) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; if (color) e.style.color = color; return e; };
-  const remove = () => { if (el) el.remove(); el = null; last = null; };
-  function toggle() { open = !isOpen(); try { localStorage.setItem(KEY, open ? '1' : '0'); } catch {} const r = last; last = null; if (r) paint(r); }
-  function meter(txt, color) { // «●●●○○» → cinco barritas
-    const m = mk('span', 'orb-m'); m.setAttribute('role', 'img'); m.setAttribute('aria-label', (txt.match(/●/g) || []).length + ' de 5');
-    for (const ch of txt) { const i = mk('i'); if (ch === '●') i.style.background = color || 'currentColor'; m.appendChild(i); } return m;
+  const sv = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  function toggle(k) { V[k].open = !isOpen(k); try { localStorage.setItem(KEY[k], V[k].open ? '1' : '0'); } catch {} const r = V[k].last; V[k].last = null; if (r) paint(k, r); }
+  const rowsOf = res => { const rows = []; for (const c of res.tables[0].cells) (rows[c.r] = rows[c.r] || [])[c.c] = {t: String(c.text || ''), k: c.tci != null ? res.palette[c.tci] : ''}; return rows; };
+  const cell = (r, i) => (r && r[i]) || {t: '', k: ''};
+  function meter(txt, color) { const m = mk('span', 'orb-m'); m.setAttribute('role', 'img'); m.setAttribute('aria-label', (txt.match(/●/g) || []).length + ' de 5'); for (const ch of txt) { const i = mk('i'); if (ch === '●') i.style.background = color || 'currentColor'; m.appendChild(i); } return m; }
+
+  /* ── Órbita: dial ── */
+  function paintOrb(el, res) {
+    const rows = rowsOf(res), h = rows[0], dirT = cell(h, 0), n = parseInt(cell(h, 2).t, 10) || 0, age = rows.find(r => r && cell(r, 0).t === 'Edad'), m = /(\d+) de ~(\d+)/.exec(cell(age, 2).t), q = m ? Math.min(1.5, +m[1] / Math.max(1, +m[2])) / 1.5 : 0;
+    const R = 46, L = 2 * Math.PI * R, a = q * 2 * Math.PI * .92 - Math.PI / 2, late = cell(age, 1).t === 'Ya va tarde';
+    const b = mk('button', 'orb-dial'); b.type = 'button'; b.setAttribute('aria-expanded', String(isOpen('orb'))); b.setAttribute('aria-label', `Órbita: ${dirT.t} ${n} de 100. Movimiento ${cell(age, 1).t}, ${cell(age, 2).t}`); b.addEventListener('click', () => toggle('orb'));
+    const s = sv('svg', {viewBox: '0 0 132 132', 'aria-hidden': 'true'}); s.style.color = dirT.k || 'currentColor';
+    s.append(sv('circle', {cx: 66, cy: 66, r: 60, class: 'o-path'}), sv('circle', {cx: 66, cy: 66, r: R, class: 'o-track'}), sv('circle', {cx: 66, cy: 66, r: R, class: 'o-arc', 'stroke-dasharray': `${L * n / 100} ${L}`, transform: 'rotate(-90 66 66)'}));
+    const p = sv('circle', {cx: 66 + 60 * Math.cos(a), cy: 66 + 60 * Math.sin(a), r: 4.6, class: 'o-planet'}); if (late) p.style.fill = '#d9a441'; s.appendChild(p);
+    const c = mk('span', 'orb-mid'); c.append(mk('b', '', dirT.t, dirT.k), mk('span', '', String(n)), mk('small', '', cell(age, 1).t, late ? '#d9a441' : '')); b.append(s, c); el.appendChild(b);
+    if (!isOpen('orb')) return;
+    const l = mk('div', 'orb-b'); rows.slice(1).forEach(r => { if (!r) return; const d = mk('div', 'orb-r'), x = cell(r, 2); d.append(mk('span', 'orb-k', cell(r, 0).t), mk('span', 'orb-v', cell(r, 1).t, cell(r, 1).k), /[●○]/.test(x.t) ? meter(x.t, x.k) : mk('span', 'orb-x', x.t)); l.appendChild(d); }); el.appendChild(l);
   }
-  function paint(res) {
-    if (last === res && el) return; last = res;
-    const rows = []; for (const c of res.tables[0].cells) (rows[c.r] = rows[c.r] || [])[c.c] = {t: String(c.text || ''), k: c.tci != null ? res.palette[c.tci] : ''};
-    const h = rows[0] || [], g = i => h[i] || {t: '', k: ''};
-    if (!el) { el = mk('div', 'orb-panel'); for (const ev of ['pointerdown', 'dblclick', 'contextmenu']) el.addEventListener(ev, e => e.stopPropagation()); el.addEventListener('wheel', e => e.stopPropagation(), {passive: true}); }
-    const pos = String(res.tables[0].pos || ''); el.className = 'orb-panel' + (isOpen() ? ' open' : '') + (pos.includes('left') ? ' izq' : '') + (pos.includes('bottom') ? ' abajo' : '');
-    const head = mk('button', 'orb-h'); head.type = 'button'; head.setAttribute('aria-expanded', String(isOpen())); head.title = isOpen() ? 'Plegar tablero' : 'Abrir tablero'; head.addEventListener('click', toggle);
-    head.append(mk('b', '', g(0).t, g(0).k), mk('span', 'orb-n', g(2).t.replace('/100', ''), g(2).k), mk('span', 'orb-s', g(1).t, g(1).k));
-    const ch = mk('span', 'orb-c'); ch.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'; head.appendChild(ch);
-    el.replaceChildren(head);
-    if (isOpen()) { const b = mk('div', 'orb-b');
-      rows.slice(1).forEach(r => { if (!r) return; const c = i => r[i] || {t: '', k: ''}, d = mk('div', 'orb-r'); d.append(mk('span', 'orb-k', c(0).t), mk('span', 'orb-v', c(1).t, c(1).k), /[●○]/.test(c(2).t) ? meter(c(2).t, c(2).k) : mk('span', 'orb-x', c(2).t)); b.appendChild(d); });
-      el.appendChild(b); }
+
+  /* ── Quásar: cápsula ── */
+  const symNow = () => { const e = document.querySelector('#chartSymHead'); return e ? e.innerText.split('\n')[0].trim() : ''; };
+  const SYS = 'Eres la lectura del indicador Quásar de VORTEX. Explica en español sencillo, en 2 o 3 frases cortas (máximo 55 palabras), qué está viendo y qué lo cambiaría. Usa solo los datos que recibes: no inventes niveles, noticias ni probabilidades. No des órdenes de compra o venta ni prometas ganancias. Sin listas, sin markdown y sin emojis.';
+  async function explain(res) {
+    const v = V.qs; if (v.busy) return; const L = window.CCTLLM; const rows = rowsOf(res), c = i => cell(rows[i], 1).t, sig = cell(rows[0], 0).t + '|' + symNow(); if (!L) { v.ai = {sig, t: 'La IA no está disponible en este momento.'}; repaint('qs'); return; }
+    v.busy = true; repaint('qs');
+    const txt = `Activo: ${symNow()}. Estado: ${cell(rows[0], 0).t} (${c(0)}). ${cell(rows[1], 0).t}: ${c(1)} ${cell(rows[1], 2).t}. Movimiento esperado en 24 velas: ${c(2)}, ${cell(rows[2], 2).t} con 80 % de cobertura. Contexto: ${c(3)}. ${cell(rows[3], 2).t}.`;
+    let out = ''; try { const r = await L.chat([{role: 'system', content: SYS}, {role: 'user', content: txt}], {purpose: 'chat', temperature: .3, maxTokens: 220}); out = String((r && r.text) || '').replace(/[*#`]/g, '').trim().slice(0, 480); } catch {}
+    v.busy = false; v.ai = {sig, t: out || 'La IA no respondió. Inténtalo de nuevo en un momento.'}; repaint('qs');
   }
-  /* La llama el gráfico en cada dibujo. x: {p, r} del indicador visible (o nada); geo: márgenes del área de velas */
-  function sync(x, geo) {
-    const r = x && x.r; if (!r || !r.tables || !r.tables.length || !r.tables[0].cells.length) { if (el) remove(); return; }
-    paint(r); const area = document.querySelector('#chartArea'); if (area && el.parentNode !== area) area.appendChild(el);
-    const k = `${geo.right}|${geo.top}|${geo.bottom}`; if (el.dataset.g !== k) { el.dataset.g = k; el.style.setProperty('--orb-r', geo.right + 'px'); el.style.setProperty('--orb-t', geo.top + 'px'); el.style.setProperty('--orb-bt', geo.bottom + 'px'); }
+  function repaint(k) { const r = V[k].last; V[k].last = null; if (r && V[k].el) paint(k, r); }
+  function paintQs(el, res) {
+    const rows = rowsOf(res), h = rows[0], st = cell(h, 0), open = isOpen('qs');
+    const b = mk('button', 'qs-h'); b.type = 'button'; b.setAttribute('aria-expanded', String(open)); b.title = open ? 'Plegar' : 'Ver lectura'; b.addEventListener('click', () => toggle('qs')); b.style.setProperty('--qs', st.k || '#8a94a6');
+    b.append(mk('i', 'qs-core'), mk('b', '', st.t, st.k), mk('span', 'qs-p', cell(h, 1).t, cell(h, 1).k));
+    const tri = mk('span', 'qs-t'); [...cell(h, 2).t].forEach((ch, i) => { const x = mk('i', ch === '▲' ? 'u' : ch === '▼' ? 'd' : ''); x.title = ['Esta moneda', 'Temporalidad mayor', 'Bitcoin'][i] + ': ' + (ch === '▲' ? 'alcista' : ch === '▼' ? 'bajista' : 'neutral'); tri.appendChild(x); }); b.appendChild(tri); el.appendChild(b);
+    if (!open) return; const d = mk('div', 'qs-b');
+    for (const r of rows.slice(1, 3)) { const x = mk('div', 'qs-r'); x.append(mk('span', '', cell(r, 0).t), mk('b', '', cell(r, 1).t, cell(r, 1).k), mk('em', '', cell(r, 2).t)); d.appendChild(x); }
+    const v = V.qs, sig = st.t + '|' + symNow(); if (v.ai && v.ai.sig === sig && !v.busy) d.appendChild(mk('p', 'qs-ai', v.ai.t));
+    const a = mk('button', 'qs-ask', v.busy ? 'Leyendo…' : v.ai && v.ai.sig === sig ? 'Leer otra vez' : 'Explicar con IA'); a.type = 'button'; a.disabled = !!v.busy; a.addEventListener('click', () => explain(v.last)); d.appendChild(a); el.appendChild(d);
   }
-  const is = p => !!p && String(p.sid || '').startsWith(SID);
-  window.CCTOrbita = {sync, is};
+  function paint(k, res) {
+    const v = V[k]; if (v.last === res && v.el) return; v.last = res;
+    if (!v.el) { v.el = mk('div'); for (const ev of ['pointerdown', 'dblclick', 'contextmenu']) v.el.addEventListener(ev, e => e.stopPropagation()); v.el.addEventListener('wheel', e => e.stopPropagation(), {passive: true}); }
+    const foc = v.el.contains(document.activeElement); v.el.className = (k === 'orb' ? 'orb-panel' : 'qs-panel') + (isOpen(k) ? ' open' : ''); v.el.replaceChildren(); (k === 'orb' ? paintOrb : paintQs)(v.el, res); if (foc) { const f = v.el.querySelector('button'); if (f) f.focus({preventScroll: true}); }
+  }
+  /* La llama el gráfico en cada dibujo: list = indicadores visibles [{p, r}], geo = márgenes del área de velas */
+  function sync(list, geo) {
+    let any = false, pos = '';
+    for (const k of ['qs', 'orb']) { const x = list.find(q => kind(q.p) === k), r = x && x.r, ok = r && r.tables && r.tables.length && r.tables[0].cells.length;
+      if (!ok) { if (V[k].el) { V[k].el.remove(); V[k].el = null; V[k].last = null; } continue; }
+      any = true; paint(k, r); if (k === 'orb' || !pos) pos = String(r.tables[0].pos || ''); }
+    if (!any) { if (box) { box.remove(); box = null; } return; }
+    if (!box) box = mk('div', 'vxi'); const area = document.querySelector('#chartArea'); if (area && box.parentNode !== area) area.appendChild(box);
+    for (const k of ['qs', 'orb']) if (V[k].el && V[k].el.parentNode !== box) { if (k === 'qs') box.prepend(V[k].el); else box.appendChild(V[k].el); }
+    const key = `${geo.right}|${geo.top}|${geo.bottom}|${pos}`; if (box.dataset.g !== key) { box.dataset.g = key; box.className = 'vxi' + (pos.includes('left') ? ' izq' : '') + (pos.includes('bottom') ? ' abajo' : ''); box.style.setProperty('--orb-r', geo.right + 'px'); box.style.setProperty('--orb-t', geo.top + 'px'); box.style.setProperty('--orb-bt', geo.bottom + 'px'); }
+  }
+  window.CCTOrbita = {sync, is: p => !!kind(p)};
 })();
