@@ -994,7 +994,6 @@ body.pane #chartView .chart-bar{margin-bottom:0}
 .ib-main{display:flex;gap:12px;flex:1;min-height:0}
 .ib-cats{flex:0 0 236px;display:flex;flex-direction:column;gap:2px;overflow:auto;padding-right:6px;border-right:1px solid rgba(255,255,255,.06)}
 .ib-cats button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:13px;font-weight:600;text-align:left;cursor:pointer;transition:background .2s,color .2s}
-.ib-cats button.sub{padding-left:22px;font-size:12.5px;font-weight:550}
 .ib-cats button span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib-cats button em{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--muted)}
 .ib-cats button:hover{background:rgba(255,255,255,.04);color:var(--text)}
@@ -1037,7 +1036,7 @@ body.pane #chartView .chart-bar{margin-bottom:0}
 @media(max-width:719px){
   .ib-main{flex-direction:column;gap:8px}
   .ib-cats{flex:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;padding:0 0 4px;gap:6px;scrollbar-width:none}
-  .ib-cats button,.ib-cats button.sub{flex:none;width:auto;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.08);font-size:12px}
+  .ib-cats button{flex:none;width:auto;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.08);font-size:12px}
   .ib-cats button svg{display:none}
   .ib-cats :is([data-ibcat="active"],[data-ibcat="com"],[data-ibcat="free"],[data-ibcat="pro"],[data-ibcat="mine"]){order:-1}.ib-chips{flex-wrap:nowrap}
   .ib-new span{display:none}.ib-new{padding:0 12px}
@@ -1665,11 +1664,12 @@ html.vx-lite :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(
 .light .ib-cats button[data-ibcat="mine"]{--mine:#0c9f7a}.light .ib-cats button[data-ibcat="mine"].on em{color:#fff}
 @media(max-width:719px){.ib-cats button[data-ibcat="mine"]{margin:0}}
 /* categoría «Nova Nexus ©» del explorador de indicadores: fondo de galaxia delicado, como el botón de Liquidaciones */
-.ib-cats :is([data-ibcat="nova"],[data-ibcat="pro"]){position:relative;color:#ece8fb!important;border:1px solid rgba(167,139,250,.22)!important;
+/* «Pro de VORTEX» solo lleva la galaxia mientras está bloqueado; con Plus o Infinity queda como botón normal con su estrella amarilla */
+:is(.ib-cats [data-ibcat="nova"],body:not([data-tier="plus"],[data-tier="infinity"]) .ib-cats [data-ibcat="pro"]){position:relative;color:#ece8fb!important;border:1px solid rgba(167,139,250,.22)!important;
   background-color:#0a0a16!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='12' cy='9' r='.6' opacity='.6'/%3E%3Ccircle cx='58' cy='29' r='.5' opacity='.4'/%3E%3Ccircle cx='96' cy='13' r='.65' fill='%23d6ccff' opacity='.55'/%3E%3Ccircle cx='80' cy='34' r='.45' opacity='.35'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(80% 140% at 10% 0%,rgba(124,77,255,.2),transparent 65%),radial-gradient(70% 140% at 100% 100%,rgba(56,96,200,.14),transparent 68%)!important;
   background-size:120px 40px,100% 100%,100% 100%!important;background-repeat:repeat,no-repeat,no-repeat!important;animation:gxDrift2 40s linear infinite}
-.ib-cats [data-ibcat="nova"] svg{color:#c9b6ff}.ib-cats [data-ibcat="pro"] svg{color:#ffd666}
-.ib-cats :is([data-ibcat="nova"],[data-ibcat="pro"]).on{border-color:rgba(196,181,253,.45)!important;box-shadow:0 0 12px rgba(139,92,246,.18)}
+.ib-cats [data-ibcat="nova"] svg{color:#c9b6ff}.ib-cats button[data-ibcat="pro"] svg{color:#ffd666}.light body[data-tier]:is([data-tier="plus"],[data-tier="infinity"]) .ib-cats button[data-ibcat="pro"] svg,body.light:is([data-tier="plus"],[data-tier="infinity"]) .ib-cats button[data-ibcat="pro"] svg{color:#d99a00}body:is([data-tier="plus"],[data-tier="infinity"]) .ib-lockt{display:none}
+:is(.ib-cats [data-ibcat="nova"].on,body:not([data-tier="plus"],[data-tier="infinity"]) .ib-cats [data-ibcat="pro"].on){border-color:rgba(196,181,253,.45)!important;box-shadow:0 0 12px rgba(139,92,246,.18)}
 @keyframes gxDrift2{to{background-position:-120px 0,0 0,0 0}}
 
 .pl-col.want{box-shadow:0 0 0 2px #b79cff inset,0 0 24px rgba(139,92,246,.25)}

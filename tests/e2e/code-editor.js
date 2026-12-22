@@ -35,7 +35,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
   if (mobile) { await E(() => CCT_switchView('chartView')); }
   await E(() => document.querySelector('[data-panel="indicators"]').click()); await page.waitForTimeout(500);
   const openInd = await E(() => !!document.querySelector('.ib')); ok(openInd, 'se abre la lista de indicadores');
-  await page.click('#sheetList [data-ibcat="osc"]'); await page.waitForTimeout(250); if (await E(() => !CCT_codeHost.list().on.some(x => x.ref === 'std:rsi'))) await page.click('#sheetList [data-ind="rsi"]'); await page.waitForTimeout(400); await shot('1-lista');
+  await page.click('#sheetList [data-ibcat="free"]'); await page.waitForTimeout(250); if (await E(() => !CCT_codeHost.list().on.some(x => x.ref === 'std:rsi'))) await page.click('#sheetList [data-ind="rsi"]'); await page.waitForTimeout(400); await shot('1-lista');
   ok(await page.$$eval('#sheetList .ib-card', a => a.some(c => /RSI/.test(c.innerText) && c.querySelector('[data-code="rsi"]'))), 'RSI trae el botón de código junto a su nombre');
   await page.click('#sheetList [data-ibcat="nova"]'); await page.waitForTimeout(250); ok(await page.$$eval('#sheetList .ib-list', a => a[0].children.length > 0 && !a[0].querySelector('[data-code]')), 'los Nova Nexus no tienen botón de código');
   await page.click('#sheetList [data-ibcat="mine"]'); await page.waitForTimeout(250); ok(await page.$$eval('#sheetList .ib-card.mine', a => a.length === 1 && !a[0].querySelector('[data-code]')), 'tampoco uno tuyo que se llama Nova Nexus'); 
