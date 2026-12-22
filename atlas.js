@@ -85,11 +85,11 @@ Tendencia: la moneda ${t(d.propio)}, su temporalidad mayor ${t(d.mayor)}, Bitcoi
 
   /* ───────── Tarjeta ───────── */
   function icon(P) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(NS, 'path'); p.setAttribute('d', P.dir > 0 ? 'M12 19V6M6 11.5 12 5.5l6 6' : P.dir < 0 ? 'M12 5v13M6 12.5l6 6 6-6' : 'M9 6v12M15 6v12'); s.appendChild(p); return s; }
-  function paint(el, res, open, toggle) {
+  function paint(el, res, open, toggle, sid) {
     const d = read(res), P = plan(d), col = P.k === 'preparar' ? AMB : colR(P.dir);
-    if (!els || els.root !== el) { el.replaceChildren(); els = {root: el, head: mk('button', 'at-h'), body: mk('div', 'at-b'), ai: mk('div', 'at-ai')}; els.head.type = 'button'; els.head.addEventListener('click', () => els.tg()); el.append(els.head, els.body, els.ai); buildAI(); }
+    if (!els || els.root !== el) { el.replaceChildren(); els = {root: el, head: mk('button', 'at-h'), body: mk('div', 'at-b'), ai: mk('div', 'at-ai'), act: mk('div', 'at-act')}; els.head.type = 'button'; els.head.addEventListener('click', () => els.tg()); for (const [k, t, p] of [['eye', 'Ocultar Atlas', 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'], ['set', 'Ajustes de Atlas', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5']]) { const b = mk('button'); b.type = 'button'; b.title = t; b.setAttribute('aria-label', t); b.dataset.leg = 'pine'; b.dataset.do = k; b.dataset.id = sid || ''; const s = document.createElementNS(NS, 'svg'), q = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); q.setAttribute('d', p); s.appendChild(q); b.appendChild(s); els.act.appendChild(b); } el.append(els.head, els.act, els.body, els.ai); buildAI(); }
     els.tg = toggle; el.style.setProperty('--at', col); els.head.setAttribute('aria-expanded', String(open)); els.head.title = open ? 'Plegar' : 'Ver el plan completo';
-    const ic = mk('span', 'at-i'); ic.appendChild(icon(P)); const tx = mk('span', 'at-x'); tx.append(mk('b', '', P.t), mk('small', 'at-l', P.s), mk('small', 'at-m', P.m || 'stop ' + px(d.stp))); els.head.replaceChildren(ic, tx); els.body.hidden = els.ai.hidden = !open;
+    const ic = mk('span', 'at-i'); ic.appendChild(icon(P)); const tx = mk('span', 'at-x'); tx.append(mk('b', '', P.t), mk('small', 'at-l', P.s), mk('small', 'at-m', P.m || 'stop ' + px(d.stp))); els.head.replaceChildren(ic, tx); els.body.hidden = els.ai.hidden = els.act.hidden = !open;
     const c = window.CCTOrbita && CCTOrbita.ctx ? CCTOrbita.ctx() : null; if (c) { const key = `${c.sym}|${c.tf}|${c.t}|${P.k}${P.dir}`; const ch = cur.key !== key; cur = {key, d, c}; if (ch) { paintAI(); schedule(); } }
     if (!open) return; const B = [];
     // dónde está

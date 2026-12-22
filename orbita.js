@@ -6,12 +6,12 @@
   'use strict';
   const KEY = {orb: 'vx_orbita_open', qs: 'vx_quasar_open', at: 'vx_atlas_open'}, SID = {orb: 'cat:nova-orbita', qs: 'cat:nova-quasar', at: 'cat:nova-atlas'}, CLS = {orb: 'orb-panel', qs: 'qs-panel', at: 'at-panel'}, NS = 'http://www.w3.org/2000/svg';
   const mobile = () => !(window.matchMedia && matchMedia('(min-width: 900px)').matches);
-  let box = null, ctx = null; const V = {orb: {}, qs: {}, at: {}};
+  let box = null, ctx = null, leg = false, unleg = null; const V = {orb: {}, qs: {}, at: {}};
   const kind = p => { const s = String((p && p.sid) || ''); return s.startsWith(SID.orb) ? 'orb' : s.startsWith(SID.qs) ? 'qs' : s.startsWith(SID.at) ? 'at' : ''; };
-  const isOpen = k => { const v = V[k]; if (v.open === undefined) { let x = null; try { x = localStorage.getItem(KEY[k]); } catch {} v.open = x === null ? k !== 'orb' && !mobile() : x === '1'; } return v.open; };
+  const isOpen = k => { if (leg) return false; const v = V[k]; if (v.open === undefined) { let x = null; try { x = localStorage.getItem(KEY[k]); } catch {} v.open = x === null ? k !== 'orb' && !mobile() : x === '1'; } return v.open; };
   const mk = (tag, cls, txt, color) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; if (color) e.style.color = color; return e; };
   const sv = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
-  function toggle(k) { V[k].open = !isOpen(k); try { localStorage.setItem(KEY[k], V[k].open ? '1' : '0'); } catch {} const r = V[k].last; V[k].last = null; if (r) paint(k, r); }
+  function toggle(k) { if (leg) { V[k].open = true; try { localStorage.setItem(KEY[k], '1'); } catch {} if (unleg) unleg(); return; } V[k].open = !isOpen(k); try { localStorage.setItem(KEY[k], V[k].open ? '1' : '0'); } catch {} const r = V[k].last; V[k].last = null; if (r) paint(k, r); }
   const rowsOf = res => { const rows = []; for (const c of res.tables[0].cells) (rows[c.r] = rows[c.r] || [])[c.c] = {t: String(c.text || ''), k: c.tci != null ? res.palette[c.tci] : ''}; return rows; };
   const cell = (r, i) => (r && r[i]) || {t: '', k: ''};
   function meter(txt, color) { const m = mk('span', 'orb-m'); m.setAttribute('role', 'img'); m.setAttribute('aria-label', (txt.match(/●/g) || []).length + ' de 5'); for (const ch of txt) { const i = mk('i'); if (ch === '●') i.style.background = color || 'currentColor'; m.appendChild(i); } return m; }
@@ -53,19 +53,19 @@
   function paint(k, res) {
     const v = V[k]; if (v.last === res && v.el) return; v.last = res;
     if (!v.el) { v.el = mk('div'); for (const ev of ['pointerdown', 'dblclick', 'contextmenu']) v.el.addEventListener(ev, e => e.stopPropagation()); v.el.addEventListener('wheel', e => e.stopPropagation(), {passive: true}); }
-    if (k === 'at') { v.el.className = CLS.at + (isOpen(k) ? ' open' : ''); if (window.CCTAtlas) CCTAtlas.paint(v.el, res, isOpen(k), () => toggle(k)); return; }
+    if (k === 'at') { v.el.className = CLS.at + (isOpen(k) ? ' open' : ''); if (window.CCTAtlas) CCTAtlas.paint(v.el, res, isOpen(k), () => toggle(k), v.sid); return; }
     const foc = v.el.contains(document.activeElement); v.el.className = CLS[k] + (isOpen(k) ? ' open' : ''); v.el.replaceChildren(); (k === 'orb' ? paintOrb : paintQs)(v.el, res); if (foc) { const f = v.el.querySelector('button'); if (f) f.focus({preventScroll: true}); }
   }
   /* La llama el gráfico en cada dibujo: list = indicadores visibles [{p, r}], geo = márgenes del área de velas */
   function sync(list, geo) {
-    let any = false, pos = ''; ctx = geo.ctx || null;
+    let any = false, pos = ''; ctx = geo.ctx || null; unleg = geo.unleg || null; if (leg !== !!geo.leg) { leg = !!geo.leg; for (const k in V) V[k].last = null; } // con la lista de indicadores abierta, las tarjetas se pliegan y se hacen a un lado
     for (const k of ['at', 'qs', 'orb']) { const x = list.find(q => kind(q.p) === k), r = x && x.r, ok = r && r.tables && r.tables.length && r.tables[0].cells.length;
       if (!ok) { if (V[k].el) { V[k].el.remove(); V[k].el = null; V[k].last = null; if (k === 'at' && window.CCTAtlas) CCTAtlas.drop(); } continue; }
-      any = true; paint(k, r); if (k === 'orb' || !pos) pos = String(r.tables[0].pos || ''); }
+      any = true; V[k].sid = x.p.sid; paint(k, r); if (k === 'orb' || !pos) pos = String(r.tables[0].pos || ''); }
     if (!any) { if (box) { box.remove(); box = null; } return; }
     if (!box) box = mk('div', 'vxi'); const area = document.querySelector('#chartArea'); if (area && box.parentNode !== area) area.appendChild(box);
     for (const k of ['orb', 'qs', 'at']) if (V[k].el && V[k].el.parentNode !== box) box.prepend(V[k].el);
-    const key = `${geo.right}|${geo.top}|${geo.bottom}|${pos}`; if (box.dataset.g !== key) { box.dataset.g = key; box.className = 'vxi' + (pos.includes('left') ? ' izq' : '') + (pos.includes('bottom') ? ' abajo' : ''); box.style.setProperty('--orb-r', geo.right + 'px'); box.style.setProperty('--orb-t', geo.top + 'px'); box.style.setProperty('--orb-bt', geo.bottom + 'px'); }
+    const key = `${geo.right}|${geo.top}|${geo.bottom}|${pos}|${leg}`; if (box.dataset.g !== key) { box.dataset.g = key; box.className = 'vxi' + (pos.includes('left') ? ' izq' : '') + (pos.includes('bottom') ? ' abajo' : '') + (leg ? ' leg' : ''); box.style.setProperty('--orb-r', geo.right + 'px'); box.style.setProperty('--orb-t', geo.top + 'px'); box.style.setProperty('--orb-bt', geo.bottom + 'px'); }
   }
   window.CCTOrbita = {sync, ctx: () => ctx, draw: (g, x, o) => { if (kind(x.p) === 'at' && window.CCTAtlas && x.r.tables && x.r.tables.length) try { CCTAtlas.draw(g, x.r, o); } catch (e) { console.warn('Atlas', e); } }, is: p => !!kind(p)};
 })();
