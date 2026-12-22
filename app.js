@@ -4698,7 +4698,8 @@ function renderCore() {
     g.stroke(); g.setLineDash([]);
   }
   if (stdOn('psar') && ind.psar) { const P = ind.psar, cu = sp('psar', 'up'), cd = sp('psar', 'down'), rr = clamp(step * .22, 1.3, 3); for (let i = lo; i < hi; i++) { if (P.v[i] == null) continue; g.fillStyle = P.dir[i] > 0 ? cu : cd; g.beginPath(); g.arc(X(i), Y(P.v[i]), rr, 0, 7); g.fill(); } }
-  for (const {r} of pOver) CCTPineDraw.draw(g, r, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, zoneBack: true});
+  if (window.CCTOrbita) CCTOrbita.sync(pOver.find(x => CCTOrbita.is(x.p)), {right: Math.round(w - left - plotW - (vpOn ? 0 : pineG)), top: Math.round(plotTop), bottom: Math.round(h - plotTop - plotH)}); // tablero de Órbita: panel aparte, no sobre las velas (orbita.js)
+  for (const {p: p0, r} of pOver) CCTPineDraw.draw(g, window.CCTOrbita && CCTOrbita.is(p0) ? Object.assign({}, r, {tables: []}) : r, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, zoneBack: true});
   for (const {r, stale} of pSub.concat(pTop)) if (r.strategy && !stale) CCTPineDraw.drawTrades(g, r.strategy, {X, Y, lo, hi, candles}); // estrategias con panel propio: las operaciones se marcan igual sobre el precio
   if (state.indicators.nnTrail && ind.trail) drawNovaTrailLine(ind.trail, lo, hi);
   if (stdOn('liqmap') && ind.lm) drawLiqOver(ind.lm, lo, hi); // imanes y liquidaciones reales encima de las velas
@@ -6864,6 +6865,13 @@ function catPreviewSvg(id) {
     for (let i = 0; i < n; i++) { a += `${i ? 'L' : 'M'}${X(i).toFixed(1)},${flux(i).toFixed(1)}`; b += `${i ? 'L' : 'M'}${X(i).toFixed(1)},${mom(i).toFixed(1)}`; }
     f = `${a}L${X(n - 1)},65L${X(0)},65Z`;
     return `<svg class="nova-prev" viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg">${bg}<line x1="0" x2="300" y1="30" y2="30" stroke="#444" stroke-dasharray="3 3"/><line x1="0" x2="300" y1="100" y2="100" stroke="#444" stroke-dasharray="3 3"/><line x1="0" x2="300" y1="65" y2="65" stroke="#333"/><path d="${f}" fill="rgba(0,230,118,.22)"/><path d="${a}" fill="none" stroke="#00e676" stroke-width="1.6"/><path d="${b}" fill="none" stroke="#ff9800" stroke-width="1.2"/><circle cx="${X(10)}" cy="${flux(10)}" r="3" fill="#ff2d55"/><circle cx="${X(29)}" cy="${flux(29)}" r="3" fill="#00e676"/><rect x="0" y="120" width="300" height="10" fill="#1c1c3d"/><rect x="${X(20)}" y="120" width="60" height="10" fill="#00e676" opacity=".7"/><text x="8" y="12" font-size="9" fill="#a5a5ff" font-weight="700">Nova Oscillator · Flux + Momentum</text></svg>`;
+  }
+  if (id === 'nova-orbita') {
+    let cs = ''; const n = 27, X = i => 9 + i * 6.3, ser = i => 34 + i * 1.5 + Math.sin(i / 3) * 13, y = v => 116 - v;
+    for (let i = 0; i < n; i++) { const o = ser(i), c = ser(i + 1), up = c >= o, col = up ? '#11cf77' : '#d11645'; cs += `<line x1="${X(i)}" x2="${X(i)}" y1="${y(Math.max(o, c) + 4)}" y2="${y(Math.min(o, c) - 4)}" stroke="${col}"/><rect x="${X(i) - 2.1}" y="${y(Math.max(o, c))}" width="4.2" height="${Math.max(2, Math.abs(c - o))}" fill="${col}"/>`; }
+    const nube = `<path d="M9,${y(20)}L${X(n - 1)},${y(58)}V${y(48)}L9,${y(10)}Z" fill="#11cf77" opacity=".16"/>`, sen = (i, t) => `<rect x="${X(i) - 21}" y="${y(ser(i)) + 11}" width="42" height="12" rx="3" fill="#11cf77"/><text x="${X(i)}" y="${y(ser(i)) + 20}" font-size="7.5" fill="#fff" text-anchor="middle" font-weight="700">▲ ${t}</text>`;
+    const filas = [['Movimiento', 5, 1], ['Edad', 2, 1], ['Fuerza', 4, 1], ['Nube 100', 5, 1], ['Money flow', 3, 1], ['Volumen', 4, 1], ['Bitcoin', 2, 0]].map(([t, k, u], r) => { const yy = 40 + r * 12; let d = ''; for (let q = 0; q < 5; q++) d += `<circle cx="${262 + q * 6.5}" cy="${yy - 2.5}" r="2.1" fill="${q < k ? (u ? '#11cf77' : '#d11645') : '#3a4150'}"/>`; return `<text x="194" y="${yy}" font-size="7.5" fill="#8a94a6">${t}</text>${d}`; }).join('');
+    return `<svg class="nova-prev" viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg">${bg}${nube}${cs}${sen(13, 'Giro')}<rect x="186" y="8" width="108" height="112" rx="7" fill="#fff" fill-opacity=".05" stroke="#fff" stroke-opacity=".14"/><text x="194" y="24" font-size="12" fill="#11cf77" font-weight="700">LONG</text><text x="287" y="24" font-size="8" fill="#11cf77" text-anchor="end">72/100</text>${filas}</svg>`;
   }
   if (id === 'nova-sig') {
     let cs = '', px = 0; const n = 30, X = i => 10 + i * 6.4, yy = v => 112 - v;

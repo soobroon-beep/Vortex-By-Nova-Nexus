@@ -70,6 +70,13 @@
     if (key === 'oi') return S.oi ? align(S.oi, candles, ivMs, PER_MS[per]) : null;
     return null;
   }
+  /* Interés abierto («OI») o funding («FR») como velas, para request.security en los indicadores Pine (BTCUSDT.P_OI, BTCUSDT.P_FR) */
+  async function candles(fs, kind, ivMs) {
+    const key = kind === 'OI' ? 'oi' : 'funding', per = periodFor(ivMs); await Promise.all([loadSeries(fs, ivMs, [key]), kind === 'FR' ? loadSummary(fs) : null]);
+    const S = ser[fs + '|' + per], pts = ((S && S[key]) || []).slice(), live = kind === 'FR' && sum[fs]; if (live && fin(live.fund)) pts.push([live.at, live.fund]); // el funding vigente
+    const m = new Map(); for (const [t, v] of pts.sort((a, b) => a[0] - b[0])) if (fin(v)) { const k = Math.floor(t / ivMs) * ivMs; m.set(k, {t: k, o: v, h: v, l: v, c: v, v: 0}); }
+    return [...m.values()];
+  }
   // lectura educativa del momento (precio vs. interés abierto, funding y posicionamiento)
   function reading(s, priceChg) {
     if (!s) return '';
@@ -84,7 +91,7 @@
     if (fin(s.ls)) { if (s.ls >= 2.5) out.push('La mayoría de cuentas está en largo.'); else if (s.ls <= .7) out.push('La mayoría de cuentas está en corto.'); }
     return out.join(' ');
   }
-  const api = {loadSummary, loadSeries, series, summary: fs => sum[fs] || null, periodFor, align, reading, unsupported: fs => !!bad[fs], on: f => { listeners.push(f); }, PER_MS};
+  const api = {candles, loadSummary, loadSeries, series, summary: fs => sum[fs] || null, periodFor, align, reading, unsupported: fs => !!bad[fs], on: f => { listeners.push(f); }, PER_MS};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTDerivs = api;
 })(typeof self !== 'undefined' ? self : this);
