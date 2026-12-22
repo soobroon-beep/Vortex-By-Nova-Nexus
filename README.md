@@ -185,7 +185,8 @@ Cada herramienta tiene una estrella (menú de la barra izquierda y hoja del celu
 ## Logo y miniaturas
 El logo VORTEX (más grande) queda dentro del gráfico, abajo a la izquierda. Cada indicador de «Comunes» muestra una miniatura básica que lo representa.
 
-## Indicadores de código abierto (menú «Gratuitos»)
+## Indicadores de código abierto (sección «Comunidad»)
+- `free-ind-com.js` + `oss/com-*.txt`: 709 scripts Pine de 110 autores; corren en `pine.js`. Cómo agregar más: `scripts/oss-lib/comunidad/LEEME.md`.
 - `free-ind-oss.js` + `oss/*.txt`: scripts Pine de otros autores, corren en `pine.js`.
 - `free-ind-lib.js` + `oss/lib/`: 664 indicadores de [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) (JavaScript). Su «código» es `//@vlib <id>`; `oss/lib/run.js` los corre en el mismo Worker y devuelve el mismo formato que `pine.js`. Cada módulo se baja solo al activarlo.
 - **Licencias:** solo MIT, MPL-2.0 y CC BY 4.0. Quedan fuera los que no declaran licencia, los «no comercial» (CC BY-NC-SA), GPL y CC BY-SA. Autores y licencias en `oss-creditos.txt`; código fuente en `oss/lib/fuente.tar.gz`.

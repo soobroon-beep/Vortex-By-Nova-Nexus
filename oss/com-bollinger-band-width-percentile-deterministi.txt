@@ -1,0 +1,209 @@
+//
+//@version=6
+//
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// @author   = The_Caretaker
+// Modified  = habibjassir (deterministic state machine & BandWidth Delta filter)
+// © The_Caretaker
+//
+// Much respect to John A Bollinger the creator of Bollinger Bands® and Bollinger Band Width indicators.
+//
+
+indicator('Bollinger Band Width Percentile (Deterministic)', 'BBWP+', overlay = false, format = format.percent, precision = 2, max_bars_back = 5000)
+
+///////////////////////////////////////////////////////////////////////////////
+// Constants & State Codes
+
+const string s_HMMML = 'High - Mid Hi - Mid - Mid Low - Low'
+const string s_HML   = 'High - Mid - Low'
+const string s_HL    = 'High - Low'
+
+const int STATE_NEUTRAL    = 0
+const int STATE_COMPRESSED = 1
+const int STATE_EXPANDING  = 2
+const int STATE_EXHAUSTED  = 3
+
+///////////////////////////////////////////////////////////////////////////////
+// Inputs
+
+i_priceSrc      = input.source(close,      'Price Source',                                                                                    group = 'BBWP Properties')
+i_basisType     = input.string('SMA',      'Basis Type',                         options = ['SMA', 'EMA', 'WMA', 'RMA', 'HMA', 'VWMA'],       group = 'BBWP Properties')
+i_bbwpLen       = input.int(13,            'Length',                             minval = 1,                                                  group = 'BBWP Properties')
+i_bbwpLkbk       = input.int(252,           'Lookback',                           minval = 1, maxval = 5000,                                   group = 'BBWP Properties')
+i_strictLookback = input.bool(false,         'Require Full Lookback Window',                                                                    group = 'BBWP Properties')
+
+i_c_typ_line    = input.string('Spectrum', 'Color Type',                         options = ['Spectrum', 'Solid'],                 inline = 'line_color',    group = 'Line Plot Settings')
+i_c_so_line     = input.color(#FFFF00,     '',                                                                                    inline = 'line_color',    group = 'Line Plot Settings')
+i_c_typ_sp_line = input.string(s_HMMML,    'Spectrum',                           options = [s_HL, s_HML, s_HMMML],                                          group = 'Line Plot Settings')
+i_c_sp_hi_line  = input.color(#FF0000,     'Spectrum (Hi -> Lo)',                                                                 inline = 'line_spectrum', group = 'Line Plot Settings')
+i_c_sp_mhi_line = input.color(#FFFF00,     '',                                                                                    inline = 'line_spectrum', group = 'Line Plot Settings')
+i_c_sp_mid_line = input.color(#00FF00,     '',                                                                                    inline = 'line_spectrum', group = 'Line Plot Settings')
+i_c_sp_mlo_line = input.color(#00FFFF,     '',                                                                                    inline = 'line_spectrum', group = 'Line Plot Settings')
+i_c_sp_lo_line  = input.color(#0000FF,     '',                                                                                    inline = 'line_spectrum', group = 'Line Plot Settings')
+i_p_width_line  = input.int(2,             'Line Width',                         minval = 1, maxval = 4,                                                    group = 'Line Plot Settings')
+
+i_ma1On         = input.bool(true,         'MA 1',                                                                                inline = 'ma1',           group = 'Moving Average Settings')
+i_ma1Type       = input.string('SMA',      '',                                   options = ['SMA', 'EMA', 'WMA', 'RMA', 'HMA'],   inline = 'ma1',           group = 'Moving Average Settings')
+i_c_ma1         = input.color(#FFFFFF,     '',                                                                                    inline = 'ma1',           group = 'Moving Average Settings')
+i_ma1Len        = input.int(5,             '',                                   minval = 1,                                      inline = 'ma1',           group = 'Moving Average Settings')
+i_ma2On         = input.bool(false,        'MA 2',                                                                                inline = 'ma2',           group = 'Moving Average Settings')
+i_ma2Type       = input.string('SMA',      '',                                   options = ['SMA', 'EMA', 'WMA', 'RMA', 'HMA'],   inline = 'ma2',           group = 'Moving Average Settings')
+i_c_ma2         = input.color(#00FFFF,     '',                                                                                    inline = 'ma2',           group = 'Moving Average Settings')
+i_ma2Len        = input.int(8,             '',                                   minval = 1,                                      inline = 'ma2',           group = 'Moving Average Settings')
+
+i_alrtsOn       = input.bool(true,         'Visual Extreme Alerts',                                                                                         group = 'Visual Alerts')
+i_upperLevel    = input.int(98,            'Extreme High',                       minval = 50, maxval = 100,                                                 group = 'Visual Alerts')
+i_lowerLevel    = input.int(2,             'Extreme Low',                        minval = 0,  maxval = 50,                                                  group = 'Visual Alerts')
+
+i_signalsOn     = input.bool(true,         'Show State Signals',                                                                              group = 'Deterministic Signals')
+i_confirmClose  = input.bool(true,         'Confirm Signals on Bar Close',                                                                    group = 'Deterministic Signals')
+i_useDeltaFilter = input.bool(true,        'BandWidth Delta Filter (Anti-Drop-Off)',                                                          group = 'Deterministic Signals')
+i_armLevel      = input.int(10,            'Compression Arm Level',              minval = 0, maxval = 50,                                     group = 'Deterministic Signals')
+i_armMinBars    = input.int(1,             'Min Bars in Compression',            minval = 1, maxval = 50,                                     group = 'Deterministic Signals')
+i_armWindow     = input.int(20,            'Max Bars Armed After Leaving Zone',  minval = 1, maxval = 252,                                    group = 'Deterministic Signals')
+i_showArmedBg   = input.bool(true,         'Highlight Armed Compression Zone',                                                                group = 'Deterministic Signals')
+
+///////////////////////////////////////////////////////////////////////////////
+// Functions
+
+// Returns moving average determined by _type.
+f_maType(float _price, simple int _len, simple string _type) =>
+    float _sma  = ta.sma(_price, _len)
+    float _ema  = ta.ema(_price, _len)
+    float _wma  = ta.wma(_price, _len)
+    float _rma  = ta.rma(_price, _len)
+    float _hma  = ta.hma(_price, math.max(2, _len))
+    float _vwma = ta.vwma(_price, _len)
+    switch _type
+        'SMA' => _sma
+        'EMA' => _ema
+        'WMA' => _wma
+        'RMA' => _rma
+        'HMA' => _len == 1 ? _price : _hma
+        => _vwma
+
+// Returns [bbwp, rawBbw] using native ta.percentrank over valid non-na bars.
+// When _strictLookback is false, the lookback expands across available valid bars (1.._bbwpLen) so
+// monthly and short-history charts plot immediately without na warm-up inflation.
+// Keeping ta.stdev aligns dispersion with standard Bollinger Bands while avoiding non-SMA variance inflation.
+f_bbwp(float _price, simple int _bbwLen, simple int _bbwpLen, simple string _type, simple bool _strictLookback) =>
+    float _basis = f_maType(_price, _bbwLen, _type)
+    float _dev   = ta.stdev(_price, _bbwLen)
+    float _bbw   = _basis != 0.0 ? (4.0 * _dev) / math.abs(_basis) : na
+    var int _validStreak = 0
+    _validStreak := not na(_bbw) ? _validStreak + 1 : 0
+    int _avail    = _validStreak - 1
+    int _effLen   = _strictLookback ? _bbwpLen : math.min(_bbwpLen, math.max(1, _avail))
+    float _rawPct = ta.percentrank(_bbw, _effLen)
+    float _pct    = _strictLookback ? _rawPct : (_avail >= 1 ? _rawPct : na)
+    [_pct, _bbw]
+
+// Returns a quadruple spectrum color from low to high.
+f_5Col(float _val, float _lowV, float _lmV, float _midV, float _hmV, float _hiV, color _lowC, color _lmC, color _midC, color _mhC, color _hiC) =>
+    _val <= _lmV ? color.from_gradient(_val, _lowV, _lmV, _lowC, _lmC) :
+     _val <= _midV ? color.from_gradient(_val, _lmV, _midV, _lmC, _midC) :
+     _val <= _hmV ? color.from_gradient(_val, _midV, _hmV, _midC, _mhC) :
+     color.from_gradient(_val, _hmV, _hiV, _mhC, _hiC)
+
+// Returns a double spectrum color from low to mid to high.
+f_3Col(float _val, float _lowV, float _midV, float _hiV, color _lowC, color _midC, color _hiC) =>
+    _val <= _midV ? color.from_gradient(_val, _lowV, _midV, _lowC, _midC) : color.from_gradient(_val, _midV, _hiV, _midC, _hiC)
+
+// Returns line color from configured solid or spectrum settings.
+f_clrSlct(float _val, string _type, color _solid, string _grad, float _lowV, float _lmV, float _midV, float _hmV, float _hiV, color _lowC, color _lmC, color _midC, color _mhC, color _hiC) =>
+    _type == 'Solid' ? _solid :
+     _grad == s_HL ? color.from_gradient(_val, _lowV, _hiV, _lowC, _hiC) :
+     _grad == s_HML ? f_3Col(_val, _lowV, _midV, _hiV, _lowC, _midC, _hiC) :
+     f_5Col(_val, _lowV, _lmV, _midV, _hmV, _hiV, _lowC, _lmC, _midC, _mhC, _hiC)
+
+///////////////////////////////////////////////////////////////////////////////
+// Calculations
+
+[bbwp, bbw]    = f_bbwp(i_priceSrc, i_bbwpLen, i_bbwpLkbk, i_basisType, i_strictLookback)
+float bbwpPrev = bbwp[1]
+float bbwDelta = bbw - bbw[1]
+
+color c_bbwp   = f_clrSlct(bbwp, i_c_typ_line, i_c_so_line, i_c_typ_sp_line, 0, 25, 50, 75, 100, i_c_sp_lo_line, i_c_sp_mlo_line, i_c_sp_mid_line, i_c_sp_mhi_line, i_c_sp_hi_line)
+
+// Always compute MA1 internally so the deterministic state machine does not break if MA1 plot is hidden.
+float bbwpMA1Val = f_maType(bbwp, i_ma1Len, i_ma1Type)
+float bbwpMA1    = i_ma1On ? bbwpMA1Val : na
+float bbwpMA2Val = f_maType(bbwp, i_ma2Len, i_ma2Type)
+float bbwpMA2    = i_ma2On ? bbwpMA2Val : na
+
+bool isConfirmed = not i_confirmClose or barstate.isconfirmed
+
+float hiAlrtBar  = i_alrtsOn and isConfirmed and not na(bbwp) and bbwp >= i_upperLevel ? bbwp : na
+float loAlrtBar  = i_alrtsOn and isConfirmed and not na(bbwp) and bbwp <= i_lowerLevel ? bbwp : na
+
+///////////////////////////////////////////////////////////////////////////////
+// Deterministic 4-State Machine
+
+var int state        = STATE_NEUTRAL
+var int lowStreak    = 0
+var int barsSinceLow = 0
+
+bool sigArmed     = false
+bool sigExpansion = false
+bool sigCooling   = false
+
+if isConfirmed and not na(bbwp) and not na(bbwpMA1Val)
+    bool inCompression = bbwp <= i_armLevel
+    lowStreak    := inCompression ? lowStreak + 1 : 0
+    barsSinceLow := inCompression ? 0 : barsSinceLow + 1
+
+    int prevState = state
+
+    if state == STATE_NEUTRAL
+        if lowStreak >= i_armMinBars
+            state := STATE_COMPRESSED
+        else if bbwp >= i_upperLevel
+            state := STATE_EXHAUSTED
+    else if state == STATE_COMPRESSED
+        bool deltaUpOk = not i_useDeltaFilter or (not na(bbwDelta) and bbwDelta > 0.0)
+        if not na(bbwpPrev) and bbwp > bbwpMA1Val and bbwp > bbwpPrev and deltaUpOk
+            sigExpansion := true
+            state := bbwp >= i_upperLevel ? STATE_EXHAUSTED : STATE_EXPANDING
+        else if bbwp > 50.0 or barsSinceLow > i_armWindow
+            state := bbwp >= i_upperLevel ? STATE_EXHAUSTED : STATE_NEUTRAL
+    else if state == STATE_EXPANDING
+        if bbwp >= i_upperLevel
+            state := STATE_EXHAUSTED
+        else if bbwp < bbwpMA1Val
+            state := lowStreak >= i_armMinBars ? STATE_COMPRESSED : STATE_NEUTRAL
+    else if state == STATE_EXHAUSTED
+        bool deltaDownOk = not i_useDeltaFilter or (not na(bbwDelta) and bbwDelta < 0.0)
+        if not na(bbwpPrev) and bbwp < bbwpMA1Val and bbwp < bbwpPrev and deltaDownOk
+            sigCooling := true
+            state := lowStreak >= i_armMinBars ? STATE_COMPRESSED : STATE_NEUTRAL
+        else if bbwp < 50.0
+            state := lowStreak >= i_armMinBars ? STATE_COMPRESSED : STATE_NEUTRAL
+
+    sigArmed := prevState != STATE_COMPRESSED and state == STATE_COMPRESSED
+
+///////////////////////////////////////////////////////////////////////////////
+// Plots & Alerts
+
+p_scaleHi = hline(100, 'Scale High', #FF0000, hline.style_solid)
+p_midLine = hline(50,  'Mid-Line',   #A6A6A6, hline.style_dashed)
+p_scaleLo = hline(0,   'Scale Low',  #0000FF, hline.style_solid)
+
+bgcolor(i_signalsOn and i_showArmedBg and state == STATE_COMPRESSED ? color.new(#0000FF, 92) : na, title = 'Armed Compression Background')
+
+p_bbwp   = plot(bbwp,      'BBWP',       c_bbwp, i_p_width_line, plot.style_line,    editable = false)
+p_hiAlrt = plot(hiAlrtBar, 'Extreme Hi', c_bbwp, 1,              plot.style_columns, histbase = 0,   editable = false)
+p_loAlrt = plot(loAlrtBar, 'Extreme Lo', c_bbwp, 1,              plot.style_columns, histbase = 100, editable = false)
+p_ma1    = plot(bbwpMA1,   'MA 1',       i_c_ma1, 1,             plot.style_line)
+p_ma2    = plot(bbwpMA2,   'MA 2',       i_c_ma2, 1,             plot.style_line)
+
+plotshape(i_signalsOn and sigExpansion ? 0.0   : na, 'Expansion Confirmed', shape.triangleup,   location.absolute, color.new(#00FF00, 0), size = size.tiny)
+plotshape(i_signalsOn and sigCooling   ? 100.0 : na, 'Exhaustion Cooling',  shape.triangledown, location.absolute, color.new(#FF0000, 0), size = size.tiny)
+
+alertcondition(sigArmed,     'Compression Armed',   'BBWP+ entered armed compression state.')
+alertcondition(sigExpansion, 'Expansion Confirmed', 'BBWP+ confirmed volatility expansion from compression.')
+alertcondition(sigCooling,   'Exhaustion Cooling',  'BBWP+ confirmed volatility cooling from extreme high.')
+alertcondition(isConfirmed and not na(bbwp) and bbwp <= i_lowerLevel, 'Extreme Low',  'BBWP+ reached extreme low threshold.')
+alertcondition(isConfirmed and not na(bbwp) and bbwp >= i_upperLevel, 'Extreme High', 'BBWP+ reached extreme high threshold.')
+
+/////////////////////////////
+// end
