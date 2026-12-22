@@ -9,7 +9,7 @@
    · Sin la variable FIREBASE_SERVICE_ACCOUNT no hace nada (sale sin error). Nunca imprime secretos ni datos de usuarios. */
 'use strict';
 const {planOf} = require('./usage.js');
-const CPT = require('../botlab-compact.js'), G = require('../botlab-guard.js'), BR = require('../botlab-brain.js'), NT = require('../botlab-notify.js'), B = require('../botlab-engine.js'), O = require('../botlab-optimizer.js'), P = require('../botlab-paper.js'), RK = require('../botlab-risk.js');
+const CPT = require('../botlab-compact.js'), G = require('../botlab-guard.js'), BR = require('../botlab-brain.js'), NT = require('../botlab-notify.js'), B = require('../botlab-engine.js'), O = require('../botlab-optimizer.js'), P = require('../botlab-paper.js'), RK = require('../botlab-risk.js'), U = require('../botlab-universe.js');
 try { require('../nova-nexus.js'); } catch {}
 let Pine = null; try { Pine = require('../pine.js'); } catch {}
 /* Indicadores incluidos en la app (catálogo: Nova Nexus, Señales iA 2.7…): los bots los usan como 'cat:<id>' y no viven en data/scripts */
@@ -197,6 +197,24 @@ function adoptServer(b, srvPaper) {
     if (sv.ledger.length > lo.ledger.length || (sv.last && (!lo.last || sv.last.t > lo.last.t)) || (sv.nN != null && lo.nN == null)) for (const k of ['ledger', 'cash', 'peak', 'anchorT', 'curve', 'open', 'last', 'gaps', 'notes', 'halted', 'err', 'checkedAt', 'nN', 'oN', 'by']) if (k in sv) lo[k] = sv[k];
   }
 }
+/* Bots que siguen al Screener completo (50 monedas): corren solo en el servidor y guardan su libro en su propio documento
+   (data/botlab_server_<id>), porque 50 simulaciones por bot no caben en el documento de tus bots. */
+async function runUni(u, db, b, S, getCandles, now) {
+  const v = (b.versions || []).find(x => x.v === b.mainV); if (!v) return 0; const spec = B.normalizeSpec(v.spec), iv = B.IV_MS[spec.interval], ref = u.collection('data').doc('botlab_server_' + b.id), d0 = await ref.get();
+  let D = null; if (d0.exists) D = JSON.parse(unpackStr(d0.data().items)); /* si no se puede leer, falla y no se pisa */
+  const on = b.uniOn !== false && b.status !== 'paused', slot = Math.floor(now / iv); if (D && D.slot === slot && D.on === on && D.v === b.mainV && !D.retry) return 0; // aún no cierra una vela nueva
+  let top = on ? (await require('./discord-screener.js').topSymbols(spec.universe)).map(t => t.symbol) : [];
+  if (on && D && top.length < spec.universe * .6) { const l = D.s.filter(s => !s.out).map(s => s.sym); if (l.length > top.length) top = l; } // Binance no dio la lista: se sigue con la anterior
+  const r = await U.round(D, b, spec, top, on, getCandles, {nova: globalThis.NovaNexus, gate: ss => RK.gateFor(S.risk, ss, now)}, now);
+  await ref.set({items: 'gz1:' + require('zlib').gzipSync(Buffer.from(JSON.stringify(r.doc), 'utf8')).toString('base64'), at: now});
+  console.log(`· bot del Screener ${spec.interval}: ${r.stepped} monedas revisadas, ${r.opened.length} entradas, ${r.closed.length} cierres${r.failed ? `, ${r.failed} sin velas` : ''}`);
+  if (r.opened.length + r.closed.length) { // UN solo aviso por vuelta con todo junto (serían decenas al día)
+    const m = U.message(b, spec, r); await botPush(u.id, [{title: m.title, body: m.body, tag: `bot-${b.id}-${slot}`}]);
+    const HK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\//, own = b.dcDest === 'own' && HK.test(b.dcHook || '') ? b.dcHook : null, url = S.dcOff || b.notify === false ? null : own || (S.notify && S.notify.url && S.notify.bots !== false && HK.test(S.notify.url) ? S.notify.url : null);
+    if (url) await postDiscord(url, [m.embed]);
+  }
+  return r.stepped;
+}
 async function main() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) { console.log('FIREBASE_SERVICE_ACCOUNT no está configurado: no hay nada que hacer. (Ver INSTALL.md → Reentrenamiento programado)'); return; }
   const MODE = process.env.MODE || 'all'; // retrain | paper | all
@@ -218,7 +236,9 @@ async function main() {
     const bd = await u.collection('data').doc('botlab').get(); if (!bd.exists) continue; let S; try { S = JSON.parse(unpackStr(bd.data().items) || '{}'); } catch { continue; }
     let links = {}; try { const bb = await u.collection('data').doc('brain_bots').get(); links = (bb.exists && bb.data().bots) || {}; } catch {} const linked = b => links[b.id] && links[b.id].auto !== false;
     const upd0 = new Map((S.bots || []).filter(b => b && b.id).map(b => [b.id, b.updatedAt || 0])); // cómo estaba cada bot al leerlo (para no pisar lo que hagas en la app mientras corre el servidor)
-    const all = S.bots || [], cyc = MODE !== 'paper' ? all.filter(b => b && b.id && b.status !== 'archived' && cycOf(b).enabled) : [], pap = MODE !== 'retrain' ? all.filter(b => b && (b.paper || []).some(x => x.status === 'running')) : []; if (!cyc.length && !pap.length) continue;
+    const all = S.bots || [], cyc = MODE !== 'paper' ? all.filter(b => b && b.id && b.status !== 'archived' && cycOf(b).enabled) : [], pap = MODE !== 'retrain' ? all.filter(b => b && (b.paper || []).some(x => x.status === 'running')) : []; const uni = MODE !== 'retrain' ? all.filter(b => b && b.uni && b.status !== 'archived') : [];
+    for (const b of uni) { try { nps += await runUni(u, db, b, S, getCandles, now); } catch (e) { console.log('· bot del Screener: ' + String(e.message || e).slice(0, 160)); } }
+    if (!cyc.length && !pap.length) continue;
     const sd = await u.collection('data').doc('botlab_server').get(), prev = sd.exists ? sd.data() : {}, results = Object.assign({}, prev.results || {}), paper = Object.assign({}, prev.paper || {}), brainMem = Object.assign({}, prev.brainMem || {}); let scripts = null, changed = false, botsChanged = false;
     const loadScripts = async () => { if (scripts !== null) return; try { const s = await u.collection('data').doc('scripts').get(); scripts = s.exists ? JSON.parse(unpackStr(s.data().items || '[]')) : []; if (!Array.isArray(scripts)) scripts = scripts.items || []; } catch { scripts = []; } scripts = scripts.concat(catalogScripts().filter(c => c.code && !scripts.some(x => x.id === c.id))); try { const pro = await db.collection('pro').get(); for (const d of pro.docs) if (!scripts.some(x => x.id === 'cat:' + d.id)) scripts.push({id: 'cat:' + d.id, name: d.id, code: d.data().code, builtin: true}); } catch {} }; // los Nova Nexus PRO ya no están en el repo: se leen de Firestore
     for (const b of all) if (b && b.id && widen(b, now)) { botsChanged = true; console.log('· el bot de Señales 2.7 ahora opera en 8 monedas'); }

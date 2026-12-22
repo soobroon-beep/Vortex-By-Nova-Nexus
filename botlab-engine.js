@@ -32,6 +32,7 @@
     volRatio: {label: 'Volumen ÷ su media', p: {n: 20}}, hh: {label: 'Máximo de las últimas N velas', p: {n: 20}}, ll: {label: 'Mínimo de las últimas N velas', p: {n: 20}}, num: {label: 'Número', p: {v: 0}},
     novaBuy: {label: 'Señal de COMPRA de Nova Nexus (1 = hay señal en esa vela)', nova: true}, novaSell: {label: 'Señal de VENTA de Nova Nexus (1 = hay señal)', nova: true},
     user: {label: 'Indicador mío (señal o serie)', user: true},
+    novaSigBuy: {label: 'Señal LONG del indicador Nova Nexus', nova: true}, novaSigSell: {label: 'Señal SHORT del indicador Nova Nexus', nova: true},
     novaScore: {label: 'Puntaje de la señal de Nova Nexus (1–5; 0 = sin señal)', nova: true}, novaRange: {label: 'Nova Nexus: mercado en RANGO (ADX < 25; 1 = sí)', nova: true}, novaOsc: {label: 'Nova Oscillator', nova: true}, novaFlux: {label: 'Flujo de dinero de Nova Nexus', nova: true}, novaAdx: {label: 'ADX de Nova Nexus', nova: true}, novaBull: {label: 'Nova Nexus: precio sobre la nube EMA (1 = sí)', nova: true}
   };
   const OPS = {gt: 'es mayor que', lt: 'es menor que', gte: 'es mayor o igual que', lte: 'es menor o igual que', crossUp: 'cruza hacia ARRIBA a', crossDown: 'cruza hacia ABAJO a', is: 'está activa'};
@@ -52,7 +53,7 @@
         if (/^nova/.test(o.k)) {
           const nn = ctx.nova && ctx.nova.compute; if (!nn) throw new Error('Nova Nexus no está disponible en este entorno');
           const r = ctx.novaRes || (ctx.novaRes = nn(C, ctx.novaOpts || {})), flat = a => C.map((_, i) => isNum(a && a[i]) ? a[i] : NA);
-          s = o.k === 'novaBuy' ? C.map((_, i) => (r.bySignal[i] && r.bySignal[i].side === 'buy') ? 1 : 0) : o.k === 'novaSell' ? C.map((_, i) => (r.bySignal[i] && r.bySignal[i].side === 'sell') ? 1 : 0)
+          s = o.k === 'novaBuy' || o.k === 'novaSigBuy' ? C.map((_, i) => (r.bySignal[i] && r.bySignal[i].side === 'buy') ? 1 : 0) : o.k === 'novaSell' || o.k === 'novaSigSell' ? C.map((_, i) => (r.bySignal[i] && r.bySignal[i].side === 'sell') ? 1 : 0)
             : o.k === 'novaScore' ? C.map((_, i) => r.bySignal[i] ? r.bySignal[i].score : 0) : o.k === 'novaRange' ? C.map((_, i) => isNum(r.adx && r.adx[i]) ? (r.adx[i] < 25 ? 1 : 0) : NA) : o.k === 'novaOsc' ? flat(r.osc) : o.k === 'novaFlux' ? flat(r.flux) : o.k === 'novaAdx' ? flat(r.adx) : C.map((_, i) => r.bull[i] ? 1 : 0);
         } else throw new Error('Operando desconocido: ' + o.k);
     }
@@ -90,19 +91,22 @@
     chk(s.entry.long, 'Entrada larga'); chk(s.entry.short, 'Entrada corta'); chk(s.exit.long, 'Salida larga'); chk(s.exit.short, 'Salida corta');
     const r = s.risk; if (!(r.capital >= 10)) er.push('Capital inicial inválido'); if (!(r.riskPct > 0 && r.riskPct <= 20)) er.push('Riesgo por operación debe estar entre 0 y 20 %'); if (!(r.maxLeverage >= 1 && r.maxLeverage <= 10)) er.push('Apalancamiento máximo entre 1 y 10');
     if (!r.sl && !(r.sizePct > 0 && r.sizePct <= 100)) er.push('Sin stop loss hace falta un tamaño de posición (% del capital)');
+    if (r.ladder != null && !(Array.isArray(r.ladder) && r.ladder.length === 3 && r.ladder.every(x => x > 0) && r.ladder[0] < r.ladder[1] && r.ladder[1] < r.ladder[2] && r.sl && r.sl.type === 'atr')) er.push('Take profit escalonado inválido: necesita TP1 < TP2 < TP3 y un stop loss en ATR');
+    if (s.universe != null && !(s.universe >= 2 && s.universe <= 50)) er.push('Las monedas del Screener deben ser de 2 a 50');
     if (r.sl && !(r.sl.v > 0)) er.push('Stop loss inválido'); if (r.tp && !(r.tp.v > 0)) er.push('Take profit inválido'); if (r.trail && !(r.trail.v > 0)) er.push('Trailing stop inválido'); if (r.minBars != null && !(r.minBars >= 0 && r.minBars <= 500)) er.push('Velas mínimas antes de cerrar por señal: entre 0 y 500');
     if (!(s.costs.feePct >= 0 && s.costs.feePct <= 2) || !(s.costs.slipPct >= 0 && s.costs.slipPct <= 5)) er.push('Comisión o slippage fuera de rango');
     return {ok: !er.length, errors: er};
   }
   function describeSpec(spec) { // texto en español con EXACTAMENTE lo que hará el bot (para que el usuario lo confirme antes de probarlo)
     const s = normalizeSpec(spec), L = [], list = (a, sep) => a.length ? a.map(condText).join(sep) : '— (ninguna)', r = s.risk;
-    L.push(`**${s.name}** · ${Array.isArray(s.basket) && s.basket.length ? 'cesta de ' + s.basket.length + ' monedas (' + s.basket.map(x => x.replace(/USDT$/, '')).join(', ') + '), el capital se reparte por igual' : s.symbol} · ${s.interval} · ${s.sides === 'long' ? 'solo compras (largos)' : s.sides === 'short' ? 'solo ventas (cortos)' : 'compras y ventas'}`);
+    L.push(`**${s.name}** · ${s.universe ? `las ${s.universe} monedas del Screener (el capital se reparte por igual)` : Array.isArray(s.basket) && s.basket.length ? 'cesta de ' + s.basket.length + ' monedas (' + s.basket.map(x => x.replace(/USDT$/, '')).join(', ') + '), el capital se reparte por igual' : s.symbol} · ${s.interval} · ${s.sides === 'long' ? 'solo compras (largos)' : s.sides === 'short' ? 'solo ventas (cortos)' : 'compras y ventas'}`);
     if (s.sides !== 'short') { L.push(`**Compra** cuando se cumplan TODAS: ${list(s.entry.long, ' Y ')}.`); L.push(`**Cierra la compra** cuando se cumpla ALGUNA: ${s.exit.long.length ? list(s.exit.long, ' O ') : 'solo por stop loss / take profit / trailing' + (r.maxBars ? ' / tiempo máximo' : '')}.`); }
     if (s.sides !== 'long') { L.push(`**Vende (corto)** cuando se cumplan TODAS: ${list(s.entry.short, ' Y ')}.`); L.push(`**Cierra el corto** cuando se cumpla ALGUNA: ${s.exit.short.length ? list(s.exit.short, ' O ') : 'solo por stop loss / take profit / trailing' + (r.maxBars ? ' / tiempo máximo' : '')}.`); }
     const f = s.filters, ev = []; if (f.minVolRatio) ev.push(`volumen < ${f.minVolRatio}× su media`); if (f.minAtrPct) ev.push(`volatilidad (ATR) < ${f.minAtrPct} % del precio`); if (f.maxAtrPct) ev.push(`volatilidad (ATR) > ${f.maxAtrPct} % del precio`); if (f.hoursUtc) ev.push(`fuera del horario ${f.hoursUtc[0]}:00–${f.hoursUtc[1]}:00 UTC`);
     L.push(`**Evita operar** cuando: ${ev.length ? ev.join('; ') : 'no hay filtros (opera siempre que se cumplan las condiciones)'}.`);
-    L.push(`**Riesgo:** capital inicial ${r.capital} USDT · ${r.sl ? `arriesga ${r.riskPct} % por operación` : `usa ${r.sizePct} % del capital por operación`} · stop loss ${r.sl ? (r.sl.type === 'atr' ? `${r.sl.v}× ATR(${r.atrLen})` : `${r.sl.v} %`) : 'ninguno'} · take profit ${r.tp ? (r.tp.type === 'rr' ? `${r.tp.v}× el riesgo` : r.tp.type === 'atr' ? `${r.tp.v}× ATR` : `${r.tp.v} %`) : 'ninguno'} · trailing ${r.trail ? (r.trail.type === 'atr' ? `${r.trail.v}× ATR` : `${r.trail.v} %`) : 'no'}${r.maxBars ? ` · máx. ${r.maxBars} velas por operación` : ''}${r.minBars ? ` · la señal contraria solo cierra después de ${r.minBars} velas (el stop y el objetivo siempre están activos)` : ''}${r.maxDailyLossPct ? ` · pausa el día si pierde ${r.maxDailyLossPct} %` : ''}${r.maxDrawdownPct ? ` · se detiene si el drawdown llega a ${r.maxDrawdownPct} %` : ''}.`);
-    L.push(`**Costos simulados:** comisión ${s.costs.feePct} % por lado y slippage ${s.costs.slipPct} %. Las señales usan velas cerradas y se ejecutan en la apertura de la siguiente.`);
+    L.push(`**Riesgo:** capital inicial ${r.capital} USDT · ${r.sl ? `arriesga ${r.riskPct} % por operación` : `usa ${r.sizePct} % del capital por operación`} · stop loss ${r.sl ? (r.sl.type === 'atr' ? `${r.sl.v}× ATR(${r.atrLen})` : `${r.sl.v} %`) : 'ninguno'} · take profit ${r.ladder ? `escalonado: al tocar TP1 (${r.ladder[0]}× ATR) el stop pasa a la entrada, al tocar TP2 (${r.ladder[1]}× ATR) pasa al TP1 y cierra en TP3 (${r.ladder[2]}× ATR)` : r.tp ? (r.tp.type === 'rr' ? `${r.tp.v}× el riesgo` : r.tp.type === 'atr' ? `${r.tp.v}× ATR` : `${r.tp.v} %`) : 'ninguno'} · trailing ${r.trail ? (r.trail.type === 'atr' ? `${r.trail.v}× ATR` : `${r.trail.v} %`) : 'no'}${r.maxBars ? ` · máx. ${r.maxBars} velas por operación` : ''}${r.minBars ? ` · la señal contraria solo cierra después de ${r.minBars} velas (el stop y el objetivo siempre están activos)` : ''}${r.maxDailyLossPct ? ` · pausa el día si pierde ${r.maxDailyLossPct} %` : ''}${r.maxDrawdownPct ? ` · se detiene si el drawdown llega a ${r.maxDrawdownPct} %` : ''}.`);
+    if (r.flip) L.push('**Señal contraria:** si sale con una operación abierta, la cierra y abre la contraria en ese momento.');
+    L.push(`**Costos simulados:** comisión ${s.costs.feePct} % por lado y slippage ${s.costs.slipPct} %. ${s.universe ? 'En vivo entra al precio de cierre de la vela que marcó la señal; en el backtest, en la apertura de la siguiente.' : 'Las señales usan velas cerradas y se ejecutan en la apertura de la siguiente.'}`);
     return L.join('\n');
   }
 
@@ -120,41 +124,75 @@
     if (carry && carryAt >= 0) tradeFrom = Math.max(tradeFrom, carryAt);
     const wouldEnter = i => (spec.sides !== 'short' && spec.entry.long.length && spec.entry.long.every(cd => condOk(cd, i, C, ctx))) ? 'long' : (spec.sides !== 'long' && spec.entry.short.length && spec.entry.short.every(cd => condOk(cd, i, C, ctx))) ? 'short' : null; // para marcar señales que se DESCARTARON
     const entryReason = side => (side === 'long' ? spec.entry.long : spec.entry.short).map(condText).join(' Y ');
-    const close = (px, i, why, flagOpen) => { // cierra la posición con costos
+    const close = (px, i, why, flagOpen, exitT) => { // cierra la posición con costos
       const dir = pos.side === 'long' ? 1 : -1, exitFee = px * pos.qty * fee, gross = (px - pos.entry) * pos.qty * dir; cash += gross - exitFee;
       const net = gross - pos.fee - exitFee, risk = pos.risk;
-      trades.push({id: trades.length + 1, side: pos.side, entryBar: pos.bar, exitBar: i, entryT: pos.entryT != null ? pos.entryT : C[pos.bar].t, exitT: C[i].t, entry: pos.entry, exit: px, qty: pos.qty, sl: pos.sl0, tp: pos.tp, gross, fees: pos.fee + exitFee, net, r: risk ? net / risk : null, retPct: net / (pos.entry * pos.qty) * 100, bars: i - pos.bar, why, reasonIn: pos.reason, open: !!flagOpen, ctx: pos.ctx,
-        st: flagOpen ? {sl: pos.sl, hi: pos.hi, lo: pos.lo, fee: pos.fee, risk: pos.risk} : undefined}); // st: estado exacto de la posición abierta (paper trading la reanuda tal cual)
+      trades.push({id: trades.length + 1, side: pos.side, entryBar: pos.bar, exitBar: i, entryT: pos.entryT != null ? pos.entryT : C[pos.bar].t, exitT: exitT || C[i].t, entry: pos.entry, exit: px, qty: pos.qty, sl: pos.sl0, tp: pos.tp, gross, fees: pos.fee + exitFee, net, r: risk ? net / risk : null, retPct: net / (pos.entry * pos.qty) * 100, bars: i - pos.bar, why, reasonIn: pos.reason, open: !!flagOpen, ctx: pos.ctx,
+        st: flagOpen ? Object.assign({sl: pos.sl, hi: pos.hi, lo: pos.lo, fee: pos.fee, risk: pos.risk}, pos.lv ? {lv: pos.lv, step: pos.step} : {}) : undefined}); // st: estado exacto de la posición abierta (paper trading la reanuda tal cual)
       pos = null;
     };
+    const mkEnter = (i, side) => { const c = C[i], ap = atrS[i] ? atrS[i] / c.c * 100 : null, hr = new Date(c.t).getUTCHours(); return {type: 'enter', side, atr: atrS[i], ref: c.c, reason: entryReason(side), ctx: {trend: isNum(ema200[i]) ? (c.c > ema200[i] ? 'alcista' : 'bajista') : 'sin dato', vol: ap == null ? 'sin dato' : ap < .3 ? 'baja' : ap < .8 ? 'media' : 'alta', hour: hr}}; };
+    /* Señales con la vela cerrada i → qué hacer enseguida (entrar, salir o dar la vuelta); null = nada */
+    const decide = i => {
+      const c = C[i];
+        if (pos) {
+          const ex = pos.side === 'long' ? spec.exit.long : spec.exit.short, hit = r.minBars && i + 1 - pos.bar < r.minBars ? null : ex.find(cd => condOk(cd, i, C, ctx)); // minBars: evita abrir y cerrar enseguida por una señal contraria
+          if (hit) return {type: 'exit', why: 'Regla de salida: ' + condText(hit)}; if (r.maxBars && i + 1 - pos.bar >= r.maxBars) return {type: 'exit', why: `Tiempo máximo (${r.maxBars} velas)`};
+          if (r.flip) { const sd = wouldEnter(i); if (sd && sd !== pos.side) return opts.gate && opts.gate(c.t, sd) ? {type: 'exit', why: 'Señal contraria'} : Object.assign(mkEnter(i, sd), {type: 'flip', why: 'Señal contraria'}); }
+        } else if (!halted && !dayBlocked) {
+          const f = spec.filters, hr = new Date(c.t).getUTCHours(), ap = atrS[i] ? atrS[i] / c.c * 100 : null;
+          const blocked = (f.minVolRatio && !(volR[i] >= f.minVolRatio)) || (f.minAtrPct && !(ap >= f.minAtrPct)) || (f.maxAtrPct && !(ap <= f.maxAtrPct)) || (f.hoursUtc && !(f.hoursUtc[0] <= f.hoursUtc[1] ? hr >= f.hoursUtc[0] && hr < f.hoursUtc[1] : hr >= f.hoursUtc[0] || hr < f.hoursUtc[1]));
+          if (!blocked) {
+            const tryS = side => { const L = side === 'long' ? spec.entry.long : spec.entry.short; return L.length && L.every(cd => condOk(cd, i, C, ctx)); };
+            const sd = (spec.sides !== 'short' && tryS('long')) ? 'long' : (spec.sides !== 'long' && tryS('short')) ? 'short' : null;
+            if (sd) { const why = opts.gate ? opts.gate(c.t, sd) : null; if (why) { if (avoid.length < 400 && i >= tradeFrom) avoid.push([c.t, 'Riesgo global: ' + why, sd]); } else return mkEnter(i, sd); } // gate: veto del módulo de riesgo independiente (paper trading)
+          } else if (avoid.length < 400 && i >= tradeFrom) { const w = wouldEnter(i); if (w) avoid.push([c.t, f.minVolRatio && !(volR[i] >= f.minVolRatio) ? 'Volumen por debajo del mínimo' : (f.minAtrPct && !(ap >= f.minAtrPct)) || (f.maxAtrPct && !(ap <= f.maxAtrPct)) ? 'Volatilidad fuera de rango' : 'Fuera del horario permitido', w]); }
+        } else if (avoid.length < 400 && i >= tradeFrom) { const w = wouldEnter(i); if (w) avoid.push([c.t, halted ? 'Bot detenido por límite de drawdown' : 'Límite de pérdida diaria alcanzado', w]); }
+      return null;
+    };
+    /* Abre una posición a px con los niveles de la señal. ref = cierre de la vela de la señal (el indicador mide desde ahí su SL y sus TP). */
+    const enter = (p, px, i, entryT) => {
+      const long = p.side === 'long', d = long ? 1 : -1, a = p.atr, c = C[i], lad = r.ladder;
+      const slD = r.sl ? (r.sl.type === 'atr' ? (a ? a * r.sl.v : NaN) : px * r.sl.v / 100) : NaN;
+      if (r.sl && !(slD > 0)) return; /* sin ATR válido: no se opera */
+      const base = lad ? p.ref : px, sl = r.sl ? base - d * slD : NA, tpD = lad ? a * lad[2] : r.tp ? (r.tp.type === 'rr' ? (r.sl ? slD * r.tp.v : NaN) : r.tp.type === 'atr' ? a * r.tp.v : px * r.tp.v / 100) : NaN, tp = isNum(tpD) && tpD > 0 ? base + d * tpD : NA;
+      if (lad && !((px - sl) * d > 0)) return; // abrió con hueco más allá del stop
+      let qty = r.sl ? (cash * r.riskPct / 100) / Math.abs(px - sl) : (cash * r.sizePct / 100) / px; const maxQty = cash * r.maxLeverage / (px * (1 + fee)); if (qty > maxQty) qty = maxQty;
+      if (qty > 0 && isFinite(qty)) { const f = px * qty * fee; cash -= f; pos = {side: p.side, entry: px, qty, sl, sl0: sl, tp, bar: i, fee: f, risk: r.sl ? Math.abs(px - sl) * qty : null, reason: p.reason, hi: entryT ? px : c.h, lo: entryT ? px : c.l, ctx: p.ctx}; if (entryT) pos.entryT = entryT; if (lad) { pos.lv = [base + d * a * lad[0], base + d * a * lad[1]]; pos.step = 0; } if (start < 0) start = i; }
+    };
+    /* Stops que se mueven con los extremos hasta la vela i (rigen desde la i+1): trailing y escalonado (TP1 → entrada, TP2 → TP1). */
+    const manage = i => {
+      const c = C[i]; pos.hi = Math.max(pos.hi, c.h); pos.lo = Math.min(pos.lo, c.l);
+      if (r.trail) { const d = r.trail.type === 'atr' ? (atrS[i] ? atrS[i] * r.trail.v : NaN) : c.c * r.trail.v / 100; if (d > 0) { if (pos.side === 'long') pos.sl = isNum(pos.sl) ? Math.max(pos.sl, pos.hi - d) : pos.hi - d; else pos.sl = isNum(pos.sl) ? Math.min(pos.sl, pos.lo + d) : pos.lo + d; } }
+      if (pos.lv) { const d = pos.side === 'long' ? 1 : -1, x = d > 0 ? c.h : c.l; if ((x - pos.lv[1]) * d >= 0) { pos.step = 2; pos.sl = pos.lv[0]; } else if ((x - pos.lv[0]) * d >= 0 && pos.step < 1) { pos.step = 1; pos.sl = pos.entry; } }
+    };
+    const slWhy = () => pos.sl === pos.sl0 ? 'Stop loss' : pos.lv ? (pos.step === 2 ? 'Stop en TP1 (ya había tocado TP2)' : 'Stop en la entrada (ya había tocado TP1)') : 'Trailing stop';
     for (let i = 1; i < N; i++) {
       const c = C[i], dk = utcDay(c.t); if (dk !== dayKey) { dayKey = dk; dayStartCash = cash; dayBlocked = false; }
       // 1) órdenes pendientes (decididas con la vela cerrada i-1) se ejecutan en la APERTURA de i
       if (pend) {
-        if (pend.type === 'exit' && pos) close(pos.side === 'long' ? c.o * (1 - slip) : c.o * (1 + slip), i, pend.why);
-        else if (pend.type === 'enter' && !pos && !halted) {
-          const long = pend.side === 'long', px = long ? c.o * (1 + slip) : c.o * (1 - slip), a = pend.atr;
-          const slD = r.sl ? (r.sl.type === 'atr' ? (a ? a * r.sl.v : NaN) : px * r.sl.v / 100) : NaN;
-          if (r.sl && !(slD > 0)) { /* sin ATR válido: no se opera */ }
-          else {
-            const sl = r.sl ? (long ? px - slD : px + slD) : NA, tpD = r.tp ? (r.tp.type === 'rr' ? (r.sl ? slD * r.tp.v : NaN) : r.tp.type === 'atr' ? a * r.tp.v : px * r.tp.v / 100) : NaN, tp = isNum(tpD) && tpD > 0 ? (long ? px + tpD : px - tpD) : NA;
-            let qty = r.sl ? (cash * r.riskPct / 100) / Math.abs(px - sl) : (cash * r.sizePct / 100) / px; const maxQty = cash * r.maxLeverage / (px * (1 + fee)); if (qty > maxQty) qty = maxQty;
-            if (qty > 0 && isFinite(qty)) { const f = px * qty * fee; cash -= f; pos = {side: pend.side, entry: px, qty, sl, sl0: sl, tp, bar: i, fee: f, risk: r.sl ? Math.abs(px - sl) * qty : null, reason: pend.reason, hi: c.h, lo: c.l, ctx: pend.ctx}; if (start < 0) start = i; }
-          }
-        }
+        if ((pend.type === 'exit' || pend.type === 'flip') && pos) close(pos.side === 'long' ? c.o * (1 - slip) : c.o * (1 + slip), i, pend.why);
+        if ((pend.type === 'enter' || pend.type === 'flip') && !pos && !halted) enter(pend, pend.side === 'long' ? c.o * (1 + slip) : c.o * (1 - slip), i);
         pend = null;
       }
       // 2) SL / TP dentro de la vela i (si ambos: primero el stop)
       if (pos) {
         const long = pos.side === 'long';
-        if (isNum(pos.sl) && (long ? c.l <= pos.sl : c.h >= pos.sl)) close(long ? Math.min(pos.sl, c.o) * (1 - slip) : Math.max(pos.sl, c.o) * (1 + slip), i, pos.sl === pos.sl0 ? 'Stop loss' : 'Trailing stop');
-        else if (isNum(pos.tp) && (long ? c.h >= pos.tp : c.l <= pos.tp)) close(long ? Math.max(pos.tp, Math.min(c.o, c.h)) : Math.min(pos.tp, Math.max(c.o, c.l)), i, 'Take profit');
+        if (isNum(pos.sl) && (long ? c.l <= pos.sl : c.h >= pos.sl)) close(long ? Math.min(pos.sl, c.o) * (1 - slip) : Math.max(pos.sl, c.o) * (1 + slip), i, slWhy());
+        else if (isNum(pos.tp) && (long ? c.h >= pos.tp : c.l <= pos.tp)) close(long ? Math.max(pos.tp, Math.min(c.o, c.h)) : Math.min(pos.tp, Math.max(c.o, c.l)), i, pos.lv ? 'Take profit 3' : 'Take profit');
         else if (r.maxBars && i - pos.bar >= r.maxBars) { /* se cierra en la apertura de i+1 vía señal de tiempo */ }
       }
       if (i === carryAt && !pos) { // reanuda la posición abierta (su SL/TP de esta vela ya se revisó en la actualización anterior)
         const st = carry.st || {}, eb = C.findIndex(x => x.t === carry.entryT), f = isNum(st.fee) ? st.fee : carry.entry * carry.qty * fee; cash -= f;
         pos = {side: carry.side, entry: carry.entry, qty: carry.qty, sl: isNum(st.sl) ? st.sl : (isNum(carry.sl) ? carry.sl : NA), sl0: isNum(carry.sl) ? carry.sl : NA, tp: isNum(carry.tp) ? carry.tp : NA, bar: eb >= 0 ? eb : i, entryT: carry.entryT, fee: f,
-          risk: isNum(st.risk) ? st.risk : (isNum(carry.sl) ? Math.abs(carry.entry - carry.sl) * carry.qty : null), reason: carry.reasonIn, hi: isNum(st.hi) ? st.hi : c.h, lo: isNum(st.lo) ? st.lo : c.l, ctx: carry.ctx}; if (start < 0) start = i;
+          risk: isNum(st.risk) ? st.risk : (isNum(carry.sl) ? Math.abs(carry.entry - carry.sl) * carry.qty : null), reason: carry.reasonIn, hi: isNum(st.hi) ? st.hi : c.h, lo: isNum(st.lo) ? st.lo : c.l, ctx: carry.ctx}; if (Array.isArray(st.lv)) { pos.lv = st.lv; pos.step = st.step | 0; } if (start < 0) start = i;
+      }
+      /* live (simulación en vivo): la vela i acaba de cerrar y se decide YA, al precio de ese cierre (no una vela después).
+         El stop de esta vela ya quedó movido, así que al reanudar no se repite. */
+      if (opts.live && i === N - 1) {
+        const nextT = c.t + (IV_MS[spec.interval] || c.t - C[i - 1].t), px = long => long ? c.c * (1 + slip) : c.c * (1 - slip);
+        if (pos && i !== carryAt) manage(i);
+        if (i >= tradeFrom && i !== carryAt) { const p = decide(i); if (p) { if (p.type !== 'enter' && pos) close(px(pos.side !== 'long'), i, p.why, false, nextT); if (p.type !== 'exit' && !pos && !halted) enter(p, px(p.side === 'long'), i, nextT); } }
       }
       // 3) valor de la cuenta al cierre de la vela
       let unreal = 0; if (pos) unreal = (c.c - pos.entry) * pos.qty * (pos.side === 'long' ? 1 : -1);
@@ -163,27 +201,10 @@
       if (r.maxDrawdownPct && !halted && (peak - eq[i]) / peak * 100 >= r.maxDrawdownPct) { halted = true; warnings.push(`El bot se detuvo el ${new Date(c.t).toISOString().slice(0, 10)}: el drawdown alcanzó ${r.maxDrawdownPct} %.`); if (pos) pend = {type: 'exit', why: 'Límite de drawdown'}; }
       if (r.maxDailyLossPct && (dayStartCash - cash) / dayStartCash * 100 >= r.maxDailyLossPct) dayBlocked = true;
       if (pos && !pos.moved && false) {}
-      // 4) trailing: usa los extremos hasta la vela i; rige desde la i+1
-      if (pos) {
-        pos.hi = Math.max(pos.hi, c.h); pos.lo = Math.min(pos.lo, c.l);
-        if (r.trail) { const d = r.trail.type === 'atr' ? (atrS[i] ? atrS[i] * r.trail.v : NaN) : c.c * r.trail.v / 100; if (d > 0) { if (pos.side === 'long') pos.sl = isNum(pos.sl) ? Math.max(pos.sl, pos.hi - d) : pos.hi - d; else pos.sl = isNum(pos.sl) ? Math.min(pos.sl, pos.lo + d) : pos.lo + d; } }
-      }
+      // 4) stops que se mueven (en vivo, la vela de la reanudación ya se había aplicado)
+      if (pos && !(opts.live && (i === carryAt || i === N - 1))) manage(i);
       // 5) señales con la vela cerrada i → orden para la apertura de i+1
-      if (i < N - 1 && !pend && i >= tradeFrom) { // tradeFrom: paper trading (no se decide nada antes del inicio de la sesión)
-        if (pos) {
-          const ex = pos.side === 'long' ? spec.exit.long : spec.exit.short, hit = r.minBars && i + 1 - pos.bar < r.minBars ? null : ex.find(cd => condOk(cd, i, C, ctx)); // minBars: evita abrir y cerrar enseguida por una señal contraria
-          if (hit) pend = {type: 'exit', why: 'Regla de salida: ' + condText(hit)}; else if (r.maxBars && i + 1 - pos.bar >= r.maxBars) pend = {type: 'exit', why: `Tiempo máximo (${r.maxBars} velas)`};
-        } else if (!halted && !dayBlocked) {
-          const f = spec.filters, hr = new Date(c.t).getUTCHours(), ap = atrS[i] ? atrS[i] / c.c * 100 : null;
-          const blocked = (f.minVolRatio && !(volR[i] >= f.minVolRatio)) || (f.minAtrPct && !(ap >= f.minAtrPct)) || (f.maxAtrPct && !(ap <= f.maxAtrPct)) || (f.hoursUtc && !(f.hoursUtc[0] <= f.hoursUtc[1] ? hr >= f.hoursUtc[0] && hr < f.hoursUtc[1] : hr >= f.hoursUtc[0] || hr < f.hoursUtc[1]));
-          if (!blocked) {
-            const tryS = side => { const L = side === 'long' ? spec.entry.long : spec.entry.short; return L.length && L.every(cd => condOk(cd, i, C, ctx)); };
-            const mk = side => ({type: 'enter', side, atr: atrS[i], reason: entryReason(side), ctx: {trend: isNum(ema200[i]) ? (c.c > ema200[i] ? 'alcista' : 'bajista') : 'sin dato', vol: ap == null ? 'sin dato' : ap < .3 ? 'baja' : ap < .8 ? 'media' : 'alta', hour: hr}});
-            const sd = (spec.sides !== 'short' && tryS('long')) ? 'long' : (spec.sides !== 'long' && tryS('short')) ? 'short' : null;
-            if (sd) { const why = opts.gate ? opts.gate(c.t, sd) : null; if (why) { if (avoid.length < 400 && i >= tradeFrom) avoid.push([c.t, 'Riesgo global: ' + why, sd]); } else pend = mk(sd); } // gate: veto del módulo de riesgo independiente (paper trading)
-          } else if (avoid.length < 400 && i >= tradeFrom) { const w = wouldEnter(i); if (w) avoid.push([c.t, f.minVolRatio && !(volR[i] >= f.minVolRatio) ? 'Volumen por debajo del mínimo' : (f.minAtrPct && !(ap >= f.minAtrPct)) || (f.maxAtrPct && !(ap <= f.maxAtrPct)) ? 'Volatilidad fuera de rango' : 'Fuera del horario permitido', w]); }
-        } else if (avoid.length < 400 && i >= tradeFrom) { const w = wouldEnter(i); if (w) avoid.push([c.t, halted ? 'Bot detenido por límite de drawdown' : 'Límite de pérdida diaria alcanzado', w]); }
-      }
+      if (i < N - 1 && !pend && i >= tradeFrom) pend = decide(i); // tradeFrom: paper trading (no se decide nada antes del inicio de la sesión)
     }
     if (start < 0) start = Math.min(N - 1, 1);
     if (tradeFrom > start) start = Math.min(N - 1, tradeFrom);
@@ -274,6 +295,11 @@
     s.risk = Object.assign(s.risk, {capital: 10000, riskPct: 1, maxLeverage: 3, atrLen: 14, sl: {type: 'atr', v: sl}, tp: {type: 'rr', v: 2}, trail: {type: 'atr', v: tr}, maxBars: 0, maxDailyLossPct: 0, maxDrawdownPct: 25});
     s.costs = {feePct: 0.05, slipPct: 0.05}; return s;
   }
+  function novaSigSpec(name, itv) {
+    const s = defaultSpec(); Object.assign(s, {name, symbol: 'BTCUSDT', universe: 50, learn: 'sl', interval: itv, sides: 'both', entry: {long: [{a: {k: 'novaSigBuy'}, op: 'is'}], short: [{a: {k: 'novaSigSell'}, op: 'is'}]}, exit: {long: [], short: []}});
+    s.risk = Object.assign(s.risk, {capital: 10000, riskPct: 1, maxLeverage: 5, atrLen: 14, sl: {type: 'atr', v: 1}, tp: null, ladder: [1.5, 2.5, 4], flip: true, trail: null, maxBars: 0, maxDailyLossPct: 0, maxDrawdownPct: 0});
+    s.costs = {feePct: 0.05, slipPct: 0.03}; return s;
+  }
   const PRESETS = {
     emaRsi: () => Object.assign(defaultSpec(), {name: 'EMA 20/50 + RSI', entry: {long: [{a: {k: 'ema', n: 20}, op: 'crossUp', b: {k: 'ema', n: 50}}, {a: {k: 'rsi', n: 14}, op: 'gt', b: {k: 'num', v: 50}}], short: []}, exit: {long: [{a: {k: 'ema', n: 20}, op: 'crossDown', b: {k: 'ema', n: 50}}], short: []}}),
     novaNexus: () => Object.assign(defaultSpec(), {name: 'Nova Nexus + volumen', entry: {long: [{a: {k: 'novaBuy'}, op: 'is'}, {a: {k: 'volRatio', n: 20}, op: 'gt', b: {k: 'num', v: 1}}], short: []}, exit: {long: [{a: {k: 'novaSell'}, op: 'is'}], short: []}}),
@@ -309,6 +335,9 @@
         exit: {long: [], short: []},
         filters: {minVolRatio: 0, minAtrPct: 0, maxAtrPct: 2.5, hoursUtc: null},
         risk: {capital: 10000, riskPct: 1, sizePct: 10, maxLeverage: 5, atrLen: 14, sl: {type: 'atr', v: 3}, tp: {type: 'atr', v: 3}, trail: null, maxBars: 96, minBars: 4, maxDailyLossPct: 6, maxDrawdownPct: 25}, costs: {feePct: 0.05, slipPct: 0.03}}); },
+    /* NOVA 15 minutos / 1 hora / 4 horas (dic 2026, pedidos por Víctor): copian las señales LONG/SHORT que marca el indicador Nova Nexus, sin ningún
+       filtro, en las 50 monedas del Screener. SL y TP del propio indicador (1 / 1.5 / 2.5 / 4× ATR) con stop escalonado. Solo pueden aprender el stop (learn: 'sl'). */
+    nova15m: () => novaSigSpec('Nova 15 minutos', '15m'), nova1h: () => novaSigSpec('Nova 1 hora', '1h'), nova4h: () => novaSigSpec('Nova 4 horas', '4h'),
     macdTrend: () => Object.assign(defaultSpec(), {name: 'Tendencia + MACD', entry: {long: [{a: {k: 'close'}, op: 'gt', b: {k: 'ema', n: 200}}, {a: {k: 'macd'}, op: 'crossUp', b: {k: 'macdSignal'}}], short: []}, exit: {long: [{a: {k: 'macd'}, op: 'crossDown', b: {k: 'macdSignal'}}], short: []}})
   };
 

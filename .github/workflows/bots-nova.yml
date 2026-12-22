@@ -1,0 +1,17 @@
+name: Bots Nova 15m, 1h y 4h (Nova Bot Lab)
+on:
+  workflow_dispatch:
+    inputs:
+      apply: {description: '1 = guardar · 0 = solo ver', default: '0'}
+permissions: {contents: read}
+jobs:
+  nova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm install --no-save --no-audit --no-fund firebase-admin@12 >/dev/null 2>&1
+      - run: node scripts/bots-nova.js
+        env: {APPLY: '${{ inputs.apply }}', FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'}

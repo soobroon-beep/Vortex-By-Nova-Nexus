@@ -26,9 +26,9 @@ async function candles(sym, tf) { // solo velas cerradas: la señal «edad 1» e
   catch (e) { return M.klinesAny(sym, tf, 1000); } // Binance no responde: velas guardadas por VORTEX o el mismo par de otro exchange
   const now = Date.now(); return raw.filter(k => k[6] < now).map(k => ({t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5]}));
 }
-function signalOf(cs) { // misma regla que el Screener de la app (screener.js): última señal sin enfriamiento, vigente SIG_BARS velas
+function signalOf(cs) { // misma regla que el Screener de la app (screener.js): la misma señal que marca el indicador en el gráfico, vigente SIG_BARS velas
   if (!cs || cs.length < 60) return null;
-  const r = NN.compute(cs, {cooldown: 0, minScore: 1, hl2Range: true}), sg = r.last; if (!sg) return null;
+  const r = NN.compute(cs, {}), sg = r.last; if (!sg) return null;
   const ago = cs.length - 1 - sg.i; if (ago >= SIG_BARS) return null;
   return {side: sg.side, range: !!sg.range, div: !!sg.div, score: sg.score, age: ago + 1, ago};
 }
