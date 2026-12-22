@@ -6,7 +6,8 @@ const unz = v => typeof v === 'string' && v.startsWith('gz1:') ? zlib.gunzipSync
 (async () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) return console.log('Sin FIREBASE_SERVICE_ACCOUNT');
   const admin = require('firebase-admin'); admin.initializeApp({credential: admin.credential.cert(JSON.parse(raw))}); const db = admin.firestore(); let top = null, done = 0;
-  for (const u of await db.collectionGroup('data').where('act', '==', true).get().then(q => q.docs.filter(d => d.id === 'botlab' && d.ref.parent.parent))) {
+  let docs; try { docs = (await db.collectionGroup('data').where('act', '==', true).get()).docs.filter(d => d.id === 'botlab' && d.ref.parent.parent); } catch { docs = []; for (const x of await db.collection('users').listDocuments()) { const d = await x.collection('data').doc('botlab').get(); if (d.exists) docs.push(d); } } // sin el índice «act»: se revisan todas
+  for (const u of docs) {
     let S; try { S = JSON.parse(unz(u.data().items)); } catch { continue; }
     for (const b of (S.bots || []).filter(b => b && b.uni && b.uniOn !== false && b.status !== 'archived' && b.status !== 'paused')) {
       try { const ref = u.ref.parent.doc('botlab_learn_' + b.id), old = await ref.get(), now = Date.now(); if (process.env.FORCE !== '1' && old.exists && now - old.data().at < 23 * 36e5) continue;
