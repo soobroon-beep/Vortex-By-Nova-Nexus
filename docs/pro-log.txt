@@ -1,7 +1,8 @@
-Fecha: Tue Dec  1 15:09:47 UTC 2026
+Fecha: Tue Dec 22 18:03:27 UTC 2026
+nova-orbita: subido desde cifrado (375 líneas)
 nova-sig: subido desde cifrado (349 líneas)
 nova-nexus: sin archivo en el repo (ya protegido)
 nova-osc: sin archivo en el repo (ya protegido)
 nova-sig: sin archivo en el repo (ya protegido)
 nova-scr: sin archivo en el repo (ya protegido)
-Subidos: 1 · en Firestore: 4 indicadores (nova-nexus, nova-osc, nova-scr, nova-sig) · cuenta del creador marcada Infinity: 1
+Subidos: 2 · en Firestore: 5 indicadores (nova-nexus, nova-orbita, nova-osc, nova-scr, nova-sig) · cuenta del creador marcada Infinity: 1
