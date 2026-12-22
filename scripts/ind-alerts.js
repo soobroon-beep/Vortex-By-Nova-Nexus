@@ -27,7 +27,7 @@ function catalog() { try { const vm = require('vm'), fs = require('fs'), ctx = {
 let freeList = null;
 function freeCode(id) {
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..');
-  if (!freeList) { freeList = new Map(); for (const f of ['free-ind.js', 'free-ind-oss.js', 'free-ind-lib.js']) { try { const ctx = {}; require('vm').runInNewContext('var self=this;' + fs.readFileSync(path.join(dir, f), 'utf8'), ctx); for (const x of ctx.CCTFree || []) freeList.set(x.id, x); } catch (e) { console.log('gratuitos', f, e.message); } } }
+  if (!freeList) { freeList = new Map(); for (const f of ['free-ind.js', 'free-ind-oss.js', 'free-ind-lib.js', 'free-ind-com.js']) { try { const ctx = {}; require('vm').runInNewContext('var self=this;' + fs.readFileSync(path.join(dir, f), 'utf8'), ctx); for (const x of ctx.CCTFree || []) freeList.set(x.id, x); } catch (e) { console.log('gratuitos', f, e.message); } } }
   const x = freeList.get(id); if (!x) return null; if (x.lib) return {code: '//@vlib ' + x.lib, name: x.name};
   if (!x.code && x.lazy) { try { x.code = fs.readFileSync(path.join(dir, 'oss', id + '.txt'), 'utf8'); } catch {} } return x.code ? {code: x.code, name: x.name} : null;
 }

@@ -1,0 +1,374 @@
+// GemHunter · autor: Finland93 · licencia MPL-2.0 · fuente: https://github.com/Finland93/GemHunter/blob/HEAD/GemHunter/gemhunter.pine
+//@version=6
+// ════════════════════════════════════════════════════════════════════════════════
+//  GemHunter v4.1  —  EMA + RSI + MACD + ADX trend-regime detector
+//  Anti-chop filters · non-repainting higher-timeframe confirmation · alerts
+//  https://github.com/Finland93/GemHunter
+//  Educational tool, not financial advice. Backtest before using.
+// ════════════════════════════════════════════════════════════════════════════════
+indicator("GemHunter", shorttitle="GemHunter", overlay=true, max_bars_back=5000, max_boxes_count=500, max_labels_count=500)
+
+// ════════════════════════════════════════════════════════════════════════════════
+// INPUTS
+// ════════════════════════════════════════════════════════════════════════════════
+grp_trend   = "Trend Engine (EMA + MACD + RSI)"
+emaFastLen  = input.int(50,  "EMA Fast", minval=2, group=grp_trend, tooltip="Fast trend EMA. Lower = more responsive, more flips.", display=display.none)
+emaSlowLen  = input.int(200, "EMA Slow", minval=5, group=grp_trend, tooltip="Slow trend EMA. Defines the macro bias.", display=display.none)
+rsiLen      = input.int(14,  "RSI Length", minval=2, group=grp_trend, display=display.none, tooltip="Number of candles used for the RSI.")
+rsiBullTh   = input.int(55,  "RSI Bull Threshold", minval=1, maxval=99, group=grp_trend, display=display.none, tooltip="RSI above this is a vote for up.")
+rsiBearTh   = input.int(45,  "RSI Bear Threshold", minval=1, maxval=99, group=grp_trend, display=display.none, tooltip="RSI below this is a vote for down.")
+macdFast    = input.int(12,  "MACD Fast", minval=1, group=grp_trend, display=display.none)
+macdSlow    = input.int(26,  "MACD Slow", minval=1, group=grp_trend, display=display.none)
+macdSignal  = input.int(9,   "MACD Signal", minval=1, group=grp_trend, display=display.none)
+votesNeeded = input.int(2,   "Votes Needed (of 3)", minval=1, maxval=3, group=grp_trend, tooltip="How many of EMA / MACD / RSI must agree. 3 = strictest, fewest signals.", display=display.none)
+confirmBars = input.int(3,   "Bars to Confirm Regime", minval=1, group=grp_trend, tooltip="A raw signal must persist this many bars before it counts (debounce).", display=display.none)
+
+grp_filters = "Noise Filters (Anti-Chop / Hysteresis)"
+emaAtrMult  = input.float(0.5, "Min EMA Separation (x ATR)", minval=0.0, step=0.05, group=grp_filters, tooltip="EMAs must be this far apart (in ATRs) to count as trending. Higher = fewer chop flips.", display=display.none)
+slopeLb     = input.int(20,    "EMA Slow Slope Lookback", minval=1, group=grp_filters, display=display.none)
+slopeMinAtr = input.float(0.3, "Min EMA Slow Slope (x ATR)", minval=0.0, step=0.05, group=grp_filters, tooltip="The slow EMA must have moved at least this many ATRs during the lookback. Scales with the market and the timeframe. Filters flat/sideways markets.", display=display.none)
+rsiHyst     = input.int(2,     "RSI Hysteresis (+/-)", minval=0, maxval=10, group=grp_filters, tooltip="Widens the RSI bands so price has to commit before flipping.", display=display.none)
+macdStdLen  = input.int(100,   "MACD Hist Strength Window", minval=5, group=grp_filters, display=display.none)
+macdStdMult = input.float(0.5, "MACD Hist Strength (x StDev)", minval=0.0, step=0.1, group=grp_filters, tooltip="MACD histogram must exceed this many std-devs to count. Filters weak momentum.", display=display.none)
+useADX      = input.bool(true, "Require ADX Trend Strength", group=grp_filters, tooltip="Blocks signals when ADX is weak or +DI/-DI disagree with the trade side. Excellent for cutting range/chop. Turn OFF to revert to pure voting.")
+adxLen      = input.int(14,    "ADX / DI Length", minval=1, group=grp_filters, display=display.none)
+adxSmooth   = input.int(14,    "ADX Smoothing", minval=1, group=grp_filters, display=display.none)
+adxMinTh    = input.float(18.0,"ADX Min Threshold", minval=0.0, step=0.5, group=grp_filters, tooltip="Typical 18-25. Higher = only strong trends pass.", display=display.none)
+
+grp_htf     = "Higher Timeframe Confirmation"
+useHTF      = input.bool(true, "Enable HTF Confirmation", group=grp_htf, tooltip="Compares the chart trend with a higher timeframe.")
+htfTF       = input.timeframe("240", "HTF (e.g. 60, 240, D, W)", group=grp_htf, tooltip="Must be higher than the chart timeframe. Otherwise the confirmation is switched off and the table says so.", display=display.none)
+htfMode     = input.string("Filter", "HTF Mode", options=["Display Only","Filter","Strict"], group=grp_htf, tooltip="Display Only = info only. Filter = block counter-trend signals. Strict = require full LTF+HTF agreement.", display=display.none)
+
+grp_bg      = "Background Controls"
+bgSource    = input.string("Gated", "Background Uses", options=["LTF","Gated","HTF"], group=grp_bg, tooltip="LTF = chart signal only. Gated = chart signal after HTF gating. HTF = higher-timeframe only.", display=display.none)
+minHoldBars = input.int(5, "Min Bars to Hold Trend", minval=0, group=grp_bg, tooltip="Regime cannot flip again until this many bars pass since the last flip.", display=display.none)
+neutralBars = input.int(10, "Bars Until Neutral", minval=1, group=grp_bg, tooltip="The regime returns to Neutral when its conditions have been missing for this many bars in a row.", display=display.none)
+
+grp_sig     = "Signals & Alerts"
+showSignals = input.bool(true, "Show Flip Markers", group=grp_sig, tooltip="Bull = trend turned up. Bear = trend turned down.")
+
+grp_style   = "Style"
+showBG      = input.bool(true,  "Background Tint", group=grp_style, tooltip="Green = up, red = down, gray = no clear trend.")
+showTable   = input.bool(true,  "Show Tables", group=grp_style, tooltip="The three small tables in the corners.")
+showEMAs    = input.bool(true,  "Plot EMAs", group=grp_style, tooltip="Teal line = EMA Fast (50). Orange line = EMA Slow (200).")
+showMACDZero= input.bool(false, "Show MACD Zero Dots", group=grp_style, tooltip="Green dot = MACD above zero, red dot = below zero.")
+
+grp_sr      = "Support & Resistance"
+showSR      = input.bool(true,  "Show S/R Zones", group=grp_sr, tooltip="Boxes where the price has turned before. Green = support, red = resistance.")
+srLeft      = input.int(15,     "Pivot Left",  minval=1, group=grp_sr, display=display.none)
+srRight     = input.int(15,     "Pivot Right", minval=1, group=grp_sr, tooltip="Bars required AFTER a swing before it's confirmed as a pivot. Larger = stronger, fewer levels, but each level appears later. This delay is confirmation lag, not repainting.", display=display.none)
+srMaxLevels = input.int(8,      "Max Levels Kept", minval=1, maxval=30, group=grp_sr, tooltip="Once this many zones exist, the oldest un-retested one is removed to keep the chart clean.", display=display.none)
+srZoneAtr   = input.float(0.25, "Zone Half-Width (x ATR)", minval=0.0, step=0.05, group=grp_sr, tooltip="Half-thickness of each zone as a multiple of ATR(14).", display=display.none)
+srMergeAtr  = input.float(0.5,  "Merge Distance (x ATR)",  minval=0.0, step=0.05, group=grp_sr, tooltip="A new pivot within this many ATRs of an existing zone reinforces it (touch count +1) instead of drawing a duplicate.", display=display.none)
+srExtend    = input.int(10,     "Extend Right (bars)", minval=0, group=grp_sr, display=display.none)
+srShowStrength = input.bool(true, "Show Touch Count", group=grp_sr, tooltip="3x = the price has turned at this zone three times.")
+
+// ════════════════════════════════════════════════════════════════════════════════
+// CORE (LTF / chart timeframe)
+// ════════════════════════════════════════════════════════════════════════════════
+emaFast = ta.ema(close, emaFastLen)
+emaSlow = ta.ema(close, emaSlowLen)
+rsiVal  = ta.rsi(close, rsiLen)
+
+macdLine   = ta.ema(close, macdFast) - ta.ema(close, macdSlow)
+signalLine = ta.ema(macdLine, macdSignal)
+macdHist   = macdLine - signalLine
+
+atr14 = ta.atr(14)
+[diPlus, diMinus, adxVal] = ta.dmi(adxLen, adxSmooth)
+
+// Filter sub-conditions
+emaSepOK  = not na(atr14) and math.abs(emaFast - emaSlow) > atr14 * emaAtrMult
+slopeSlow = (emaSlow - emaSlow[slopeLb]) / atr14
+slopeOKU  = not na(slopeSlow) and slopeSlow >  slopeMinAtr
+slopeOKD  = not na(slopeSlow) and slopeSlow < -slopeMinAtr
+macdStdev = ta.stdev(macdHist, macdStdLen)
+macdStr   = not na(macdStdev) and math.abs(macdHist) > macdStdev * macdStdMult
+
+// ADX strength + directional alignment (DMI). When disabled, always passes.
+adxStrong = not na(adxVal) and adxVal >= adxMinTh
+adxBullOK = not useADX or (adxStrong and diPlus  >= diMinus)
+adxBearOK = not useADX or (adxStrong and diMinus >= diPlus)
+
+// Per-engine votes
+bullEMA  = close > emaFast and emaFast > emaSlow and emaSepOK and slopeOKU
+bearEMA  = close < emaFast and emaFast < emaSlow and emaSepOK and slopeOKD
+bullMACD = macdLine > 0 and macdLine > signalLine and macdStr
+bearMACD = macdLine < 0 and macdLine < signalLine and macdStr
+bullRSI  = rsiVal >= (rsiBullTh + rsiHyst)
+bearRSI  = rsiVal <= (rsiBearTh - rsiHyst)
+
+bullVotes = (bullEMA ? 1 : 0) + (bullMACD ? 1 : 0) + (bullRSI ? 1 : 0)
+bearVotes = (bearEMA ? 1 : 0) + (bearMACD ? 1 : 0) + (bearRSI ? 1 : 0)
+rawBull   = bullVotes >= votesNeeded and adxBullOK
+rawBear   = bearVotes >= votesNeeded and adxBearOK
+
+// Debounce N consecutive bars
+var int bullRun = 0
+var int bearRun = 0
+bullRun := rawBull ? bullRun + 1 : 0
+bearRun := rawBear ? bearRun + 1 : 0
+ltfBull = bullRun >= confirmBars
+ltfBear = bearRun >= confirmBars
+
+// ════════════════════════════════════════════════════════════════════════════════
+// HTF CONFIRMATION — one bundled, non-repainting request.security call
+//   • All slope / stdev maths run inside the HTF context (correct bar spacing)
+//   • The previous HTF bar is requested ([1] + lookahead_on), so only closed HTF bars are used
+//   • The HTF must be higher than the chart timeframe, otherwise it is switched off
+// ════════════════════════════════════════════════════════════════════════════════
+htfEval() =>
+    _emaF = ta.ema(close, emaFastLen)
+    _emaS = ta.ema(close, emaSlowLen)
+    _rsi  = ta.rsi(close, rsiLen)
+    _mL   = ta.ema(close, macdFast) - ta.ema(close, macdSlow)
+    _sL   = ta.ema(_mL, macdSignal)
+    _hist = _mL - _sL
+    _atr  = ta.atr(14)
+    _sepOK = not na(_atr) and math.abs(_emaF - _emaS) > _atr * emaAtrMult
+    _slope = (_emaS - _emaS[slopeLb]) / _atr
+    _sU    = not na(_slope) and _slope >  slopeMinAtr
+    _sD    = not na(_slope) and _slope < -slopeMinAtr
+    _hStd  = ta.stdev(_hist, macdStdLen)
+    _hStr  = not na(_hStd) and math.abs(_hist) > _hStd * macdStdMult
+    _bE = _emaF > _emaS and _sepOK and _sU
+    _rE = _emaF < _emaS and _sepOK and _sD
+    _bM = _mL > 0 and _mL > _sL and _hStr
+    _rM = _mL < 0 and _mL < _sL and _hStr
+    _bR = _rsi >= (rsiBullTh + rsiHyst)
+    _rR = _rsi <= (rsiBearTh - rsiHyst)
+    _bull = ((_bE ? 1 : 0) + (_bM ? 1 : 0) + (_bR ? 1 : 0)) >= votesNeeded
+    _bear = ((_rE ? 1 : 0) + (_rM ? 1 : 0) + (_rR ? 1 : 0)) >= votesNeeded
+    [_bull[1], _bear[1]]
+
+htfValid = timeframe.in_seconds(htfTF) > timeframe.in_seconds()
+htfOn    = useHTF and htfValid
+[htfBullRaw, htfBearRaw] = request.security(syminfo.tickerid, htfValid ? htfTF : timeframe.period, htfEval(), barmerge.gaps_off, barmerge.lookahead_on)
+htfBull = htfOn and htfBullRaw
+htfBear = htfOn and htfBearRaw
+
+// Gate LTF by HTF mode
+bool gatedBull = ltfBull
+bool gatedBear = ltfBear
+if htfOn
+    if htfMode == "Filter"
+        gatedBull := ltfBull and not htfBear
+        gatedBear := ltfBear and not htfBull
+    else if htfMode == "Strict"
+        gatedBull := ltfBull and htfBull
+        gatedBear := ltfBear and htfBear
+
+// ════════════════════════════════════════════════════════════════════════════════
+// REGIME with flip guard + duration stats
+// ════════════════════════════════════════════════════════════════════════════════
+var string regime     = "Neutral"
+var int    startBarIx = na
+var int    lastFlip   = na
+var int    idleBars   = 0
+var float  avgUp      = na
+var float  avgDown    = na
+var int    upCount    = 0
+var int    dnCount    = 0
+
+canFlip  = na(lastFlip) ? true : (bar_index - lastFlip) >= minHoldBars
+idleBars := (regime == "Uptrend" and not gatedBull) or (regime == "Downtrend" and not gatedBear) ? idleBars + 1 : 0
+
+string newRegime = regime
+if gatedBull and canFlip
+    newRegime := "Uptrend"
+else if gatedBear and canFlip
+    newRegime := "Downtrend"
+else if idleBars >= neutralBars
+    newRegime := "Neutral"
+
+flipUp   = barstate.isconfirmed and newRegime == "Uptrend"   and regime != "Uptrend"
+flipDown = barstate.isconfirmed and newRegime == "Downtrend" and regime != "Downtrend"
+
+if newRegime != regime
+    // Save the length of the trend that just ended
+    int dur = na(startBarIx) ? 0 : bar_index - startBarIx
+    if regime == "Uptrend"
+        upCount += 1
+        avgUp   := (nz(avgUp) * (upCount - 1) + dur) / upCount
+    else if regime == "Downtrend"
+        dnCount += 1
+        avgDown := (nz(avgDown) * (dnCount - 1) + dur) / dnCount
+    if newRegime != "Neutral"
+        lastFlip := bar_index
+    regime     := newRegime
+    startBarIx := bar_index
+    idleBars   := 0
+
+// ════════════════════════════════════════════════════════════════════════════════
+// TABLES
+// ════════════════════════════════════════════════════════════════════════════════
+var table tblTopRight = table.new(position.top_right,    2, 3, bgcolor=color.new(color.white, 88), frame_color=color.new(color.black, 75), frame_width=1)
+var table tblBotLeft  = table.new(position.bottom_left,  2, 2, bgcolor=color.new(color.white, 88), frame_color=color.new(color.black, 75), frame_width=1)
+var table tblBotRight = table.new(position.bottom_right, 2, 2, bgcolor=color.new(color.white, 88), frame_color=color.new(color.black, 75), frame_width=1)
+
+ltfStatusTxt = gatedBull ? "Bullish" : gatedBear ? "Bearish" : "Neutral"
+ltfStatusCol = gatedBull ? color.green : gatedBear ? color.red : color.gray
+htfStatusTxt = htfOn ? (htfBull ? "Bullish" : htfBear ? "Bearish" : "Neutral") : useHTF ? "Off (HTF too low)" : "—"
+htfStatusCol = htfOn ? (htfBull ? color.green : htfBear ? color.red : color.gray) : color.gray
+adxTxt = na(adxVal) ? "—" : str.tostring(math.round(adxVal))
+adxCol = na(adxVal) ? color.gray : (adxVal >= adxMinTh ? color.green : color.orange)
+barsNow = na(startBarIx) ? 0 : bar_index - startBarIx
+
+if showTable and barstate.islast
+    table.cell(tblTopRight, 0, 0, "Higher TF:", text_color=color.white, bgcolor=color.new(color.blue, 0), tooltip="Trend on the higher timeframe chosen in the settings (default 4 hours).")
+    table.cell(tblTopRight, 1, 0, htfStatusTxt, text_color=htfStatusCol, bgcolor=color.white)
+    table.cell(tblTopRight, 0, 1, "This chart:", text_color=color.white, bgcolor=color.new(color.blue, 0), tooltip="Trend on the timeframe you are looking at, after the higher timeframe check.")
+    table.cell(tblTopRight, 1, 1, ltfStatusTxt, text_color=ltfStatusCol, bgcolor=color.white)
+    table.cell(tblTopRight, 0, 2, "ADX strength:", text_color=color.white, bgcolor=color.new(color.blue, 0), tooltip="How strong the trend is, not its direction. Green = strong enough, orange = weak.")
+    table.cell(tblTopRight, 1, 2, adxTxt, text_color=adxCol, bgcolor=color.white)
+
+    table.cell(tblBotLeft, 0, 0, "Avg uptrend, bars:", text_color=color.white, bgcolor=color.new(color.blue, 0), tooltip="Average length of past uptrends on this chart, in candles. Not a forecast.")
+    table.cell(tblBotLeft, 1, 0, na(avgUp)   ? "—" : str.tostring(math.round(avgUp)),   text_color=color.green, bgcolor=color.white)
+    table.cell(tblBotLeft, 0, 1, "Avg downtrend, bars:", text_color=color.white, bgcolor=color.new(color.blue, 0), tooltip="Average length of past downtrends on this chart, in candles. Not a forecast.")
+    table.cell(tblBotLeft, 1, 1, na(avgDown) ? "—" : str.tostring(math.round(avgDown)), text_color=color.red, bgcolor=color.white)
+
+    table.cell(tblBotRight, 0, 0, "Trend now:", text_color=color.white, bgcolor=color.new(color.blue, 0), tooltip="The same trend as the background colour.")
+    table.cell(tblBotRight, 1, 0, regime,   text_color=color.black, bgcolor=color.white)
+    table.cell(tblBotRight, 0, 1, "Lasted, bars:", text_color=color.white, bgcolor=color.new(color.blue, 0), tooltip="How many candles the current trend has lasted.")
+    table.cell(tblBotRight, 1, 1, str.tostring(barsNow), text_color=color.black, bgcolor=color.white)
+
+// ════════════════════════════════════════════════════════════════════════════════
+// BACKGROUND
+// ════════════════════════════════════════════════════════════════════════════════
+bgBull = color.new(color.green, 85)
+bgBear = color.new(color.red,   85)
+bgNeu  = color.new(color.gray,  90)
+
+bgBullSig = bgSource == "LTF" ? ltfBull : bgSource == "HTF" ? htfBull : gatedBull
+bgBearSig = bgSource == "LTF" ? ltfBear : bgSource == "HTF" ? htfBear : gatedBear
+bgColor   = bgBullSig ? bgBull : bgBearSig ? bgBear : bgNeu
+bgcolor(showBG ? bgColor : na, title="Regime Tint")
+
+// ════════════════════════════════════════════════════════════════════════════════
+// PLOTS
+// ════════════════════════════════════════════════════════════════════════════════
+plot(showEMAs ? emaFast : na, "EMA Fast", color=color.new(color.teal,   0), linewidth=2)
+plot(showEMAs ? emaSlow : na, "EMA Slow", color=color.new(color.orange, 0), linewidth=2)
+
+plotshape(showSignals and flipUp,   title="Flip Up",   style=shape.triangleup,   location=location.belowbar, color=color.new(color.green, 0), size=size.tiny, text="Bull", display=display.all - display.status_line)
+plotshape(showSignals and flipDown, title="Flip Down", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0),   size=size.tiny, text="Bear", display=display.all - display.status_line)
+
+plotshape(showMACDZero and macdLine > 0, title="MACD>0", style=shape.circle, location=location.belowbar, color=color.new(color.green, 0), size=size.tiny, display=display.all - display.status_line)
+plotshape(showMACDZero and macdLine < 0, title="MACD<0", style=shape.circle, location=location.abovebar, color=color.new(color.red,   0), size=size.tiny, display=display.all - display.status_line)
+
+// ════════════════════════════════════════════════════════════════════════════════
+// SUPPORT & RESISTANCE — confirmed-pivot zones with touch-count strength
+//   • Levels come from confirmed swing pivots, so they DO NOT repaint. A zone simply
+//     appears srRight bars after its pivot (confirmation lag, not repainting).
+//   • A new pivot within "Merge Distance" of an existing zone reinforces it
+//     (touch count +1) instead of cluttering the chart with a duplicate.
+//   • Each zone is colored by its CURRENT role: green support while price trades
+//     above it, red resistance while price trades below — a broken level flips role.
+//   • The oldest un-retested zones are pruned so only the most relevant ones remain.
+// ════════════════════════════════════════════════════════════════════════════════
+phSR = ta.pivothigh(high, srLeft, srRight)
+plSR = ta.pivotlow(low,  srLeft, srRight)
+
+var array<float> srPx   = array.new<float>()
+var array<float> srHalf = array.new<float>()
+var array<int>   srHits = array.new<int>()
+var array<int>   srBar  = array.new<int>()
+var array<box>   srBx   = array.new<box>()
+var array<label> srLb   = array.new<label>()
+
+srBrokeUp = false
+srBrokeDn = false
+
+if showSR and not na(atr14)
+    float half  = atr14 * srZoneAtr
+    float mDist = atr14 * srMergeAtr
+
+    // 1) register this bar's confirmed pivot(s): reinforce a nearby zone, else add one
+    candPx = array.new<float>()
+    if not na(phSR)
+        array.push(candPx, phSR)
+    if not na(plSR)
+        array.push(candPx, plSR)
+    if array.size(candPx) > 0
+        for c = 0 to array.size(candPx) - 1
+            px = array.get(candPx, c)
+            nearIdx = -1
+            float nearDst = na
+            if array.size(srPx) > 0
+                for i = 0 to array.size(srPx) - 1
+                    d = math.abs(array.get(srPx, i) - px)
+                    if d <= mDist and (na(nearDst) or d < nearDst)
+                        nearDst := d
+                        nearIdx := i
+            if nearIdx >= 0
+                array.set(srHits, nearIdx, array.get(srHits, nearIdx) + 1)
+                array.set(srBar,  nearIdx, bar_index)
+            else
+                box   nb = box.new(bar_index - srRight, px + half, bar_index, px - half, border_color=color.new(color.gray, 45), bgcolor=color.new(color.gray, 82))
+                label nl = label.new(bar_index, px, "", style=label.style_label_left, textcolor=color.white, color=color.new(color.gray, 100), size=size.small)
+                array.push(srPx,   px)
+                array.push(srHalf, half)
+                array.push(srHits, 1)
+                array.push(srBar,  bar_index)
+                array.push(srBx,   nb)
+                array.push(srLb,   nl)
+
+    // 2) prune the oldest un-retested zone(s) beyond the cap
+    while array.size(srPx) > srMaxLevels
+        oldIdx = 0
+        oldBar = array.get(srBar, 0)
+        for i = 1 to array.size(srPx) - 1
+            if array.get(srBar, i) < oldBar
+                oldBar := array.get(srBar, i)
+                oldIdx := i
+        box.delete(array.get(srBx, oldIdx))
+        label.delete(array.get(srLb, oldIdx))
+        array.remove(srPx,   oldIdx)
+        array.remove(srHalf, oldIdx)
+        array.remove(srHits, oldIdx)
+        array.remove(srBar,  oldIdx)
+        array.remove(srBx,   oldIdx)
+        array.remove(srLb,   oldIdx)
+
+    // 3) restyle + extend every active zone; flag a break when price closes past the far edge of one
+    if array.size(srPx) > 0
+        for i = 0 to array.size(srPx) - 1
+            px = array.get(srPx, i)
+            hf = array.get(srHalf, i)
+            isSup = close >= px
+            col = isSup ? color.green : color.red
+            bx = array.get(srBx, i)
+            box.set_top(bx, px + hf)
+            box.set_bottom(bx, px - hf)
+            box.set_right(bx, bar_index + srExtend)
+            box.set_bgcolor(bx, color.new(col, 82))
+            box.set_border_color(bx, color.new(col, 45))
+            lb = array.get(srLb, i)
+            if srShowStrength
+                label.set_xy(lb, bar_index + srExtend, px)
+                label.set_text(lb, str.tostring(array.get(srHits, i)) + "x")
+                label.set_tooltip(lb, "Support / resistance zone. The price has turned here " + str.tostring(array.get(srHits, i)) + " time(s). Green = support below the price, red = resistance above it.")
+                label.set_textcolor(lb, color.new(col, 0))
+                label.set_color(lb, color.new(col, 85))
+                label.set_style(lb, label.style_label_left)
+            else
+                label.set_text(lb, "")
+                label.set_color(lb, color.new(color.gray, 100))
+            if not na(close[1])
+                if close > px + hf and close[1] <= px + hf
+                    srBrokeUp := true
+                if close < px - hf and close[1] >= px - hf
+                    srBrokeDn := true
+
+// ════════════════════════════════════════════════════════════════════════════════
+// ALERTS  (create these in TradingView via Alerts → Condition: GemHunter)
+// ════════════════════════════════════════════════════════════════════════════════
+alertcondition(flipUp,   title="GemHunter ▲ Flip to Uptrend",   message="GemHunter: trend flipped to UPTREND — {{ticker}} {{interval}}")
+alertcondition(flipDown, title="GemHunter ▼ Flip to Downtrend", message="GemHunter: trend flipped to DOWNTREND — {{ticker}} {{interval}}")
+alertcondition(barstate.isconfirmed and gatedBull and not gatedBull[1], title="GemHunter • LTF Bullish (gated)", message="GemHunter: gated BULLISH signal — {{ticker}} {{interval}}")
+alertcondition(barstate.isconfirmed and gatedBear and not gatedBear[1], title="GemHunter • LTF Bearish (gated)", message="GemHunter: gated BEARISH signal — {{ticker}} {{interval}}")
+alertcondition(htfBull and not htfBull[1], title="GemHunter • HTF turned Bullish", message="GemHunter: higher timeframe BULLISH — {{ticker}} {{interval}}")
+alertcondition(htfBear and not htfBear[1], title="GemHunter • HTF turned Bearish", message="GemHunter: higher timeframe BEARISH — {{ticker}} {{interval}}")
+alertcondition(barstate.isconfirmed and srBrokeUp, title="GemHunter • Broke a Level (up)",   message="GemHunter: price closed UP through an S/R level — {{ticker}} {{interval}}")
+alertcondition(barstate.isconfirmed and srBrokeDn, title="GemHunter • Broke a Level (down)", message="GemHunter: price closed DOWN through an S/R level — {{ticker}} {{interval}}")

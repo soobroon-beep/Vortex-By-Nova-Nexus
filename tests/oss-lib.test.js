@@ -30,3 +30,13 @@ test('parámetros: uno inválido se ignora, uno válido cambia el resultado; ind
 test('alertas con la app cerrada: encuentran el código de los gratuitos', async () => {
   const get = require('../scripts/ind-alerts.js').makeScripts(null); assert.match((await get('u', 'free:lib-kst')).code, /^\/\/@vlib kst/); assert.match((await get('u', 'free:hma')).code, /ta\.hma/); assert.ok((await get('u', 'free:oss-market-structure-bos-choch')).code.length > 200); assert.equal(await get('u', 'free:nada'), null);
 });
+test('Comunidad (Pine): ids únicos, autor, licencia, imagen, crédito y código de cada uno; todos corren y sin partes sin soporte', async () => {
+  globalThis.CCTFree = []; require('../free-ind-com.js'); const C = globalThis.CCTFree, cred = fs.readFileSync(path.join(root, 'oss-creditos.txt'), 'utf8'), malos = []; assert.ok(C.length > 600); assert.equal(new Set(C.map(f => f.id).concat(L.map(f => f.id))).size, C.length + L.length);
+  const S = await import('../scripts/oss-lib/check.mjs'), day = [], h = S.SETS[0][1]; for (let i = 0; i < 500; i++) { const o = 64000 + i; day.push({t: Date.UTC(2025, 6, 10) + i * 864e5, o, h: o + 90, l: o - 90, c: o + 9, v: 9e4}); }
+  for (const f of C) {
+    assert.ok(['MIT', 'MPL-2.0', 'Apache-2.0', 'BSD', 'ISC', 'Unlicense', 'CC0', 'CC BY 4.0'].includes(f.oss.license), f.id); assert.ok(f.oss.author && /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\//.test(f.oss.url), f.id); assert.ok(!/^\s*(nova|nexus)/i.test(f.name), f.id); assert.ok(fs.existsSync(path.join(root, 'oss/p', f.id + '.webp')), 'imagen ' + f.id); assert.ok(cred.includes(f.name + '\n  Autor: ' + f.oss.author), 'crédito ' + f.id);
+    const code = fs.readFileSync(path.join(root, 'oss', f.id + '.txt'), 'utf8'), o = opts({timeLimitMs: 20000}); let r = Pine.run(code, h, o); for (let k = 0; k < 4 && r.ok && r.needs.length; k++) { o.sec = o.sec || {}; for (const n of r.needs) o.sec[n.symbol + '|' + n.interval] = day; r = Pine.run(code, h, o); }
+    if (!r.ok) malos.push(f.id + ': ' + r.error.msg); else if (r.warnings.some(w => w.level === 'unsupported')) malos.push(f.id + ': sin soporte ' + r.warnings.find(w => w.level === 'unsupported').msg);
+  }
+  assert.deepEqual(malos, []); assert.equal(fs.readdirSync(path.join(root, 'oss')).filter(f => f.startsWith('com-')).length, C.length, 'sin archivos de más');
+});

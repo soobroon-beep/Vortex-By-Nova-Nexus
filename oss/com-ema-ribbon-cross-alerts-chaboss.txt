@@ -1,0 +1,35 @@
+//@version=6
+// MIT License, (c) 2026 Chaboss Dev Kits - https://github.com/chaboss-work/pine-ema-ribbon
+// EMA Ribbon + Cross Alerts [Chaboss Dev Kits]
+// Fast/slow EMA ribbon that changes color with the trend, a long trend EMA,
+// cross markers and ready-made alerts. Tools only, not financial advice.
+indicator("EMA Ribbon + Cross Alerts [Chaboss]", shorttitle = "EMA Ribbon", overlay = true)
+
+fastLen   = input.int(9, "Fast EMA", minval = 1)
+slowLen   = input.int(21, "Slow EMA", minval = 1)
+trendLen  = input.int(200, "Trend EMA", minval = 1)
+showFill  = input.bool(true, "Fill between fast and slow EMA")
+showMarks = input.bool(true, "Show cross markers")
+colorBars = input.bool(false, "Color bars by trend EMA")
+upCol     = input.color(color.teal, "Bullish color")
+dnCol     = input.color(color.red, "Bearish color")
+
+fast  = ta.ema(close, fastLen)
+slow  = ta.ema(close, slowLen)
+trend = ta.ema(close, trendLen)
+bull  = fast > slow
+
+pFast = plot(fast, "Fast EMA", bull ? upCol : dnCol, 2)
+pSlow = plot(slow, "Slow EMA", color.new(color.gray, 0), 1)
+plot(trend, "Trend EMA", color.new(color.orange, 0), 2)
+fill(pFast, pSlow, showFill ? color.new(bull ? upCol : dnCol, 85) : na, "Ribbon fill")
+
+crossUp = ta.crossover(fast, slow)
+crossDn = ta.crossunder(fast, slow)
+plotshape(showMarks and crossUp, "Bullish cross", shape.triangleup, location.belowbar, upCol, size = size.small)
+plotshape(showMarks and crossDn, "Bearish cross", shape.triangledown, location.abovebar, dnCol, size = size.small)
+barcolor(colorBars ? (close > trend ? upCol : dnCol) : na)
+
+alertcondition(crossUp, "Bullish EMA cross", "{{ticker}} {{interval}}: fast EMA crossed above slow EMA, close {{close}}")
+alertcondition(crossDn, "Bearish EMA cross", "{{ticker}} {{interval}}: fast EMA crossed below slow EMA, close {{close}}")
+alertcondition(ta.cross(close, trend), "Price crossed trend EMA", "{{ticker}} {{interval}}: price crossed the trend EMA, close {{close}}")
