@@ -16,10 +16,10 @@
   };
   const st = {tf: null, src: 'top', filter: 'sig', rows: [], busy: false, at: 0, gen: 0, done: 0, total: 0};
 
-  /* Señal activa de una moneda: la última señal de Nova Nexus calculada igual que el Pine del Screener (sin enfriamiento y con el rango máx/mín sobre hl2) si tiene como máximo SIG_BARS velas (edad 1 = la vela actual o recién cerrada, … edad 5 = hace 4 velas). */
+  /* Señal activa de una moneda: la última señal de Nova Nexus EXACTAMENTE la misma que marca el indicador en el gráfico (dic 2026; antes el Screener usaba otra regla y no siempre coincidían), si tiene como máximo SIG_BARS velas (edad 1 = la vela actual o recién cerrada, … edad 5 = hace 4 velas). */
   function signalOf(cs) {
     if (!cs || cs.length < 60 || !window.NovaNexus) return null;
-    const r = window.NovaNexus.compute(cs, {cooldown: 0, minScore: 1, hl2Range: true}), sg = r.last; if (!sg) return null;
+    const r = window.NovaNexus.compute(cs, {}), sg = r.last; if (!sg) return null;
     const ago = cs.length - 1 - sg.i; if (ago >= SIG_BARS) return null;
     return {side: sg.side, range: !!sg.range, div: !!sg.div, score: sg.score, ago, age: ago + 1, left: SIG_BARS - ago, price: sg.price};
   }

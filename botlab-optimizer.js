@@ -51,7 +51,7 @@
           if (OSC.test(other.k)) addAbs(base, o.v, [-10, -5, 5, 10], 1, 99); else if (RATIO.test(other.k) && o.v > 0) add(base, o.v, [.7, .85, 1.2, 1.5]); continue; }
         for (const pk of Object.keys(def.p)) { if (typeof o[pk] !== 'number') continue; if (pk === 'd') add(`${g}.${side}.${i}.${ab}.d`, o[pk], [.75, .9, 1.1, 1.25]); else add(`${g}.${side}.${i}.${ab}.${pk}`, o[pk], [.6, .8, 1.25, 1.6], true); } }
     });
-    return dims;
+    return spec.learn === 'sl' ? dims.filter(d => d.path === 'risk.sl.v') : dims; // learn 'sl': este bot solo puede aprender dónde poner el stop
   }
   const apply = (spec, assign) => { const s = clone(spec); for (const [p, v] of Object.entries(assign)) setP(s, p, v); return s; };
   const validAssign = s => { for (const g of ['entry', 'exit']) for (const side of ['long', 'short']) for (const c of s[g][side] || []) for (const ab of ['a', 'b']) { const o = c[ab]; if (o && /^macd/.test(o.k) && !(o.f < o.s)) return false; } return B.validateSpec(s).ok; };

@@ -27,7 +27,7 @@
     const pap = list(b.paper), live = pap.some(x => x.status === 'running' || x.status === 'paused'), lastG = pap.length ? pap[pap.length - 1].grp || pap[pap.length - 1].id : '';
     const runs = list(b.runs), main = runs.filter(r => r.v === b.mainV).pop() || runs[runs.length - 1];
     const o = Object.assign({}, b, {chat: list(b.chat).slice(-30), journal: list(b.journal).slice(-l.jour),
-      paper: pap.filter(x => x.status !== 'stopped' || list(x.ledger).length || (!live && (x.grp || x.id) === lastG)).map(x => session(x, l)),
+      paper: b.uni ? [] : pap.filter(x => x.status !== 'stopped' || list(x.ledger).length || (!live && (x.grp || x.id) === lastG)).map(x => session(x, l)),
       runs: runs.filter((r, i) => r === main || i >= runs.length - l.runs).map(r => Object.assign({}, r, r === main ? {trades: l.trades ? list(r.trades).slice(-l.trades) : [], avoid: l.avoid ? list(r.avoid).slice(-l.avoid) : [], equity: thin(r.equity, l.eq), bh: thin(r.bh, l.eq)} : {trades: [], avoid: [], bh: [], equity: []}))});
     if (l.deep) { if (o.server) o.server = {at: o.server.at, v: o.server.v, status: o.server.status, decision: o.server.decision, reasons: o.server.reasons, applied: o.server.applied, monitor: o.server.monitor}; const vs = list(b.versions); if (vs.length > 20) o.versions = vs.filter((v, i) => i >= vs.length - 20 || v.v === b.mainV || v.state === 'principal' || v.v === 1 || vs.some(z => z.probation && z.probation.prevV === v.v)); }
     return o;
