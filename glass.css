@@ -1039,7 +1039,7 @@ body.pane #chartView .chart-bar{margin-bottom:0}
   .ib-cats{flex:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;padding:0 0 4px;gap:6px;scrollbar-width:none}
   .ib-cats button,.ib-cats button.sub{flex:none;width:auto;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.08);font-size:12px}
   .ib-cats button svg{display:none}
-  .ib-cats :is([data-ibcat="active"],[data-ibcat="com"],[data-ibcat="free"],[data-ibcat="mine"]){order:-1}.ib-chips{flex-wrap:nowrap}
+  .ib-cats :is([data-ibcat="active"],[data-ibcat="com"],[data-ibcat="free"],[data-ibcat="pro"],[data-ibcat="mine"]){order:-1}.ib-chips{flex-wrap:nowrap}
   .ib-new span{display:none}.ib-new{padding:0 12px}
   .ib-card.mine{flex-wrap:wrap}.ib-thumb{width:100%}.ib-pic{width:70px;height:40px}
 }
