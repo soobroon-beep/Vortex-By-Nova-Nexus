@@ -51,7 +51,7 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 ## Bots (Nova Bot Lab)
 - Nunca se pierde historial, operaciones ni aprendizaje. Ningún bot se apaga, archiva o borra solo: se recomienda y él decide.
 - Todos con mejora automática: la versión que gana en datos que no vio pasa a principal. Solo se avisa «mejoró» si mejoró de verdad.
-- Nova 15 minutos / 1 hora / 4 horas: copian las señales long/short del indicador principal Nova Nexus (no «Señales»), entran al cierre de la vela de la señal y salen escalonado (TP1 → stop a la entrada, TP2 → stop a TP1, TP3 → cierra). Lo único que aprenden es el stop por moneda.
+- Nova 15 minutos / 1 hora / 4 horas: copian las señales long/short del indicador principal Nova Nexus (no «Señales»), entran al cierre de la vela de la señal y salen escalonado (TP1 → stop a la entrada, TP2 → stop a TP1, TP3 → cierra). Cada uno aprende por su cuenta y por moneda: stop, take profit y cuáles dejar de operar (3 pérdidas seguidas + mal historial → observación, y puede volver).
 - La simulación cobra comisiones, deslizamiento y funding, y no mira velas futuras.
 - Nova Bot Lab es para PC y tablet; en celular no sale.
 
@@ -61,4 +61,6 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 - Bots: `botlab-engine.js` (motor), `-paper` (simulación en vivo), `-optimizer` (walk-forward), `-coach`, `-guard`, `-risk`, `-universe`, `-ui`; `claudio-*.js`. Servidor: `scripts/motor.js`, `botlab-retrain.js`, `bots-nova.js`, `claudio-run.js`
 - Operar real: `exchange.js`, `trade*.js`, `vault.js`, `worker/exchange-proxy.mjs`. Nexus Lens: `lens.js`
 - IA: `ai*.js`, `llm.js`, `own-ai.js`. Pixel: `pixel*.js`
+- `botlab-exam.js`: examen de 10 requisitos para dinero real y consejo por bot (listo / seguir / cambiar / eliminar). Un bot solo «Mejoró» cuando `botlab-guard.js` confirma que la versión nueva ganó a la anterior en las mismas velas. Toda simulación cobra comisión, deslizamiento y financiación.
+- Los trabajos programados y el Motor corren solo desde `main`: un cambio de servidor en `dev` no hace nada hasta publicarse.
 - Planes y pagos: `plans.js`, `worker/pay.mjs`, `worker/trial.mjs`. Avisos: `push.js`, `worker/push-alerts.mjs`. Uso: `vx-usage.js`, `scripts/usage.js`
