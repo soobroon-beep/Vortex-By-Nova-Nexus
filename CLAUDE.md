@@ -1,0 +1,64 @@
+# VORTEX by Nova Nexus · reglas para Claude
+
+Lee este archivo antes de tocar nada. Si lo que él pide choca con una regla, dilo en una línea y espera su confirmación; si confirma, actualiza la regla aquí.
+
+Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto más grande, ya cobra y tiene usuarios: aquí no se improvisa.
+
+## Cómo trabajar (ahorro de límite)
+- Responde siempre en español, corto y claro. No repitas estas reglas ni expliques cada paso.
+- Lee solo lo que toca el cambio: usa el mapa de abajo y busca con grep antes de abrir archivos. Los archivos grandes se leen por tramos, nunca completos.
+- No abras `vendor/`, imágenes, modelos, `node_modules/` ni JSON de datos.
+- Haz solo lo que se pidió. No muevas, rediseñes ni «mejores» otra cosa; si ves una falla aparte, avísala en una línea.
+- Arregla la causa, prueba lo que cambiaste y di con franqueza lo que no pudiste probar. No digas que algo funciona sin comprobarlo.
+- Un cambio que se ve se revisa en celular y en PC.
+
+## Reglas para todos los proyectos
+- Nunca se pierden datos del usuario: nada de borrar, renombrar o migrar claves, colecciones o historial sin respaldo y sin que él lo apruebe.
+- Este repositorio es PÚBLICO: ni llaves, ni correos, ni datos de personas en el código, en los registros o en los commits.
+- La IA por defecto es gratis, sin cuentas ni ventanas; la IA propia del usuario solo se usa si él la configura, y si falla se regresa a la gratis.
+- No inventar datos, resultados ni cifras. Lo simulado se marca como simulado.
+- Rediseñar = identidad visual nueva y completa, sin tocar funciones. Si no pide rediseño, se respeta el aspecto actual.
+
+## Publicación (irrompible)
+- Todo lo nuevo va a la rama `dev` (dev.vortex-nexus.pages.dev). `main` es la oficial (vortex-nexus.pages.dev) y solo recibe lo que él ya aprobó.
+- Excepción: los flujos programados de GitHub y el Motor corren desde `main`. Un cambio de servidor no actúa hasta estar ahí; dilo.
+- Al cambiar un archivo que carga la app: sube `CACHE` en `sw.js`. Si es archivo nuevo, agrégalo también a `SHELL` y a `index.html`.
+- Las tareas automáticas hacen commits en `main` a cada rato: `git pull --rebase` antes de subir. No tocar a mano `*-data.json`, `calendar.ics` ni `discord-state.json`.
+- Pruebas: `node --test tests/*.test.js`. Deben pasar antes de subir.
+- `changelog.js`: solo hitos grandes, con textos profesionales.
+
+## Diseño
+- Liquid glass oscuro, translúcido, plano y minimalista en TODO menú o ventana; sin reflejos fuertes. Iconos de `icons.js`, nunca emojis.
+- El tema Clásico no se cambia. Minimal = muy plano, nada parece botón. Espacial = fondo negro con estrellas, color solo en botones e iconos. Todos deben verse bien en modo claro.
+- El formato depende del aparato, no del ancho: PC siempre escritorio, tablet siempre su diseño, celular siempre móvil. Las alturas de los paneles no cambian solas y se guardan por aparato.
+- Icono oficial: la V blanca sin fondo. Nexus Pixel no cambia de aspecto.
+- El gráfico no se reacomoda solo al cargar ni al mover la escala.
+
+## Cuentas, planes y privacidad
+- Todo se guarda por cuenta de Google y se sincroniza. Cada cuenta nueva empieza vacía: nada del creador (bots, monedas, exchange, avisos) aparece en otra cuenta.
+- Sin sesión solo se ve lo gratis. Con sesión, exactamente su plan, igual en todos sus aparatos. Los límites y precios viven en `plans.js`: no cambiarlos sin que lo pida.
+- Desarrollador, Vigía y Usuarios de VORTEX: solo con la cuenta del creador.
+- El código de los indicadores Nova Nexus es privado: nunca «Ver código», nunca sin cifrar en el repo.
+- En la app y textos públicos no va el nombre, usuario de GitHub ni otro dato del creador.
+- Avisos de la app y de Discord se encienden por separado. Cada quien recibe solo los suyos.
+- No inventar funciones ni prometer ganancias.
+
+## Trading
+- Análisis y mensajes automáticos usan sus indicadores: nube de 100, perfil de volumen, Fibonacci, soportes/resistencias, oscilador y money flow. No usar EMA 20/50 ni RSI.
+- Riesgo máximo 2 % por operación y apalancamiento máximo 5x, salvo que él diga otra cosa.
+- Ninguna orden real sin que él la active y la confirme. Nunca se sube solo el riesgo.
+
+## Bots (Nova Bot Lab)
+- Nunca se pierde historial, operaciones ni aprendizaje. Ningún bot se apaga, archiva o borra solo: se recomienda y él decide.
+- Todos con mejora automática: la versión que gana en datos que no vio pasa a principal. Solo se avisa «mejoró» si mejoró de verdad.
+- Nova 15 minutos / 1 hora / 4 horas: copian las señales long/short del indicador principal Nova Nexus (no «Señales»), entran al cierre de la vela de la señal y salen escalonado (TP1 → stop a la entrada, TP2 → stop a TP1, TP3 → cierra). Lo único que aprenden es el stop por moneda.
+- La simulación cobra comisiones, deslizamiento y funding, y no mira velas futuras.
+- Nova Bot Lab es para PC y tablet; en celular no sale.
+
+## Mapa
+- `app.js` (≈940 KB: gráfico, seguimiento, ajustes; solo grep) · `index.html` · `style.css`, `glass.css` (base), `vx-*.css` (temas, tablet, movimiento)
+- Indicadores: `nova-nexus.js`, `indicators.js`, `catalog.js`, `free-ind*.js`, `oss/`. Pine: `pine*.js`
+- Bots: `botlab-engine.js` (motor), `-paper` (simulación en vivo), `-optimizer` (walk-forward), `-coach`, `-guard`, `-risk`, `-universe`, `-ui`; `claudio-*.js`. Servidor: `scripts/motor.js`, `botlab-retrain.js`, `bots-nova.js`, `claudio-run.js`
+- Operar real: `exchange.js`, `trade*.js`, `vault.js`, `worker/exchange-proxy.mjs`. Nexus Lens: `lens.js`
+- IA: `ai*.js`, `llm.js`, `own-ai.js`. Pixel: `pixel*.js`
+- Planes y pagos: `plans.js`, `worker/pay.mjs`, `worker/trial.mjs`. Avisos: `push.js`, `worker/push-alerts.mjs`. Uso: `vx-usage.js`, `scripts/usage.js`
