@@ -7,7 +7,6 @@ require('../nova-nexus.js'); const NN = globalThis.NovaNexus, M = require('../ma
 const MAJORS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'AVAXUSDT', 'LINKUSDT', 'TRXUSDT', 'SUIUSDT', 'LTCUSDT'];
 let lastTop = null; // último top que respondió (si Binance falla, se sigue con él)
 const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com'];
-const STABLE = new Set(['USDC', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'BUSD', 'USDE', 'USDS', 'USD1', 'XUSD', 'PYUSD', 'BFUSD', 'EUR', 'AEUR', 'EURI', 'UST', 'USTC']);
 const SIG_BARS = 5, TOP_N = 50, HOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,120}$/;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -18,7 +17,7 @@ async function getJSON(path) {
 }
 async function topSymbols(n) {
   let d; try { d = await getJSON('/api/v3/ticker/24hr'); } catch (e) { if (lastTop) return lastTop.slice(0, n); return MAJORS.map(symbol => ({symbol, price: 0})); } // Binance no responde: el último top conocido
-  return lastTop = d.filter(t => /^[A-Z0-9]{2,12}USDT$/.test(t.symbol) && !STABLE.has(t.symbol.replace(/USDT$/, '')) && +t.quoteVolume > 2e6 && +t.lastPrice > 0)
+  return lastTop = d.filter(t => /^[A-Z0-9]{2,12}USDT$/.test(t.symbol) && !F.isStable(t) && +t.quoteVolume > 2e6 && +t.lastPrice > 0)
     .sort((a, b) => +b.quoteVolume - +a.quoteVolume).slice(0, n).map(t => ({symbol: t.symbol, price: +t.lastPrice}));
 }
 async function candles(sym, tf) { // solo velas cerradas: la señal «edad 1» es la vela que acaba de cerrar
