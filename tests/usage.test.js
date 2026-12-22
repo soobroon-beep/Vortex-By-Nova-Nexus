@@ -22,3 +22,13 @@ test('resumen: cuentas nuevas/activas, dispositivos e historial diario', () => {
   assert.strictEqual(S.hist[U.dayKey(now)], 1); assert.strictEqual(S.hist['2026-11-01'], 4);
   assert.strictEqual(S.tzTop[0][1], 1);
 });
+
+test('recorrido: pasos en cadena, secciones usadas y última sección de quien no volvió', () => {
+  const p = o => Object.assign({at: now, uid: '', plan: '', ft: 'lista', ex: '', mn: 0, dd: 1}, o);
+  const J = U.journey([p({at: now - 9 * D, ex: 'planes', ft: 'lista,planes'}), p({mn: 5, ft: 'grafica,bots', dd: 3, uid: 'a', ex: 'bots'}), p({mn: 3, ft: 'grafica'}), p({mn: 0, ft: 'ia', dd: 4}), p({plan: 'dev', mn: 900, ft: 'bots'}), p({ft: null}), p({at: now - 40 * D})], {a: {payTier: 'plus', payEnd: now + D}}, now);
+  assert.strictEqual(J.n, 4); // sin el creador, sin los de la versión vieja, sin los de hace más de 30 días
+  assert.deepStrictEqual(J.fun.map(x => x[1]), [4, 2, 1, 1, 1, 1]);
+  assert.strictEqual(J.gone, 1); assert.deepStrictEqual(J.exit, [['planes', 1]]);
+  assert.strictEqual(Object.fromEntries(J.feat).grafica, 2);
+  assert.strictEqual(U.journey([], {}, now).n, 0);
+});

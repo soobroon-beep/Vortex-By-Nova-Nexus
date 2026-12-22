@@ -58,7 +58,7 @@
       ${item(I.eye, 'Qué datos usamos y para qué', `<ul>
         <li><b>Lo que tú configuras</b> (seguimiento, dibujos, indicadores, alertas, bots): solo para mostrártelo en todos tus dispositivos.</li>
         <li><b>Tu nombre y correo de Google:</b> solo para identificar tu cuenta y poder darte soporte. Nunca se publican, se comparten ni se venden.</li>
-        <li><b>Estadística mínima de uso</b>: tipo de dispositivo, idioma y zona horaria (sin tu nombre ni tu correo), para saber si la app funciona bien.</li>
+        <li><b>Estadística mínima de uso</b>: tipo de dispositivo, idioma, zona horaria, qué secciones se abren y cuánto tiempo (sin tu nombre ni tu correo, y nunca qué moneda ves, qué escribes o cuánto tienes), para saber qué mejorar.</li>
         <li><b>IA:</b> cuando le preguntas algo a la IA, tu mensaje y lo que le pides analizar (el gráfico, tus indicadores o tus posiciones) se envían al proveedor de IA solo para responderte, sin tu nombre ni tu correo.</li>
         <li><b>Pagos:</b> los procesa Stripe. VORTEX nunca ve ni guarda tu tarjeta.</li>
         <li>No usamos rastreadores de publicidad ni vendemos información a nadie.</li></ul>`)}

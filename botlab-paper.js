@@ -33,11 +33,11 @@
     const from = s.halted ? C.length : Math.max(ai, seen >= 0 ? seen + (spec.live ? 1 : 0) : 0); // live: la última vela revisada ya se decidió a su cierre
     const res = B.backtest(C, sp, {nova: ropts && ropts.nova, user: ropts2 || undefined, live: !!spec.live, tradeFrom: from, peak: s.peak, gate: ropts && ropts.gate, carry: carry && seen >= 0 ? carry : null});
     const oldAnchor = s.anchorT, closed = res.trades.filter(t => !t.open), openT = res.trades.find(t => t.open); let h = s.ledger.length ? s.ledger[s.ledger.length - 1].h : s.old ? s.old.h : '0';
-    for (const t of closed) { h = fnv(h + core(t)); s.ledger.push({n: s.ledger.length + 1, side: t.side, entryT: t.entryT, exitT: t.exitT, entry: t.entry, exit: t.exit, qty: t.qty, sl: t.sl, tp: t.tp, net: t.net, fees: t.fees, r: t.r, bars: t.bars, why: t.why, reasonIn: t.reasonIn, ctx: t.ctx, h}); s.cash += t.net; }
+    for (const t of closed) { h = fnv(h + core(t)); s.ledger.push({n: s.ledger.length + 1, side: t.side, entryT: t.entryT, exitT: t.exitT, entry: t.entry, exit: t.exit, qty: t.qty, sl: t.sl, tp: t.tp, net: t.net, fees: t.fees, r: t.r, bars: t.bars, why: t.why, reasonIn: t.reasonIn, ctx: t.ctx, h}); { const x = s.ledger[s.ledger.length - 1]; if (t.fund) x.fund = t.fund; if (s.open && s.open.entryT === t.entryT && s.open.rp) { x.rp = s.open.rp; x.rt = s.open.rt; } } s.cash += t.net; }
     if (closed.length) { const lastX = closed[closed.length - 1].exitT; for (const p of res.equity) if (p.t <= lastX && p.e > s.peak) s.peak = p.e; s.anchorT = lastX; }
     if (res.halted && !s.halted) { s.halted = true; s.notes.push({t: now, text: 'El módulo de riesgo detuvo las entradas: ' + (typeof res.halted === 'string' ? res.halted : 'límite de drawdown alcanzado')}); }
     const lastC = C[C.length - 1]; s.last = {t: lastC.t, c: lastC.c};
-    s.open = openT ? {side: openT.side, entryT: openT.entryT, entry: openT.entry, qty: openT.qty, sl: openT.sl, tp: openT.tp, reasonIn: openT.reasonIn, unreal: openT.net, ctx: openT.ctx, st: openT.st} : null;
+    const o0 = s.open; s.open = openT ? {side: openT.side, entryT: openT.entryT, entry: openT.entry, qty: openT.qty, sl: openT.sl, tp: openT.tp, reasonIn: openT.reasonIn, unreal: openT.net, ctx: openT.ctx, st: openT.st} : null; if (s.open && o0 && o0.entryT === s.open.entryT && o0.rp) { s.open.rp = o0.rp; s.open.rt = o0.rt; }
     s.curve = s.curve.filter(p => p[0] <= oldAnchor); for (const p of res.equity) if (p.t > oldAnchor && p.t >= s.startT) s.curve.push([p.t, Math.round(p.e * 100) / 100]); s.curve = thin(s.curve, 400);
     return {changed: true, newTrades: closed.length};
   }
@@ -50,8 +50,17 @@
     if (!s || !s.open || !s.last || !(s.last.c > 0)) { if (s) s.open = null; return null; }
     const o = s.open, net = typeof o.unreal === 'number' && isFinite(o.unreal) ? o.unreal : (o.side === 'short' ? (o.entry - s.last.c) : (s.last.c - o.entry)) * o.qty, exitT = Math.max(s.last.t, o.entryT);
     const t = {side: o.side, entryT: o.entryT, exitT, entry: o.entry, exit: s.last.c, qty: o.qty, sl: o.sl, tp: o.tp, net, fees: 0, r: null, bars: null, why: why || 'Pausa', reasonIn: o.reasonIn, ctx: o.ctx};
-    const h = fnv((s.ledger.length ? s.ledger[s.ledger.length - 1].h : '0') + core(t)); s.ledger.push(Object.assign({n: s.ledger.length + 1}, t, {h})); s.cash += net; if (s.cash > s.peak) s.peak = s.cash;
+    if (o.rp) { t.rp = o.rp; t.rt = o.rt; }
+    const h = fnv((s.ledger.length ? s.ledger[s.ledger.length - 1].h : s.old ? s.old.h : '0') + core(t)); s.ledger.push(Object.assign({n: s.ledger.length + 1}, t, {h})); s.cash += net; if (s.cash > s.peak) s.peak = s.cash;
     s.open = null; s.curve.push([Math.max(exitT, (s.curve[s.curve.length - 1] || [0])[0]), Math.round(s.cash * 100) / 100]); (s.notes = s.notes || []).push({t: now || Date.now(), text: 'Posición cerrada al pausar (' + (why || 'pausa') + ') al último precio: queda en el historial'}); return t;
   }
-  return {newSession, step, stats, verify, fnv, closeOpen};
+  /* Precio que DE VERDAD había en BingX en el momento de avisar (compra al ask, vende al bid). Se anota junto a la operación, sin cambiar el libro:
+     el examen lo usa para saber si lo simulado se podía conseguir. Solo si la entrada o la salida acaba de pasar (una puesta al día no se puede medir). */
+  const AT_MARKET = /^(Señal contraria|Regla de salida|Tiempo máximo)/;
+  function stamp(s, n0, o0, quote, now) {
+    const iv = B.IV_MS[s.spec.interval] || 36e5, fresh = t => now - t <= Math.min(2 * iv, iv + 30 * 6e4), q = quote && quote(s.spec.symbol); if (!q || !(q.a > 0 && q.b > 0)) return;
+    if (s.open && s.open.entryT !== o0 && !s.open.rp && fresh(s.open.entryT)) { s.open.rp = s.open.side === 'long' ? q.a : q.b; s.open.rt = now; }
+    for (const t of s.ledger.slice(n0)) if (!t.xp && AT_MARKET.test(t.why || '') && fresh(t.exitT)) t.xp = t.side === 'long' ? q.b : q.a;
+  }
+  return {newSession, step, stats, verify, fnv, closeOpen, stamp};
 });

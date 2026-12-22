@@ -2,7 +2,8 @@
    Reglas de honestidad del motor:
    · Las señales se evalúan SOLO con velas ya cerradas (índice i) y la orden se ejecuta en la APERTURA de la vela siguiente (i+1): no hay look-ahead.
    · Stop loss / take profit se simulan dentro de la vela; si en una misma vela se tocan ambos, se asume que se tocó primero el STOP (caso conservador).
-   · Se descuentan comisión por lado y deslizamiento (slippage) en cada ejecución. Sin apalancamiento por defecto. Las posiciones cortas se simulan sin costo de financiación.
+   · Se descuentan comisión por lado y deslizamiento (slippage) en cada ejecución. Sin apalancamiento por defecto.
+   · Futuros: cada 8 h abiertas (00, 08 y 16 UTC) se cobra financiación (0.01 % del valor), siempre en contra: es lo más común y así nunca se infla el resultado.
    · Los indicadores usados son causales (cada valor solo usa datos hasta su vela). Los de Nova Nexus se leen con un adaptador de solo lectura.
    · El histórico se divide por tiempo en entrenamiento (60 %) / validación (20 %) / prueba (20 %); las métricas se reportan por tramo. Un resultado en datos históricos NO es una predicción ni una ganancia real. */
 (function (root) {
@@ -20,8 +21,10 @@
   function macd(cl, f, s, g) { const ef = ema(cl, f), es = ema(cl, s), line = cl.map((_, i) => ef[i] !== NA && es[i] !== NA ? ef[i] - es[i] : NA), first = line.findIndex(isNum), sig = new Array(cl.length).fill(NA); if (first >= 0) { const e = ema(line.slice(first), g); e.forEach((x, i) => { sig[first + i] = x; }); } return {line, sig, hist: line.map((x, i) => x !== NA && sig[i] !== NA ? x - sig[i] : NA)}; }
   function bb(cl, n, d) { const m = sma(cl, n), up = [], lo = []; for (let i = 0; i < cl.length; i++) { if (m[i] === NA) { up.push(NA); lo.push(NA); continue; } let s = 0; for (let j = i - n + 1; j <= i; j++) s += (cl[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); up.push(m[i] + d * sd); lo.push(m[i] - d * sd); } return {mid: m, up, lo}; }
   function adx(c, n) { const N = c.length, pdm = [0], mdm = [0]; for (let i = 1; i < N; i++) { const up = c[i].h - c[i - 1].h, dn = c[i - 1].l - c[i].l; pdm.push(up > dn && up > 0 ? up : 0); mdm.push(dn > up && dn > 0 ? dn : 0); } const tr = rma(trueRange(c), n), p = rma(pdm, n), m = rma(mdm, n); const dx = c.map((_, i) => tr[i] === NA || !tr[i] ? NA : (() => { const pi = 100 * p[i] / tr[i], mi = 100 * m[i] / tr[i]; return pi + mi === 0 ? 0 : 100 * Math.abs(pi - mi) / (pi + mi); })()); return rma(dx.map(x => x === NA ? NA : x), n); }
-  function highest(v, n) { return v.map((_, i) => i < n - 1 ? NA : Math.max(...v.slice(i - n + 1, i + 1))); }
-  function lowest(v, n) { return v.map((_, i) => i < n - 1 ? NA : Math.min(...v.slice(i - n + 1, i + 1))); }
+  /* Máximo / mínimo de las N velas ANTERIORES (sin la actual): con la actual incluida, «el precio cruza el máximo de N velas» era imposible y esos bots nunca operaban */
+  function highest(v, n) { return v.map((_, i) => i < n ? NA : Math.max(...v.slice(i - n, i))); }
+  function lowest(v, n) { return v.map((_, i) => i < n ? NA : Math.min(...v.slice(i - n, i))); }
+  const FUND_MS = 288e5, FUND_PCT = .01, fundTimes = (a, b) => Math.max(0, Math.floor(b / FUND_MS) - Math.floor(a / FUND_MS)); // cobros de financiación entre dos momentos
 
   /* ───────── Operandos (lo que puede compararse en una condición) ───────── */
   const OPERANDS = { // etiqueta, parámetros por defecto
@@ -29,7 +32,7 @@
     ema: {label: 'EMA', p: {n: 20}}, sma: {label: 'SMA', p: {n: 50}}, rsi: {label: 'RSI', p: {n: 14}}, atr: {label: 'ATR', p: {n: 14}}, adx: {label: 'ADX', p: {n: 14}},
     macd: {label: 'MACD (línea)', p: {f: 12, s: 26, g: 9}}, macdSignal: {label: 'MACD (señal)', p: {f: 12, s: 26, g: 9}}, macdHist: {label: 'MACD (histograma)', p: {f: 12, s: 26, g: 9}},
     bbUp: {label: 'Banda de Bollinger superior', p: {n: 20, d: 2}}, bbMid: {label: 'Banda de Bollinger media', p: {n: 20, d: 2}}, bbLo: {label: 'Banda de Bollinger inferior', p: {n: 20, d: 2}},
-    volRatio: {label: 'Volumen ÷ su media', p: {n: 20}}, hh: {label: 'Máximo de las últimas N velas', p: {n: 20}}, ll: {label: 'Mínimo de las últimas N velas', p: {n: 20}}, num: {label: 'Número', p: {v: 0}},
+    volRatio: {label: 'Volumen ÷ su media', p: {n: 20}}, hh: {label: 'Máximo de las N velas anteriores', p: {n: 20}}, ll: {label: 'Mínimo de las N velas anteriores', p: {n: 20}}, num: {label: 'Número', p: {v: 0}},
     novaBuy: {label: 'Señal de COMPRA de Nova Nexus (1 = hay señal en esa vela)', nova: true}, novaSell: {label: 'Señal de VENTA de Nova Nexus (1 = hay señal)', nova: true},
     user: {label: 'Indicador mío (señal o serie)', user: true},
     novaSigBuy: {label: 'Señal LONG del indicador Nova Nexus', nova: true}, novaSigSell: {label: 'Señal SHORT del indicador Nova Nexus', nova: true},
@@ -107,7 +110,7 @@
     L.push(`**Riesgo:** capital inicial ${r.capital} USDT · ${r.sl ? `arriesga ${r.riskPct} % por operación` : `usa ${r.sizePct} % del capital por operación`} · stop loss ${r.sl ? (r.sl.type === 'atr' ? `${r.sl.v}× ATR(${r.atrLen})` : `${r.sl.v} %`) : 'ninguno'} · take profit ${r.ladder ? `escalonado: al tocar TP1 (${r.ladder[0]}× ATR) el stop pasa a la entrada, al tocar TP2 (${r.ladder[1]}× ATR) pasa al TP1 y cierra en TP3 (${r.ladder[2]}× ATR)` : r.tp ? (r.tp.type === 'rr' ? `${r.tp.v}× el riesgo` : r.tp.type === 'atr' ? `${r.tp.v}× ATR` : `${r.tp.v} %`) : 'ninguno'} · trailing ${r.trail ? (r.trail.type === 'atr' ? `${r.trail.v}× ATR` : `${r.trail.v} %`) : 'no'}${r.maxBars ? ` · máx. ${r.maxBars} velas por operación` : ''}${r.minBars ? ` · la señal contraria solo cierra después de ${r.minBars} velas (el stop y el objetivo siempre están activos)` : ''}${r.maxDailyLossPct ? ` · pausa el día si pierde ${r.maxDailyLossPct} %` : ''}${r.maxDrawdownPct ? ` · se detiene si el drawdown llega a ${r.maxDrawdownPct} %` : ''}.`);
     if (s.universe) L.push('**Aprende por moneda:** el stop y el take profit de arriba son los de partida; cada día estudia miles de velas y ajusta los de cada moneda. Si una pierde 3 seguidas y su historial es malo, deja de operarla y la observa hasta que mejore.');
     if (r.flip) L.push('**Señal contraria:** si sale con una operación abierta, la cierra y abre la contraria en ese momento.');
-    L.push(`**Costos simulados:** comisión ${s.costs.feePct} % por lado y slippage ${s.costs.slipPct} %. ${s.universe ? 'En vivo entra al precio de cierre de la vela que marcó la señal; en el backtest, en la apertura de la siguiente.' : 'Las señales usan velas cerradas y se ejecutan en la apertura de la siguiente.'}`);
+    L.push(`**Costos simulados:** comisión ${s.costs.feePct} % por lado y slippage ${s.costs.slipPct} % y financiación ${isNum(s.costs.fundPct) ? s.costs.fundPct : FUND_PCT} % cada 8 h. ${s.universe ? 'En vivo entra al precio de cierre de la vela que marcó la señal; en el backtest, en la apertura de la siguiente.' : 'Las señales usan velas cerradas y se ejecutan en la apertura de la siguiente.'}`);
     return L.join('\n');
   }
 
@@ -115,7 +118,7 @@
   const utcDay = t => Math.floor(t / 864e5);
   function backtest(candles, specIn, opts) {
     opts = opts || {}; const spec = normalizeSpec(specIn), v = validateSpec(spec); if (!v.ok) throw new Error('Estrategia inválida: ' + v.errors.join('; '));
-    const C = candles, N = C.length, r = spec.risk, fee = spec.costs.feePct / 100, slip = spec.costs.slipPct / 100, ctx = {cache: {}, nova: opts.nova || root.NovaNexus, novaOpts: opts.novaOpts, user: opts.user || null};
+    const C = candles, N = C.length, r = spec.risk, fee = spec.costs.feePct / 100, slip = spec.costs.slipPct / 100, fundR = (isNum(spec.costs.fundPct) ? spec.costs.fundPct : FUND_PCT) / 100, ctx = {cache: {}, nova: opts.nova || root.NovaNexus, novaOpts: opts.novaOpts, user: opts.user || null};
     if (N < 60) throw new Error('Hacen falta al menos 60 velas para evaluar una estrategia');
     const atrS = series(C, {k: 'atr', n: r.atrLen}, ctx), ema200 = series(C, {k: 'ema', n: 200}, ctx), volR = series(C, {k: 'volRatio', n: 20}, ctx);
     const trades = [], avoid = [], eq = new Array(N).fill(0), warnings = []; let cash = r.capital, pos = null, pend = null, peak = opts.peak || r.capital, halted = false, tradeFrom = opts.tradeFrom | 0, dayKey = -1, dayStartCash = cash, dayBlocked = false, start = -1;
@@ -126,9 +129,9 @@
     const wouldEnter = i => (spec.sides !== 'short' && spec.entry.long.length && spec.entry.long.every(cd => condOk(cd, i, C, ctx))) ? 'long' : (spec.sides !== 'long' && spec.entry.short.length && spec.entry.short.every(cd => condOk(cd, i, C, ctx))) ? 'short' : null; // para marcar señales que se DESCARTARON
     const entryReason = side => (side === 'long' ? spec.entry.long : spec.entry.short).map(condText).join(' Y ');
     const close = (px, i, why, flagOpen, exitT) => { // cierra la posición con costos
-      const dir = pos.side === 'long' ? 1 : -1, exitFee = px * pos.qty * fee, gross = (px - pos.entry) * pos.qty * dir; cash += gross - exitFee;
+      const dir = pos.side === 'long' ? 1 : -1, eT = pos.entryT != null ? pos.entryT : C[pos.bar].t, fund = pos.entry * pos.qty * fundR * fundTimes(eT, exitT || C[i].t), exitFee = px * pos.qty * fee + fund, gross = (px - pos.entry) * pos.qty * dir; cash += gross - exitFee;
       const net = gross - pos.fee - exitFee, risk = pos.risk;
-      trades.push({id: trades.length + 1, side: pos.side, entryBar: pos.bar, exitBar: i, entryT: pos.entryT != null ? pos.entryT : C[pos.bar].t, exitT: exitT || C[i].t, entry: pos.entry, exit: px, qty: pos.qty, sl: pos.sl0, tp: pos.tp, gross, fees: pos.fee + exitFee, net, r: risk ? net / risk : null, retPct: net / (pos.entry * pos.qty) * 100, bars: i - pos.bar, why, reasonIn: pos.reason, open: !!flagOpen, ctx: pos.ctx,
+      trades.push({id: trades.length + 1, side: pos.side, entryBar: pos.bar, exitBar: i, entryT: pos.entryT != null ? pos.entryT : C[pos.bar].t, exitT: exitT || C[i].t, entry: pos.entry, exit: px, qty: pos.qty, sl: pos.sl0, tp: pos.tp, gross, fees: pos.fee + exitFee, fund, net, r: risk ? net / risk : null, retPct: net / (pos.entry * pos.qty) * 100, bars: i - pos.bar, why, reasonIn: pos.reason, open: !!flagOpen, ctx: pos.ctx,
         st: flagOpen ? Object.assign({sl: pos.sl, hi: pos.hi, lo: pos.lo, fee: pos.fee, risk: pos.risk}, pos.lv ? {lv: pos.lv, step: pos.step} : {}) : undefined}); // st: estado exacto de la posición abierta (paper trading la reanuda tal cual)
       pos = null;
     };
@@ -360,7 +363,7 @@
 
   for (const k of Object.keys(PRESETS)) { const f0 = PRESETS[k]; PRESETS[k] = () => { const sp = f0(), f = fixQuickClose(sp); return f ? Object.assign(f.spec, {name: sp.name}) : sp; }; } // ninguna plantilla abre y cierra enseguida
 
-  const api = {fixQuickClose, novaVolBoth, NOVA8, IV_MS, OPERANDS, OPS, ema, sma, rsi, atr, macd, bb, adx, backtest, backtestBasket, verdict, tradeStats, defaultSpec, normalizeSpec, validateSpec, describeSpec, condText, opText, PRESETS, series, maxDD};
+  const api = {fixQuickClose, novaVolBoth, NOVA8, IV_MS, OPERANDS, OPS, ema, sma, rsi, atr, macd, bb, adx, backtest, backtestBasket, verdict, tradeStats, defaultSpec, normalizeSpec, validateSpec, describeSpec, condText, opText, PRESETS, series, maxDD, fundTimes, FUND_PCT};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTBotLab = api;
 })(typeof self !== 'undefined' ? self : this);

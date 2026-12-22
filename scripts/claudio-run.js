@@ -61,6 +61,10 @@ async function main() {
       let cfg = app && app.cfg && (!legacy || (app.cfg.at || 0) >= (legacy.at || 0)) ? app.cfg : (legacy || null);
       if (A.key === 'claudio') claudioOn = !!(cfg && cfg.enabled);
       if ((A.key === 'felipe' || A.key === 'claudia') && !cfg && claudioOn) cfg = {enabled: true, capital: 10000, at: 0, auto: true};
+      /* La app puede haber guardado tu cuenta sin la configuración de un agente (no es lo mismo que apagarlo: eso guarda enabled:false).
+         Si ya venía operando aquí, sigue con el mismo capital: ningún bot se apaga solo. */
+      let had = null; if (!cfg || (!cfg.enabled && !cfg.at)) { // sin fecha = valor de fábrica, no una decisión tuya
+        try { const h = await u.collection('data').doc(A.key + '_server').get(); had = h.exists ? JSON.parse(h.data().s || 'null') : null; } catch {} if (had) { cfg = {enabled: true, capital: had.capital || 10000, at: 0, auto: true}; if (A.key === 'claudio') claudioOn = true; } }
       if (!cfg || !cfg.enabled) continue;
       const sd = await u.collection('data').doc(A.key + '_server').get(); let prev = null; if (sd.exists) { try { prev = JSON.parse(sd.data().s || 'null'); } catch {} }
       prev = A.K.newer(prev, app && app.s);

@@ -33,10 +33,18 @@ test('adaptador de Nova Nexus es causal (las señales hasta k no cambian al reco
 test('costos: comisión y slippage reducen el resultado exactamente', () => {
   const c = []; const t0 = Date.UTC(2025, 0, 1); for (let i = 0; i < 80; i++) { const p = 100 + i; c.push({t: t0 + i * 36e5, o: p, h: p + 1, l: p - 1, c: p + .5, v: 100}); }
   const s0 = base(); s0.costs = {feePct: 0, slipPct: 0}; s0.risk.sl = null; s0.risk.tp = null; s0.risk.sizePct = 50; s0.entry.long = [{a: {k: 'close'}, op: 'gt', b: {k: 'ema', n: 5}}]; s0.exit.long = [];
-  const s1 = JSON.parse(JSON.stringify(s0)); s1.costs = {feePct: 0.1, slipPct: 0.05};
+  const s1 = JSON.parse(JSON.stringify(s0)); s1.costs = {feePct: 0.1, slipPct: 0.05, fundPct: 0};
   const a = B.backtest(c, s0), b = B.backtest(c, s1); assert.equal(a.trades.length, 1); assert.ok(a.trades[0].net > 0); assert.ok(b.trades[0].net < a.trades[0].net);
   const t = b.trades[0]; assert.ok(Math.abs(t.fees - (t.entry * t.qty * .001 + t.exit * t.qty * .001)) < 1e-6);
   assert.ok(Math.abs(t.entry - c[t.entryBar].o * 1.0005) < 1e-9);
+  // financiación de futuros: 0.01 % del valor por cada corte de 8 h que estuvo abierta, sin que el bot la configure
+  const s2 = JSON.parse(JSON.stringify(s1)); delete s2.costs.fundPct; const f = B.backtest(c, s2).trades[0], k = B.fundTimes(f.entryT, f.exitT);
+  assert.ok(k >= 8); assert.ok(Math.abs(f.fund - f.entry * f.qty * .0001 * k) < 1e-9); assert.ok(Math.abs((t.net - f.net) - f.fund) < 1e-6);
+});
+test('ruptura del máximo de N velas: se compara con las velas ANTERIORES y sí opera', () => {
+  const c = walk(1200, 9, .0004, .01), s = base(); s.entry.long = [{a: {k: 'close'}, op: 'crossUp', b: {k: 'hh', n: 20}}]; const r = B.backtest(c, s); assert.ok(r.trades.length > 5);
+  const hh = B.series(c, {k: 'hh', n: 20}, {cache: {}}), ll = B.series(c, {k: 'll', n: 20}, {cache: {}}); assert.equal(hh[19], null);
+  for (const i of [20, 300, 900]) { assert.equal(hh[i], Math.max(...c.slice(i - 20, i).map(x => x.h))); assert.equal(ll[i], Math.min(...c.slice(i - 20, i).map(x => x.l))); }
 });
 test('si en una misma vela se tocan stop y take profit, cuenta el STOP (caso conservador)', () => {
   const c = []; const t0 = Date.UTC(2025, 0, 1); for (let i = 0; i < 70; i++) { const p = 100 + i * .1; c.push({t: t0 + i * 36e5, o: p, h: p + .1, l: p - .1, c: p + .05, v: 100}); }

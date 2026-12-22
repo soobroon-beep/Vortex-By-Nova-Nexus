@@ -51,6 +51,18 @@ function summarize(users, plans, pres, prevHist, now) {
   planCount.infinity -= tr.on; return {acc, signups, plans: planCount, trials: tr, dev: dv, hist, firsts, tzTop};
 }
 
+/* Recorrido de los dispositivos (solo conteos): pasos, secciones usadas y última sección de quienes no volvieron en 7 días. No cuenta los del creador ni los que aún no mandan recorrido. */
+const PAID = new Set(['plus', 'infinity']), PASSIVE = new Set(['lista', 'grafica', 'prueba', 'planes', 'ajustes', 'buscador']);
+function journey(pres, plans, now) {
+  const L = pres.filter(p => p.ft != null && p.plan !== 'dev' && p.at >= now - 30 * DAY), feat = {}, exit = {}, mins = L.map(p => p.mn || 0).sort((a, b) => a - b); let gone = 0;
+  const has = L.map(p => new Set(String(p.ft).split(',').filter(x => /^[a-z]{2,12}$/.test(x))));
+  L.forEach((p, i) => { has[i].forEach(k => { feat[k] = (feat[k] || 0) + 1; }); if (p.at < now - 7 * DAY && p.ex) { gone++; exit[p.ex] = (exit[p.ex] || 0) + 1; } });
+  const steps = [['Entraron', () => true], ['Más de 2 minutos', p => (p.mn || 0) >= 2], ['Usaron algo', (p, h) => [...h].some(k => !PASSIVE.has(k))], ['Volvieron otro día', p => (p.dd || 0) >= 2], ['Tienen cuenta', p => !!p.uid], ['Pagan un plan', p => { const x = p.uid && plans[p.uid]; return !!x && PAID.has(x.payTier) && +x.payEnd > now - DAY; }]];
+  let left = L.map((p, i) => [p, has[i]]); const fun = steps.map(([t, f]) => { left = left.filter(([p, h]) => f(p, h)); return [t, left.length]; }); // cada paso cuenta solo a quien pasó los anteriores
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  return {n: L.length, fun, feat: top(feat), exit: top(exit).slice(0, 8), gone, med: mins.length ? mins[Math.floor(mins.length / 2)] : 0};
+}
+
 async function main() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.SA; if (!raw) { console.log('Falta FIREBASE_SERVICE_ACCOUNT: no se hace nada.'); return; }
   const admin = require('firebase-admin'); admin.initializeApp({credential: admin.credential.cert(JSON.parse(raw))}); const db = admin.firestore();
@@ -64,7 +76,7 @@ async function main() {
   if (!ownerUid) { console.log('No se encontró la cuenta del creador.'); return; }
   const plans = {}; (await db.collection('plans').get()).forEach(d => { plans[d.id] = d.data(); });
   const pres = [], old = [], ts = v => (v && v.toMillis ? v.toMillis() : +v || 0);
-  (await db.collection('presence').get()).forEach(d => { const x = d.data(), p = {id: d.id, at: ts(x.at), first: ts(x.first), uid: x.uid || '', dev: x.dev || 'pc', pwa: !!x.pwa, tz: x.tz || '', n: x.n || 1, ver: x.ver || '', src: x.src || ''}; if (p.at < now - 120 * DAY) old.push(d.ref); else pres.push(p); });
+  (await db.collection('presence').get()).forEach(d => { const x = d.data(), p = {id: d.id, at: ts(x.at), first: ts(x.first), uid: x.uid || '', dev: x.dev || 'pc', pwa: !!x.pwa, tz: x.tz || '', n: x.n || 1, ver: x.ver || '', src: x.src || '', plan: x.plan || '', ft: typeof x.ft === 'string' ? x.ft : null, ex: x.ex || '', mn: +x.mn || 0, dd: +x.dd || 0}; if (p.at < now - 120 * DAY) old.push(d.ref); else pres.push(p); });
   for (let i = 0; i < old.length; i += 400) { const b = db.batch(); old.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
   const byUid = {}; for (const p of pres) if (p.uid) { const o = byUid[p.uid] || (byUid[p.uid] = {seen: 0, dev: {}, pwa: false}); o.seen = Math.max(o.seen, p.at); o.dev[p.dev] = 1; if (p.pwa) o.pwa = true; }
   for (const u of users) { const b = byUid[u.uid]; if (b) { u.seen = b.seen; u.d = Object.keys(b.dev).join(','); u.pwa = b.pwa; } }
@@ -73,8 +85,8 @@ async function main() {
   const list = users.map(u => ({uid: u.uid, n: u.n, e: u.e, ph: u.ph, c: u.c, l: Math.max(u.s || 0, u.r || 0, u.seen || 0), p: u.p, ...trialOf(plans[u.uid], now), d: u.d || '', pwa: !!u.pwa, pv: u.pv.replace('.com', '')}))
     .sort((a, b) => b.l - a.l).slice(0, MAX_LIST);
   const srcs = {}; for (const p of pres) if (p.src && p.first >= now - 30 * DAY) srcs[p.src] = (srcs[p.src] || 0) + 1;
-  await ref.set({at: now, v: 1, ...S, src: Object.entries(srcs).sort((a, b) => b[1] - a[1]).slice(0, 8), list});
+  await ref.set({at: now, v: 1, ...S, use: JSON.stringify(journey(pres.filter(p => p.uid !== ownerUid), plans, now)), src: Object.entries(srcs).sort((a, b) => b[1] - a[1]).slice(0, 8), list});
   console.log(`Cuentas: ${S.acc.total} · activas 7 d: ${S.acc.act7} · dispositivos 30 d: ${S.dev.d30} · en línea: ${S.dev.live} · latidos borrados: ${old.length}`);
 }
 if (require.main === module) main().catch(e => { console.log('ERROR: ' + (e.message || e)); process.exit(1); });
-module.exports = {summarize, planOf, dayKey};
+module.exports = {summarize, planOf, dayKey, journey};

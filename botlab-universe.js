@@ -27,11 +27,11 @@
   /* Las mismas reglas del bot en vivo sobre velas pasadas. r = resultado en veces lo arriesgado, con comisiones y tope de apalancamiento */
   function simulate(C, sg, cf, iv, costs, lev) {
     const fee = costs.feePct / 100, slip = costs.slipPct / 100, R = [], by = new Map(sg.map(s => [s.i, s])); let p = null;
-    const end = (px, i, tp) => { const d = p.d, x = tp ? px : px * (1 - d * slip); R.push({a: p.t, b: C[i].t + iv, r: ((x - p.e) * d - (x + p.e) * fee) / p.risk * Math.min(1, p.risk / p.e * lev)}); p = null; };
+    const fund = (costs.fundPct != null ? costs.fundPct : B.FUND_PCT) / 100, end = (px, i, tp, sig) => { const d = p.d, x = tp ? px : px * (1 - d * slip); R.push({a: p.t, b: C[i].t + iv, r: ((x - p.e) * d - (x + p.e) * fee - p.e * fund * B.fundTimes(p.t, C[i].t + (sig ? iv : 0))) / p.risk * Math.min(1, p.risk / p.e * lev)}); p = null; };
     for (let i = 0; i < C.length; i++) { const c = C[i];
       if (p) { const d = p.d, bad = d > 0 ? c.l : c.h, good = d > 0 ? c.h : c.l;
         if ((bad - p.sl) * d <= 0) end(d > 0 ? Math.min(p.sl, c.o) : Math.max(p.sl, c.o), i); else if ((good - p.tp[2]) * d >= 0) end(d > 0 ? Math.max(p.tp[2], c.o) : Math.min(p.tp[2], c.o), i, true); else if ((good - p.tp[1]) * d >= 0) p.sl = p.tp[0]; else if ((good - p.tp[0]) * d >= 0 && (p.sl - p.e) * d < 0) p.sl = p.e; }
-      const s = by.get(i); if (!s) continue; const d = s.side === 'buy' ? 1 : -1; if (p && p.d !== d) end(c.c, i);
+      const s = by.get(i); if (!s) continue; const d = s.side === 'buy' ? 1 : -1; if (p && p.d !== d) end(c.c, i, false, true);
       if (!p) { const a = Math.abs(c.c - s.sl); const e = c.c * (1 + d * slip), sl = c.c - d * a * cf.sl; if (a > 0) p = {d, t: c.t + iv, c: c.c, e, sl, risk: Math.abs(e - sl), tp: cf.tp.map(x => c.c + d * a * x)}; } }
     return R;
   }
@@ -83,7 +83,7 @@
         if (s.off && !s.open) continue; // en observación: no abre nada de verdad
         if (s.last && now < s.last.t + 2 * iv) continue;
         s.v = bot.mainV; s.status = 'running'; s.curve = s.curve || []; s.notes = s.notes || []; s.gaps = s.gaps || []; const n0 = s.ledger.length, o0 = s.open && s.open.entryT, g = veto(s);
-        try { const r = await P.step(s, getCandles, {nova: ropts.nova, gate: s.out ? () => 'Fuera del Screener' : s.off ? () => 'En observación' : g}, now); s.err = null; if (r.changed) out.stepped++; }
+        try { const r = await P.step(s, getCandles, {nova: ropts.nova, gate: s.out ? () => 'Fuera del Screener' : s.off ? () => 'En observación' : g}, now); s.err = null; if (r.changed) out.stepped++; if (ropts.quote) P.stamp(s, n0, o0, ropts.quote, now); }
         catch (e) { s.err = String(e.message || e).slice(0, 120); out.failed++; continue; }
         if (!s.off) judge(D, s, s.ledger.slice(n0), now, iv);
         for (const t of s.ledger.slice(n0)) { delete t.reasonIn; out.closed.push(Object.assign({sym: s.sym}, t)); if (t.entryT !== o0) out.opened.push(Object.assign({sym: s.sym}, t)); }

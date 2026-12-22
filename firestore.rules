@@ -68,7 +68,9 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/plans/$(request.auth.uid)).data.get('by', '') == 'creador';
     }
     function presOk(d) {
-      return d.keys().hasOnly(['at', 'first', 'uid', 'dev', 'pwa', 'tz', 'lang', 'ver', 'n', 'plan', 'src'])
+      return d.keys().hasOnly(['at', 'first', 'uid', 'dev', 'pwa', 'tz', 'lang', 'ver', 'n', 'plan', 'src', 'ft', 'ex', 'mn', 'dd'])
+          && d.get('ft', '') is string && d.get('ft', '').size() <= 200 && d.get('ex', '') is string && d.get('ex', '').size() <= 16
+          && d.get('mn', 0) is int && d.get('mn', 0) >= 0 && d.get('mn', 0) <= 1000000 && d.get('dd', 0) is int && d.get('dd', 0) >= 0 && d.get('dd', 0) <= 100000
           && d.at == request.time && d.uid is string && (d.uid == '' || (request.auth != null && d.uid == request.auth.uid))
           && d.dev in ['pc', 'm', 'tab'] && d.pwa is bool && d.tz is string && d.tz.size() <= 48 && d.lang is string && d.lang.size() <= 12
           && d.ver is string && d.ver.size() <= 12 && d.n is int && d.plan is string && d.plan.size() <= 12 && d.src is string && d.src.size() <= 60;
