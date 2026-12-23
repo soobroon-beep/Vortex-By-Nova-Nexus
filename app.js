@@ -6766,6 +6766,11 @@ window.CCT_atlasHost = {main: !PANE, img: b => symIcon(b), list: () => state.sym
   can: () => !!((scripts.find(x => x.id === 'cat:nova-atlas') || {}).code),
   async doc(id) { if (PANE || !db || !fbUser) return null; const sn = await db.collection('pro').doc(id).get(); return sn.exists ? sn.data() : null; },
   async candles(key, tf) { const ms = {'1h': 36e5, '4h': 144e5}[tf]; return (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); }, // solo velas cerradas
+  redraw: () => scheduleRender(),
+  async plan(key) { // zonas del plan A+ (siempre 4h) y velas de 1h para confirmarlas; el código es privado y se lee con la cuenta
+    const u = this.uid(); if (!u || !this.can()) return null; if (this._pu !== u) { this._pu = u; this._pc = this.doc('nova-plan').then(x => (x && x.code) || '').catch(() => { this._pu = ''; return ''; }); } const code = await this._pc; if (!code) return null;
+    const [a, h1] = await Promise.all([this.calc(key, '4h'), this.candles(key, '1h')]); if (!a) return null; const r = await pineRunFull(code, {cs: a.cs, interval: '4h', symbol: key.includes('@') ? key : symOf(key), inputs: {}, name: 'Atlas', timeLimitMs: 20000}); if (!r || !r.ok) return null;
+    const z = {t: a.cs.map(c => c.t), up: a.d.up, dn: a.d.dn}; for (const p of r.plots) z[p.title] = p.values; return {z, h1}; },
   async calc(key, tf) { // corre Atlas sobre otra moneda o temporalidad, solo con velas cerradas
     const code = (scripts.find(x => x.id === 'cat:nova-atlas') || {}).code, ms = {'1h': 36e5, '4h': 144e5}[tf]; if (!code || !ms) return null;
     const cs = (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); if (cs.length < 260) return null;
