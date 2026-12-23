@@ -12,7 +12,7 @@
   /* Tipos: hoja (se compara entera), nada (no se compara), mapa {clave: hijo}, ficha {campo: tipo propio} y lista [elementos con id] */
   const LEAF = {t: 'leaf'}, SKIP = {t: 'skip'}, map = c => ({t: 'map', of: () => c}), rec = (f, d) => ({t: 'map', of: k => Object.prototype.hasOwnProperty.call(f, k) ? f[k] : d || LEAF}), list = (id, c) => ({t: 'list', id, c: c || LEAF});
   const byId = x => x && x.id, isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  const CFG = {indicators: map(LEAF), stdParams: map(LEAF), stdHide: map(LEAF), novaParams: map(LEAF), pine: list(x => x && x.sid), novaSaved: LEAF};
+  const CFG = {indicators: map(LEAF), stdParams: map(LEAF), stdHide: map(LEAF), candleZ: map(LEAF), novaParams: map(LEAF), pine: list(x => x && x.sid), novaSaved: LEAF};
   const CFG_KEYS = Object.keys(CFG), WL = {symbols: list(x => x), groups: list(byId), symGroup: map(LEAF), symColor: map(LEAF)}, WL_KEYS = Object.keys(WL);
   const skips = ks => Object.fromEntries(ks.map(k => [k, SKIP]));
   const TOP = {drawings: map(list(byId)), alerts: list(byId), designs: list(byId), lastStyle: map(LEAF), ui: rec({panes: map(LEAF)}),
