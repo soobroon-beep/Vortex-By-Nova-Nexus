@@ -15,6 +15,7 @@
   function agree(dir, o) { if (!o || !dir) return 0; const p = dir > 0 ? o.pU : o.pD, q = dir > 0 ? o.pD : o.pU; return p >= .5 ? 1 : q > p && o.pR < .5 ? -1 : 0; }
   /* Qué hacer ahora. o = {tf, other} (la otra temporalidad, si se conoce) */
   function plan(d, o) {
+    if (d.fuera) return {k: 'esperar', dir: 0, a: 0, t: 'Esperar', s: `${d.fuera.w === 'SL' ? 'Tu SL' : 'Tu TP2'} de ${px(d.fuera.p)} ya se tocó en el último ${d.fuera.d > 0 ? 'long' : 'short'}. Espera la próxima señal.`, m: `${d.fuera.w} ${px(d.fuera.p)} ya tocado`};
     const ctx = (d.mayor || 0) + (d.btc || 0), dir = d.est || d.reg, L = dir > 0, a = o && o.other ? agree(dir, o.other) : 0, h1 = !!o && o.tf === '1h', mt = o && o.other ? (a > 0 ? ' La de 4h coincide.' : '') : '';
     if (d.est) { const g = d.est * (d.cierre / d.ent - 1) * 100, nueva = d.velas <= 2 && Math.abs(d.cierre - d.ent) <= d.atr, risk = Math.abs(d.cierre - d.stp) / d.cierre * 100;
       if (nueva && h1 && a < 0) return {k: 'esperar', dir: 0, a, t: 'Esperar', s: `En 1h dio ${L ? 'long' : 'short'}, pero 4h va al revés. Casi siempre que pasa eso, pierde.`, m: '4h va al revés'};
@@ -70,7 +71,7 @@
   const dur = (n, tf) => { const h = n * ({m: 1 / 60, h: 1, d: 24, w: 168}[String(tf).slice(-1)] || 1) * (parseFloat(tf) || 1); return h < 36 ? Math.round(h) + ' h' : Math.round(h / 24) + ' días'; };
   /* La acción sale de las reglas; aquí solo se dice en qué territorio está (lo usan la tarjeta y el Radar) */
   function view(P, d, T) {
-    if (!T || d.est) return P; const w = T.dir > 0 ? 'alcista' : 'bajista';
+    if (!T || d.est || d.fuera) return P; const w = T.dir > 0 ? 'alcista' : 'bajista';
     if (T.k === 'rango') { const z = `${px(T.bot)} y ${px(T.top)}`; if (P.k === 'preparar') P.s += ` Ojo: sigue dentro del rango entre ${z}.`; else if (d.reg === 0) { P.s = `Lleva ${T.n} velas en rango entre ${z}. Hasta que salga, no hay ventaja.`; P.m = `rango ${px(T.bot)} – ${px(T.top)}`; } }
     else if (P.k === 'esperar' && d.reg === 0) { P.s = T.k === 'pausa' ? `Pausa dentro de una tendencia ${w}. Espera a que la IA vea que retoma.` : T.k === 'tendencia' ? `El precio viene en tendencia ${w}, pero la IA ve que pierde fuerza.` : 'No hay rango ni tendencia clara. Sin ventaja por ahora.'; P.m = T.k === 'mixto' ? 'sin dirección clara' : T.k === 'pausa' ? `pausa en tendencia ${w}` : `tendencia ${w} sin fuerza`; }
     return P; }
@@ -81,31 +82,64 @@
   const LEC = ['Nube de 100', 'Perfil de volumen', 'Fibonacci', 'Order block', 'Liquidez'], bits = w => LEC.filter((_, q) => Math.abs(w || 0) >> q & 1), PL = {ctx: .4, ai: .3, min: 3, tp1: 1.5, tp2: 3},
     /* Estilos medidos en 11 monedas (2022–2024 para elegir, 2025–2026 para comprobar). f: pide que la zona tenga fuerza completa */
     STY = {Conservador: {ctx: .8, f: 1}, Equilibrado: {ctx: .4, f: 1}, Activo: {ctx: .4, f: 0}};
-  function sideOf(z, u, d, S = STY.Equilibrado) { const k = d > 0 ? 'l' : 's', e = z[k + '1'][u], sl = z[k + '3'][u]; if (!fin(e) || !fin(sl)) return null; const w = z[k + '4'][u], f = bits(w), R = Math.abs(e - sl), op = d > 0 ? z.dn[u] : z.up[u], c = [f.length >= PL.min && (!S.f || w > 0), d * z.ctx[u] >= S.ctx, !(op > PL.ai)]; return {d, e, g: w > 0 ? 'A+' : 'A', far: z[k + '2'][u], sl, R, tp1: e + d * PL.tp1 * R, tp2: e + d * PL.tp2 * R, f, c, ok: c.every(Boolean), n: c.filter(Boolean).length, op}; }
-  function master(z, h1, estilo) {
+  /* ───────── SL y TP a tu medida ─────────
+     Salen de los ajustes vx_* de Atlas. null = los de Atlas (los medidos). No cambian cuándo hay señal: solo dónde se sale.
+     m: SL de Atlas, en % del precio o en ATR (v) · u: TP en veces el riesgo (R) o en % del precio (a = TP1, b = TP2) */
+  const LVD = {vx_slm: 'De Atlas', vx_slp: 1.5, vx_sla: 1.5, vx_tpm: 'Veces el riesgo (R)', vx_t1r: PL.tp1, vx_t2r: PL.tp2, vx_t1p: 2, vx_t2p: 4}, VIG = 5;
+  function lvOf(i) {
+    i = i || {}; const n = (k, a, b) => { const v = i[k] == null || i[k] === '' ? NaN : +i[k]; return fin(v) && v > 0 ? Math.min(b, Math.max(a, v)) : LVD[k]; }, m = i.vx_slm === 'Porcentaje' ? '%' : i.vx_slm === 'ATR' ? 'ATR' : '', u = i.vx_tpm === 'Porcentaje' ? '%' : 'R', a = u === '%' ? n('vx_t1p', .1, 200) : n('vx_t1r', .1, 30), b = Math.max(a, u === '%' ? n('vx_t2p', .1, 400) : n('vx_t2r', .1, 60));
+    return !m && u === 'R' && a === PL.tp1 && b === PL.tp2 ? null : {m, v: m === '%' ? n('vx_slp', .1, 50) : m ? n('vx_sla', .1, 20) : 0, u, a, b}; }
+  /* e entrada · s0 SL de Atlas · at ATR */
+  function levels(d, e, s0, at, lv) { const sl = lv && lv.m === '%' ? e * (1 - d * lv.v / 100) : lv && lv.m && at > 0 ? e - d * lv.v * at : s0, R = Math.abs(e - sl), t = v => lv && lv.u === '%' ? Math.max(e * .001, e * (1 + d * v / 100)) : e + d * v * R; return {sl, R, tp1: t(lv ? lv.a : PL.tp1), tp2: t(lv ? lv.b : PL.tp2)}; }
+  const atrAt = (cs, i) => { let s = 0, k = 0; for (let j = Math.max(1, i - 99); j <= i; j++, k++) s += Math.max(cs[j].h, cs[j - 1].c) - Math.min(cs[j].l, cs[j - 1].c); return k ? s / k : 0; };
+  const entryAt = d => { if (!d.est || !d.abre) return -1; let i = d.abre.length - 1; while (i >= 0 && !d.abre[i]) i--; return i; };
+  /* Señal de tendencia con tus niveles: el SL que sigue al precio se respeta cuando ya va más cerca que el tuyo. Si el tuyo o tu TP2 ya se tocó, la señal terminó (fuera) */
+  function ownTrend(d, cs, lv) {
+    if (!lv || !d.est) return d; const i = entryAt(d), q = d.est; if (i < 0 || !cs[i] || !fin(d.ent)) return d; const s0 = d.stop && d.stop[i] != null ? d.stop[i] : d.stp, L = levels(q, d.ent, s0, atrAt(cs, i), lv);
+    for (let j = i + 1; j < cs.length; j++) { const c = cs[j], w = q * ((q > 0 ? c.l : c.h) - L.sl) <= 0 ? 'SL' : q * ((q > 0 ? c.h : c.l) - L.tp2) >= 0 ? 'TP2' : ''; if (w) return Object.assign({}, d, {est: 0, fuera: {w, d: q, p: w === 'SL' ? L.sl : L.tp2}}); }
+    return Object.assign({}, d, {stp: q > 0 ? Math.max(L.sl, fin(d.stp) ? d.stp : L.sl) : Math.min(L.sl, fin(d.stp) ? d.stp : L.sl), R0: L.R, tp1: L.tp1, tp2: L.tp2}); }
+  /* Lo mismo para una fila que llegó del servidor (trae el máximo y el mínimo desde la entrada) */
+  function ownRow(r, lv) {
+    if (!lv || r.ent == null || r.stp == null || !r.x || !(r.k === 'entrar' || r.k === 'seguir')) return r; const q = r.d, L = levels(q, r.ent, r.x.s0, r.x.at, lv), bad = q > 0 ? r.x.lo : r.x.hi, top = q > 0 ? r.x.hi : r.x.lo;
+    const w = bad != null && q * (bad - L.sl) <= 0 ? 'SL' : top != null && q * (top - L.tp2) >= 0 ? 'TP2' : ''; if (w) { const P = plan({fuera: {w, d: q, p: w === 'SL' ? L.sl : L.tp2}}); return Object.assign({}, r, {k: P.k, d: 0, ti: P.t, m: P.m, ent: null, stp: null}); }
+    const stp = q > 0 ? Math.max(L.sl, r.stp) : Math.min(L.sl, r.stp); return Object.assign({}, r, {stp, m: 'SL ' + px(stp)}); }
+  /* Plan A+ del servidor (SL y TP de Atlas) → con tus niveles. Si el tuyo ya cerró la operación, vale la última entrada confirmada después (rec) */
+  function ownPlan(M, lv) {
+    if (!lv || !M) return M; const f = o => { if (!o || o.s0 == null) return o; const d = o.d, L = levels(d, o.e, o.s0, o.at, lv), bad = d > 0 ? o.mn : o.mx, top = d > 0 ? o.mx : o.mn, hit = (v, p) => v != null && d * (v - p) >= 0, sl = bad != null && d * (bad - L.sl) <= 0; if (sl || hit(top, L.tp2)) return null; const h = hit(top, L.tp1) ? 1 : 0; if (h && d * (M.c - o.e) <= 0) return null; // tras TP1 el SL está en la entrada
+      return Object.assign({}, o, {sl: L.sl, st: h ? o.e : L.sl, R: L.R, tp1: L.tp1, tp2: L.tp2, h}); };
+    const a = f(M.open); return Object.assign({}, M, {open: a || (M.rec && (!M.open || M.rec.t > M.open.t) ? f(M.rec) : null)}); }
+  /* Una señal vale 5 velas desde que se confirma: las A+ en velas de 1h, las de tendencia en las de su temporalidad. Después ya no sale en las listas */
+  function vence(r, now) {
+    if (r.k !== 'entrar' && r.k !== 'seguir') return r; const et = r.ap ? '1h' : r.tf, ms = MS[et], st = r.ap ? r.plan.t + ms : r.st0 || (fin(r.v) ? r.t - r.v * ms + ms : NaN); if (!fin(st)) return r; const age = Math.max(1, Math.floor((now - st) / ms) + 1);
+    return age > VIG ? Object.assign({}, r, {k: 'esperar', d: 0, ap: 0, a: 0, q: null, old: 1, plan: null, ti: 'Sin señal', m: `la última pasó de ${VIG} velas`}) : Object.assign({}, r, {st, age, et}); }
+  function sideOf(z, u, d, S = STY.Equilibrado, lv) { const k = d > 0 ? 'l' : 's', e = z[k + '1'][u], sl = z[k + '3'][u]; if (!fin(e) || !fin(sl)) return null; const w = z[k + '4'][u], f = bits(w), op = d > 0 ? z.dn[u] : z.up[u], c = [f.length >= PL.min && (!S.f || w > 0), d * z.ctx[u] >= S.ctx, !(op > PL.ai)]; return {d, e, g: w > 0 ? 'A+' : 'A', far: z[k + '2'][u], s0: sl, ...levels(d, e, sl, z.atr[u], lv), f, c, ok: c.every(Boolean), n: c.filter(Boolean).length, op}; }
+  function master(z, h1, estilo, lv) {
     const Y = STY[estilo] || STY.Equilibrado;
     const n = h1.length, m = z.t.length, hist = []; if (!m || n < 50) return null; let j = -1, p = null; const ix = new Int32Array(n); for (let i = 0; i < n; i++) { while (j + 1 < m && z.t[j + 1] + MS['4h'] <= h1[i].t + MS['1h']) j++; ix[i] = j; }
-    for (let i = 1; i < n; i++) { const c = h1[i], u = ix[i - 1], q = ix[i]; if (u < 0) continue;
+    const enter = i => { const c = h1[i], u = ix[i - 1]; for (const d of [1, -1]) { const s = sideOf(z, u, d, Y); if (!s || !s.ok || d * ((d > 0 ? c.l : c.h) - s.e) > 0 || !(d * (c.c - s.e) > 0) || !(d * (c.c - c.o) > 0) || d * (c.c - s.e) > .8 * z.atr[u]) continue; if (d * (c.c - s.s0) < .4 * z.atr[u]) continue; return Object.assign({d, t: c.t, e: c.c, s0: s.s0, at: z.atr[u], f: s.f, g: s.g}, levels(d, c.c, s.s0, z.atr[u], lv)); } return null; }, open = p => { if (p) { p.st = p.sl; p.mn = p.mx = null; } return p; }, ext = (p, c) => { p.mn = p.mn == null ? c.l : Math.min(p.mn, c.l); p.mx = p.mx == null ? c.h : Math.max(p.mx, c.h); };
+    for (let i = 1; i < n; i++) { const c = h1[i], u = ix[i - 1], q = ix[i]; if (u < 0) continue; if (p) ext(p, c);
       if (p) { const d = p.d, lo = d > 0 ? c.l : c.h, hi = d > 0 ? c.h : c.l; let x = null, w = ''; if (d * (lo - p.st) <= 0) { x = d > 0 ? Math.min(c.o, p.st) : Math.max(c.o, p.st); w = p.h ? 'entrada' : 'SL'; } else if ((d > 0 ? z.dn[q] : z.up[q]) > .5) { x = c.c; w = 'IA'; }
         if (x == null && !p.h && d * (hi - p.tp1) >= 0) { p.h = 1; p.ht = c.t; p.st = p.e; } if (x == null && d * (hi - p.tp2) >= 0) { x = p.tp2; w = 'TP2'; }
-        if (x != null) { p.x = x; p.xt = c.t; p.w = w; p.r = (p.h ? .5 * PL.tp1 : 0) + (p.h ? .5 : 1) * d * (x - p.e) / p.R - COST * p.e / p.R; hist.push(p); p = null; } }
-      if (p) continue; for (const d of [1, -1]) { const s = sideOf(z, u, d, Y); if (!s || !s.ok || d * ((d > 0 ? c.l : c.h) - s.e) > 0 || !(d * (c.c - s.e) > 0) || !(d * (c.c - c.o) > 0) || d * (c.c - s.e) > .8 * z.atr[u]) continue; const R = d * (c.c - s.sl); if (R < .4 * z.atr[u]) continue; p = {d, t: c.t, e: c.c, sl: s.sl, st: s.sl, R, tp1: c.c + d * PL.tp1 * R, tp2: c.c + d * PL.tp2 * R, f: s.f, g: s.g}; break; } }
-    const u = ix[n - 1], L = sideOf(z, u, 1, Y), S = sideOf(z, u, -1, Y), c = h1[n - 1], fav = L && S ? (L.n !== S.n ? (L.n > S.n ? 1 : -1) : Math.abs(L.e - c.c) <= Math.abs(S.e - c.c) ? 1 : -1) : L ? 1 : S ? -1 : 0, F = fav > 0 ? L : fav < 0 ? S : null;
-    return {open: p, hist, L, S, fav, F, dentro: !!F && fav * ((fav > 0 ? c.l : c.h) - F.e) <= 0, atr: z.atr[u], ctx: z.ctx[u]};
+        if (x != null) { p.x = x; p.xt = c.t; p.w = w; p.r = (p.h ? .5 * p.d * (p.tp1 - p.e) / p.R : 0) + (p.h ? .5 : 1) * d * (x - p.e) / p.R - COST * p.e / p.R; hist.push(p); p = null; } }
+      if (!p) p = open(enter(i)); }
+    let rec = null; for (let i = n - 1; i >= Math.max(1, n - VIG) && !rec; i--) if (ix[i - 1] >= 0 && (rec = open(enter(i)))) for (let j = i + 1; j < n; j++) ext(rec, h1[j]); // última entrada confirmada, aunque hubiera otra abierta
+    if (p) p.age = (h1[n - 1].t - p.t) / MS['1h'] + 1;
+    const u = ix[n - 1], L = sideOf(z, u, 1, Y, lv), S = sideOf(z, u, -1, Y, lv), c = h1[n - 1], fav = L && S ? (L.n !== S.n ? (L.n > S.n ? 1 : -1) : Math.abs(L.e - c.c) <= Math.abs(S.e - c.c) ? 1 : -1) : L ? 1 : S ? -1 : 0, F = fav > 0 ? L : fav < 0 ? S : null;
+    return {open: p, rec, hist, L, S, fav, F, dentro: !!F && fav * ((fav > 0 ? c.l : c.h) - F.e) <= 0, atr: z.atr[u], ctx: z.ctx[u]};
   }
   /* Encabezado del Plan A+: lo usan IGUAL la tarjeta del indicador, el Screener y el Radar. M = master() o su versión corta (slim).
      P = plan de tendencia {k, dir} · d = {motivo, ent, stp}. c: color (d = su dirección, a = vigilar, m = neutro). Orden: operación abierta → tendencia → zona */
   const SD = x => x > 0 ? 'Long' : 'Short', FALTA = F => (l => (l.length > 1 ? 'faltan ' : 'falta ') + l.slice(0, -1).concat(l.length > 1 ? ['y ' + l[l.length - 1]] : l).join(l.length > 2 ? ', ' : ' '))([F.c[0] ? '' : 'confluencia', F.c[1] ? '' : 'tendencia diaria a favor', F.c[2] ? '' : 'IA de 4h a favor'].filter(Boolean));
   function headline(M, P, d) {
-    if (!M) return null; const o = M.open; if (o) return {k: 'plan', dir: o.d, c: 'd', t: `${SD(o.d)} ${o.g || 'A+'} ${o.h ? '· TP1 logrado' : 'activo'}`, s: `Entrada ${px(o.e)}. ${o.h ? 'SL en la entrada' : 'SL ' + px(o.sl)}, siguiente objetivo ${px(o.h ? o.tp2 : o.tp1)}.`, m: `SL ${px(o.st)} · ${o.h ? 'TP2 ' + px(o.tp2) : 'TP1 ' + px(o.tp1)}`};
+    if (!M) return null; const o = M.open; if (o) return {k: 'plan', dir: o.d, c: 'd', t: `${SD(o.d)} ${o.g || 'A+'} ${o.h ? '· TP1 logrado' : 'activo'}`, s: `Entrada ${px(o.e)}. ${o.h ? 'SL en la entrada' : 'SL ' + px(o.sl)}, siguiente objetivo ${px(o.h ? o.tp2 : o.tp1)}.${o.age > VIG ? ' Entrada vencida: si no estás dentro, espera la próxima.' : ''}`, m: `SL ${px(o.st)} · ${o.h ? 'TP2 ' + px(o.tp2) : 'TP1 ' + px(o.tp1)}`};
     if (P.k === 'entrar') return {k: P.k, dir: P.dir, c: 'd', t: `Señal ${SD(P.dir).toLowerCase()}`, s: `Entrada de tendencia: ${d.motivo}. SL ${px(d.stp)}, sigue al precio.`, m: `SL ${px(d.stp)}`};
     if (P.k === 'seguir') return {k: P.k, dir: P.dir, c: 'd', t: `${SD(P.dir)} en curso`, s: `Desde ${px(d.ent)}, SL en ${px(d.stp)}. Entrada vencida: espera la próxima zona.`, m: `SL ${px(d.stp)}`};
     const F = M.F; if (!F) return {k: 'esperar', dir: 0, c: 'm', t: 'Sin zona operable', s: 'No hay suficientes lecturas juntas cerca del precio.', m: 'sin zona cercana'}; const w = SD(F.d).toLowerCase();
     return {k: 'esperar', dir: 0, c: F.ok ? (M.dentro ? 'd' : 'a') : 'm', z: F.ok ? F.d : 0, g: {n: F.n, of: 4}, t: F.ok ? (M.dentro ? `En zona ${w}` : `Zona ${w} vigente`) : 'En espera', s: F.ok ? (M.dentro ? `Todo listo: entra cuando una vela de 1h cierre ${F.d > 0 ? 'arriba' : 'abajo'} de ${px(F.e)}.` : `Vigilar ${px(F.e)}: entra si una vela de 1h lo toca y cierra ${F.d > 0 ? 'arriba' : 'abajo'}.`) : `${M.dentro ? 'El precio ya está en el' : 'El'} ${w} de ${px(F.e)}, pero no se opera: ${F.c ? FALTA(F) : 'faltan condiciones'}.`, m: F.ok ? `entrada ${px(F.e)}` : `${w} ${px(F.e)} no activa`}; }
   /* ¿Todavía se puede tomar la entrada? Precio a menos de media R, sin tocar SL y sin TP1 (igual que «Preparar orden») */
-  const canEnter = (o, last) => !!o && !o.h && Math.abs(last - o.e) <= .5 * o.R && (last - o.sl) * o.d > 0;
+  const canEnter = (o, last) => !!o && !o.h && !(o.age > VIG) && Math.abs(last - o.e) <= .5 * o.R && (last - o.sl) * o.d > 0;
   /* Versión corta de master() para guardar o listar; c = último cierre de 1h */
-  function slim(M, c) { if (!M) return null; const r = v => fin(v) ? +(+v).toPrecision(8) : null, o = M.open, F = M.F; return {c: r(c), open: o ? {d: o.d, g: o.g || 'A+', t: o.t, e: r(o.e), sl: r(o.sl), st: r(o.st), R: r(o.R), tp1: r(o.tp1), tp2: r(o.tp2), h: o.h ? 1 : 0} : null, F: F ? {d: F.d, e: r(F.e), far: r(F.far), ok: !!F.ok, n: F.n} : null, dentro: !!M.dentro}; }
+  function slim(M, c) { if (!M) return null; const r = v => fin(v) ? +(+v).toPrecision(8) : null, F = M.F, k = o => o ? {d: o.d, g: o.g || 'A+', t: o.t, e: r(o.e), sl: r(o.sl), st: r(o.st), R: r(o.R), tp1: r(o.tp1), tp2: r(o.tp2), h: o.h ? 1 : 0, s0: r(o.s0), at: r(o.at), mn: r(o.mn), mx: r(o.mx)} : null; return {c: r(c), open: k(M.open), rec: k(M.rec), F: F ? {d: F.d, e: r(F.e), far: r(F.far), ok: !!F.ok, n: F.n} : null, dentro: !!M.dentro}; }
   /* Fila del radar + plan A+ → la fila que se enseña, con el mismo encabezado que la tarjeta */
   function withPlan(r, M) {
     if (!M) return r; const h = headline(M, {k: r.k, dir: r.d}, {motivo: '', ent: r.ent, stp: r.stp}), o = M.open, x = Object.assign({}, r, {ti: h.t, m: h.m, d: h.dir, ap: 0, q: h.g ? [h.g.n, h.g.of] : null}); if (h.k !== 'plan' && h.k !== 'esperar') return x;
@@ -124,6 +158,7 @@
   /* Qué falta para entrar. Son las MISMAS condiciones de plan(), una por una; aquí no se inventa ninguna regla.
      Gatillo: que una vela cierre pasando la zona, o que retome a favor tras un retroceso. */
   function setup(d, o) {
+    if (d.fuera) return null;
     if (d.est && plan(d, o).k !== 'entrar' && !(o && o.tf === '1h' && d.velas <= 2)) return null; const ctx = (d.mayor || 0) + (d.btc || 0), oth = o && o.other, h1 = !!o && o.tf === '1h', ctxOk = x => x * ctx >= d.minCtx, dir = d.est || d.reg || (ctxOk(1) !== ctxOk(-1) ? (ctxOk(1) ? 1 : -1) : d.pU >= d.pD ? 1 : -1), p = dir > 0 ? d.pU : d.pD, a = oth ? agree(dir, oth) : 0, lv = dir > 0 ? d.R1 : d.S1, w = dir > 0 ? 'alcista' : 'bajista';
     const L = [{k: 'ia', ok: !!d.est || (d.reg === dir && p >= d.conf), t: `La IA ve tendencia ${w}`, v: pc(p)}, {k: 'ctx', ok: !!d.est || ctxOk(dir), t: 'Temporalidad mayor y Bitcoin apoyan'}]; if (h1) L.push({k: '4h', ok: a >= 0, t: oth ? '4h no va al revés' : '4h: revisando'}); L.push({k: 'gat', ok: !!d.est, t: d.est ? 'Ya dio el gatillo' : fin(lv) ? `Cierre ${dir > 0 ? 'arriba' : 'abajo'} de ${px(lv)}, o que retome tras un retroceso` : 'Que retome tras un retroceso'});
     const n = L.filter(x => x.ok).length, e = d.est ? d.ent : lv, st = d.est ? d.stp : fin(lv) ? lv - dir * (d.stopK || 4) * d.atr : NaN, r = Math.abs(e - st), far = v => fin(v) ? (v / d.cierre - 1) * 100 : NaN;
@@ -146,10 +181,13 @@
     return P;
   }
   const plain = P => P.map(x => x.map(y => y[0]).join('')).join(' ');
+  /* Desde la entrada de tendencia: SL inicial, ATR de entonces y hasta dónde llegó el precio */
+  function since(d, cs, r) { const i = entryAt(d); if (i < 0 || !cs[i]) return null; let lo = NaN, hi = NaN; for (let j = i + 1; j < cs.length; j++) { lo = fin(lo) ? Math.min(lo, cs[j].l) : cs[j].l; hi = fin(hi) ? Math.max(hi, cs[j].h) : cs[j].h; } return {s0: r(d.stop && d.stop[i] != null ? d.stop[i] : d.stp), at: r(atrAt(cs, i)), lo: r(lo), hi: r(hi)}; }
   /* Fila del radar (lo que se guarda en el servidor y se enseña en la lista) */
-  function row(sym, tf, d, other, t, T) { const P = view(plan(d, {tf, other}), d, T), Q = setup(d, {tf, other}), r = v => fin(v) ? +(+v).toPrecision(7) : null, q = v => Math.round(v * 1000) / 1000; return {s: sym, tf, t, k: P.k, d: P.dir, a: P.a || 0, ti: P.t, m: P.m || (P.k === 'entrar' ? 'stop ' + px(d.stp) : ''), c: r(d.cierre), R1: r(d.R1), S1: r(d.S1), pa: fin(d.pa) ? q(d.pa) : null, pU: q(d.pU), pR: q(d.pR), pD: q(d.pD), reg: d.reg, ent: d.est ? r(d.ent) : null, stp: d.est ? r(d.stp) : null, v: d.velas, q: Q ? [Q.n, Q.of, Q.dir] : null, casi: P.k === 'preparar' && Q && Q.lista && Q.cerca ? Q.dir : 0, T: T ? {k: T.k, d: T.dir, n: T.n, a: r(T.top), b: r(T.bot), ev: T.ev ? {e: T.ev.e, d: T.ev.dir, lv: r(T.ev.lv)} : null} : null}; }
+  function row(sym, tf, d, other, t, T, cs) { const P = view(plan(d, {tf, other}), d, T), Q = setup(d, {tf, other}), r = v => fin(v) ? +(+v).toPrecision(7) : null, q = v => Math.round(v * 1000) / 1000; return {s: sym, tf, t, k: P.k, d: P.dir, a: P.a || 0, ti: P.t, m: P.m || (P.k === 'entrar' ? 'stop ' + px(d.stp) : ''), c: r(d.cierre), R1: r(d.R1), S1: r(d.S1), pa: fin(d.pa) ? q(d.pa) : null, pU: q(d.pU), pR: q(d.pR), pD: q(d.pD), reg: d.reg, ent: d.est ? r(d.ent) : null, stp: d.est ? r(d.stp) : null, v: d.velas, x: cs ? since(d, cs, r) : null, q: Q ? [Q.n, Q.of, Q.dir] : null, casi: P.k === 'preparar' && Q && Q.lista && Q.cerca ? Q.dir : 0, T: T ? {k: T.k, d: T.dir, n: T.n, a: r(T.top), b: r(T.bot), ev: T.ev ? {e: T.ev.e, d: T.ev.dir, lv: r(T.ev.lv)} : null} : null}; }
   const ORD = {entrar: 0, preparar: 1, seguir: 2, esperar: 3};
-  const sortRows = l => l.slice().sort((x, y) => ORD[x.k] - ORD[y.k] || (y.ap || 0) - (x.ap || 0) || (y.a || 0) - (x.a || 0) || Math.max(y.pU, y.pD) - Math.max(x.pU, x.pD) || (x.s < y.s ? -1 : 1));
+  /* Señales vigentes primero, de la más nueva a la más vieja; luego las que se preparan y al final las que no tienen nada */
+  const sortRows = l => l.slice().sort((x, y) => !!y.st - !!x.st || (y.st || 0) - (x.st || 0) || !!x.old - !!y.old || ORD[x.k] - ORD[y.k] || (y.ap || 0) - (x.ap || 0) || (y.a || 0) - (x.a || 0) || Math.max(y.pU, y.pD) - Math.max(x.pU, x.pD) || (x.s < y.s ? -1 : 1));
 
   /* ───────── Marcador en vivo: cada entrada que dio, desde que se encendió, y cómo terminó ───────── */
   const lastSlot = (tf, now) => Math.floor(now / MS[tf]) * MS[tf] - MS[tf];
@@ -164,5 +202,5 @@
   function news(prev, rows, tf) { const by = new Map((prev || []).map(r => [r.s + r.tf, r])), out = []; for (const r of rows) { const p = by.get(r.s + r.tf); if (r.k === 'entrar' && r.v < 1) out.push({s: r.s, tf, e: 'in', d: r.d, x: `Entrar ${r.d > 0 ? 'long' : 'short'} en ${px(r.c)}, stop ${px(r.stp)}${r.a > 0 && tf === '1h' ? ', 4h coincide' : ''}`}); else if (p && p.t < r.t && p.stp != null && r.stp == null) out.push({s: r.s, tf, e: 'out', d: p.d, x: `Salir del ${(p.ent < p.stp) ? 'short' : 'long'} (entró en ${px(p.ent)}, va en ${px(r.c)})`}); else if (r.casi && p && p.t < r.t && !p.casi && p.k !== 'preparar') out.push({s: r.s, tf, e: 'pr', d: r.casi, x: `Casi lista para ${r.casi > 0 ? 'long' : 'short'}: solo falta que cierre ${r.casi > 0 ? 'arriba' : 'abajo'} de ${px(r.casi > 0 ? r.R1 : r.S1)} o que retome tras un retroceso`});
       else if (r.T) { const v = r.T.ev; if (v) out.push({s: r.s, tf, e: 'rg', d: v.d, x: v.e === 'sale' ? `Salió del rango hacia ${v.d > 0 ? 'arriba' : 'abajo'}, confirmado con 2 cierres ${v.d > 0 ? 'sobre' : 'bajo'} ${px(v.lv)}` : `La salida hacia ${v.d > 0 ? 'arriba' : 'abajo'} falló: regresó al rango`}); }
       else if (p && p.t < r.t && p.reg === 0 && r.reg !== 0) out.push({s: r.s, tf, e: 'rg', d: r.reg, x: `Salió del rango hacia ${r.reg > 0 ? 'arriba' : 'abajo'}`}); } return out; }
-  return {territory, view, setup, master, headline, canEnter, slim, withPlan, LEC, PL, STY, opFacts, opRule, opParse, opFinal, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
+  return {territory, view, setup, master, headline, canEnter, slim, withPlan, LVD, VIG, lvOf, levels, ownTrend, ownRow, ownPlan, vence, entryAt, LEC, PL, STY, opFacts, opRule, opParse, opFinal, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
 });
