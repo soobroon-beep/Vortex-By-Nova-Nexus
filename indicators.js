@@ -491,6 +491,13 @@
     return {from: f, to: t, lo, hi, step, rows, total, maxVol: maxV, maxDelta: Math.max(...rows.map(x => Math.abs(x.delta))), poc, pocPrice: lo + (poc + .5) * step, pocBot: lo + poc * step, pocTop: lo + (poc + 1) * step, vaLo: a, vaHi: z, val: lo + a * step, vah: lo + (z + 1) * step, vaShare: acc / total};
   }
 
-  root.CCTIndicators = {visibleRangeProfile, liquidationHeatmap, liqClusters, cci, willr, mfi, roc, adx, stochRsi, awesome, cmf, donchian, keltner, psar, ichimoku, rsiOf, volumeProfile, gradient, liquidations, LIQ_AFTER, pivots, pivotAt, supportResistance, smoothTrail, reversalBands, wma, sma, ema, rma, atr, trueRange, vwap, macd, stoch, obv, supertrend, crosses};
+  /* VWAP anclado a una vela: precio típico ponderado por volumen desde ahí, con su desviación (para las bandas). null mientras no haya volumen. */
+  function anchoredVwap(c, from) {
+    const n = c ? c.length : 0, i0 = Math.round(from); if (!(i0 >= 0 && i0 < n)) return null;
+    const v = [], sd = []; let sv = 0, m2 = 0, mean = 0;
+    for (let i = i0; i < n; i++) { const b = c[i], w = b.v > 0 ? b.v : 0, p = (b.h + b.l + b.c) / 3; if (w) { sv += w; const dl = p - mean; mean += dl * w / sv; m2 += w * dl * (p - mean); } v.push(sv ? mean : null); sd.push(sv ? Math.sqrt(Math.max(0, m2 / sv)) : 0); }
+    return sv ? {i0, v, sd} : null;
+  }
+  root.CCTIndicators = {visibleRangeProfile, anchoredVwap, liquidationHeatmap, liqClusters, cci, willr, mfi, roc, adx, stochRsi, awesome, cmf, donchian, keltner, psar, ichimoku, rsiOf, volumeProfile, gradient, liquidations, LIQ_AFTER, pivots, pivotAt, supportResistance, smoothTrail, reversalBands, wma, sma, ema, rma, atr, trueRange, vwap, macd, stoch, obv, supertrend, crosses};
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CCTIndicators;
 })(typeof window !== 'undefined' ? window : globalThis);

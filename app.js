@@ -20,11 +20,16 @@ const INTERVALS = Object.keys(IV_MS);
 const PANE = /[?&]pane=/.test(location.search); // gráficos extra (2.º a 5.º): la misma app dentro de un iframe, con su propio estado y sin sincronizar
 const PANE_N = Math.min(10, Math.max(2, +((/[?&]pane=(\d+)/.exec(location.search) || [])[1]) || 2)); // hasta 10 gráficos
 const STORE = PANE ? 'cct_pane' + PANE_N + '_v1' : 'cct_mobile_v1';
-const ONEPT = ['horizontal', 'vertical', 'text', 'marker', 'hray', 'crossline', 'note', 'label', 'arrowup', 'arrowdown', 'flag', 'check', 'xmark', 'star', 'arrowleft', 'arrowright'], THREEPT = ['channel', 'fibext', 'pitchfork', 'triangle', 'parallelogram'];
+const ONEPT = ['horizontal', 'vertical', 'text', 'marker', 'hray', 'crossline', 'note', 'label', 'arrowup', 'arrowdown', 'flag', 'check', 'xmark', 'star', 'arrowleft', 'arrowright', 'avwap', 'signbuy', 'signsell', 'num', 'emoji'], THREEPT = ['channel', 'fibext', 'pitchfork', 'triangle', 'parallelogram', 'fibchannel', 'curve'];
+const PRICE_ONLY = new Set(['avwap', 'rangevp']); // se calculan con las velas: siempre van en el precio, nunca en un panel
+const TOOL_COL = {demand: '#089981', supply: '#f23645', signbuy: '#089981', signsell: '#f23645', avwap: '#548fff'}; // color de fábrica de las herramientas que ya significan algo
+const EMO_OK = v => typeof v === 'string' && v.length <= 16 && /^[^\x00-\x7f]+$/.test(v), EMO_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 /* Patrones de varios puntos: se toca cada punto en orden (n = cuántos) */
 const MULTI = {
   xabcd: {n: 5, labels: ['X', 'A', 'B', 'C', 'D']}, abcd: {n: 4, labels: ['A', 'B', 'C', 'D']}, trianglep: {n: 4, labels: ['A', 'B', 'C', 'D']},
-  hs: {n: 7, labels: ['', 'Hombro', '', 'Cabeza', '', 'Hombro', '']}, impulse: {n: 6, labels: ['0', '1', '2', '3', '4', '5']}, abc: {n: 4, labels: ['0', 'A', 'B', 'C']}
+  hs: {n: 7, labels: ['', 'Hombro', '', 'Cabeza', '', 'Hombro', '']}, impulse: {n: 6, labels: ['0', '1', '2', '3', '4', '5']}, abc: {n: 4, labels: ['0', 'A', 'B', 'C']},
+  abcde: {n: 6, labels: ['0', 'A', 'B', 'C', 'D', 'E']}, doublep: {n: 5, labels: ['', '1', '', '2', '']},
+  path: {n: 12, labels: [], open: true} // ruta: de 2 a 12 puntos; se termina tocando otra vez el último
 };
 
 /* ───────── Estado persistente ───────── */
@@ -248,6 +253,7 @@ function sanDrawExtra(d) { // estilo propio de cada dibujo: color, grosor, estil
   if (o.sp != null) { const v = +o.sp; if (Number.isFinite(v) && (v > 0 || o.pane)) o.sp = v; else delete o.sp; } // en un panel los valores pueden ser negativos (MACD…) // Long/Short: precio del stop puesto a mano
   if (o.gc != null && !hex(o.gc)) delete o.gc; if (o.rc != null && !hex(o.rc)) delete o.rc; // Long/Short: color del objetivo y del stop
   for (const k of ['nt', 'no', 'ns', 'nr']) if (o[k] !== true) delete o[k]; // Long/Short: ocultar título / texto del objetivo / texto del stop
+  if (o.emo != null && !EMO_OK(o.emo)) delete o.emo; // herramienta Emoji
   if (o.lock !== true) delete o.lock; if (o.hide !== true) delete o.hide;
   if (o.o != null) { const x = CCTDrawCfg.sanitize(o.o); if (x) o.o = x; else delete o.o; } // ajustes propios de la herramienta (niveles, fondo, extensiones…)
   return o;
@@ -302,7 +308,8 @@ function merge(s) {
     }
     const bq = o.brush && typeof o.brush === 'object' ? o.brush : {};
     o.brush = {c: /^#[0-9a-f]{6}$/i.test(bq.c) ? bq.c : '#e9c36e', w: Math.max(1, Math.min(24, Math.round(+bq.w) || 3))};
-    o.lastStyle = o.lastStyle && typeof o.lastStyle === 'object' && !Array.isArray(o.lastStyle) ? Object.fromEntries(Object.entries(o.lastStyle).filter(([k, v]) => /^[a-z0-9_]{1,24}$/i.test(k) && v && typeof v === 'object').slice(0, 60).map(([k, t]) => [k, sanTpl(t)])) : {}; // última configuración por herramienta
+    o.emo = o.emo && typeof o.emo === 'object' && EMO_OK(o.emo.c) ? {c: o.emo.c, r: (Array.isArray(o.emo.r) ? o.emo.r : []).filter(EMO_OK).slice(0, 8)} : null; // último emoji y recientes de la herramienta Emoji
+    o.lastStyle = o.lastStyle && typeof o.lastStyle === 'object' && !Array.isArray(o.lastStyle) ? Object.fromEntries(Object.entries(o.lastStyle).filter(([k, v]) => /^[a-z0-9_]{1,24}$/i.test(k) && v && typeof v === 'object').slice(0, 100).map(([k, t]) => [k, sanTpl(t)])) : {}; // última configuración por herramienta
     o.drawTpl = Array.isArray(o.drawTpl) ? o.drawTpl.filter(t => t && typeof t === 'object' && typeof t.n === 'string' && t.n.trim()).slice(0, 80).map(t => ({n: t.n.slice(0, 24), ...sanTpl(t)})) : [];
   }
   o.novaParams = o.novaParams && typeof o.novaParams === 'object' && !Array.isArray(o.novaParams) ? Object.fromEntries(Object.entries(o.novaParams).filter(([k, v]) => /^[a-zA-Z0-9]{1,24}$/.test(k) && (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || (typeof v === 'string' && v.length < 400))).slice(0, 120)) : {};
@@ -2418,6 +2425,20 @@ const IC = {
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   arrowleft: '<path d="M20 12H5M11 6l-6 6 6 6"/>',
   arrowright: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  fibchannel: '<path d="M3 13 15 3M3 17.5 19 4.5M5 20.5 21 7.5M10 21l11-9" />',
+  abcde: '<path d="M3 5l4 13 4-10 3.5 8 3-5.5 3.5 3"/>',
+  doublep: '<path d="M3 19 7.5 6 12 14l4.5-8L21 19"/><path d="M3 14h18" stroke-dasharray="2 2.5"/>',
+  demand: '<rect x="3" y="14" width="18" height="6" rx="1"/><path d="M12 11V3.5M8.5 7 12 3.5 15.5 7"/>',
+  supply: '<rect x="3" y="4" width="18" height="6" rx="1"/><path d="M12 13v7.5M8.5 17l3.5 3.5 3.5-3.5"/>',
+  avwap: '<path d="M5 17c4-1 5-7 9-7 3 0 4 1.5 7-3"/><circle cx="5" cy="17" r="2"/><path d="M5 15V4" stroke-dasharray="2 2.5"/>',
+  rangevp: '<path d="M4 3v18M20 3v18" stroke-dasharray="2 2.5"/><path d="M4 6h5M4 10h11M4 14h8M4 18h4" stroke-width="2.6"/>',
+  path: '<path d="m4 18 5-8 5 5 6-10"/>' + DOT(4, 18) + DOT(9, 10) + DOT(14, 15) + '<path d="M16 5h4v4"/>',
+  curve: '<path d="M4 19C6 6 13 4 20 6"/>' + DOT(4, 19) + DOT(20, 6),
+  pricenote: '<path d="M5 19 11 12"/>' + DOT(5, 19) + '<rect x="9" y="5" width="12" height="7" rx="1.5"/><path d="M12 8.5h6"/>',
+  signbuy: '<path d="M12 3.5 15.5 8H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h4.5z"/><path d="M9 14h6M12 11v6"/>',
+  signsell: '<path d="M12 20.5 8.5 16H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4.5z"/><path d="M9 10h6"/>',
+  num: '<circle cx="12" cy="12" r="8.5"/><path d="M10 9.5 12.5 8v8"/>',
+  emoji: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><circle cx="9" cy="9.8" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.8" r="1" fill="currentColor" stroke="none"/>',
   starfill: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/>',
   magnet: '<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4"/>',
   keep: '<path d="M9 4h6v5l3 4H6l3-4zM12 13v7"/>',
@@ -2455,7 +2476,8 @@ const TOOL_GROUPS = [
     ['fibcircle', 'Círculos de Fibonacci', 'Dos puntos; círculos concéntricos', IC.fibcircle],
     ['gannfan', 'Abanico de Gann', 'Dos puntos; rayos 1x1, 1x2, 2x1…', IC.gannfan],
     ['gannbox', 'Caja de Gann', 'Dos esquinas; diagonales y divisiones', IC.gannbox],
-    ['pitchfork', 'Horquilla de Andrews', 'Tres puntos: mango y dos extremos', IC.pitchfork]
+    ['pitchfork', 'Horquilla de Andrews', 'Tres puntos: mango y dos extremos', IC.pitchfork],
+    ['fibchannel', 'Canal de Fibonacci', 'Dos puntos y un tercero para el ancho', IC.fibchannel]
   ]},
   {id: 'patterns', name: 'Patrones de gráficos', tools: [
     ['xabcd', 'Patrón XABCD', 'Toca 5 puntos: X, A, B, C, D', IC.xabcd],
@@ -2463,7 +2485,15 @@ const TOOL_GROUPS = [
     ['trianglep', 'Patrón de triángulo', 'Toca 4 puntos: dos líneas que convergen', IC.trianglep],
     ['hs', 'Cabeza y hombros', 'Toca 7 puntos del patrón', IC.hs],
     ['impulse', 'Onda de impulso (1-5)', 'Toca 6 puntos: 0 a 5', IC.impulse],
-    ['abc', 'Onda correctiva (ABC)', 'Toca 4 puntos: 0, A, B, C', IC.abc]
+    ['abc', 'Onda correctiva (ABC)', 'Toca 4 puntos: 0, A, B, C', IC.abc],
+    ['abcde', 'Onda triangular (ABCDE)', 'Toca 6 puntos: 0, A, B, C, D, E', IC.abcde],
+    ['doublep', 'Doble techo o doble suelo', 'Toca 5 puntos: inicio, 1, cuello, 2 y final', IC.doublep]
+  ]},
+  {id: 'zones', name: 'Zonas y volumen', tools: [
+    ['demand', 'Zona de demanda', 'Dos esquinas; se extiende a la derecha', IC.demand],
+    ['supply', 'Zona de oferta', 'Dos esquinas; se extiende a la derecha', IC.supply],
+    ['avwap', 'VWAP anclado', 'Toca la vela desde donde se calcula', IC.avwap],
+    ['rangevp', 'Perfil de volumen de rango fijo', 'Dos velas: volumen por precio entre ellas', IC.rangevp]
   ]},
   {id: 'proj', name: 'Proyección y medición', tools: [
     ['long', 'Posición Long', 'Entrada y objetivo arriba (stop a 2:1)', IC.long],
@@ -2480,23 +2510,34 @@ const TOOL_GROUPS = [
     ['triangle', 'Triángulo', 'Tres puntos', IC.triangle],
     ['circle', 'Círculo', 'Centro y borde', IC.circle],
     ['diamond', 'Rombo', 'Dos esquinas del recuadro', IC.diamond],
-    ['parallelogram', 'Paralelogramo', 'Tres puntos', IC.parallelogram]
+    ['parallelogram', 'Paralelogramo', 'Tres puntos', IC.parallelogram],
+    ['curve', 'Curva', 'Inicio, fin y un tercero para doblarla', IC.curve],
+    ['path', 'Ruta', 'De 2 a 12 puntos; toca otra vez el último para terminar', IC.path]
   ]},
   {id: 'notes', name: 'Texto y notas', tools: [
     ['text', 'Texto', 'Toca dónde quieres escribir', IC.text],
     ['note', 'Nota', 'Globo de nota con texto', IC.note],
+    ['callout', 'Llamada', 'Punto señalado y posición del texto', IC.callout],
     ['label', 'Etiqueta de precio', 'Toca un punto: muestra su precio', IC.label],
+    ['pricenote', 'Nota de precio', 'Punto señalado y posición de su precio', IC.pricenote]
+  ]},
+  {id: 'marks', name: 'Flechas y marcas', tools: [
     ['arrow', 'Flecha', 'Inicio y punta', IC.arrow],
+    ['signbuy', 'Señal de compra', 'Toca un punto; el texto se puede cambiar', IC.signbuy],
+    ['signsell', 'Señal de venta', 'Toca un punto; el texto se puede cambiar', IC.signsell],
+    ['num', 'Número', 'Toca un punto: 1, 2, 3… sigue la cuenta solo', IC.num],
+    ['marker', 'Marcador de máximo/mínimo', 'Toca un máximo o mínimo', IC.marker],
     ['arrowup', 'Flecha arriba', 'Toca un punto', IC.arrowup],
     ['arrowdown', 'Flecha abajo', 'Toca un punto', IC.arrowdown],
-    ['marker', 'Marcador de máximo/mínimo', 'Toca un máximo o mínimo', IC.marker],
-    ['callout', 'Llamada', 'Punto señalado y posición del texto', IC.callout],
     ['flag', 'Bandera', 'Toca un punto', IC.flag],
     ['check', 'Marca ✓', 'Toca un punto', IC.check],
     ['xmark', 'Marca ✕', 'Toca un punto', IC.xmark],
     ['star', 'Estrella', 'Toca un punto', IC.star],
     ['arrowleft', 'Flecha izquierda', 'Toca un punto', IC.arrowleft],
     ['arrowright', 'Flecha derecha', 'Toca un punto', IC.arrowright]
+  ]},
+  {id: 'emoji', name: 'Emojis', tools: [
+    ['emoji', 'Emoji', 'Elige uno y toca dónde ponerlo', IC.emoji]
   ]},
   {id: 'measure', name: 'Medir', tools: [
     ['measure', 'Medir', 'Arrastra entre dos puntos: velas, tiempo, precio, % y volumen', IC.ruler]
@@ -2975,7 +3016,21 @@ Object.assign(HINTS, {
   pitchfork: (p, p2) => p2 ? 'Toca el tercer punto' : p ? 'Toca el segundo punto' : 'Arrastra o toca el primer punto (mango)',
   triangle: (p, p2) => p2 ? 'Toca el tercer vértice' : p ? 'Toca el segundo vértice' : 'Arrastra o toca el primer vértice'
 });
+Object.assign(HINTS, {
+  demand: two('Arrastra o toca la primera esquina', 'Toca la esquina opuesta'), supply: two('Arrastra o toca la primera esquina', 'Toca la esquina opuesta'),
+  avwap: () => 'Toca la vela desde donde se calcula el VWAP', rangevp: two('Arrastra o toca la primera vela', 'Toca la última vela'),
+  pricenote: two('Arrastra o toca el precio a señalar', 'Toca dónde va la etiqueta'),
+  signbuy: () => 'Toca el punto de compra', signsell: () => 'Toca el punto de venta', num: () => `Toca dónde va el número ${nextNum()}`, emoji: () => `Toca dónde poner ${curEmo()}`,
+  fibchannel: HINTS.channel, curve: (p, p2) => p2 ? 'Toca por dónde pasa la curva' : p ? 'Toca el final' : 'Arrastra o toca el inicio'
+});
+/* Emoji: el último elegido y los recientes viajan con tu cuenta (state.emo) */
+const curEmo = () => (state.emo && state.emo.c) || '🚀';
+function setEmo(c) { if (!EMO_OK(c)) return; state.emo = {c, r: [c, ...((state.emo && state.emo.r) || []).filter(x => x !== c)].slice(0, 8)}; save(); }
+const askEmo = () => window.CCTEmoji ? CCTEmoji.ask({title: 'Emoji para el gráfico', emo: curEmo(), pick: true}).then(r => r && r.emo) : Promise.resolve(null);
+const nextNum = () => { let m = 0; for (const d of getDrawings()) if (d.type === 'num' && +d.text > m) m = Math.floor(+d.text); return String(Math.min(999, m + 1)); }; // sigue la cuenta de los números que ya pusiste
 for (const k of Object.keys(MULTI)) HINTS[k] = () => `Toca el punto ${Math.min(multi.length + 1, MULTI[k].n)} de ${MULTI[k].n}${MULTI[k].labels[multi.length] ? ' (' + MULTI[k].labels[multi.length] + ')' : ''}`;
+HINTS.path = () => multi.length < 2 ? `Toca el punto ${multi.length + 1} de la ruta` : 'Sigue tocando puntos · toca otra vez el último para terminar';
+const pathReady = () => drawTool === 'path' && multi.length >= 2;
 function startTool(k) { drawTool = k; pending = null; pending2 = null; multi = []; preview = null; selectedId = null; updateDrawUI(); scheduleRender(); }
 const BRUSH_COLORS = ['#e9c36e', '#f23645', '#089981', '#548fff', '#ffffff'], BRUSH_W = [2, 4, 7];
 function brushOptsHtml() { return `<span id="brushOpts">${BRUSH_COLORS.map(c => `<button class="bsw${state.brush.c === c ? ' on' : ''}" data-bc="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}${BRUSH_W.map(w => `<button class="bw${state.brush.w === w ? ' on' : ''}" data-bw="${w}" aria-label="Grosor ${w}"><i style="height:${w}px"></i></button>`).join('')}</span>`; }
@@ -2985,7 +3040,7 @@ document.addEventListener('click', e => {
 });
 function updateDrawUI() {
   $('#drawHint').hidden = !drawTool;
-  { const bo = $('#brushOpts'); if (bo) bo.remove(); $('#cancelDraw').textContent = isBrushTool(drawTool) ? 'Listo' : 'Cancelar'; } // la caja antigua de colores ya no existe: color y grosor están en la barra nueva
+  { const bo = $('#brushOpts'); if (bo) bo.remove(); $('#cancelDraw').textContent = isBrushTool(drawTool) || pathReady() ? 'Listo' : 'Cancelar'; } // la caja antigua de colores ya no existe: color y grosor están en la barra nueva
   if (drawTool) $('#drawHintText').textContent = (HINTS[drawTool] || HINTS.trend)(pending, pending2);
   $('#deleteDraw').hidden = !selectedId;
   histBtns();
@@ -2993,7 +3048,7 @@ function updateDrawUI() {
   $('#chartArea').classList.toggle('drawing', !!drawTool); $('#chartArea').dataset.tool = drawTool;
   syncRail();
 }
-$('#cancelDraw').onclick = () => { drawTool = ''; pending = null; pending2 = null; multi = []; preview = null; updateDrawUI(); scheduleRender(); };
+$('#cancelDraw').onclick = () => { if (pathReady()) { commitMulti(); return; } drawTool = ''; pending = null; pending2 = null; multi = []; preview = null; updateDrawUI(); scheduleRender(); };
 const snapDraw = () => histMark(); // el historial ahora es de toda la app (ver «Deshacer / Rehacer de TODA la app»): aquí solo se marca que el cambio lo hiciste tú
 function deleteSelected() { if (!selectedId) return; snapDraw(); setDrawings(getDrawings().filter(x => x.id !== selectedId)); selectedId = null; updateDrawUI(); render(); toast('Dibujo eliminado · Ctrl+Z para recuperarlo'); }
 $('#undoDraw').onclick = undoDrawing;
@@ -3011,8 +3066,8 @@ const SB_PAL = [
   ['#b22833', '#e65100', '#f9a825', '#2e7d32', '#056656', '#00838f', '#1848cc', '#6a1b9a'],
   ['#e9c36e', '#e91e63', '#ff5252', '#69f0ae', '#40c4ff', '#7c4dff', '#ffd54f', '#ff6e40']
 ];
-const SB_NOSTYLE = new Set(['marker', 'arrowup', 'arrowdown', 'flag', 'check', 'xmark', 'star', 'arrowleft', 'arrowright', 'label']); // solo color
-const SB_TEXT = new Set(['text', 'note', 'callout']);       // el texto ES el dibujo
+const SB_NOSTYLE = new Set(['marker', 'arrowup', 'arrowdown', 'flag', 'check', 'xmark', 'star', 'arrowleft', 'arrowright', 'label', 'emoji']); // solo color
+const SB_TEXT = new Set(['text', 'note', 'callout', 'signbuy', 'signsell', 'num']);       // el texto ES el dibujo
 const SB_ALERT = new Set(['horizontal', 'hray', 'trend', 'ray', 'extended']); // líneas con un precio al que se puede poner alerta
 const SB_LW = [1, 2, 3, 4, 5, 6, 8], SB_BW = [1, 2, 3, 4, 6, 8, 12, 16], SB_TS = [[11, 'S'], [13, 'M'], [16, 'L'], [20, 'XL']];
 const SBI = {
@@ -3143,7 +3198,7 @@ function popHtml(kind, d) {
     const noStyle = SB_NOSTYLE.has(d.type) || brush;
     if (isPos(d)) return `<div class="pp-title">Ajustes</div>${dLevelsHtml(d)}${posColors(d)}<label class="pp-lbl">Grosor</label>${sbLwRow(SB_LW, lw)}<label class="pp-lbl">Estilo</label>${sbDsRow(d.ds)}${dCfgHtml(d)}${posToggles(d)}${sbTextBlock(d)}`;
     const lvFirst = CCTDrawCfg.has(d, 'lv'); // herramientas con niveles (Fibonacci, Gann…): sus niveles van arriba, que es lo que más se cambia
-    return `<div class="pp-title">Ajustes</div>${lvFirst ? dCfgHtml(d) : ''}<label class="pp-lbl">Color</label>${sbPal('data-pc', col)}`
+    return `<div class="pp-title">Ajustes</div>${lvFirst ? dCfgHtml(d) : ''}${d.type === 'emoji' ? '' : `<label class="pp-lbl">Color</label>${sbPal('data-pc', col)}`}`
       + (brush ? `<label class="pp-lbl">Grosor</label>${sbLwRow(SB_BW, lw)}` : noStyle ? '' : `<label class="pp-lbl">Grosor</label>${sbLwRow(SB_LW, lw)}<label class="pp-lbl">Estilo</label>${sbDsRow(d.ds)}`)
       + (lvFirst ? '' : dCfgHtml(d))
       + dLevelsHtml(d)
@@ -3177,7 +3232,7 @@ function applyBarPos(bar) { if (selPos) { bar.style.left = selPos.x + 'px'; bar.
 /* ───────── Niveles exactos: escribir a mano el precio de cada punto del dibujo (entrada/SL/TP en Long/Short) ───────── */
 const lvFmt = v => Number.isFinite(+v) ? String(+(+v).toPrecision(8)) : '';
 function dLevelKeys(d) { // [clave, nombre, precio] de cada punto con precio que se puede escribir
-  if (!d || d.type === 'brush' || d.type === 'vertical') return [];
+  if (!d || d.type === 'brush' || d.type === 'vertical' || d.type === 'emoji' || PRICE_ONLY.has(d.type)) return [];
   if (isPos(d)) { const st = Number.isFinite(d.sp) && (d.sp - d.a.p) * (d.b.p - d.a.p) < 0 ? d.sp : d.a.p - (d.b.p - d.a.p) / (dOpt(d, 'rr') || 2);
     return [['a', 'Entrada', d.a.p], ['sp', 'Stop loss', st], ['b', 'Take profit (objetivo)', d.b.p]]; }
   if (d.pts && MULTI[d.type]) return d.pts.map((q, i) => ['p' + i, 'Punto ' + (i + 1), q.p]);
@@ -3435,7 +3490,7 @@ function renderSelBar() {
   const ul = c => `<i class="sb-ul" style="background:${c}"></i>`;
   bar.innerHTML = '<span class="sb-grip" title="Arrastra para mover la barra" aria-label="Mover barra">⋮⋮</span>'
     + (d ? b('tpl', '', 'Plantillas de estilo', sbIc('tpl')) + '<i class="sb-sep"></i>' : '')
-    + b('col', '', isPos(d) ? 'Colores del objetivo y del stop' : 'Color', `<span class="sb-st">${sbIc('pen')}${ul(isPos(d) ? (d.gc || '#089981') : col)}</span>`)
+    + (d && d.type === 'emoji' ? `<button data-sb="emo" title="Cambiar emoji" aria-label="Cambiar emoji"><span class="sb-emo">${esc(d.emo || '🚀')}</span></button>` : b('col', '', isPos(d) ? 'Colores del objetivo y del stop' : 'Color', `<span class="sb-st">${sbIc('pen')}${ul(isPos(d) ? (d.gc || '#089981') : col)}</span>`))
     + (canText ? b('txt', '', SB_TEXT.has(d.type) ? 'Editar texto y su color' : 'Añadir texto y cambiar su color', `<span class="sb-st">${sbIc('txt')}${ul(d.tc || (d.type === 'text' && d.col) || '#2962ff')}</span>`) : '')
     + ((line || brush) ? b('lw', '', 'Grosor', `<i class="sb-ln" style="height:${Math.min(8, Math.max(1, lw))}px"></i><b>${lw}px</b>`) : '')
     + (line ? b('ds', '', 'Estilo de línea', `<svg width="30" height="8" viewBox="0 0 30 8"><path d="M1 4h28" stroke="currentColor" stroke-width="2" ${d.ds === 'dash' ? 'stroke-dasharray="6 4"' : d.ds === 'dot' ? 'stroke-dasharray="1.5 4" stroke-linecap="round"' : 'stroke-dasharray="1.5 4" stroke-linecap="round"'}/></svg>`) : '')
@@ -3477,6 +3532,7 @@ document.addEventListener('click', e => {
   if (k === 'smex') { const d = curDraw(), R = d && smartReal(d); if (!R) { toast('No encontré tu posición real de esta moneda'); return; } const sp = posStop(d); if (!confirm(`¿Poner el stop loss REAL de ${base(state.symbol)} en ${fmt(sp)} en ${R.name}?`)) return; CCTExchange.setTpSl(R.pos, 'sl', sp).then(() => { toast(`Stop loss puesto en ${R.name}: ${fmt(sp)}`); setTimeout(renderPop, 1500); }, e => toast(String(e && e.message || e).slice(0, 140))); return; }
   if (k === 'smauto') { state.smartAuto = !state.smartAuto; save(); renderPop(); toast(state.smartAuto ? 'Tus cajas nuevas de Long/Short saldrán con la gestión inteligente' : 'Gestión inteligente solo en las cajas que elijas'); return; }
   if (['tpl', 'col', 'txt', 'lw', 'ds', 'set', 'more', 'smart', 'chk'].includes(k)) { selPop = selPop === k ? '' : k; if (!selPop) closePop(); else renderPop(); return; }
+  if (k === 'emo') { const id = selectedId; askEmo().then(c => { if (!c || selectedId !== id) return; setEmo(c); patchD({emo: c}); }); return; }
   if (k === 'txtok') { sbEditText($('#sbTxt').value); return; }
   if (k === 'lvok') { dApplyLevels(); return; }
   if (k === 'priceok') { const v = parseFloat(String($('#sbPrice').value).replace(',', '.')), d = curDraw(); if (d && v > 0) patchD({a: {...d.a, p: v}}); else toast('Escribe un precio válido'); return; }
@@ -3516,7 +3572,7 @@ function buildRail() {
   const onBar = railFavOnBar(); rail.dataset.favbar = onBar ? '1' : '0'; // con la barra flotante de favoritos visible, los favoritos NO se repiten en la barra izquierda
   rail.innerHTML = `<button class="rail-btn grp" data-rail="cursor" title="Cursor (Esc)" aria-label="Cursor">${SV(CURSOR_IC[effCursor()] || CURSOR_IC.Cruz)}<i class="caret" data-curfly="1" title="Elegir cursor: cruz, flecha o estrella"></i></button><div class="rail-sep"></div>`
     + (FAVS.length && !onBar ? favTools().map(t => `<button class="rail-btn fav" data-ftool="${t[0]}" title="${esc(t[1])} (favorito)" aria-label="${esc(t[1])}">${SV(t[3])}</button>`).join('') + `<div class="rail-sep"></div>` : '')
-    + TOOL_GROUPS.map(gr => { const t = toolOf(lastOf(gr)); return `<button class="rail-btn grp" data-group="${gr.id}" data-last="${t[0]}" title="${esc(t[1])}" aria-label="${esc(gr.name)}">${SV(t[3])}${gr.tools.length > 1 ? `<i class="caret" data-fly="${gr.id}" title="${esc(gr.name)}: ver todas"></i>` : ''}</button>`; }).join('')
+    + TOOL_GROUPS.map(gr => { const t = toolOf(lastOf(gr)); return `<button class="rail-btn grp" data-group="${gr.id}" data-last="${t[0]}" title="${esc(t[1])}" aria-label="${esc(gr.name)}">${SV(t[3])}${gr.tools.length > 1 || gr.id === 'emoji' ? `<i class="caret" data-fly="${gr.id}" title="${esc(gr.name)}: ver todas"></i>` : ''}</button>`; }).join('')
     + `<div class="rail-spacer"></div><div class="rail-sep"></div>`
     + RAIL_OPTS.map(([k, t, ic]) => `<button class="rail-btn" data-opt="${k}" title="${esc(t)}" aria-label="${esc(t)}">${SV(ic)}</button>`).join('');
   syncRail();
@@ -3539,7 +3595,11 @@ function openFly(id, btn, hv) {
   const old = $('#railFly'); if (old) { const same = old.dataset.g === id; if (same) { if (!hv) uxOut(old); return; } old.remove(); }
   const gr = TOOL_GROUPS.find(x => x.id === id); if (!gr) return;
   const f = document.createElement('div'); f.id = 'railFly'; f.className = 'rail-fly'; f.dataset.g = id;
-  f.innerHTML = `<h4>${esc(gr.name)}</h4>` + gr.tools.map(([k, t, d, ic]) => `<button data-rtool="${k}" title="${esc(d)}" class="${drawTool === k ? 'on' : ''}"><span class="ti">${SV(ic, 20)}</span><span class="tn">${esc(t)}</span>${starBtn(k)}</button>`).join('');
+  if (id === 'emoji') { // rejilla de emojis: recientes, sugeridos para trading y el selector completo
+    const rec = (state.emo && state.emo.r) || [], cur = curEmo(), cell = c => `<button type="button" class="emo-e${c === cur ? ' on' : ''}" data-remo="${c}" aria-label="${c}">${c}</button>`;
+    f.classList.add('fly-emo');
+    f.innerHTML = `<h4>Emojis ${starBtn('emoji')}</h4>` + (rec.length ? `<div class="fe-grid">${rec.map(cell).join('')}</div><i class="fe-sep"></i>` : '') + `<div class="fe-grid">${(window.CCTEmoji ? CCTEmoji.all()[0][1] : ['🚀']).map(cell).join('')}</div><button type="button" class="fe-all" data-remo="">Todos los emojis</button>`;
+  } else f.innerHTML = `<h4>${esc(gr.name)}</h4>` + gr.tools.map(([k, t, d, ic]) => `<button data-rtool="${k}" title="${esc(d)}" class="${drawTool === k ? 'on' : ''}"><span class="ti">${SV(ic, 20)}</span><span class="tn">${esc(t)}</span>${starBtn(k)}</button>`).join('');
   document.body.appendChild(f);
   const r = btn.getBoundingClientRect(); f.style.left = (r.right + 6) + 'px'; f.style.top = Math.max(8, Math.min(innerHeight - f.offsetHeight - 8, r.top)) + 'px';
 }
@@ -3564,8 +3624,10 @@ function openCurFly(btn, hv) {
   document.body.appendChild(f);
   const r = btn.getBoundingClientRect(); f.style.left = (r.right + 6) + 'px'; f.style.top = Math.max(8, Math.min(innerHeight - f.offsetHeight - 8, r.top)) + 'px';
 }
-function pickTool(k) {
+function pickTool(k, chosen) {
   const gr = groupOf(k); if (!gr) return;
+  if (k === 'rangevp' && !planOk('proInd')) { toast('El perfil de volumen se desbloquea con el plan Plus'); if (window.CCTPlans) CCTPlans.open('plus'); return; } // igual que el VPVR
+  if (k === 'emoji' && !chosen && !matchMedia('(hover: hover) and (pointer: fine)').matches) { askEmo().then(c => { if (c) { setEmo(c); pickTool('emoji', true); } }); return; } // táctil: primero se elige (con ratón, la rejilla sale al pasar el cursor)
   railLast[gr.id] = k; try { localStorage.setItem(RAIL_KEY, JSON.stringify(railLast)); } catch {}
   if (DOPT.hide) { DOPT.hide = false; saveDopt(); render(); }
   startTool(k);
@@ -3711,6 +3773,7 @@ function toggleOpt(k) {
   document.addEventListener('click', e => {
     const stf = e.target.closest('#railFly [data-star]'); if (stf) { e.stopPropagation(); toggleFav(stf.dataset.star); return; }
     const cu = e.target.closest('#railFly [data-cur]'); if (cu) { closeFly(); setCursorMode(cu.dataset.cur); return; }
+    const em = e.target.closest('#railFly [data-remo]'); if (em) { const c = em.dataset.remo; closeFly(); if (c) { setEmo(c); pickTool('emoji', true); } else askEmo().then(x => { if (x) { setEmo(x); pickTool('emoji', true); } }); return; }
     const it = e.target.closest('#railFly [data-rtool]'); if (it) { const k = it.dataset.rtool; closeFly(); pickTool(k); return; }
     if (!e.target.closest('#railFly,#toolRail')) closeFly();
   });
@@ -3863,8 +3926,25 @@ const dExt = (d, p, q) => [dOpt(d, 'xl') ? farPt(q, p) : p, dOpt(d, 'xr') ? farP
 const dFibPrice = (d, lv) => dOpt(d, 'rv') ? d.a.p + (d.b.p - d.a.p) * lv : b_price(d, lv);
 const dFibSpan = (d, p, q) => { const x1 = dOpt(d, 'xl') ? geo.left : Math.min(p.x, q.x); let x2 = dOpt(d, 'xr') ? geo.w - geo.right : Math.max(p.x, q.x); if (x2 - x1 < 60) x2 = x1 + 60; return {x1, x2}; };
 const dDateTag = t => new Date(t).toLocaleString('es', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
+/* VWAP anclado y perfil de rango fijo: se calculan con las velas cargadas y se guardan hasta que cambie la última vela */
+const DCALC = new Map();
+const candSig = () => { const n = candles.length, z = candles[n - 1]; return n ? [n, candles[0].t, z.t, z.h, z.l, z.c, z.v].join() : ''; };
+function dCalc(d, key, fn) { const k = candSig() + '|' + key, c = DCALC.get(d.id); if (c && c.k === k) return c.v; const v = fn(); if (DCALC.size > 80) DCALC.clear(); DCALC.set(d.id, {k, v}); return v; }
+const avwapOf = d => { const i = Math.round(idxOfTime(d.a.t)); return dCalc(d, 'w' + i, () => i < 0 || i >= candles.length ? null : CCTIndicators.anchoredVwap(candles, i)); }; // ancla fuera de lo cargado: no se dibuja (daría otro valor)
+function rangeVpOf(d) {
+  let i0 = Math.round(idxOfTime(d.a.t)), i1 = Math.round(idxOfTime(d.b.t)); if (i0 > i1) [i0, i1] = [i1, i0]; if (i0 < 0) return null;
+  const rows = dOpt(d, 'rw'); return dCalc(d, [i0, i1, rows].join(), () => { const v = CCTIndicators.visibleRangeProfile(candles, i0, i1, {rows, valueArea: 70}); return v ? {...v, hi: Math.max(...v.rows.map(r => r.top)), lo: Math.min(...v.rows.map(r => r.bot))} : null; });
+}
+const curveCtl = (a, b, c) => ({x: 2 * c.x - (a.x + b.x) / 2, y: 2 * c.y - (a.y + b.y) / 2}); // la curva pasa por c
+const curvePts = (a, b, c) => { const q = curveCtl(a, b, c); return Array.from({length: 25}, (_, i) => { const t = i / 24, u = 1 - t; return {x: u * u * a.x + 2 * u * t * q.x + t * t * b.x, y: u * u * a.y + 2 * u * t * q.y + t * t * b.y}; }); };
+const fibChanLines = d => { const off = channelOff(d); return dLv(d).map(lv => dExt(d, px({t: d.a.t, p: d.a.p + off * lv}), px({t: d.b.t, p: d.b.p + off * lv}))); };
+const signBox = d => { const A = px(d.a), up = d.type === 'signbuy', fs = d.ts || 12, h = fs + 10; g.font = dFont(d, fs); const w = g.measureText(d.text || '').width + 16, y = up ? A.y + 8 : A.y - 8 - h; return {A, up, fs, x: A.x - w / 2, y, w, h}; };
+const numR = d => Math.max(9, (d.ts || 12) * .95), emoR = d => 15 * (dOpt(d, 'sz') || 1);
 function handlesOf(d) {
   if (d.type === 'brush' || d.lock) return [];
+  if (d.type === 'emoji') { const A = px(d.a), r = emoR(d) + 6; return [{key: 'z', x: A.x + r, y: A.y + r}]; } // esquina: cambia el tamaño (para moverlo se arrastra el emoji)
+  if (d.type === 'avwap') { const w = avwapOf(d), A = px(d.a); return [{key: 'a', x: A.x, y: w && w.v[0] != null ? Y(w.v[0]) : A.y}]; }
+  if (d.type === 'rangevp') { const v = rangeVpOf(d), A = px(d.a), B = px(d.b), y = v ? (Y(v.hi) + Y(v.lo)) / 2 : (A.y + B.y) / 2; return [{key: 'a', x: A.x, y}, {key: 'b', x: B.x, y}]; }
   if (d.pts && MULTI[d.type]) return d.pts.map((q, i) => ({key: 'p' + i, ...px(q)}));
   if (d.type === 'horizontal') return [{key: 'a', x: geo.left + geo.plotW / 2, y: Y(d.a.p)}];
   if (d.type === 'vertical') return [{key: 'a', x: X(idxOfTime(d.a.t)), y: geo.plotTop + geo.plotH / 2}];
@@ -3907,6 +3987,10 @@ function sinePts(d, rightX) { // onda: a es una cresta/valle y b la siguiente; s
 }
 function distToDrawing(d, pt) {
   { const s = dOpt(d, 'sz'); if (s && s !== 1) { const A = px(d.a); pt = {x: A.x + (pt.x - A.x) / s, y: A.y + (pt.y - A.y) / s}; } } // iconos con tamaño propio
+  if (d.type === 'emoji') { const A = px(d.a); return Math.max(0, Math.max(Math.abs(pt.x - A.x), Math.abs(pt.y - A.y)) - 14); }
+  if (d.type === 'num') { const A = px(d.a); return Math.max(0, Math.hypot(pt.x - A.x, pt.y - A.y) - numR(d)); }
+  if (d.type === 'signbuy' || d.type === 'signsell') { const q = signBox(d); return pt.x >= q.x && pt.x <= q.x + q.w && pt.y >= q.y && pt.y <= q.y + q.h ? 0 : Math.hypot(pt.x - q.A.x, pt.y - q.A.y); }
+  if (d.type === 'avwap') { const w = avwapOf(d); if (!w) return 1e9; const k = clamp(Math.round(IDX(pt.x)) - w.i0, 0, w.v.length - 1); let m = 1e9; for (let i = Math.max(1, k - 2); i <= Math.min(w.v.length - 1, k + 2); i++) if (w.v[i - 1] != null && w.v[i] != null) m = Math.min(m, segDist(pt, {x: X(w.i0 + i - 1), y: Y(w.v[i - 1])}, {x: X(w.i0 + i), y: Y(w.v[i])})); return Math.min(m, w.v[0] != null ? Math.hypot(pt.x - X(w.i0), pt.y - Y(w.v[0])) : 1e9); }
   if (d.type === 'brush') { let m = 1e9, prev = null; for (const q of d.pts) { const c = {x: X(idxOfTime(q[0])), y: Y(q[1])}; m = Math.min(m, prev ? segDist(pt, prev, c) : Math.hypot(pt.x - c.x, pt.y - c.y)); prev = c; } return Math.max(0, m - (d.w || 3) / 2); }
   if (d.type === 'horizontal') return Math.abs(pt.y - Y(d.a.p));
   if (d.type === 'vertical') return Math.abs(pt.x - X(idxOfTime(d.a.t)));
@@ -3934,6 +4018,10 @@ function distToDrawing(d, pt) {
   if (d.type === 'cyclic') { if (pt.y < geo.plotTop || pt.y > geo.plotTop + geo.plotH) return 1e9; const i0 = idxOfTime(d.a.t), u = idxOfTime(d.b.t) - i0; if (!u) return 1e9; let m = 1e9; for (let k = 0; k < 200; k++) m = Math.min(m, Math.abs(pt.x - X(i0 + u * k))); return m; }
   if (d.type === 'sinewave') { const P = sinePts(d, geo.w - geo.right); let m = 1e9; for (let i = 1; i < P.length; i++) m = Math.min(m, segDist(pt, P[i - 1], P[i])); return P.length ? m : segDist(pt, a, b); }
   if (d.type === 'gannfan') return Math.min(...gannRays(d).map(([p, q]) => segDist(pt, p, q)));
+  if (d.type === 'rangevp') { const v = planOk('proInd') ? rangeVpOf(d) : null; if (!v) return 1e9; const y1 = Y(v.hi), y2 = Y(v.lo), dx = Math.max(Math.min(a.x, b.x) - pt.x, 0, pt.x - Math.max(a.x, b.x)), dy = Math.max(y1 - pt.y, 0, pt.y - y2); return Math.hypot(dx, dy); }
+  if (d.type === 'curve') { if (!d.c) return segDist(pt, a, b); const P = curvePts(a, b, px(d.c)); let m = 1e9; for (let i = 1; i < P.length; i++) m = Math.min(m, segDist(pt, P[i - 1], P[i])); return m; }
+  if (d.type === 'fibchannel') return d.c ? Math.min(...fibChanLines(d).map(([p, q]) => segDist(pt, p, q)), segDist(pt, a, b)) : segDist(pt, a, b);
+  if (d.type === 'pricenote') return pt.x >= b.x - 6 && pt.x <= b.x + 74 && Math.abs(pt.y - b.y) <= 12 ? 0 : segDist(pt, a, b);
   if (d.type === 'circle') { const r = Math.hypot(pt.x - a.x, pt.y - a.y), R = Math.hypot(b.x - a.x, b.y - a.y); return r <= R ? 0 : r - R; }
   if (d.type === 'callout') { const w = (d.text || '').length * 7 * (d.ts || 12) / 12 + 16; return pt.x >= b.x - w / 2 && pt.x <= b.x + w / 2 && pt.y >= b.y - 12 && pt.y <= b.y + 12 ? 0 : segDist(pt, a, b); }
   if (d.type === 'parallelogram') { if (!d.c) return segDist(pt, a, b); const c = px(d.c), e = {x: a.x + c.x - b.x, y: a.y + c.y - b.y}; return inTri(pt, a, b, c) || inTri(pt, a, c, e) ? 0 : Math.min(segDist(pt, a, b), segDist(pt, b, c), segDist(pt, c, e), segDist(pt, e, a)); }
@@ -3957,7 +4045,7 @@ function distToDrawing(d, pt) {
     const c = px(d.c), sp = dFibSpan(d, a, c); if (pt.x < sp.x1 - 10 || pt.x > sp.x2 + 10) return 1e9;
     return Math.min(...dLv(d).map(lv => Math.abs(pt.y - Y(d.c.p + (d.b.p - d.a.p) * lv))));
   }
-  if (d.type === 'rect' || d.type === 'gannbox' || d.type === 'diamond' || d.type === 'measure' || d.type === 'pricerange' || d.type === 'daterange') {
+  if (d.type === 'rect' || d.type === 'demand' || d.type === 'supply' || d.type === 'gannbox' || d.type === 'diamond' || d.type === 'measure' || d.type === 'pricerange' || d.type === 'daterange') {
     const x1 = Math.min(a.x, b.x), x2 = dOpt(d, 'xr') ? geo.w - geo.right : Math.max(a.x, b.x), y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);
     if (pt.x >= x1 && pt.x <= x2 && pt.y >= y1 && pt.y <= y2) return 0;
     return Math.min(segDist(pt, {x: x1, y: y1}, {x: x2, y: y1}), segDist(pt, {x: x2, y: y1}, {x: x2, y: y2}), segDist(pt, {x: x2, y: y2}, {x: x1, y: y2}), segDist(pt, {x: x1, y: y2}, {x: x1, y: y1}));
@@ -3967,7 +4055,7 @@ function distToDrawing(d, pt) {
 }
 const b_price = (d, lv) => d.b.p - (d.b.p - d.a.p) * lv;
 function hitTest(pt) { if (DOPT.lock || DOPT.hide) return null; const arr = getDrawings(); for (let i = arr.length - 1; i >= 0; i--) if (!arr[i].hide && (inPaneCtx(arr[i], () => distToDrawing(arr[i], pt)) ?? 1e9) < 13) return arr[i]; return null; }
-function withLastStyle(d) { const st = (state.lastStyle || {})[tplKind(d)]; if (st) for (const [k, v] of Object.entries(st)) if (k !== 'k' && v != null && d[k] == null) d[k] = v; if (state.smartAuto && isPos(d) && !d.sm) d.sm = smartNew(); return d; } // última configuración usada en esa herramienta
+function withLastStyle(d) { const st = (state.lastStyle || {})[tplKind(d)]; if (st) for (const [k, v] of Object.entries(st)) if (k !== 'k' && v != null && d[k] == null) d[k] = v; if (!d.col && TOOL_COL[d.type]) d.col = TOOL_COL[d.type]; if (state.smartAuto && isPos(d) && !d.sm) d.sm = smartNew(); return d; } // última configuración usada en esa herramienta
 function commitDrawing(a, b, c) { const k = drawPaneKey; if (k && dPaneOf(k) && !commitDrawing._in) { commitDrawing._in = true; try { return withPane(k, () => commitDrawing(a, b, c)); } finally { commitDrawing._in = false; } }
   const one = ONEPT.includes(drawTool), three = THREEPT.includes(drawTool);
   if (!one) {
@@ -3982,6 +4070,7 @@ function commitDrawing(a, b, c) { const k = drawPaneKey; if (k && dPaneOf(k) && 
     if (!txt) { drawTool = ''; pending = null; preview = null; updateDrawUI(); render(); return; }
     d.text = txt;
   }
+  if (drawTool === 'emoji') d.emo = curEmo(); else if (drawTool === 'num') d.text = nextNum(); else if (drawTool === 'signbuy') d.text = 'Compra'; else if (drawTool === 'signsell') d.text = 'Venta';
   if (drawPaneKey && dPaneOf(drawPaneKey)) d.pane = drawPaneKey; drawPaneKey = null; // dibujado sobre un panel
   withLastStyle(d); snapDraw(); setDrawings([...getDrawings(), d]);
   selectedId = DOPT.stay ? null : d.id; if (!DOPT.stay) drawTool = ''; pending = null; pending2 = null; preview = null; updateDrawUI(); render();
@@ -5296,7 +5385,9 @@ function drawLevels(d) {
   const col = d.col || '', L = [], add = (p, c, k) => { if (Number.isFinite(+p) && +p > 0) L.push({p: +p, c: c || col, k}); };
   if (d.type === 'long' || d.type === 'short') { const q = posBox(d); const G = d.gc || '#089981', R = d.rc || '#f23645', lg = d.type === 'long'; add(q.target, lg ? G : R, 'tp'); add(q.entry, '#5d6b82', 'in'); add(q.stop, lg ? R : G, 'sl'); return L; }
   if (d.type === 'brush' && Array.isArray(d.pts) && d.pts.length) { let lo = Infinity, hi = -Infinity; for (const q of d.pts) { const v = Array.isArray(q) ? +q[1] : q && +q.p; if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } } add(hi, col); if (lo !== hi) add(lo, col); return L; }
-  if (d.type === 'vertical') return L;
+  if (d.type === 'vertical' || d.type === 'emoji') return L;
+  if (d.type === 'avwap') { const w = avwapOf(d); if (w) add(w.v[w.v.length - 1], col); return L; }
+  if (d.type === 'rangevp') { const v = planOk('proInd') && d.b ? rangeVpOf(d) : null; if (v) { add(v.pocPrice, col); add(v.vah, col); add(v.val, col); } return L; }
   if (d.pts && Array.isArray(d.pts) && MULTI[d.type]) { for (const q of d.pts) if (q) add(q.p, col); return L; }
   for (const q of [d.a, d.b, d.c]) if (q) add(q.p, col);
   if (d.type === 'channel' && d.a && d.b && d.c) { try { const off = channelOff(d); add(d.a.p + off, col); add(d.b.p + off, col); } catch {} }
@@ -5647,6 +5738,8 @@ function drawShapeNew(d, a, b, rightX, col, selected) {
     if (t === 'xabcd') { fillIdx([0, 1, 2]); fillIdx([2, 3, 4]); }
     if (t === 'trianglep') { fillIdx([0, 2, 3, 1]); if (P[2]) seg(P[0], P[2]); if (P[3]) seg(P[1], P[3]); dseg(0, 1); dseg(1, 2); dseg(2, 3); }
     else { poly(P); g.stroke(); }
+    if (t === 'path') { if (dOpt(d, 'ar') && P.length > 1) arrowHead(P[P.length - 2], P[P.length - 1], 11); return; }
+    if (t === 'doublep' && P[2] && dOpt(d, 'nk')) { const x2 = P[4] ? Math.max(P[4].x, P[2].x) : P[P.length - 1].x; dash(() => seg({x: P[0].x, y: P[2].y}, {x: x2, y: P[2].y})); }
     if (t === 'xabcd') { dseg(0, 2); dseg(1, 3); dseg(2, 4); dseg(0, 4); }
     if (t === 'abcd' && dOpt(d, 'gl')) { dseg(0, 2); dseg(1, 3); }
     if (t === 'hs' && P[4] && dOpt(d, 'nk')) dash(() => seg(P[2], farPt(P[2], P[4])));
@@ -5679,6 +5772,49 @@ function drawShapeNew(d, a, b, rightX, col, selected) {
     g.fillStyle = mc; g.strokeStyle = mc; fillA(.08, () => g.fillRect(x1, y1, x2 - x1, y2 - y1));
     seg({x: x1, y: y1}, {x: x1, y: y2}); seg({x: x2, y: y1}, {x: x2, y: y2}); seg({x: a.x, y: ym}, {x: b.x, y: ym}); arrowHead({x: a.x, y: ym}, {x: b.x, y: ym}, 8);
     if (dOpt(d, 'vb')) tag(`${Math.abs(bars)} velas · ${fmtDur(d.b.t - d.a.t)}`, (x1 + x2) / 2 - 40, ym - 14, mc, 'left', readableOn(mc));
+  }
+  else if (t === 'demand' || t === 'supply') {
+    const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = (dOpt(d, 'xr') ? rightX : Math.max(a.x, b.x)) - x, h = Math.abs(b.y - a.y);
+    fillA(.16, () => g.fillRect(x, y, w, h)); if (dOpt(d, 'bd')) { g.lineWidth = 1; seg({x, y}, {x: x + w, y}); seg({x, y: y + h}, {x: x + w, y: y + h}); g.lineWidth = lw; }
+    if (dOpt(d, 'ml')) dash(() => seg({x, y: y + h / 2}, {x: x + w, y: y + h / 2}));
+    if (dOpt(d, 'lb')) { g.font = '600 11px system-ui'; g.fillStyle = col; g.fillText(t === 'demand' ? 'Demanda' : 'Oferta', Math.max(x, geo.left) + 6, h >= 20 ? y + 14 : t === 'demand' ? y + h + 13 : y - 5); }
+  }
+  else if (t === 'avwap') {
+    const w = avwapOf(d); if (!w) return; const i0 = Math.max(0, Math.floor(IDX(geo.left)) - w.i0), i1 = Math.min(w.v.length - 1, Math.ceil(IDX(rightX)) - w.i0);
+    const line = k => { g.beginPath(); let on = false; for (let i = i0; i <= i1; i++) { if (w.v[i] == null) continue; const x = X(w.i0 + i), y = Y(w.v[i] + k * w.sd[i]); if (on) g.lineTo(x, y); else { g.moveTo(x, y); on = true; } } g.stroke(); };
+    g.lineJoin = 'round'; line(0); g.globalAlpha = .6; for (const k of [1, 2]) if (dOpt(d, 'b' + k)) dash(() => { line(k); line(-k); }); g.globalAlpha = 1; g.lineJoin = 'miter';
+    if (w.v[0] != null) { g.beginPath(); g.arc(X(w.i0), Y(w.v[0]), 3.2, 0, 7); g.fill(); }
+    const z = w.v.length - 1; if (dOpt(d, 'lb') && w.v[z] != null) tag(`VWAP ${fmt(w.v[z])}`, X(w.i0 + z) + 8, Y(w.v[z]), col, 'left', readableOn(col));
+  }
+  else if (t === 'rangevp') {
+    if (!planOk('proInd')) return; const v = rangeVpOf(d); if (!v) { dash(() => seg(a, b)); return; }
+    const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), W = x2 - x1, y1 = Y(v.hi), y2 = Y(v.lo), mw = W * dOpt(d, 'wp') / 100, R = dOpt(d, 'sd') === 'r';
+    fillA(.05, () => g.fillRect(x1, y1, W, y2 - y1));
+    for (const r of v.rows) { const yt = Y(r.top), h = Math.max(1, Y(r.bot) - yt - 1), up = r.up / v.maxVol * mw, dn = r.dn / v.maxVol * mw; g.globalAlpha = r.inVA ? .7 : .34; g.fillStyle = dOpt(d, 'uc'); g.fillRect(R ? x2 - up : x1, yt, up, h); g.fillStyle = dOpt(d, 'dc'); g.fillRect(R ? x2 - up - dn : x1 + up, yt, dn, h); }
+    g.globalAlpha = 1; g.fillStyle = col; const xe = dOpt(d, 'xr') ? rightX : x2, hl = (p, n) => { const y = Y(p); seg({x: x1, y}, {x: xe, y}); if (dOpt(d, 'lb')) { g.font = '10px system-ui'; g.textAlign = 'right'; g.fillText(n, xe - 3, y - 3); g.textAlign = 'left'; } };
+    if (dOpt(d, 'pc')) hl(v.pocPrice, 'POC'); if (dOpt(d, 'va')) dash(() => { hl(v.vah, 'VAH'); hl(v.val, 'VAL'); });
+    g.globalAlpha = .45; dash(() => { seg({x: x1, y: y1}, {x: x1, y: y2}); seg({x: x2, y: y1}, {x: x2, y: y2}); }); g.globalAlpha = 1;
+  }
+  else if (t === 'fibchannel') {
+    if (!d.c) { seg(a, b); return; }
+    const LV = dLv(d), Q = fibChanLines(d); if (F) for (let i = 1; i < Q.length; i++) { const pf = g.fillStyle; g.fillStyle = dLvCol(d, LV[i], F.c || col); g.globalAlpha = F.a; poly([Q[i - 1][0], Q[i - 1][1], Q[i][1], Q[i][0]], true); g.fill(); g.globalAlpha = 1; g.fillStyle = pf; }
+    g.font = '10px system-ui'; Q.forEach(([p, q], i) => { const c = dLvCol(d, LV[i], col), one = LV[i] === 0 || LV[i] === 1; g.strokeStyle = c; g.lineWidth = one ? lw : 1; g.globalAlpha = one ? 1 : .8; seg(p, q); g.globalAlpha = 1; if (dOpt(d, 'sl')) { const l = px({t: d.a.t, p: d.a.p + channelOff(d) * LV[i]}); g.fillStyle = c; g.textAlign = 'right'; g.fillText(String(LV[i]), Math.min(l.x, b.x) - 5, (l.x <= b.x ? l.y : px({t: d.b.t, p: d.b.p + channelOff(d) * LV[i]}).y) + 3); g.textAlign = 'left'; } });
+    g.lineWidth = lw; g.strokeStyle = col; g.fillStyle = col;
+  }
+  else if (t === 'curve') { if (!d.c) { seg(a, b); return; } const c = px(d.c), q = curveCtl(a, b, c); g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(q.x, q.y, b.x, b.y); g.stroke(); if (dOpt(d, 'ar')) arrowHead(q, b, 11); }
+  else if (t === 'pricenote') { seg(a, b); if (dOpt(d, 'pt')) { g.beginPath(); g.arc(a.x, a.y, 3, 0, 7); g.fill(); } tag(fmt(d.a.p), b.x, b.y, col, 'left', readableOn(col), 11); }
+  else if (t === 'signbuy' || t === 'signsell') {
+    const q = signBox(d), e = q.up ? q.y : q.y + q.h, s = q.up ? 1 : -1; g.beginPath(); g.moveTo(a.x, a.y + 2 * s); g.lineTo(a.x + 6, e + s); g.lineTo(a.x - 6, e + s); g.closePath(); g.fill(); roundRect(q.x, q.y, q.w, q.h, 5); g.fill();
+    if (dOpt(d, 'br')) { g.strokeStyle = readableOn(col); g.lineWidth = 1; g.stroke(); g.strokeStyle = col; g.lineWidth = lw; }
+    g.font = dFont(d, q.fs); g.fillStyle = d.tc || readableOn(col); g.textAlign = 'center'; g.fillText(d.text || '', a.x, q.y + q.h / 2 + q.fs * .36); g.textAlign = 'left';
+  }
+  else if (t === 'num') {
+    const r = numR(d), tx = String(d.text || '').slice(0, 3); g.beginPath(); g.arc(a.x, a.y, r, 0, 7); if (dOpt(d, 'ol')) { g.lineWidth = 2; g.stroke(); g.lineWidth = lw; } else g.fill();
+    g.font = `bold ${(d.ts || 12) * (tx.length > 2 ? .75 : 1)}px system-ui`; g.fillStyle = d.tc || (dOpt(d, 'ol') ? col : readableOn(col)); g.textAlign = 'center'; g.fillText(tx, a.x, a.y + (d.ts || 12) * .36); g.textAlign = 'left';
+  }
+  else if (t === 'emoji') {
+    const tb = g.textBaseline; g.font = `26px ${EMO_FONT}`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.emo || '🚀', a.x, a.y + 1.5); g.textBaseline = tb; g.textAlign = 'left'; g.fillStyle = col;
+    if (selected) { const k = 15 + 6 / (dOpt(d, 'sz') || 1); g.globalAlpha = .55; g.lineWidth = 1 / (dOpt(d, 'sz') || 1); g.setLineDash([4, 3]); g.strokeRect(a.x - k, a.y - k, 2 * k, 2 * k); g.setLineDash([]); g.globalAlpha = 1; g.lineWidth = lw; }
   }
   else if (t === 'ellipse') {
     g.beginPath(); g.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.max(1, Math.abs(b.x - a.x) / 2), Math.max(1, Math.abs(b.y - a.y) / 2), 0, 0, Math.PI * 2); fillA(.12, () => g.fill()); bd();
@@ -5839,7 +5975,7 @@ area.addEventListener('pointerdown', e => { stopMotion();
     const dp = dPaneAt(pt); if (!dp) { gest.mode = 'ignore'; toast('El pincel dibuja sobre el gráfico o sobre un panel'); }
     else { if (drawTool === 'ghost') ghostClearPrev(); gest.mode = 'brush'; brushPK = dp.key; selectedId = null; brushLive = withPane(dp.key, () => [[timeOfIdx(IDX(pt.x)), PRICE(pt.y)]]); gest.lx = pt.x; gest.ly = pt.y; updateDrawUI(); scheduleRender(); } }
   else if (isBrushTool(drawTool)) { if (drawTool === 'ghost') ghostClearPrev(); gest.mode = 'brush'; brushPK = null; selectedId = null; brushLive = [[timeOfIdx(IDX(pt.x)), PRICE(pt.y)]]; gest.lx = pt.x; gest.ly = pt.y; updateDrawUI(); scheduleRender(); }
-  else if (drawTool) { if (!pending && !pending2 && !multi.length) { const dp = dPaneAt(pt); drawPaneKey = dp ? dp.key : null; } gest.start = snapPoint(pt); } // tocar dentro de un panel = dibujar sobre ese panel
+  else if (drawTool) { if (!pending && !pending2 && !multi.length) { const dp = PRICE_ONLY.has(drawTool) ? null : dPaneAt(pt); drawPaneKey = dp ? dp.key : null; } gest.start = snapPoint(pt); } // tocar dentro de un panel = dibujar sobre ese panel
   else if (selectedId && gest.mode === 'pending') {
     const d = getDrawings().find(x => x.id === selectedId);
     const hnd = d && inPaneCtx(d, () => handlesOf(d).find(hh => Math.hypot(hh.x - pt.x, hh.y - pt.y) < 24));
@@ -5921,7 +6057,8 @@ area.addEventListener('pointermove', e => {
   else if (gest.mode === 'handle') {
     const arr = getDrawings(), d = arr.find(x => x.id === selectedId); if (!d) return;
     const s = d.pane ? inPaneCtx(d, () => { const i = Math.round(IDX(pt.x)); return {t: timeOfIdx(i), p: PRICE(pt.y)}; }) : snapPoint(pt); if (!s) return;
-    if (gest.handle === 's' && (d.type === 'long' || d.type === 'short')) { const dir = Math.sign(d.b.p - d.a.p) || 1, p = dir > 0 ? Math.min(s.p, d.a.p - 1e-9 * Math.abs(d.a.p)) : Math.max(s.p, d.a.p + 1e-9 * Math.abs(d.a.p)); d.sp = p; }
+    if (gest.handle === 'z') { const A = d.pane ? inPaneCtx(d, () => px(d.a)) : px(d.a), v = clamp(Math.max(pt.x - A.x, pt.y - A.y) - 6, 9, 120) / 15; d.o = CCTDrawCfg.set(d, 'sz', Math.round(v * 20) / 20) || undefined; if (!d.o) delete d.o; }
+    else if (gest.handle === 's' && (d.type === 'long' || d.type === 'short')) { const dir = Math.sign(d.b.p - d.a.p) || 1, p = dir > 0 ? Math.min(s.p, d.a.p - 1e-9 * Math.abs(d.a.p)) : Math.max(s.p, d.a.p + 1e-9 * Math.abs(d.a.p)); d.sp = p; }
     else if (d.type === 'horizontal') d.a = {t: d.a.t, p: s.p}; else if (d.type === 'vertical') d.a = {t: s.t, p: d.a.p}; else if (/^p\d+$/.test(gest.handle) && d.pts) { d.pts[+gest.handle.slice(1)] = s; d.a = d.pts[0]; } else d[gest.handle] = s;
     scheduleRender();
   }
@@ -5971,7 +6108,7 @@ function endPointer(e, cancelled) {
   const pt = local(e);
   if (drawTool && MULTI[drawTool]) {
     const q = snapPoint(pt), last = multi[multi.length - 1];
-    if (last) { const A = px(last), B = px(q); if (Math.hypot(A.x - B.x, A.y - B.y) < 8) return; }
+    if (last) { const A = px(last), B = px(q); if (Math.hypot(A.x - B.x, A.y - B.y) < (pathReady() ? 14 : 8)) { if (pathReady()) commitMulti(); return; } }
     multi.push(q); if (multi.length >= MULTI[drawTool].n) commitMulti(); else { updateDrawUI(); scheduleRender(); }
     return;
   }

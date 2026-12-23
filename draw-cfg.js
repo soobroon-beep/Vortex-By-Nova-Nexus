@@ -47,7 +47,13 @@
     gannfan: [levels('Rayos', GAN, GAN, {custom: false, labels: GAN_LAB}), bool('mc', 'Un color por rayo'), sec('Abanico de Gann'), bool('sl', 'Mostrar los nombres', true)],
     gannbox: [levels('Divisiones', [.25, .382, .5, .618, .75], [.25, .5, .75], {min: 0}), sec('Caja de Gann'), bool('dg', 'Diagonales', true), ...FILL(7)],
     pitchfork: [sec('Horquilla'), bool('ml', 'Líneas intermedias (50 %)'), ...FILL(8)],
+    fibchannel: [levels('Niveles', FIB_ALL, [0, .236, .382, .5, .618, .786, 1]), bool('mc', 'Un color por nivel'), sec('Canal'), ...EXT, bool('sl', 'Mostrar los niveles', true), ...FILL(6)],
+    // Zonas y volumen
+    demand: [sec('Zona'), bool('lb', 'Mostrar el nombre', true), bool('xr', 'Extender a la derecha', true), bool('ml', 'Línea media'), bool('bd', 'Borde', true), ...FILL(16)],
+    avwap: [sec('VWAP anclado'), bool('lb', 'Mostrar el valor', true), bool('b1', 'Bandas de ±1 desviación'), bool('b2', 'Bandas de ±2 desviaciones')],
+    rangevp: [sec('Perfil de volumen'), pick('rw', 'Número de filas', 24, [[12, '12'], [24, '24'], [50, '50'], [100, '100']]), range('wp', 'Ancho de las barras', 45, 10, 100, 5), pick('sd', 'Lado', 'l', [['l', 'Izquierda'], ['r', 'Derecha']]), col('uc', 'Color de compra', '#089981'), col('dc', 'Color de venta', '#f23645'), bool('pc', 'Punto de control (POC)', true), bool('va', 'Área de valor (70 %)', true), bool('lb', 'Mostrar los nombres', true), bool('xr', 'Extender a la derecha'), ...FILL(5)],
     // Patrones
+    abcde: [sec('Onda'), bool('lb', 'Letras de las ondas', true)], doublep: [sec('Patrón'), bool('lb', 'Números', true), bool('nk', 'Línea de cuello', true)],
     xabcd: PATTERN, abcd: [sec('Patrón'), bool('lb', 'Letras de los puntos', true), bool('gl', 'Líneas guía', true)], trianglep: PATTERN,
     hs: [sec('Patrón'), bool('lb', 'Textos (hombro, cabeza)', true), bool('nk', 'Línea de cuello', true)],
     impulse: [sec('Onda'), bool('lb', 'Números de las ondas', true)], abc: [sec('Onda'), bool('lb', 'Letras de las ondas', true)],
@@ -61,15 +67,19 @@
     highlighter: [sec('Resaltador'), range('op', 'Opacidad', 35, 10, 100, 5)],
     rect: [sec('Rectángulo'), bool('bd', 'Borde', true), bool('ml', 'Línea media'), bool('xr', 'Extender a la derecha'), ...FILL(13)],
     ellipse: SHAPE(12), triangle: SHAPE(12), circle: SHAPE(12), diamond: SHAPE(12), parallelogram: SHAPE(12),
+    curve: [sec('Curva'), bool('ar', 'Flecha en la punta')], path: [sec('Ruta'), bool('ar', 'Flecha en la punta', true)],
     // Texto y notas
     text: [sec('Texto'), ...FONT(true), bool('bg', 'Fondo'), col('bc', 'Color del fondo', '#131722'), bool('br', 'Borde')],
     note: [sec('Nota'), ...FONT(false), bool('br', 'Borde')],
     callout: [sec('Llamada'), ...FONT(false), bool('br', 'Borde'), bool('pt', 'Punto en el origen', true)],
     label: [sec('Etiqueta de precio'), ...SIZE],
+    pricenote: [sec('Nota de precio'), bool('pt', 'Punto en el origen', true)],
+    signbuy: [sec('Señal'), ...FONT(true), bool('br', 'Borde')], num: [sec('Número'), bool('ol', 'Solo contorno')],
+    emoji: [sec('Emoji'), range('sz', 'Tamaño', 1, .6, 8, .05, '×')],
     marker: [sec('Marcador'), bool('vp', 'Mostrar el precio', true), ...SIZE],
     arrowup: SIZE, arrowdown: SIZE, arrowleft: SIZE, arrowright: SIZE, flag: SIZE, check: SIZE, xmark: SIZE, star: [...SIZE, bool('ol', 'Solo contorno')]
   };
-  SCHEMA.short = SCHEMA.long;
+  SCHEMA.short = SCHEMA.long; SCHEMA.supply = SCHEMA.demand; SCHEMA.signsell = SCHEMA.signbuy;
   const INDEX = {}; for (const [k, list] of Object.entries(SCHEMA)) { INDEX[k] = {}; for (const f of list) if (f.k) INDEX[k][f.k] = f; }
 
   const kindOf = d => !d ? '' : d.type === 'brush' ? (d.hl ? 'highlighter' : 'brush') : d.type;

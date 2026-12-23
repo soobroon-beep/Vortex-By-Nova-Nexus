@@ -28,7 +28,7 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 - `changelog.js`: solo hitos grandes, con textos profesionales.
 
 ## Diseño
-- Liquid glass oscuro, translúcido, plano y minimalista en TODO menú o ventana; sin reflejos fuertes. Iconos de `icons.js`, nunca emojis.
+- Liquid glass oscuro, translúcido, plano y minimalista en TODO menú o ventana; sin reflejos fuertes. Iconos de `icons.js`, nunca emojis (excepción pedida por él: la herramienta de dibujo «Emoji» y los emojis de las listas, que son contenido del usuario).
 - El tema Clásico no se cambia. Minimal = muy plano, nada parece botón. Espacial = fondo negro con estrellas, color solo en botones e iconos. Todos deben verse bien en modo claro.
 - El formato depende del aparato, no del ancho: PC siempre escritorio, tablet siempre su diseño, celular siempre móvil. Las alturas de los paneles no cambian solas y se guardan por aparato.
 - Icono oficial: la V blanca sin fondo. Nexus Pixel no cambia de aspecto.
