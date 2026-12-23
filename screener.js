@@ -15,7 +15,7 @@
     up: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 5l8 12H4z"/></svg>',
     down: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 19L4 7h16z"/></svg>'
   };
-  const st = {atf: '4h', arows: [], af: 'all', menu: false, tf: null, src: 'top', filter: 'sig', rows: [], busy: false, at: 0, gen: 0, done: 0, total: 0};
+  const st = {atf: '4h', arows: [], af: 'sig', menu: false, tf: null, src: 'top', filter: 'sig', rows: [], busy: false, at: 0, gen: 0, done: 0, total: 0};
 
   /* Señal activa de una moneda: la última señal de Nova Nexus calculada igual que el Pine del Screener (sin enfriamiento y con el rango máx/mín sobre hl2; el creador pidió dejarla así el 23 dic 2026: da más señales que el indicador del gráfico), si tiene como máximo SIG_BARS velas (edad 1 = la vela actual o recién cerrada, … edad 5 = hace 4 velas). */
   function signalOf(cs) {
@@ -34,8 +34,9 @@
   async function ownSignal(d, key, cs, tf) { const h = H(), user = await CO().userSeries(d, cs.length, (sid, inp) => h.runInd(sid, inp, key, tf, cs)); return CO().signal(cs, d, {nova: window.NovaNexus, user}); }
   const LABEL = {long: 'LONG', short: 'SHORT', rng: 'RANGO', none: 'Sin señal'};
 
-  async function scan() {
-    const h = H(); if (!h) return; const gen = ++st.gen; const d = own(), tf = st.tf; st.id = idNow(); if (first()) { st.busy = false; st.rows = []; return paint(); } if (isAtlas()) return scanAtlas(gen); st.err = ''; st.rows = []; st.done = 0; if (d && locked(d)) { st.busy = false; st.at = Date.now(); paint(); return; } st.busy = true; paint();
+  /* quiet: se revisa por detrás y la lista que estás viendo se queda hasta que llega la nueva (antes se vaciaba y volvía a cargar moneda por moneda) */
+  async function scan(quiet) {
+    const h = H(); if (!h) return; quiet = quiet === true && st.id === idNow() && (isAtlas() ? st.arows : st.rows).length > 0; st.quiet = quiet; const gen = ++st.gen; const d = own(), tf = st.tf; st.id = idNow(); if (first()) { st.busy = false; st.rows = []; return paint(); } if (isAtlas()) return scanAtlas(gen); const out = quiet ? [] : st.rows = []; st.err = ''; st.done = 0; if (d && locked(d)) { st.busy = false; st.at = Date.now(); paint(); return; } st.busy = true; paint();
     let top = []; try { top = st.src === 'mine' ? h.mine() : await h.top(TOP_N); } catch {}
     st.total = top.length; paint();
     let k = 0, bad = 0;
@@ -44,11 +45,11 @@
         const t = top[k++]; let sig = null, ok = true;
         try { const cs = await h.klines(t.symbol, tf); if (!d) sig = signalOf(cs); else { if (gen !== st.gen) return; try { sig = await ownSignal(d, t.symbol, cs, tf); bad = 0; } catch (e) { ok = false; if (++bad >= 4 && gen === st.gen) { st.err = String(e.message || e); k = top.length; } } } } catch { ok = false; }
         if (gen !== st.gen) return;
-        st.rows.push({symbol: t.symbol, name: t.name, price: t.price, chg: t.chg, sig, ok, idx: k}); st.done++; if (st.done % 5 === 0 || st.done === top.length) paint();
+        out.push({symbol: t.symbol, name: t.name, price: t.price, chg: t.chg, sig, ok, idx: k}); st.done++; if (!quiet && (st.done % 5 === 0 || st.done === top.length)) paint();
       }
     };
     await Promise.all(Array.from({length: d && CO().sidsOf(d).length ? 2 : 6}, worker));
-    if (gen === st.gen) { st.busy = false; st.at = Date.now(); paint(); }
+    if (gen === st.gen) { if (quiet && out.filter(r => r.ok).length * 2 >= st.rows.filter(r => r.ok).length) st.rows = out; st.busy = st.quiet = false; st.at = Date.now(); paint(); } // sin red se queda la lista anterior
   }
 
   /* Mientras lo ves: al cerrar una vela de 1h trae lo nuevo sin tocar nada, y si el indicador recalcula una moneda, su fila cambia al momento */
@@ -61,7 +62,7 @@
     st.busy = true; st.err = ''; st.rows = []; st.arows = R.list(tf, mine); paint();
     for (let i = 0; i < 20 && ok() && !A.can(); i++) await new Promise(r => setTimeout(r, 1000)); if (!ok()) return; // el indicador se carga desde la cuenta al abrir
     if (!A.can()) st.err = 'Atlas todavía no carga desde tu cuenta. Intenta de nuevo en un momento.'; else { await R.load(true); take(); if (mine) await R.fill(tf, ok, take); }
-    if (ok()) { st.busy = false; st.at = Date.now(); if (R.planAt() >= window.CCTAtlasCore.lastSlot('1h', Date.now())) st.aslot = R.planAt(); take(); } }
+    if (ok()) { st.busy = st.quiet = false; st.at = Date.now(); if (R.planAt() >= window.CCTAtlasCore.lastSlot('1h', Date.now())) st.aslot = R.planAt(); take(); } }
 
   /* Orden: primero las que tienen señal, de la más reciente a la más vieja (edad 1, 2, 3, 4, 5); a igual edad, mayor puntaje primero y, si empatan, la de más volumen. */
   const sortRows = rows => rows.sort((a, b) => (!!b.sig - !!a.sig) || ((a.sig ? a.sig.ago : 99) - (b.sig ? b.sig.ago : 99)) || ((b.sig ? b.sig.score : 0) - (a.sig ? a.sig.score : 0)) || ((a.idx || 0) - (b.idx || 0)));
@@ -95,11 +96,12 @@
   }
   const PEN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
   /* Fila de Atlas: el mismo encabezado que la tarjeta del indicador (CCTAtlasCore.headline), por qué y hacia dónde es más probable que vaya */
+  const agoOf = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `hace ${m} min` : `hace ${Math.floor(m / 60)} h`; };
   function atlasRow(r) {
-    if (r.sp && st.busy && st.src === 'mine') r = Object.assign({}, r, {ti: 'Revisando', m: 'Calculando su plan', k: '', d: 0, q: null});
+    if (r.sp && st.busy && !st.quiet && st.src === 'mine') r = Object.assign({}, r, {ti: 'Revisando', m: 'Calculando su plan', k: '', d: 0, q: null});
     const sy = r.s.replace(/(USDT|USDC|USD)$/, ''), K = window.CCTAtlasCore, up = r.pa >= .5, k = r.d > 0 ? 'long' : r.d < 0 ? 'short' : 'wait', pr = r.pa != null && r.R1 && r.S1;
-    const star = r.k === 'entrar' || r.k === 'seguir' ? starOf(r.key, r.d > 0 ? 'buy' : 'sell', r.ap ? ['4h', '1h'] : [r.tf]) : '';
-    return `<button class="scr-row${star ? ' scr-pix' : ''}" data-scr-atlas="${esc(r.key)}" title="Abrir ${esc(sy)} en ${r.tf}"><div class="scr-coin"><b>${esc(sy)}${star}</b><small>${r.q && r.k !== 'entrar' && r.k !== 'seguir' ? `${r.q[0]} de ${r.q[1]} · ` : ''}${esc(r.m || '')}</small></div><div class="scr-px">${pr ? `<span class="${up ? 'positive' : 'negative'}">${esc(K.pc(up ? r.pa : 1 - r.pa))} a ${esc(K.px(up ? r.R1 : r.S1))}</span>` : ''}<span class="scr-badge ${k}"><b>${esc(r.ti)}</b></span></div><span class="scr-go">${ICON.chev}</span></button>`;
+    const star = r.st ? starOf(r.key, r.d > 0 ? 'buy' : 'sell', r.ap ? ['4h', '1h'] : [r.tf]) : '';
+    return `<button class="scr-row${star ? ' scr-pix' : ''}" data-scr-atlas="${esc(r.key)}" title="Abrir ${esc(sy)} en ${r.tf}"><div class="scr-coin"><b>${esc(sy)}${star}</b><small>${r.st ? agoOf(r.st) + ' · ' : ''}${r.q && r.k !== 'entrar' && r.k !== 'seguir' ? `${r.q[0]} de ${r.q[1]} · ` : ''}${esc(r.m || '')}</small></div><div class="scr-px">${pr ? `<span class="${up ? 'positive' : 'negative'}">${esc(K.pc(up ? r.pa : 1 - r.pa))} a ${esc(K.px(up ? r.R1 : r.S1))}</span>` : ''}<span class="scr-badge ${k}"><b>${esc(r.ti)}</b>${r.age ? `<i title="Vela ${r.age} de ${K.VIG} de ${r.et} desde que salió la señal">${r.age}/${K.VIG}</i>` : ''}</span></div><span class="scr-go">${ICON.chev}</span></button>`;
   }
 
   /* ───────── Selector: un solo botón con el nombre del que estás usando; al tocarlo se despliegan todos ───────── */
@@ -126,22 +128,22 @@
   function paint() {
     const el = $('#scrBody'); if (!el) return; if (!el.firstElementChild) el.innerHTML = '<div id="scrPick"></div><div id="scrMain"></div>';
     const P = $('#scrPick', el), M = $('#scrMain', el), F = first(), view = $('#screenerView'); if (view) view.classList.toggle('scr-first', !!F);
-    if (F) { P.innerHTML = ''; delete P.dataset.sig; st.menu = false; const w = F === true; if (M.dataset.hi !== String(w)) { M.dataset.hi = String(w); M.innerHTML = w ? welcome() : '<div class="scr-empty">Cargando…</div>'; } return; }
+    if (F) { P.innerHTML = ''; delete P.dataset.sig; st.menu = false; const w = F === true; if (M.dataset.hi !== String(w)) { M.dataset.hi = String(w); M.__h = ''; M.innerHTML = w ? welcome() : '<div class="scr-empty">Cargando…</div>'; } return; }
     delete M.dataset.hi; drawPick(P); const act = document.activeElement, at = act && M.contains(act) ? [...act.attributes].find(a => /^data-scr-(tf|src|f|open|atlas|refresh)$/.test(a.name)) : null;
-    M.innerHTML = isAtlas() ? atlasMain() : mainHtml(); if (at) { const n = [...M.querySelectorAll(`[${at.name}]`)].find(x => x.getAttribute(at.name) === at.value); if (n) n.focus({preventScroll: true}); } // al repintar no se pierde el botón enfocado
+    const html = isAtlas() ? atlasMain() : mainHtml(); if (M.__h === html && M.firstElementChild) return; M.__h = html; M.innerHTML = html; if (at) { const n = [...M.querySelectorAll(`[${at.name}]`)].find(x => x.getAttribute(at.name) === at.value); if (n) n.focus({preventScroll: true}); } // al repintar no se pierde el botón enfocado
   }
   const hour = t => new Date(t).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'});
   function atlasMain() {
-    const R = st.arows, n = k => R.filter(r => r.k === k).length, l = st.af === 'all' ? R : R.filter(r => st.af === 'ap' ? r.ap : r.k === st.af), why = st.err || (st.busy ? '' : !R.length ? (st.src === 'mine' ? 'No hay monedas para revisar. Agrega criptos a Mi seguimiento.' : 'Atlas todavía no revisa esta vela. Llega al cerrar la próxima.') : st.af === 'ap' ? 'Ninguna tiene una operación A+ abierta ahora.' : st.af === 'entrar' ? `Ninguna tiene entrada ahora en ${st.atf}. Toca esperar.` : 'Ninguna está así ahora.');
-    return `${tools(['1h', '4h'], st.atf, 'Todas')}${seg('data-scr-af', [['all', 'Todas', R.length], ['ap', 'A+', R.filter(r => r.ap).length], ['entrar', 'Entrar', n('entrar')], ['preparar', 'Preparar', n('preparar')], ['seguir', 'En curso', n('seguir')]], st.af, 'scr-cnt')}${st.busy ? '<div class="scr-prog ind"><i></i></div>' : ''}<div class="scr-list">${l.length ? l.map(atlasRow).join('') : why || st.busy ? `<div class="scr-empty">${esc(why || 'Revisando tus monedas…')}</div>` : ''}</div>
-      <small class="scr-note">El mismo plan que ves en el indicador Atlas. Las A+ se confirman al cerrar cada vela de 1h${st.aat ? ' · revisado ' + hour(st.aat) : ''}. Es una herramienta de análisis, no asesoría financiera.</small>`;
+    const R = st.arows, is = {all: () => true, sig: r => !!r.st, ap: r => !!r.st && !!r.ap, long: r => !!r.st && r.d > 0, short: r => !!r.st && r.d < 0, preparar: r => r.k === 'preparar'}, n = k => R.filter(is[k]).length, l = R.filter(is[st.af] || is.sig), why = st.err || (st.busy ? '' : !R.length ? (st.src === 'mine' ? 'No hay monedas para revisar. Agrega criptos a Mi seguimiento.' : 'Atlas todavía no revisa esta vela. Llega al cerrar la próxima.') : st.af === 'preparar' ? 'Ninguna está por preparar ahora.' : `Ninguna señal ${st.af === 'ap' ? 'A+ ' : st.af === 'sig' ? '' : st.af + ' '}en las últimas 5 velas. Toca esperar.`);
+    return `${tools(['1h', '4h'], st.atf, 'Todas')}${seg('data-scr-af', [['sig', 'Señal', n('sig')], ['long', 'Long', n('long')], ['short', 'Short', n('short')], ['ap', 'A+', n('ap')], ['preparar', 'Pronto', n('preparar')], ['all', 'Todas', R.length]], st.af, 'scr-cnt')}${st.busy && !st.quiet ? '<div class="scr-prog ind"><i></i></div>' : ''}<div class="scr-list">${l.length ? l.map(atlasRow).join('') : why || st.busy ? `<div class="scr-empty">${esc(why || 'Revisando tus monedas…')}</div>` : ''}</div>
+      <small class="scr-note">El mismo plan que ves en el indicador Atlas. Cada señal dura 5 velas y las más nuevas van arriba; las A+ se confirman y se cuentan en velas de 1h${st.aat ? ' · revisado ' + hour(st.aat) : ''}. Es una herramienta de análisis, no asesoría financiera.</small>`;
   }
   function mainHtml() {
     const d = own(); if (d && st.filter === 'rng') st.filter = 'sig';
     if (d && locked(d)) return '<div class="scr-empty">Este screener usa un indicador Nova Nexus del plan Infinity. Sigue guardado; puedes editarlo o usar el de Nova Nexus.</div>';
     const n = {long: 0, short: 0, rng: 0}; for (const r of st.rows) { const k = kindOf(r.sig); if (n[k] != null) n[k]++; }
     const chips = [['sig', 'Señal', n.long + n.short + n.rng], ['long', 'Long', n.long], ['short', 'Short', n.short], ['rng', 'Rango', n.rng], ['all', 'Todas', st.rows.length]].filter(x => !d || x[0] !== 'rng');
-    const prog = st.busy ? `<div class="scr-prog"><i style="width:${st.total ? Math.round(st.done / st.total * 100) : 5}%"></i></div><small class="scr-note">Analizando ${st.done}/${st.total || TOP_N}…</small>` : '';
+    const prog = st.busy && !st.quiet ? `<div class="scr-prog"><i style="width:${st.total ? Math.round(st.done / st.total * 100) : 5}%"></i></div><small class="scr-note">Analizando ${st.done}/${st.total || TOP_N}…</small>` : '';
     const list = visibleRows();
     return `${tools(TFS, st.tf, 'Top 50')}${seg('data-scr-f', chips, st.filter, 'scr-cnt')}${prog}
       <div class="scr-list">${list.length ? list.map(rowHtml).join('') : `<div class="scr-empty">${st.busy ? '' : st.err ? 'No se pudo calcular este screener: ' + esc(st.err) : 'Ninguna de las ' + (st.rows.length || TOP_N) + ' monedas tiene señal ahora en ' + st.tf + '. Prueba otra temporalidad.'}</div>`}</div>
@@ -163,10 +165,12 @@
       const o = e.target.closest('[data-scr-open]'); if (o) { const h = H(), d = own(); if (h) { if (d) h.openMine(o.dataset.scrOpen, st.tf, CO().sidsOf(d)[0]); else h.openSignal(o.dataset.scrOpen, st.tf); } }
     });
   }
+  /* Al volver al panel (por ejemplo, después de abrir una moneda) solo se revisa otra vez si ya cerró una vela o pasaron 5 min, y sin vaciar la lista */
+  const TFM = {'5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5}, stale = () => { const m = TFM[isAtlas() ? '1h' : st.tf] || 36e5, n = Date.now(); return !st.busy && (n - st.at > 3e5 || Math.floor(n / m) !== Math.floor(st.at / m)); };
   function open() {
     const h = H(); if (!h) return; bind(); if (MN()) MN().pull(); if (!st.tf) st.tf = TFS.includes(h.interval()) ? h.interval() : '1h';
     if (first() === 'wait' && !st.wt) st.wt = setInterval(() => { if (first() === 'wait') MN().pull(true); else { clearInterval(st.wt); st.wt = 0; scan(); } }, 1000); // la cuenta aún se está leyendo
-    paint(); if (window.CCTRadar && window.CCTRadar.refresh) window.CCTRadar.refresh(); if (st.id !== idNow() || !(isAtlas() ? st.arows : st.rows).length || Date.now() - st.at > 120e3 || st.tfDone !== st.tf) { st.tfDone = st.tf; scan(); }
+    paint(); if (window.CCTRadar && window.CCTRadar.refresh) window.CCTRadar.refresh(); if (st.id !== idNow() || !(isAtlas() ? st.arows : st.rows).length || stale()) scan(true);
   }
   /* Solo los botones que abren el Screener. Ojo: <body data-side="screenerView"> también coincidía, así que CUALQUIER clic (por ejemplo en el
      gráfico) volvía a pintar la lista y la recargaba. */
@@ -178,7 +182,7 @@
   /* Cambió tu lista de screeners (creaste, editaste, borraste uno o llegó de otro dispositivo) */
   const seen = () => { const v = $('#screenerView'); return !!v && v.getClientRects().length > 0; };
   document.addEventListener('vx:scr', () => { if (!st.tf) return; if (MN().sel() !== 'nova' && st.nova) st.nova = false; if (!first() && idNow() === st.id && (st.rows.length || st.arows.length || st.busy)) return paint(); if (seen()) scan(); else { st.rows = []; st.at = 0; st.gen++; st.busy = false; } });
-  document.addEventListener('vx:owner', () => { if (st.tf && seen()) scan(); }); // ya se sabe si esta cuenta es la del creador
+  document.addEventListener('vx:owner', () => { if (st.tf && seen() && idNow() !== st.id) scan(); }); // ya se sabe si esta cuenta es la del creador
   { let n = 0; const go = () => { if (location.hash !== '#screener') return; if ((window.CCTPlans && window.CCTPlans.can('screener')) || n++ > 40) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (window.CCT_switchView) window.CCT_switchView('screenerView'); open(); } else setTimeout(go, 500); }; if (typeof addEventListener === 'function') { addEventListener('hashchange', go); go(); } if (typeof navigator !== 'undefined' && navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vx === 'screener') { n = 0; location.hash = '#screener'; } }); }
   /* Nexus Pixel analiza las señales de Nova Nexus: si tienes puesto un screener tuyo, muestra el de por defecto (sin cambiar tu elección guardada) */
   const useNova = () => { if (!own() && !isAtlas() && !first()) return; st.nova = true; st.gen++; st.busy = false; st.rows = []; st.at = 0; };

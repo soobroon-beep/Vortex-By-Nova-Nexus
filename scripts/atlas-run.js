@@ -19,7 +19,7 @@ async function round(S, code, syms, getK, now, log = () => {}) {
       else code1 = LB.codes(d, cs, tf, tf === '1h' && fourNow ? t => t > A.lastSlot('4h', now) + A.MS['4h'] ? fourNow : null : null);
       { const p = old.s && old.s[s]; if (p) { const m = LB.decode(p.t0, M, p.b); code1 = [...code1].map((c, i) => { const q = m.get(cs[i].t); return q ? LB.enc(q.a, q.u ? 1 : 0, q.d ? 1 : 0) : c; }).join(''); } } // lo ya dicho no se cambia
       const h = LB.history(d, cs, tf, code1); sig[s] = {t0: cs[0].t, b: code1, n: h.length, w: h.filter(x => x.r > 0).length, z: +h.reduce((a, x) => a + x.r, 0).toFixed(3)};
-      rows.push(Object.assign(A.row(s, tf, d, o1 || null, slot, A.territory(cs)), {e: d.est}));
+      rows.push(Object.assign(A.row(s, tf, d, o1 || null, slot, A.territory(cs), cs), {e: d.est}));
       for (const x of L.log) if (x.s === s && x.tf === tf && !x.x) A.follow(x, d, cs, TRAIL); A.openTrade(L.log, s, tf, d, cs, tf === '1h' ? fourNow : null, now);
     } catch (e) { out.bad++; log(`${s} ${tf}: ${String(e.message || e).slice(0, 100)}`); } }
     if (rows.length < Math.min(5, list.length)) { log(`Atlas ${tf}: casi no hubo velas, se intenta en un rato`); continue; }

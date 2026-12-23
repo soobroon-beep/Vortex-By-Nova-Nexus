@@ -1,0 +1,27 @@
+'use strict';
+/* Atlas: SL y TP a tu medida, señales de máximo 5 velas y orden de la más nueva a la más vieja */
+const test = require('node:test'), assert = require('node:assert/strict'), A = require('../atlas-core.js'), H = 36e5, F4 = 4 * H, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6 * Math.abs(b) + 1e-9, a + ' ≠ ' + b);
+const SLP = {vx_slm: 'Porcentaje', vx_slp: 1}, lv = A.lvOf(SLP), T0 = Math.floor(17e11 / F4) * F4;
+/* 80 velas de 1h planas en 102; en la 60 toca la zona long (100) y cierra a favor en 101 */
+const mundo = tail => { const h1 = Array.from({length: 80}, (_, i) => ({t: T0 + i * H, o: 102, h: 102.4, l: 101.6, c: 102})); h1[60] = {t: T0 + 60 * H, o: 100.2, h: 101.2, l: 99.8, c: 101}; for (let i = 61; i < 80; i++) h1[i] = Object.assign({t: T0 + i * H}, tail(i)); const m = 24, z = {t: Array.from({length: m}, (_, i) => T0 - F4 + i * F4)}, k = v => Array(m).fill(v); Object.assign(z, {l1: k(100), l2: k(98), l3: k(95), l4: k(7), s1: k(NaN), s2: k(NaN), s3: k(NaN), s4: k(0), ctx: k(1), atr: k(2), up: k(.2), dn: k(.2)}); return {z, h1}; };
+const plano = () => ({o: 101, h: 101.5, l: 100.5, c: 101});
+test('sin ajustes todo queda igual que Atlas; con valores raros no se rompe', () => {
+  assert.equal(A.lvOf({}), null); assert.equal(A.lvOf(A.LVD), null); const {z, h1} = mundo(plano), M = A.master(z, h1); assert.equal(M.open.sl, 95); near(M.open.tp1, 101 + 1.5 * 6); near(M.open.tp2, 101 + 3 * 6);
+  const r = A.lvOf({vx_slm: 'Porcentaje', vx_slp: 'x', vx_t1r: -3, vx_t2r: 1}); assert.equal(r.v, 1.5); assert.equal(r.a, 1.5); assert.ok(r.b >= r.a); });
+test('el SL y los TP de las A+ sí cambian: en %, en ATR y en R; la señal es la misma', () => {
+  const {z, h1} = mundo(plano), a = A.master(z, h1, 'Equilibrado', lv).open; assert.equal(a.t, h1[60].t); near(a.sl, 101 * .99); near(a.tp1, 101 + 1.5 * 1.01);
+  const b = A.master(z, h1, 'Equilibrado', A.lvOf({vx_slm: 'ATR', vx_sla: 2, vx_tpm: 'Porcentaje', vx_t1p: 1, vx_t2p: 5})).open; near(b.sl, 97); near(b.tp1, 101 * 1.01); near(b.tp2, 101 * 1.05); const F = A.master(z, h1.slice(0, 60), 'Equilibrado', lv).F; near(F.sl, 99); });
+test('un SL más corto cierra antes, y el Screener con datos del servidor dice lo mismo que la tarjeta', () => {
+  for (const [n, tail] of [['toca el SL corto', i => i === 65 ? {o: 101, h: 101, l: 99.7, c: 100.3} : plano()], ['nada', plano], ['TP1', i => i === 70 ? {o: 101, h: 102.9, l: 101, c: 102.5} : i > 70 ? {o: 102.5, h: 102.6, l: 102, c: 102.4} : plano()], ['TP2', i => i >= 70 ? {o: 104, h: 105, l: 103, c: 104} : plano()]]) {
+    const {z, h1} = mundo(tail), c = h1[79].c, tarjeta = A.slim(A.master(z, h1, 'Equilibrado', lv), c), srv = A.ownPlan(JSON.parse(JSON.stringify(A.slim(A.master(z, h1), c))), lv); assert.equal(!!srv.open, !!tarjeta.open, n); if (srv.open) for (const k of ['d', 't', 'h', 'e']) assert.equal(srv.open[k], tarjeta.open[k], n + ' ' + k); if (srv.open) for (const k of ['sl', 'st', 'tp1', 'tp2']) near(srv.open[k], tarjeta.open[k]); } });
+const D = (cs, i, est, stop) => { const n = cs.length, abre = Array(n).fill(0), st = Array(n).fill(null); abre[i] = est; for (let j = i; j < n; j++) st[j] = stop; return {est, ent: cs[i].c, stp: stop, stop: st, abre, velas: n - 1 - i, reg: est, pU: .7, pD: .1, pR: .2, conf: .5, minCtx: .4, mayor: 1, btc: 1, atr: 1, cierre: cs[n - 1].c, R1: 110, S1: 90, pa: .5, motivo: 'x', stopK: 4}; };
+test('señales de tendencia: tu SL manda si va más cerca, y si ya se tocó no se ofrece la entrada', () => {
+  const cs = Array.from({length: 120}, (_, i) => ({t: T0 + i * H, o: 100, h: 100.5, l: 99.5, c: 100})), d = D(cs, 117, 1, 92), x = A.ownTrend(d, cs, lv); assert.equal(A.ownTrend(d, cs, null), d); near(x.stp, 99); near(x.tp2, 103); assert.equal(A.ownTrend(D(cs, 117, 1, 99.4), cs, lv).stp, 99.4);
+  const cs2 = cs.slice(); cs2[119] = Object.assign({}, cs[119], {l: 98.5}); const y = A.ownTrend(D(cs2, 117, 1, 92), cs2, lv); assert.equal(y.est, 0); assert.equal(A.plan(y, {tf: '4h'}).k, 'esperar'); assert.equal(A.setup(y, {tf: '4h'}), null);
+  for (const [c, dd] of [[cs, d], [cs2, D(cs2, 117, 1, 92)]]) { const r = A.ownRow(A.row('AUSDT', '4h', dd, null, c[119].t, null, c), lv); assert.equal(r.k === 'esperar', c === cs2); if (c === cs) near(r.stp, 99); } });
+test('una señal vale 5 velas desde que se confirma y luego ya no sale', () => {
+  const r = {s: 'A', tf: '4h', t: T0, k: 'seguir', d: 1, v: 0, ti: 'x', m: ''}, fin = T0 + F4; for (const [h, e] of [[.1, 1], [3.9, 1], [4.1, 2], [19.9, 5]]) assert.equal(A.vence(r, fin + h * H).age, e); const v = A.vence(r, fin + 20.1 * H); assert.deepEqual([v.k, v.d, v.old, v.ti, v.st], ['esperar', 0, 1, 'Sin señal', undefined]);
+  const ap = Object.assign({}, r, {ap: 1, plan: {t: T0}}); assert.equal(A.vence(ap, T0 + H + 4.5 * H).age, 5); assert.equal(A.vence(ap, T0 + H + 5.1 * H).old, 1); const z = {k: 'preparar'}; assert.equal(A.vence(z, 0), z); // las A+ se cuentan en velas de 1h
+  assert.equal(A.canEnter({d: 1, e: 100, sl: 98, R: 2, age: 5}, 100), true); assert.equal(A.canEnter({d: 1, e: 100, sl: 98, R: 2, age: 6}, 100), false); });
+test('orden: la señal más nueva arriba, aunque sea de otra temporalidad; después las que se preparan', () => {
+  const b = {pU: 0, pD: 0}, l = A.sortRows([{s: 'vieja', k: 'entrar', st: 1}, {s: 'prep', k: 'preparar'}, {s: 'nada', k: 'esperar'}, {s: 'nueva', k: 'seguir', st: 9}, {s: 'media', k: 'entrar', st: 5, ap: 1}].map(x => Object.assign({}, b, x))); assert.deepEqual(l.map(x => x.s), ['nueva', 'media', 'vieja', 'prep', 'nada']); });
