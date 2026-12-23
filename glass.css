@@ -2357,6 +2357,8 @@ html.vx-lite :is(.pop-menu,.pbar-pop,.cfg-overlay,.sheet,.acct-menu){box-shadow:
 .obj-tree .ot-grip:active{cursor:grabbing}.obj-tree .ot-grip.ghost{cursor:default}
 .obj-tree .ot-ic{display:inline-flex;flex:none}
 .obj-tree .ot-row.ind .ot-ic{color:var(--muted)}
+.obj-tree .ot-row.vel{background:rgba(127,140,255,.09);cursor:default}.obj-tree .ot-row.vel .ot-ic{color:#9fb0ff}.obj-tree .ot-row.vel .ot-n{font-weight:600}
+.light .obj-tree .ot-row.vel .ot-ic{color:#4a5bd6}
 .obj-tree .ot-n{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .obj-tree button.ot-b{width:26px;height:26px;padding:0;flex:none;justify-content:center;border-radius:8px;color:var(--muted);opacity:.55;transition:opacity .12s,background .12s,color .12s}
 .obj-tree .ot-row:hover button.ot-b,.obj-tree button.ot-b.on{opacity:1}

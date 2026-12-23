@@ -37,7 +37,7 @@ const defaults = {
   symbols: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT'],
   symbol: 'BTCUSDT', interval: '1h',
   indicators: {derivs:true, oi:false, funding:false, lsr:false, taker:false, ema20:true, ema50:false, sma200:false, wma20:false, bollinger:false, vwap:false, supertrend:false, cross:false, rsi:true, macd:false, stoch:false, atr:false, obv:false, volume:true, vpvr:false, liqmap:false, adx:false, cci:false, willr:false, mfi:false, roc:false, stochrsi:false, ao:false, cmf:false, donchian:false, keltner:false, ichimoku:false, psar:false, patterns:false, dchan:false, nnIa:false, nnEma:false, nnTp:false, nnRules:false, nnSmc:false, nnOb:false, nnTrail:false, nnRev:false, nnSR:false, nnPiv:false, nnLiq:false, nnLiqBars:false, nnVP:false},
-  groups: [], symGroup: {}, symColor: {}, wlists: [], wlCur: '', listRev: 0, drawTpl: [], light: false, chartStyle: {}, ctype: 'candles', layout: '1', stdParams: {}, stdHide: {}, drawings: {}, brush: {c: '#e9c36e', w: 3}, pine: [], designs: [], source: 'binance', ui: {}, novaSaved: null, novaParams: {}, alerts: [], acct: {start: 0, cur: 0, auto: true}, moveAlerts: {on: true, pct: 2, sound: true}, discord: {url: '', invite: '', on: {move: true, price: true, ind: true, s1h: true, s4h: true}, sent: {s1h: 0, s4h: 0}}
+  groups: [], symGroup: {}, symColor: {}, wlists: [], wlCur: '', listRev: 0, drawTpl: [], light: false, chartStyle: {}, ctype: 'candles', layout: '1', stdParams: {}, stdHide: {}, candleZ: {}, drawings: {}, brush: {c: '#e9c36e', w: 3}, pine: [], designs: [], source: 'binance', ui: {}, novaSaved: null, novaParams: {}, alerts: [], acct: {start: 0, cur: 0, auto: true}, moveAlerts: {on: true, pct: 2, sound: true}, discord: {url: '', invite: '', on: {move: true, price: true, ind: true, s1h: true, s4h: true}, sent: {s1h: 0, s4h: 0}}
 };
 function sanTcast(t) { // Trades a Discord (solo el desarrollador): webhook del canal, qué trades y qué incluir
   t = t && typeof t === 'object' && !Array.isArray(t) ? t : {};
@@ -263,13 +263,14 @@ function tabCfgSan(cfg) { // configuración propia de cada pestaña (indicadores
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return {}; const d = sanDesigns([{id: 'tab', name: 'tab', snap: cfg}], 200000)[0]; if (!d) return {}; // con el tope chico de las plantillas, una pestaña con muchos ajustes perdía los suyos y mostraba los de la anterior
   delete d.snap.ctype; return {cfg: d.snap};
 }
-const DESIGN_KEYS = ['indicators', 'stdParams', 'stdHide', 'pine', 'chartStyle', 'ctype', 'novaParams', 'novaSaved', 'pn'];
+const DESIGN_KEYS = ['indicators', 'stdParams', 'stdHide', 'candleZ', 'pine', 'chartStyle', 'ctype', 'novaParams', 'novaSaved', 'pn'];
+const sanCandleZ = z => z && typeof z === 'object' && !Array.isArray(z) ? Object.fromEntries(Object.entries(z).filter(([k, v]) => k === 'lock' ? ['top', 'bot', 'mid'].includes(v) : /^m:[^<>"']{1,80}$/.test(k) && (v === 1 || v === -1)).slice(0, 80)) : {}; // lugar de las velas frente a cada indicador (1 = el indicador va delante, -1 = detrás) y si están fijadas
 function sanDesigns(a, max = 24000) { // diseños guardados (configuración completa del gráfico): máx. 20 y de tamaño acotado, viajan a la cuenta
   const out = [], seen = new Set(); if (!Array.isArray(a)) return out;
   for (const d of a) {
     if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !/^[\w-]{1,24}$/.test(d.id) || seen.has(d.id) || !d.snap || typeof d.snap !== 'object' || Array.isArray(d.snap)) continue;
     const s = {}; for (const k of DESIGN_KEYS) if (d.snap[k] !== undefined) s[k] = d.snap[k];
-    if (s.chartStyle) s.chartStyle = sanChartStyle(s.chartStyle); if (s.stdParams) s.stdParams = sanStdParams(s.stdParams);
+    if (s.candleZ) s.candleZ = sanCandleZ(s.candleZ); if (s.chartStyle) s.chartStyle = sanChartStyle(s.chartStyle); if (s.stdParams) s.stdParams = sanStdParams(s.stdParams);
     if (s.pn) {
       const q = s.pn, order = Array.isArray(q.order) ? q.order.filter(x => typeof x === 'string').slice(0, 64) : [];
       if (q.byMode) {
@@ -347,6 +348,7 @@ function merge(s) {
   }
   o.layout = ['1', '2v', '2h', '3', '4', '5', '6', '7', '8', '9', '10'].includes(o.layout) ? o.layout : '1'; o.ctype = CTYPES.some(c => c[0] === o.ctype) ? o.ctype : 'candles'; o.chartStyle = sanChartStyle(o.chartStyle); o.stdParams = sanStdParams(o.stdParams);
   o.stdHide = o.stdHide && typeof o.stdHide === 'object' && !Array.isArray(o.stdHide) ? Object.fromEntries(Object.keys(o.stdHide).filter(k => o.stdHide[k] === true && Object.prototype.hasOwnProperty.call(o.indicators, k) && !k.startsWith('nn') && o.indicators[k]).map(k => [k, true])) : {}; // «oculto» (ojito) ≠ «apagado»: sigue activo en Indicadores, solo no se dibuja
+  o.candleZ = sanCandleZ(o.candleZ);
   o.designs = sanDesigns(o.designs);
   o.pixel = sanPixel(o.pixel); // personalización de Nexus Pixel (viaja con tu cuenta)
   o.alerts = Array.isArray(o.alerts) ? o.alerts.map(sanAlert).filter(Boolean).slice(0, 50) : [];
@@ -421,7 +423,7 @@ function histOnSave() { // se llama en cada save()
   for (const k of keys) { if (k in a) { if (a[k] === undefined) delete UH.base[k]; else UH.base[k] = a[k]; } }
   histBtns();
 }
-const HIST_LBL = [[/^(indicators|pine|stdParams|stdHide|novaParams)$/, 'indicadores'], [/^drawings$/, 'dibujos'], [/^(symbols|groups|symGroup|symColor|wlists|wlCur)$/, 'Mi seguimiento'], [/^alerts$/, 'alertas'], [/^(chartStyle|ctype|light)$/, 'aspecto del gráfico'], [/^designs$/, 'plantillas'], [/^ui$/, 'ajustes de la interfaz']];
+const HIST_LBL = [[/^(indicators|pine|stdParams|stdHide|novaParams)$/, 'indicadores'], [/^candleZ$/, 'lugar de las velas'], [/^drawings$/, 'dibujos'], [/^(symbols|groups|symGroup|symColor|wlists|wlCur)$/, 'Mi seguimiento'], [/^alerts$/, 'alertas'], [/^(chartStyle|ctype|light)$/, 'aspecto del gráfico'], [/^designs$/, 'plantillas'], [/^ui$/, 'ajustes de la interfaz']];
 const histWhat = m => { const s = []; for (const k of Object.keys(m)) { const f = HIST_LBL.find(([re]) => re.test(k)); const l = f ? f[1] : 'ajustes'; if (!s.includes(l)) s.push(l); } return s.slice(0, 2).join(' y '); };
 function histApply(m, from, tab) { // from = cómo estaba al otro lado del paso; solo se revierte lo que cambió ese paso (lo que llegó de otro aparato se queda)
   const live = Object.keys(m).some(k => CCTSync.LIVE.includes(k)); let skip = false;
@@ -2835,7 +2837,7 @@ function switchTab(id) {
 function newTab() {
   if (state.tabs.length >= MAX_TABS) { toast(`Máximo ${MAX_TABS} pestañas`); return; }
   tabTouch(); tabStore(); const id = 't' + Date.now().toString(36).slice(-6);
-  const cfg = tabSnap(); cfg.indicators = Object.fromEntries(Object.keys(cfg.indicators || {}).map(k => [k, k === 'volume'])); // el volumen viene de serie cfg.stdHide = {}; cfg.pine = []; // la pestaña nueva empieza limpia, sin indicadores; desde aquí cada pestaña guarda los suyos
+  const cfg = tabSnap(); cfg.candleZ = {}; cfg.indicators = Object.fromEntries(Object.keys(cfg.indicators || {}).map(k => [k, k === 'volume'])); // el volumen viene de serie cfg.stdHide = {}; cfg.pine = []; // la pestaña nueva empieza limpia, sin indicadores; desde aquí cada pestaña guarda los suyos
   const t = {id, s: state.symbol, i: state.interval, c: state.ctype || 'candles', dk: id, cfg}; state.tabs.push(t); state.tab = id; state.tabRev = Date.now();
   tabApply(t); renderIndicators(); countIndicators(); save(); renderTabs(); loadTabChart(); openSheet(); // elige la moneda para la pestaña nueva
 }
@@ -3816,7 +3818,24 @@ function toggleOpt(k) {
    Arrastra una fila para pasarla adelante o atrás; botones para mandar un dibujo detrás de las velas, bloquear, ocultar o borrar.
    Los indicadores usan los mismos botones de la leyenda (ocultar, ajustes, quitar) y se reordenan igual que arrastrando su nombre. */
 let objTreeOn = false, objTreeSig = '';
-const OT_IC = {grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>', back: '<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M9 21h10a2 2 0 0 0 2-2V9"/>', front: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>', ind: '<path d="M3 17l5-6 4 3 6-8 3 4"/>', unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'};
+/* Lugar de las velas. Por defecto cada indicador va donde siempre (volumen, VPVR y liquidaciones detrás; lo demás delante). state.candleZ solo guarda lo que
+   el usuario cambió, por pestaña. Los dibujos usan su «bk» de siempre. Fijadas hasta arriba o hasta abajo, también mandan sobre lo que se agregue después. */
+const CZ_BACK = /^m:(volume|vpvr|liqmap)(?![a-z0-9])/i;
+const czLock = () => (state.candleZ || {}).lock || '';
+const czNat = id => CZ_BACK.test(id) ? -1 : 1;
+const czFront = id => { const l = czLock(); return l === 'top' ? false : l === 'bot' ? true : ((state.candleZ || {})[id] || czNat(id)) > 0; }; // ¿el indicador va delante de las velas?
+const czBk = d => { const l = czLock(); return l === 'top' ? true : l === 'bot' ? false : !!d.bk; }; // ¿el dibujo va detrás de las velas?
+function czPut(inds, draws, quiet) { // inds: Map(id → true delante / false detrás) · draws: Map(id → true detrás / false delante)
+  const z = {...(state.candleZ || {})};
+  for (const [id, f] of inds) { const v = f ? 1 : -1; if (v === czNat(id) && id !== 'm:liqmap') delete z[id]; else z[id] = v; } // liquidaciones tiene partes delante y detrás: «detrás» se guarda para mandarlas todas
+  state.candleZ = z;
+  if ([...draws].some(([id, k]) => getDrawings().some(d => d.id === id && !!d.bk !== k))) setDrawings(getDrawings().map(d => { if (!draws.has(d.id) || !!d.bk === draws.get(d.id)) return d; const n = {...d}; if (draws.get(d.id)) n.bk = true; else delete n.bk; return n; }));
+  else if (!quiet) save();
+}
+const czMain = () => otIndGroups().filter(r => r.grp === 'main');
+const czAll = front => czPut(new Map(czMain().map(r => [r.pk, front])), new Map(getDrawings().map(d => [d.id, !front]))); // todo delante / todo detrás de las velas
+const czPlace = () => !czMain().some(r => czFront(r.pk)) && !getDrawings().some(d => !czBk(d)) ? 'top' : !czMain().some(r => !czFront(r.pk)) && !getDrawings().some(czBk) ? 'bot' : 'mid';
+const OT_IC = {candles: '<path d="M7 4v16M17 6v13"/><rect x="5" y="8" width="4" height="7" rx=".6" fill="currentColor"/><rect x="15" y="9" width="4" height="6" rx=".6"/>', top: '<path d="M5 4h14M12 20V9M7 13l5-5 5 5"/>', bottom: '<path d="M5 20h14M12 4v11M7 11l5 5 5-5"/>', grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>', back: '<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M9 21h10a2 2 0 0 0 2-2V9"/>', front: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>', ind: '<path d="M3 17l5-6 4 3 6-8 3 4"/>', unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'};
 function otDrawName(d) { const t = toolOf(d.type), base = t ? t[1] : d.type === 'brush' ? 'Pincel' : 'Dibujo', lab = String(d.label || (d.type === 'text' || d.type === 'note' || d.type === 'callout' ? d.text || '' : '') || '').trim(); return lab ? `${base} · ${lab.slice(0, 22)}` : base; }
 function otDrawIc(d) { const t = toolOf(d.type); return t ? t[3] : IC.brush || IC.trend; }
 function otIndGroups() { // filas de indicadores en el orden en que salen en la leyenda, agrupadas por lugar (sobre el precio, panel arriba, panel abajo)
@@ -3830,23 +3849,34 @@ function otIndGroups() { // filas de indicadores en el orden en que salen en la 
   return out;
 }
 function objTreeHtml() {
-  const ds = getDrawings().slice().reverse(), inds = otIndGroups(), b = (act, ic, t, on) => `<button type="button" class="ot-b${on ? ' on' : ''}" data-ot="${act}" title="${esc(t)}" aria-label="${esc(t)}">${SVX(ic, 15)}</button>`;
-  const dRows = ds.map(d => `<div class="ot-row${d.id === selectedId ? ' sel' : ''}${d.hide ? ' off' : ''}" data-otd="${esc(d.id)}" draggable="false"><span class="ot-grip" title="Arrastra para pasarlo adelante o atrás">${SVX(OT_IC.grip, 14)}</span><span class="ot-ic" style="color:${esc(d.col || 'var(--draw, #e9c36e)')}">${SVX(otDrawIc(d), 15)}</span><span class="ot-n">${esc(otDrawName(d))}</span>`
-    + b('bk', d.bk ? OT_IC.back : OT_IC.front, d.bk ? 'Detrás de las velas · tocar para traerlo delante' : 'Delante de las velas · tocar para mandarlo detrás', !!d.bk) + b('lock', d.lock ? IC.lock : OT_IC.unlock, d.lock ? 'Desbloquear' : 'Bloquear', !!d.lock) + b('eye', d.hide ? IC.eyeoff : IC.eye, d.hide ? 'Mostrar' : 'Ocultar', false) + b('del', IC.trash, 'Borrar', false) + `</div>`).join('');
+  const all = otIndGroups(), rk = r => r.grp !== 'main' ? 2 : czFront(r.pk) ? 0 : 1, inds = [0, 1, 2].flatMap(k => all.filter(r => rk(r) === k)), nMain = inds.filter(r => r.grp === 'main').length; // lo que va delante de las velas, las velas y lo que va detrás
+  const ds0 = getDrawings().slice().reverse(), dF = ds0.filter(d => !czBk(d)), dB = ds0.filter(czBk), ds = [...dF, ...dB], lk = czLock(), pl = czPlace();
+  const b = (act, ic, t, on) => `<button type="button" class="ot-b${on ? ' on' : ''}" data-ot="${act}" title="${esc(t)}" aria-label="${esc(t)}">${SVX(ic, 15)}</button>`;
+  const dRow = d => `<div class="ot-row${d.id === selectedId ? ' sel' : ''}${d.hide ? ' off' : ''}" data-otd="${esc(d.id)}" draggable="false"><span class="ot-grip" title="Arrastra para pasarlo adelante o atrás">${SVX(OT_IC.grip, 14)}</span><span class="ot-ic" style="color:${esc(d.col || 'var(--draw, #e9c36e)')}">${SVX(otDrawIc(d), 15)}</span><span class="ot-n">${esc(otDrawName(d))}</span>`
+    + b('bk', czBk(d) ? OT_IC.back : OT_IC.front, czBk(d) ? 'Detrás de las velas · tocar para traerlo delante' : 'Delante de las velas · tocar para mandarlo detrás', czBk(d)) + b('lock', d.lock ? IC.lock : OT_IC.unlock, d.lock ? 'Desbloquear' : 'Bloquear', !!d.lock) + b('eye', d.hide ? IC.eyeoff : IC.eye, d.hide ? 'Mostrar' : 'Ocultar', false) + b('del', IC.trash, 'Borrar', false) + `</div>`;
+  const vRow = `<div class="ot-row vel${lk ? ' fix' : ''}" data-otv>${lk ? '<span class="ot-grip ghost"></span>' : `<span class="ot-grip" title="Arrastra las velas para ponerlas delante o detrás de cada objeto">${SVX(OT_IC.grip, 14)}</span>`}<span class="ot-ic">${SVX(OT_IC.candles, 15)}</span><span class="ot-n">Velas</span>`
+    + b('vtop', OT_IC.top, 'Velas hasta arriba de todo', pl === 'top') + b('vbot', OT_IC.bottom, 'Velas hasta abajo de todo', pl === 'bot') + b('vlock', lk ? IC.lock : OT_IC.unlock, lk ? 'Velas fijadas · tocar para soltarlas' : 'Fijar las velas en este lugar', !!lk) + `</div>`;
+  const inD = dB.length > 0 && !inds.some(r => rk(r) === 0); // con dibujos detrás y ningún indicador delante, las velas van entre los dibujos
+  const dRows = dF.map(dRow).join('') + (inD ? vRow : dB.length ? '<div class="ot-sub" data-ots>Detrás de las velas</div>' : '') + dB.map(dRow).join('');
   const gName = {main: 'Sobre el precio', top: 'Panel de arriba', bot: 'Paneles de abajo', '': 'Otros'};
-  let iRows = '', lastG = null;
+  let iRows = '', lastG = null, vIn = inD;
+  const putV = () => { if (!vIn) { vIn = true; iRows += vRow; } };
+  if (!nMain && !inD) { iRows += `<div class="ot-sub">${gName.main}</div>`; putV(); }
   for (const r of inds) {
+    if (rk(r) && nMain && r.grp !== 'main') putV();
     if (r.grp !== lastG) { lastG = r.grp; if (inds.filter(x => x.grp === r.grp).length) iRows += `<div class="ot-sub">${gName[r.grp] || ''}</div>`; }
-    const d = `data-leg="${esc(r.act.t)}" data-id="${esc(r.id)}"`, many = r.grp && inds.filter(x => x.grp === r.grp).length > 1;
+    if (rk(r) === 1) putV();
+    const d = `data-leg="${esc(r.act.t)}" data-id="${esc(r.id)}"`, many = r.grp && (r.grp === 'main' || inds.filter(x => x.grp === r.grp).length > 1);
     iRows += `<div class="ot-row ind${r.dim ? ' off' : ''}" data-oti="${esc(r.pk)}" data-otg="${esc(r.grp)}">${many ? `<span class="ot-grip" title="Arrastra para cambiar el orden">${SVX(OT_IC.grip, 14)}</span>` : '<span class="ot-grip ghost"></span>'}<span class="ot-ic">${SVX(OT_IC.ind, 15)}</span><span class="ot-n">${esc(r.text)}</span>`
       + `<button type="button" class="ot-b" ${d} data-do="set" title="Ajustes" aria-label="Ajustes">${SVX(OT_IC.gear, 15)}</button>${codeOk(r.act.t, r.id) ? `<button type="button" class="ot-b" ${d} data-do="code" title="Ver código" aria-label="Ver código">${SVX(IC_CODE, 15)}</button>` : ''}<button type="button" class="ot-b" ${d} data-do="eye" title="${r.dim ? 'Mostrar' : 'Ocultar'}" aria-label="${r.dim ? 'Mostrar' : 'Ocultar'}">${SVX(r.dim ? IC.eyeoff : IC.eye, 15)}</button><button type="button" class="ot-b" ${d} data-do="del" title="Quitar del gráfico" aria-label="Quitar del gráfico">${SVX(IC.trash, 15)}</button></div>`;
   }
+  putV();
   return `<div class="ot-head"><b>Árbol de objetos</b><button type="button" class="ot-x" data-ot-close aria-label="Cerrar">✕</button></div>
     <div class="ot-scroll"><div class="ot-sec"><span>Dibujos</span><em>${ds.length}</em></div>${dRows || '<p class="ot-empty">Aún no hay dibujos en este gráfico.</p>'}
-    <div class="ot-sec"><span>Indicadores</span><em>${inds.length}</em></div>${iRows || '<p class="ot-empty">No hay indicadores en el gráfico.</p>'}</div>
+    <div class="ot-sec"><span>Indicadores</span><em>${inds.length}</em></div>${iRows}${inds.length ? '' : '<p class="ot-empty">No hay indicadores en el gráfico.</p>'}</div>
     <small class="ot-foot">Arriba = al frente. Arrastra las filas para ordenarlas.</small>`;
 }
-function objTreeSig2() { return getDrawings().map(d => d.id + (d.hide ? 'h' : '') + (d.lock ? 'l' : '') + (d.bk ? 'b' : '') + (d.col || '') + (d.label || d.text || '')).join(',') + '|' + selectedId + '|' + treeInds.map(r => r.text + (r.dim ? '~' : '')).join(',') + '|' + paneLayout.top.length + paneLayout.bot.length; }
+function objTreeSig2() { return getDrawings().map(d => d.id + (d.hide ? 'h' : '') + (d.lock ? 'l' : '') + (d.bk ? 'b' : '') + (d.col || '') + (d.label || d.text || '')).join(',') + '|' + selectedId + '|' + treeInds.map(r => r.text + (r.dim ? '~' : '')).join(',') + '|' + paneLayout.top.length + paneLayout.bot.length + '|' + JSON.stringify(state.candleZ || {}); }
 function objTreeSync(force) { const el = document.getElementById('objTree'); if (!el) { objTreeOn = false; return; } if (el.dataset.drag) return; const sg = objTreeSig2(); if (!force && sg === objTreeSig) return; objTreeSig = sg; const sc = el.querySelector('.ot-scroll'), top = sc ? sc.scrollTop : 0; el.innerHTML = objTreeHtml(); const s2 = el.querySelector('.ot-scroll'); if (s2) s2.scrollTop = top; }
 function placeObjTree(el, btn) { const r = (btn || document.querySelector('#toolRail [data-opt="tree"]') || {getBoundingClientRect: () => ({right: 52, bottom: innerHeight - 20})}).getBoundingClientRect(); el.style.left = Math.round(r.right + 8) + 'px'; el.style.bottom = Math.max(8, Math.round(innerHeight - r.bottom)) + 'px'; }
 function closeObjTree() { const el = document.getElementById('objTree'); if (el) uxOut(el); objTreeOn = false; syncRail(); }
@@ -3861,10 +3891,21 @@ function toggleObjTree(btn) {
     const el = e.target.closest('#objTree'); if (!el) { if (objTreeOn && !e.target.closest('#toolRail,.sel-bar,#selPop,.cfg-overlay,.cfg-dlg,#legMenu,.pc-back,.pc-dlg') && !e.target.closest('#chartArea')) closeObjTree(); return; }
     if (e.target.closest('[data-ot-close]')) { closeObjTree(); return; }
     if (e.target.closest('[data-leg]')) { setTimeout(() => objTreeSync(true), 60); return; } // indicadores: lo hace el mismo manejador de la leyenda
+    const vb = e.target.closest('[data-otv] [data-ot]');
+    if (vb) {
+      const k = vb.dataset.ot, lk = czLock(), rest = () => { const {lock, ...z} = state.candleZ || {}; state.candleZ = z; return lock; };
+      if (k !== 'vlock' && lk) { toast('Las velas están fijadas: suéltalas con el candado para moverlas'); return; }
+      snapDraw();
+      if (k === 'vtop') { czAll(false); toast('Velas hasta arriba de todo'); }
+      else if (k === 'vbot') { czAll(true); toast('Velas hasta abajo de todo'); }
+      else if (lk) { rest(); if (lk === 'mid') save(); else czAll(lk === 'bot'); toast('Velas sueltas: ya las puedes mover'); } // al soltarlas se quedan donde estaban
+      else { const p = czPlace(); state.candleZ = {...(state.candleZ || {}), lock: p}; save(); toast(p === 'top' ? 'Velas fijadas hasta arriba, también sobre lo que agregues' : p === 'bot' ? 'Velas fijadas hasta abajo, también con lo que agregues' : 'Velas fijadas en este lugar'); }
+      render(); objTreeSync(true); return;
+    }
     const row = e.target.closest('[data-otd]'); if (!row) return; const id = row.dataset.otd, d = getDrawings().find(x => x.id === id); if (!d) return;
     const bt = e.target.closest('[data-ot]');
     if (!bt) { selectedId = d.hide ? null : id; updateDrawUI(); render(); objTreeSync(true); return; }
-    const k = bt.dataset.ot; snapDraw();
+    const k = bt.dataset.ot; if (k === 'bk' && /top|bot/.test(czLock())) { toast('Las velas están fijadas: suéltalas con el candado para cambiar esto'); return; } snapDraw();
     if (k === 'del') { setDrawings(getDrawings().filter(x => x.id !== id)); if (selectedId === id) selectedId = null; toast('Dibujo borrado · Ctrl+Z lo recupera'); }
     else { const key = k === 'eye' ? 'hide' : k; setDrawings(getDrawings().map(x => { if (x.id !== id) return x; const n = {...x}; if (n[key]) delete n[key]; else n[key] = true; return n; })); if (k === 'eye' && selectedId === id) selectedId = null; if (k === 'bk') toast(d.bk ? 'Dibujo delante de las velas' : 'Dibujo detrás de las velas'); }
     updateDrawUI(); render(); objTreeSync(true);
@@ -3872,8 +3913,11 @@ function toggleObjTree(btn) {
   document.addEventListener('pointerdown', e => { // arrastrar filas para cambiar el orden (dibujos: adelante/atrás · indicadores: su lugar en la leyenda o en los paneles)
     const gp = e.target.closest('#objTree .ot-grip:not(.ghost)'); if (!gp || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const el = document.getElementById('objTree'), row = gp.closest('.ot-row'); if (!el || !row) return; e.preventDefault();
-    const isD = row.hasAttribute('data-otd'), grp = row.dataset.otg, sel = isD ? '[data-otd]' : `[data-oti][data-otg="${CSS.escape(grp || '')}"]`;
-    const rows = [...el.querySelectorAll(sel)]; if (rows.length < 2) return;
+    const isV = row.hasAttribute('data-otv'), isD = row.hasAttribute('data-otd'), grp = row.dataset.otg;
+    const sel = isV ? '[data-otd],[data-otv],[data-oti][data-otg="main"]' : isD ? '[data-otd],[data-ots],.ot-row.vel' : `[data-oti][data-otg="${CSS.escape(grp || '')}"]` + (grp === 'main' ? ',.ot-row.vel' : '');
+    const velD = !!el.querySelector('[data-otv] ~ [data-otd]'); // ¿las velas están ahora entre los dibujos?
+    const rows = [...el.querySelectorAll(sel)].filter(r => isV || !r.hasAttribute('data-otv') || (isD ? velD : !velD));
+    if (rows.length < 2) return;
     el.dataset.drag = '1'; row.classList.add('drag'); const y0 = e.clientY; let moved = false;
     const mv = ev => { ev.preventDefault(); const dy = ev.clientY - y0; if (Math.abs(dy) > 3) moved = true; row.style.transform = `translateY(${dy}px)`;
       const mid = ev.clientY, sib = rows.filter(r => r !== row); let before = null; for (const r of sib) { const b = r.getBoundingClientRect(); if (mid < b.top + b.height / 2) { before = r; break; } }
@@ -3882,8 +3926,13 @@ function toggleObjTree(btn) {
       delete el.dataset.drag; row.classList.remove('drag'); row.style.transform = ''; rows.forEach(r => r.classList.remove('drop-b', 'drop-a'));
       if (!moved) { objTreeSync(true); return; }
       const order = rows.filter(r => r !== row), at = row._before ? order.indexOf(row._before) : order.length; order.splice(at, 0, row);
-      if (isD) { const ids = order.map(r => r.dataset.otd); snapDraw(); setDrawings(ordD(ids)); toast('Orden de los dibujos actualizado'); }
-      else { const ks = order.map(r => r.dataset.oti); paneOrder = [...ks, ...paneOrder.filter(k => !ks.includes(k))].slice(0, 64); savePaneOrder(); legSig = ''; legStruct = ''; }
+      const cut = order.findIndex(r => r.hasAttribute('data-otv') || r.hasAttribute('data-ots')), cut0 = rows.findIndex(r => r.hasAttribute('data-otv') || r.hasAttribute('data-ots')), free = !/top|bot/.test(czLock());
+      snapDraw();
+      if (isV) { // solo cambian los objetos por los que pasaron las velas
+        const now = rows.indexOf(row), to = order.indexOf(row), up2 = to < now, hop = up2 ? order.slice(to + 1, now + 1) : order.slice(now, to), id = r => r.dataset.oti;
+        czPut(new Map(hop.filter(id).map(r => [id(r), !up2])), new Map(hop.filter(r => r.dataset.otd).map(r => [r.dataset.otd, up2]))); toast('Velas movidas');
+      } else if (isD) { const ids = order.filter(r => r.dataset.otd).map(r => r.dataset.otd), a = order.indexOf(row) > cut; setDrawings(ordD(ids)); if (free && cut >= 0 && a !== (rows.indexOf(row) > cut0)) czPut(new Map(), new Map([[row.dataset.otd, a]])); toast('Orden de los dibujos actualizado'); }
+      else { if (free && cut >= 0 && (order.indexOf(row) > cut) !== (rows.indexOf(row) > cut0)) czPut(new Map([[row.dataset.oti, order.indexOf(row) < cut]]), new Map(), true); /* se guarda junto con el orden: un solo paso de Deshacer */ const ks = order.filter(r => r.dataset.oti).map(r => r.dataset.oti); paneOrder = [...ks, ...paneOrder.filter(k => !ks.includes(k))].slice(0, 64); savePaneOrder(); legSig = ''; legStruct = ''; }
       render(); objTreeSync(true); };
     document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
   });
@@ -4739,17 +4788,62 @@ function renderCore() {
     const none = {plots: [], shapes: [], lines: [], labels: [], polylines: [], hlines: [], fills: [], bgcolors: [], barcolors: [], candles: [], linefills: [], tables: [], strategy: null};
     for (const {r} of pOver) CCTPineDraw.draw(g, Object.assign({}, r, none), {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, pass: 'back'});
   }
-  if (stdOn('liqmap') && ind.lm) drawLiqMap(ind.lm, lo, hi);
-  if (vpvr) drawVPVR(vpvr); // detrás de las velas, como en TradingView
-  if (!DOPT.hide) for (const d of getDrawings()) if (d.bk && !d.pane) drawShape(d, d.id === selectedId, drawCol, text); // dibujos enviados «detrás de las velas» desde el árbol de objetos
+  function overLayers(front) { // capas que van sobre las velas; las que el usuario mandó detrás (árbol de objetos) se pintan en la primera pasada
+  const on = id => czFront(id) === front;
+  // medias y bandas
+  if (on('m:bollinger') && stdOn('bollinger') && ind.bbU && sp('bollinger', 'fill') !== '#748bab00') fillBetween(ind.bbU, ind.bbL, lo, hi, sp('bollinger', 'fill'), 1);
+  for (const k of copyKeys('bollinger')) if (on('m:' + k) && stdOn(k) && ind[k] && sp(k, 'fill') !== '#748bab00') fillBetween(ind[k].up, ind[k].lo, lo, hi, sp(k, 'fill'), 1);
+  if (on('m:donchian') && stdOn('donchian') && ind.donchian && sp('donchian', 'fill') !== '#4dd0e100') fillBetween(ind.donchian.up, ind.donchian.lo, lo, hi, sp('donchian', 'fill'), 1);
+  if (on('m:keltner') && stdOn('keltner') && ind.keltner && sp('keltner', 'fill') !== '#f5c56800') fillBetween(ind.keltner.up, ind.keltner.lo, lo, hi, sp('keltner', 'fill'), 1);
+  if (on('m:ichimoku') && stdOn('ichimoku') && ind.ichimoku) { // nube: verde cuando Senkou A > Senkou B, roja cuando no
+    const A = ind.ichimoku.spanA, B = ind.ichimoku.spanB, tU = [], bU = [], tD = [], bD = [];
+    for (let i = 0; i < A.length; i++) { const a = A[i], b = B[i]; if (a == null || b == null) { tU[i] = bU[i] = tD[i] = bD[i] = null; continue; } if (a >= b) { tU[i] = a; bU[i] = b; tD[i] = bD[i] = null; } else { tD[i] = b; bD[i] = a; tU[i] = bU[i] = null; } }
+    fillBetween(tU, bU, lo, hi, sp('ichimoku', 'cUp'), 1); fillBetween(tD, bD, lo, hi, sp('ichimoku', 'cDn'), 1);
+  }
+  let ovK = '';
+  for (const [nm, arr, col, , ok, sty] of overlays) {
+    ovK = ok || (/^Supertrend/.test(nm) ? 'supertrend' : ovK); if (!on('m:' + ovK)) continue; // las líneas sin clave son del mismo indicador que la anterior
+    g.strokeStyle = col; g.lineWidth = sty ? sty.w : 1.4; g.setLineDash(sty ? sty.d : []); g.beginPath();
+    let pen = false;
+    for (let i = lo; i < hi; i++) { if (arr[i] == null) { pen = false; continue; } const xx = X(i), yy = Y(arr[i]); if (!pen) { g.moveTo(xx, yy); pen = true; } else g.lineTo(xx, yy); }
+    g.stroke(); g.setLineDash([]);
+  }
+  if (on('m:psar') && stdOn('psar') && ind.psar) { const P = ind.psar, cu = sp('psar', 'up'), cd = sp('psar', 'down'), rr = clamp(step * .22, 1.3, 3); for (let i = lo; i < hi; i++) { if (P.v[i] == null) continue; g.fillStyle = P.dir[i] > 0 ? cu : cd; g.beginPath(); g.arc(X(i), Y(P.v[i]), rr, 0, 7); g.fill(); } }
+  for (const {p: p0, r} of pOver) if (on('m:p:' + p0.sid)) CCTPineDraw.draw(g, window.CCTOrbita && CCTOrbita.is(p0) ? Object.assign({}, r, {tables: []}) : r, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, zoneBack: true});
+  if (window.CCTOrbita) for (const x of pOver) if (on('m:p:' + x.p.sid)) CCTOrbita.draw(g, x, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, light: document.body.classList.contains('light')}); // mapa de Atlas (atlas.js)
+  if (front) for (const {r, stale} of pSub.concat(pTop)) if (r.strategy && !stale) CCTPineDraw.drawTrades(g, r.strategy, {X, Y, lo, hi, candles}); // estrategias con panel propio: las operaciones se marcan igual sobre el precio
+  if (on('m:nova') && state.indicators.nnTrail && ind.trail) drawNovaTrailLine(ind.trail, lo, hi);
+  if (front !== (czLock() === 'top' || (state.candleZ || {})['m:liqmap'] === -1) && stdOn('liqmap') && ind.lm) drawLiqOver(ind.lm, lo, hi); // imanes y liquidaciones reales encima de las velas
+  if (on('m:nova') && state.indicators.nnSR && ind.sr) drawNovaSRLabels(ind.sr, lo, hi);
+  if (on('m:dchan') && stdOn('dchan') && ind.dch) drawChannels(ind.dch.list);
+  if (on('m:patterns') && stdOn('patterns') && ind.pat) drawPatterns(ind.pat.list);
+  // cruces EMA 20 / EMA 50
+  if (front && stdOn('cross') && ind.cross) {
+    g.font = 'bold 11px system-ui'; g.textAlign = 'center';
+    for (let i = lo; i < hi; i++) {
+      const k = ind.cross[i]; if (!k) continue;
+      g.fillStyle = k > 0 ? '#089981' : '#f23645';
+      g.fillText(k > 0 ? '▲' : '▼', X(i), k > 0 ? Y(candles[i].l) + 14 : Y(candles[i].h) - 6);
+    }
+    g.textAlign = 'left';
+  }
+  // Nova Nexus · señales y niveles TP/SL
+  if (on('m:nova') && nn && (state.indicators.nnIa || state.indicators.nnTp)) drawNovaSignals(nn, lo, hi, n);
+  if (on('m:nova') && nn && nn.smc && state.indicators.nnSmc) drawNovaStruct(nn.smc);
+  }
+  const zLiq = () => { if (stdOn('liqmap') && ind.lm) drawLiqMap(ind.lm, lo, hi); }, zVp = () => { if (vpvr) drawVPVR(vpvr); }; // detrás de las velas, como en TradingView, salvo que el usuario los pase delante en el árbol de objetos
+  if (!czFront('m:liqmap')) zLiq(); if (!czFront('m:vpvr')) zVp();
+  g.save(); overLayers(false); g.restore(); // indicadores que el usuario mandó detrás de las velas
+  if (!DOPT.hide) for (const d of getDrawings()) if (czBk(d) && !d.pane) drawShape(d, d.id === selectedId, drawCol, text); // dibujos enviados «detrás de las velas» desde el árbol de objetos
   // velas
   const CB = candleBoxes(step), barW = CB.bw / DPX, limeBars = !!(state.indicators.nnLiq && state.indicators.nnLiqBars && ind.liq);
-  if (stdOn('volume') && candles.length) { // volumen en el mismo panel de las velas: barras al fondo (detrás de las velas), ocupan el ~18 % inferior
+  const zVol = () => { if (!stdOn('volume') || !candles.length) return; // volumen en el mismo panel de las velas: barras al fondo (detrás de las velas), ocupan el ~18 % inferior
     const vBot = plotTop + plotH, vH = Math.round(plotH * .18); let maxV = 1;
     for (let i = lo; i < hi; i++) if (candles[i]) maxV = Math.max(maxV, candles[i].v);
     maxV = smoothRange('vol', 0, maxV)[1]; // la altura de las barras ya no salta cuando entra o sale una vela de mucho volumen
     for (let i = lo; i < hi; i++) { const d = candles[i]; if (!d) continue; g.fillStyle = d.c >= d.o ? (sp('volume', 'up') === '#089981aa' ? up + '55' : sp('volume', 'up')) : (sp('volume', 'down') === '#f23645aa' ? down + '55' : sp('volume', 'down')); const bh = Math.max(1, Math.min(vH * 1.2, d.v / maxV * vH)), x0 = Math.round(X(i) * DPX - CB.bw / 2) / DPX, yb = Math.round(vBot * DPY) / DPY, yt = Math.round((vBot - bh) * DPY) / DPY; g.fillRect(x0, Math.min(yt, yb - 1 / DPY), CB.bw / DPX, Math.max(1 / DPY, yb - yt)); }
-  }
+  };
+  if (!czFront('m:volume')) zVol();
   const pineBar = {};
   for (const {r} of pr) for (const e of r.barcolors) for (const [bar, ci] of e.pts) pineBar[bar + (e.offset || 0)] = r.palette[ci];
   const ct = state.ctype || 'candles';
@@ -4790,47 +4884,11 @@ function renderCore() {
     }
   }
   RP.draw(g, {X, Y, w: barW, up, down});
-  // medias y bandas
-  if (stdOn('bollinger') && ind.bbU && sp('bollinger', 'fill') !== '#748bab00') fillBetween(ind.bbU, ind.bbL, lo, hi, sp('bollinger', 'fill'), 1);
-  for (const k of copyKeys('bollinger')) if (stdOn(k) && ind[k] && sp(k, 'fill') !== '#748bab00') fillBetween(ind[k].up, ind[k].lo, lo, hi, sp(k, 'fill'), 1);
-  if (stdOn('donchian') && ind.donchian && sp('donchian', 'fill') !== '#4dd0e100') fillBetween(ind.donchian.up, ind.donchian.lo, lo, hi, sp('donchian', 'fill'), 1);
-  if (stdOn('keltner') && ind.keltner && sp('keltner', 'fill') !== '#f5c56800') fillBetween(ind.keltner.up, ind.keltner.lo, lo, hi, sp('keltner', 'fill'), 1);
-  if (stdOn('ichimoku') && ind.ichimoku) { // nube: verde cuando Senkou A > Senkou B, roja cuando no
-    const A = ind.ichimoku.spanA, B = ind.ichimoku.spanB, tU = [], bU = [], tD = [], bD = [];
-    for (let i = 0; i < A.length; i++) { const a = A[i], b = B[i]; if (a == null || b == null) { tU[i] = bU[i] = tD[i] = bD[i] = null; continue; } if (a >= b) { tU[i] = a; bU[i] = b; tD[i] = bD[i] = null; } else { tD[i] = b; bD[i] = a; tU[i] = bU[i] = null; } }
-    fillBetween(tU, bU, lo, hi, sp('ichimoku', 'cUp'), 1); fillBetween(tD, bD, lo, hi, sp('ichimoku', 'cDn'), 1);
-  }
-  for (const [, arr, col, , , sty] of overlays) {
-    g.strokeStyle = col; g.lineWidth = sty ? sty.w : 1.4; g.setLineDash(sty ? sty.d : []); g.beginPath();
-    let on = false;
-    for (let i = lo; i < hi; i++) { if (arr[i] == null) { on = false; continue; } const xx = X(i), yy = Y(arr[i]); if (!on) { g.moveTo(xx, yy); on = true; } else g.lineTo(xx, yy); }
-    g.stroke(); g.setLineDash([]);
-  }
-  if (stdOn('psar') && ind.psar) { const P = ind.psar, cu = sp('psar', 'up'), cd = sp('psar', 'down'), rr = clamp(step * .22, 1.3, 3); for (let i = lo; i < hi; i++) { if (P.v[i] == null) continue; g.fillStyle = P.dir[i] > 0 ? cu : cd; g.beginPath(); g.arc(X(i), Y(P.v[i]), rr, 0, 7); g.fill(); } }
   if (window.CCTOrbita) CCTOrbita.sync(pOver.filter(x => CCTOrbita.is(x.p)), {right: Math.round(w - left - plotW - (vpOn ? 0 : pineG)), top: Math.round(plotTop), bottom: Math.round(h - plotTop - plotH), ctx: n ? {key: state.symbol, sym: symOf(state.symbol), tf: state.interval, t: candles[n - 1].t, candles} : null, leg: legOpen, unleg: () => { const b = $('#legToggle') || document.querySelector('.leg-toggle'); if (b && legOpen) b.click(); }}); // Órbita y Quásar: su lectura va en un panel aparte, no sobre las velas (orbita.js)
-  for (const {p: p0, r} of pOver) CCTPineDraw.draw(g, window.CCTOrbita && CCTOrbita.is(p0) ? Object.assign({}, r, {tables: []}) : r, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, zoneBack: true});
-  if (window.CCTOrbita) for (const x of pOver) CCTOrbita.draw(g, x, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, light: document.body.classList.contains('light')}); // mapa de Atlas (atlas.js)
-  for (const {r, stale} of pSub.concat(pTop)) if (r.strategy && !stale) CCTPineDraw.drawTrades(g, r.strategy, {X, Y, lo, hi, candles}); // estrategias con panel propio: las operaciones se marcan igual sobre el precio
-  if (state.indicators.nnTrail && ind.trail) drawNovaTrailLine(ind.trail, lo, hi);
-  if (stdOn('liqmap') && ind.lm) drawLiqOver(ind.lm, lo, hi); // imanes y liquidaciones reales encima de las velas
-  if (state.indicators.nnSR && ind.sr) drawNovaSRLabels(ind.sr, lo, hi);
-  if (stdOn('dchan') && ind.dch) drawChannels(ind.dch.list);
-  if (stdOn('patterns') && ind.pat) drawPatterns(ind.pat.list);
-  // cruces EMA 20 / EMA 50
-  if (stdOn('cross') && ind.cross) {
-    g.font = 'bold 11px system-ui'; g.textAlign = 'center';
-    for (let i = lo; i < hi; i++) {
-      const k = ind.cross[i]; if (!k) continue;
-      g.fillStyle = k > 0 ? '#089981' : '#f23645';
-      g.fillText(k > 0 ? '▲' : '▼', X(i), k > 0 ? Y(candles[i].l) + 14 : Y(candles[i].h) - 6);
-    }
-    g.textAlign = 'left';
-  }
-  // Nova Nexus · señales y niveles TP/SL
-  if (nn && (state.indicators.nnIa || state.indicators.nnTp)) drawNovaSignals(nn, lo, hi, n);
-  if (nn && nn.smc && state.indicators.nnSmc) drawNovaStruct(nn.smc);
+  if (czFront('m:liqmap')) zLiq(); if (czFront('m:vpvr')) zVp(); if (czFront('m:volume')) zVol();
+  overLayers(true);
   // dibujos del usuario
-  if (!DOPT.hide) for (const d of getDrawings()) if (!d.bk && !d.pane) drawShape(d, d.id === selectedId, drawCol, text);
+  if (!DOPT.hide) for (const d of getDrawings()) if (!czBk(d) && !d.pane) drawShape(d, d.id === selectedId, drawCol, text);
   const paneDraw = !!(drawPaneKey && dPaneOf(drawPaneKey)); // si estás dibujando sobre un panel, la vista previa se pinta ahí (más abajo)
   const dPre = drawTool && !isBrushTool(drawTool) ? withLastStyle({id: '_', type: drawTool}) : {}, preCol = dPre.col || drawCol; // mientras se dibuja ya sale con el color, grosor y ajustes de la última vez
   const drawPreview = () => {
@@ -6260,11 +6318,12 @@ function snapshotPaneSizes(previous) {
   byMode[paneMode] = {...byMode[paneMode], paneH: {...paneH}, paneScale};
   return {byMode, order: [...paneOrder]};
 }
-const designSnap = previous => ({indicators: {...state.indicators}, stdParams: structuredClone(state.stdParams || {}), stdHide: {...(state.stdHide || {})}, pine: structuredClone(state.pine || []), chartStyle: {...(state.chartStyle || {})}, ctype: state.ctype, novaParams: structuredClone(state.novaParams || {}), novaSaved: state.novaSaved ? {...state.novaSaved} : null, pn: snapshotPaneSizes(previous)});
+const designSnap = previous => ({indicators: {...state.indicators}, stdParams: structuredClone(state.stdParams || {}), stdHide: {...(state.stdHide || {})}, candleZ: {...(state.candleZ || {})}, pine: structuredClone(state.pine || []), chartStyle: {...(state.chartStyle || {})}, ctype: state.ctype, novaParams: structuredClone(state.novaParams || {}), novaSaved: state.novaSaved ? {...state.novaSaved} : null, pn: snapshotPaneSizes(previous)});
 const designsStoreKey = () => uid ? `cct_mobile_v1_${uid}` : 'cct_mobile_v1';
 const designsList = () => PANE ? sanDesigns(readLocal(designsStoreKey()).designs) : (state.designs || []);
 function applyDesign(d, fromTab = false) {
   const sn = d.snap || {}, next = {...state}; for (const k of DESIGN_KEYS) if (k !== 'pn' && sn[k] !== undefined) next[k] = structuredClone(sn[k]);
+  if (sn.candleZ === undefined && sn.indicators) next.candleZ = {}; // guardada antes de que existiera: las velas en su lugar de siempre
   if (sn.pn) {
     const panes = state.ui.panes || {}, pn = sn.pn;
     // Una pestaña antigua no indica en qué pantalla se guardó. Si ya existen ambas vistas, manda la medida propia.
@@ -8387,7 +8446,7 @@ const paneSetups = {};
 const paneSetupFor = n => { const su = paneSetups[n]; delete paneSetups[n]; return su; };
 function paneSend(n, su) { const fr = $('#pane' + n); if (!fr || !fr.contentWindow) return; try { fr.contentWindow.postMessage({cct: 'paneSetup', sym: su.sym || '', snap: su.snap || null}, location.origin); } catch {} }
 const paneSymOf = n => { try { return (JSON.parse(localStorage.getItem('cct_pane' + n + '_v1') || '{}') || {}).symbol || ''; } catch { return ''; } };
-const blankSnap = () => { const sn = tabSnap(); sn.indicators = Object.fromEntries(Object.keys(sn.indicators || {}).map(k => [k, false])); sn.stdHide = {}; sn.pine = []; return sn; };
+const blankSnap = () => { const sn = tabSnap(); sn.indicators = Object.fromEntries(Object.keys(sn.indicators || {}).map(k => [k, false])); sn.stdHide = {}; sn.candleZ = {}; sn.pine = []; return sn; };
 function paneWizard(ly) {
   const N = (LAY_PANES[ly] || 0) + 1, had = new Set(); for (let n = 2; n <= 10; n++) if ($('#pane' + n)) had.add(n);
   const order = ['ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'BTCUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'SUIUSDT'].filter(x => x !== state.symbol);
