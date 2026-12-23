@@ -57,6 +57,7 @@
   const GATE = [['#liqBtn', 'liq'], ['button[data-side="screenerView"], .bottom-nav [data-view="screenerView"], #tabDock [data-v="screenerView"], #scrOpen', 'screener'], ['#alDiscord', 'discord'],
     ['button[data-side="lensView"], .bottom-nav [data-view="lensView"], #tabDock [data-v="lensView"]', 'lens'], ['#rrBotLab, button[data-side="botLabView"], .bottom-nav [data-view="botLabView"], #tabDock [data-v="botLabView"]', 'botlab'], ['button[data-side="aiView"], .bottom-nav [data-view="aiView"], #tabDock [data-v="aiView"]', 'aiChart'], ['#layoutBtn', 'layouts'], ['[data-scr-ai]', 'aiLab'],
     ['.ib-card[data-pl="plus"] .ib-act', 'proInd', '.ib-card[data-pl="plus"]'],
+    ['#railFly [data-rtool="rangevp"], .sheet-item[data-tool="rangevp"]', 'proInd'], // perfil de rango fijo: mismo plan que el VPVR
     ['[data-feat="novaNexus"] .script-btns, .nova-card:has(.prem-tag) .script-btns, .ib-card:has(.prem-tag) .ib-act', 'novaNexus', '[data-feat="novaNexus"], .nova-card:has(.prem-tag), .ib-card:has(.prem-tag)']];
   const below = k => Object.keys(RANK).filter(t => RANK[t] < RANK[k]);
   let lockRaf = 0;

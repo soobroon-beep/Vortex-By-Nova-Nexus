@@ -1,5 +1,5 @@
 /* VORTEX · Selector de emoji con nombre (listas de seguimiento y lo que lo necesite).
-   CCTEmoji.ask({title, name, emo, ok}) → Promise<{name, emo} | null>. Trae TODOS los emoji del sistema (se generan de los
+   CCTEmoji.ask({title, name, emo, ok}) → Promise<{name, emo} | null>. Con {pick: true} no pide nombre: se elige con un toque. Trae TODOS los emoji del sistema (se generan de los
    bloques Unicode y se filtran con \p{Emoji_Presentation}), agrupados por categoría, más banderas. Sin dependencias. */
 (function () {
   'use strict';
@@ -34,10 +34,10 @@
       const cats = build(); let emo = o.emo || '🪙', tab = 0;
       const back = document.createElement('div'); back.className = 'emo-back';
       back.innerHTML = `<div class="emo-dlg" role="dialog" aria-label="${esc(o.title || 'Elige un emoji')}"><div class="emo-head"><b>${esc(o.title || 'Elige un emoji')}</b><button type="button" class="emo-x" aria-label="Cerrar">✕</button></div>
-        <div class="emo-top"><button type="button" class="emo-cur" aria-label="Emoji elegido">${esc(emo)}</button><input class="emo-name" maxlength="30" placeholder="${esc(o.placeholder || 'Nombre')}" value="${esc(o.name || '')}"></div>
+        <div class="emo-top"${o.pick ? ' hidden style="display:none"' : ''}><button type="button" class="emo-cur" aria-label="Emoji elegido">${esc(emo)}</button><input class="emo-name" maxlength="30" placeholder="${esc(o.placeholder || 'Nombre')}" value="${esc(o.name || '')}"></div>
         <div class="emo-tabs" role="tablist">${cats.map(([n, l], i) => `<button type="button" role="tab" data-et="${i}" title="${n}" aria-selected="${i === 0}">${l[0]}</button>`).join('')}</div>
         <div class="emo-grid" role="listbox"></div>
-        <div class="emo-foot"><button type="button" class="emo-cancel">Cancelar</button><button type="button" class="emo-ok">${esc(o.ok || 'Guardar')}</button></div></div>`;
+        <div class="emo-foot"${o.pick ? ' hidden style="display:none"' : ''}><button type="button" class="emo-cancel">Cancelar</button><button type="button" class="emo-ok">${esc(o.ok || 'Guardar')}</button></div></div>`;
       document.body.appendChild(back);
       const q = s => back.querySelector(s), grid = q('.emo-grid'), inp = q('.emo-name');
       const paint = () => { const [n, l] = cats[tab]; grid.innerHTML = `<div class="emo-cat">${n}</div>` + l.map(ch => `<button type="button" class="emo-e${ch === emo ? ' on' : ''}" data-e="${ch}">${ch}</button>`).join(''); grid.scrollTop = 0; back.querySelectorAll('[data-et]').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.et === tab))); };
@@ -50,9 +50,9 @@
         if (e.target === back || e.target.closest('.emo-x,.emo-cancel')) return close(null);
         if (e.target.closest('.emo-ok')) return ok();
         const t = e.target.closest('[data-et]'); if (t) { tab = +t.dataset.et; paint(); return; }
-        const b = e.target.closest('[data-e]'); if (b) { emo = b.dataset.e; q('.emo-cur').textContent = emo; grid.querySelectorAll('.emo-e.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); }
+        const b = e.target.closest('[data-e]'); if (b) { emo = b.dataset.e; if (o.pick) return close({name: '', emo}); q('.emo-cur').textContent = emo; grid.querySelectorAll('.emo-e.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); }
       });
-      setTimeout(() => { if (matchMedia('(pointer:fine)').matches) inp.focus(); }, 60);
+      setTimeout(() => { if (matchMedia('(pointer:fine)').matches && !o.pick) inp.focus(); }, 60);
     });
   }
   window.CCTEmoji = {ask, all: () => build()};
