@@ -260,11 +260,11 @@ function sanDrawExtra(d) { // estilo propio de cada dibujo: color, grosor, estil
   return o;
 }
 function tabCfgSan(cfg) { // configuración propia de cada pestaña (indicadores, sus ajustes, colores, paneles): misma limpieza que una plantilla
-  if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return {}; const d = sanDesigns([{id: 'tab', name: 'tab', snap: cfg}])[0]; if (!d) return {};
+  if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return {}; const d = sanDesigns([{id: 'tab', name: 'tab', snap: cfg}], 200000)[0]; if (!d) return {}; // con el tope chico de las plantillas, una pestaña con muchos ajustes perdía los suyos y mostraba los de la anterior
   delete d.snap.ctype; return {cfg: d.snap};
 }
 const DESIGN_KEYS = ['indicators', 'stdParams', 'stdHide', 'pine', 'chartStyle', 'ctype', 'novaParams', 'novaSaved', 'pn'];
-function sanDesigns(a) { // diseños guardados (configuración completa del gráfico): máx. 20 y de tamaño acotado, viajan a la cuenta
+function sanDesigns(a, max = 24000) { // diseños guardados (configuración completa del gráfico): máx. 20 y de tamaño acotado, viajan a la cuenta
   const out = [], seen = new Set(); if (!Array.isArray(a)) return out;
   for (const d of a) {
     if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !/^[\w-]{1,24}$/.test(d.id) || seen.has(d.id) || !d.snap || typeof d.snap !== 'object' || Array.isArray(d.snap)) continue;
@@ -278,7 +278,7 @@ function sanDesigns(a) { // diseños guardados (configuración completa del grá
         s.pn = {byMode, order};
       } else s.pn = {paneH: {}, paneScale: 1.25, ...sanPaneSizes(q), order}; // plantillas anteriores
     }
-    if (JSON.stringify(s).length > 24000) continue;
+    if (JSON.stringify(s).length > max) continue;
     seen.add(d.id); out.push({id: d.id, name: String(d.name || 'Diseño').slice(0, 40), t: +d.t || 0, snap: s}); if (out.length >= 20) break;
   }
   return out;
@@ -352,7 +352,7 @@ function merge(s) {
   o.alerts = Array.isArray(o.alerts) ? o.alerts.map(sanAlert).filter(Boolean).slice(0, 50) : [];
   if (!Array.isArray(o.symbols) || (!o.symbols.length && !o.wlists.length)) o.symbols = [...defaults.symbols]; // una lista nueva puede quedar vacía
   if (!INTERVALS.includes(o.interval)) o.interval = '1h';
-  o.tabs = Array.isArray(o.tabs) ? o.tabs.filter(t => t && typeof t.s === 'string' && /^[\w.:@\-/]{2,40}$/.test(t.s)).slice(0, 8).map((t, i) => Object.assign({id: /^[a-z0-9]{3,12}$/.test(t.id) ? t.id : 't' + i + Date.now().toString(36).slice(-4), s: t.s, i: INTERVALS.includes(t.i) ? t.i : '1h', c: CTYPES.some(x => x[0] === t.c) ? t.c : 'candles'}, typeof t.dk === 'string' && /^[a-z0-9]{0,12}$/.test(t.dk) ? {dk: t.dk} : {}, typeof t.n === 'string' && t.n.trim() ? {n: t.n.trim().slice(0, 24)} : {}, tabCfgSan(t.cfg))) : [];
+  o.tabs = Array.isArray(o.tabs) ? o.tabs.filter(t => t && typeof t.s === 'string' && /^[\w.:@\-/]{2,40}$/.test(t.s)).slice(0, 16).map((t, i) => Object.assign({id: /^[a-z0-9]{3,12}$/.test(t.id) ? t.id : 't' + i + Date.now().toString(36).slice(-4), s: t.s, i: INTERVALS.includes(t.i) ? t.i : '1h', c: CTYPES.some(x => x[0] === t.c) ? t.c : 'candles'}, typeof t.dk === 'string' && /^[a-z0-9]{0,12}$/.test(t.dk) ? {dk: t.dk} : {}, typeof t.n === 'string' && t.n.trim() ? {n: t.n.trim().slice(0, 24)} : {}, tabCfgSan(t.cfg))) : [];
   o.tab = typeof o.tab === 'string' ? o.tab.slice(0, 12) : ''; o.tabRev = Number.isFinite(+o.tabRev) ? +o.tabRev : 0;
   if (typeof o.symbol !== 'string') o.symbol = o.symbols[0];
   return o;
@@ -369,10 +369,11 @@ const readLocal = key => { try { return JSON.parse(lsGet(key) || '{}'); } catch 
 const LAY_KEY = 'cct_layout_pref_v1', LAY_OK = ['1', '2v', '2h', '3', '4', '5', '6', '7', '8', '9', '10']; // el diseño (1 a 5 gráficos) depende de la pantalla de cada dispositivo: se guarda aquí y no lo pisa la nube
 let layoutNow = null; // diseño en uso en este dispositivo (se actualiza al elegirlo)
 const withLocalLayout = o => { const lp = lsGet(LAY_KEY) || layoutNow; return lp && LAY_OK.includes(lp) && o && typeof o === 'object' ? {...o, layout: lp} : o; };
+const bootSaved = !!lsGet(storeKey()); // ¿este aparato ya tenía guardado algo de esta cuenta al abrir?
 let state = merge(withLocalLayout(readLocal(storeKey()))), stateUid = uid; // stateUid: de qué cuenta viene el estado en memoria
 let PR = CCTPrefs.sanitize((state.ui || {}).prefs); // preferencias: zona horaria, decimales, sonido y avisos (viajan a la cuenta)
 if (PANE) { document.body.classList.add('pane'); const q = new URLSearchParams(location.search); if (!lsGet(STORE)) { state.symbol = /^\^?[A-Za-z0-9_.:=&-]{1,40}(@[a-z]{2,12})?$/.test(q.get('sym') || '') ? q.get('sym') : ['ETHUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'SUIUSDT'][PANE_N - 1]; } state.light = q.get('light') === '1'; }
-const dirtyKey = () => uid ? `${STORE}_dirty_${uid}` : null;
+const dirtyKey = () => uid ? `${STORE}_dirty_${uid}` : null, bootDirty = !!(uid && lsGet(dirtyKey())); // ¿quedó algo sin subir la última vez?
 const persistLocal = () => { if (window.__vxAcctSwitch) return; try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch {} };
 let remoteRev = 0; // versión (rev) más reciente que se sabe que hay en la nube
 /* listRev: cuándo se cambió por última vez la lista de seguimiento (orden de monedas y secciones, sección y color de cada una). Al mezclar con la nube gana la lista más reciente:
@@ -381,7 +382,7 @@ const listSigOf = st => JSON.stringify([st.symbols, st.groups, st.symGroup, st.s
 let listSig = listSigOf(state);
 /* kAt: cuándo cambió por última vez cada parte de tu configuración (Nexus Pixel, aspecto, IA, avisos…). Al mezclar dos dispositivos que guardaron
    a la vez gana la parte más reciente de cada lado; antes mandaba siempre la nube y, por ejemplo, la personalización de Pixel recién guardada se perdía. */
-const K_SKIP = new Set(['rev', 'listRev', 'kAt', 'symbols', 'groups', 'symGroup', 'symColor', 'wlists', 'wlCur', 'drawings', 'designs', 'tabs', 'tab', 'tabRev', 'alerts', 'layout']);
+const K_SKIP = new Set(['rev', 'listRev', 'kAt', 'symbols', 'groups', 'symGroup', 'symColor', 'wlists', 'wlCur', 'drawings', 'designs', 'tabs', 'tab', 'tabRev', 'alerts', 'layout', 'sb']);
 const kSigOf = v => { let x; try { x = JSON.stringify(v); } catch { return ''; } return x && x.length > 4000 ? x.length + ':' + x.slice(0, 1500) + x.slice(-1500) : x; };
 let kSig = {}; const kBase = () => { kSig = {}; for (const k of Object.keys(state)) if (!K_SKIP.has(k)) kSig[k] = kSigOf(state[k]); }; kBase();
 const kTouch = () => { const now = Date.now(); if (!state.kAt || typeof state.kAt !== 'object' || Array.isArray(state.kAt)) state.kAt = {}; for (const k of Object.keys(state)) { if (K_SKIP.has(k)) continue; const g = kSigOf(state[k]); if (kSig[k] !== g) { kSig[k] = g; state.kAt[k] = now; } } };
@@ -393,7 +394,7 @@ const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); t
    plantillas, preferencias…) entra al historial. Cada paso guarda solo las partes que cambiaron (antes y después), así deshacer no pisa
    lo demás. No entra la navegación (moneda, temporalidad, pestaña, diseño de ventanas) ni lo que llega solo de la nube o de procesos
    automáticos (eso se toma como el nuevo punto de partida). */
-const HIST_SKIP = new Set(['rev', 'kAt', 'listRev', 'tabRev', 'tabs', 'tab', 'symbol', 'interval', 'layout', 'conn', 'plan', 'source', 'novaSaved']);
+const HIST_SKIP = new Set(['rev', 'sb', 'kAt', 'listRev', 'tabRev', 'tabs', 'tab', 'symbol', 'interval', 'layout', 'conn', 'plan', 'source', 'novaSaved']);
 const UH_MAX = 80, UH_ACT_MS = 2500, UH_MERGE_MS = 600;
 const UH = {u: [], r: [], base: {}, tab: '', uid: null, act: 0, mute: false, lastAt: 0};
 const histKeysOf = () => Object.keys(state).filter(k => !HIST_SKIP.has(k));
@@ -414,7 +415,7 @@ function histOnSave() { // se llama en cada save()
   if (user) {
     const t = Date.now(), last = UH.u[UH.u.length - 1], same = last && t - UH.lastAt < UH_MERGE_MS && !UH.r.length && Object.keys(last.a).length === n && Object.keys(a).every(k => k in last.a);
     if (same) Object.assign(last.a, a); // un mismo gesto (arrastrar, escribir un número…) es un solo paso
-    else { UH.u.push({b, a}); if (UH.u.length > UH_MAX) UH.u.shift(); }
+    else { UH.u.push({b, a, t: state.tab}); if (UH.u.length > UH_MAX) UH.u.shift(); }
     UH.r.length = 0; UH.lastAt = t;
   }
   for (const k of keys) { if (k in a) { if (a[k] === undefined) delete UH.base[k]; else UH.base[k] = a[k]; } }
@@ -422,8 +423,11 @@ function histOnSave() { // se llama en cada save()
 }
 const HIST_LBL = [[/^(indicators|pine|stdParams|stdHide|novaParams)$/, 'indicadores'], [/^drawings$/, 'dibujos'], [/^(symbols|groups|symGroup|symColor|wlists|wlCur)$/, 'Mi seguimiento'], [/^alerts$/, 'alertas'], [/^(chartStyle|ctype|light)$/, 'aspecto del gráfico'], [/^designs$/, 'plantillas'], [/^ui$/, 'ajustes de la interfaz']];
 const histWhat = m => { const s = []; for (const k of Object.keys(m)) { const f = HIST_LBL.find(([re]) => re.test(k)); const l = f ? f[1] : 'ajustes'; if (!s.includes(l)) s.push(l); } return s.slice(0, 2).join(' y '); };
-function histApply(m) {
-  const next = {...state}; for (const [k, v] of Object.entries(m)) { if (v === undefined) delete next[k]; else { try { next[k] = JSON.parse(v); } catch {} } }
+function histApply(m, from, tab) { // from = cómo estaba al otro lado del paso; solo se revierte lo que cambió ese paso (lo que llegó de otro aparato se queda)
+  const live = Object.keys(m).some(k => CCTSync.LIVE.includes(k)); let skip = false;
+  if (live && tab && tab !== state.tab) { if (state.tabs.some(t => t.id === tab)) switchTab(tab); else skip = true; } // los indicadores son de su pestaña: se deshace ahí, no en la que tengas abierta
+  const val = v => { try { return v === undefined ? undefined : JSON.parse(v); } catch { return undefined; } };
+  const next = {...state}; for (const k of Object.keys(m)) { if (skip && CCTSync.LIVE.includes(k)) continue; const v = CCTSync.key3(k, val(from[k]), val(m[k]), state[k]); if (v === undefined) delete next[k]; else next[k] = structuredClone(v); }
   UH.mute = true;
   try {
     applyState(next, true);
@@ -440,11 +444,11 @@ function undoDrawing() { // (se conserva el nombre: lo usan el botón, Ctrl+Z, l
     const before = histSer(state.drawings); UH.mute = true; try { setDrawings(arr.slice(0, -1)); } finally { UH.mute = false; }
     UH.r.push({b: {drawings: histSer(state.drawings)}, a: {drawings: before}}); histRebase(); selectedId = null; updateDrawUI(); render(); histBtns(); return;
   }
-  const e = UH.u.pop(); UH.r.push(e); histApply(e.b); toast('Deshecho: ' + histWhat(e.b));
+  const e = UH.u.pop(); UH.r.push(e); histApply(e.b, e.a, e.t); toast('Deshecho: ' + histWhat(e.b));
 }
 function redoDrawing() {
   if (!UH.r.length) { toast('No hay nada que rehacer'); return; }
-  const e = UH.r.pop(); UH.u.push(e); histApply(e.a); toast('Rehecho: ' + histWhat(e.a));
+  const e = UH.r.pop(); UH.u.push(e); histApply(e.a, e.b, e.t); toast('Rehecho: ' + histWhat(e.a));
 }
 
 
@@ -2797,7 +2801,7 @@ function selectSymbol(s) {
 const MAX_TABS = 8; let tabPrevEl = null;
 function tabEnsure() {
   if (!Array.isArray(state.tabs)) state.tabs = [];
-  if (!state.tabs.length) { const id = 't' + Date.now().toString(36).slice(-6); state.tabs = [{id, s: state.symbol, i: state.interval, c: state.ctype || 'candles'}]; state.tab = id; }
+  if (!state.tabs.length) { const id = 'tprimera'; state.tabs = [{id, s: state.symbol, i: state.interval, c: state.ctype || 'candles'}]; state.tab = id; } // la primera pestaña se llama igual en todos los aparatos: así no se duplica al sincronizar
   if (!state.tabs.some(t => t.id === state.tab)) state.tab = state.tabs[0].id;
   if (state.tabs.some(t => !('dk' in t))) { // pestañas de antes: la primera se queda con los dibujos de siempre y cada una de las demás recibe su propio espacio
     const seen = new Set(state.tabs.filter(t => 'dk' in t && !t.dk).map(t => t.s)); let first = !state.tabs.some(t => 'dk' in t && !t.dk);
@@ -6726,7 +6730,10 @@ const withCatalog = arr => catalogScripts().concat((Array.isArray(arr) ? arr : [
 const userScripts = () => scripts.filter(x => !x.builtin && !x.temp); // los de prueba del Laboratorio IA (temp) no se guardan
 let scripts = withCatalog(readScripts()), scriptsRemote = '', scriptsTimer = 0;
 const scriptsBytes = arr => arr.reduce((a, x) => a + (x.size || 0), 0);
-function saveScripts() { saveScriptsLocal(); pushScripts(); }
+const scrBaseKey = () => uid ? 'cct_scripts_base_v1_' + uid : null; // scripts cambiados aquí y aún sin subir: con qué se comparan al volver
+const scrParse = str => { try { const a = JSON.parse(str); return Array.isArray(a) ? a : null; } catch { return null; } };
+const scrBase = () => { const a = scrParse(scriptsRemote); return a ? CCTSync.scripts.sig(a) : null; };
+function saveScripts() { try { const k = scrBaseKey(); if (k && lsGet(k) == null) localStorage.setItem(k, JSON.stringify(scrBase())); } catch {} saveScriptsLocal(); pushScripts(); }
 function saveScriptsLocal() {
   const raw = JSON.stringify(userScripts());
   try { localStorage.setItem(scriptsKey(), JSON.stringify({items: userScripts()})); }
@@ -6734,13 +6741,27 @@ function saveScriptsLocal() {
 }
 function pushScripts() {
   if (!uid || !db || !fbUser || window.__vxAcctSwitch) return;
-  clearTimeout(scriptsTimer);
-  scriptsTimer = setTimeout(async () => {
-    const str = JSON.stringify(userScripts()); if (str === scriptsRemote) return; scriptsRemote = str;
-    const packed = await packStr(str); if (packed.length > SCRIPTS_DOC_MAX) { scriptsRemote = ''; toast('Tus scripts ya no caben en la cuenta: borra alguno que no uses'); return; }
-    try { await db.doc(`users/${uid}/data/scripts`).set({items: packed, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); }
-    catch { scriptsRemote = ''; toast('No se pudieron guardar los scripts en tu cuenta'); }
-  }, 1200);
+  clearTimeout(scriptsTimer); scriptsTimer = setTimeout(scriptsPushNow, 1200);
+}
+let scrPushing = null; // una subida a la vez
+function scriptsPushNow() { return scrPushing = (scrPushing || Promise.resolve()).then(scriptsPushOne); }
+async function scriptsPushOne() { // se mezcla con lo que haya en la cuenta: dos aparatos que agregan un script a la vez conservan los dos
+  if (!uid || !db || !fbUser || window.__vxAcctSwitch) return; clearTimeout(scriptsTimer);
+  const mine = uid, sent = userScripts().map(x => ({...x})), b = scrBase(), ref = db.doc(`users/${mine}/data/scripts`); if (JSON.stringify(sent) === scriptsRemote) { scrClean(); return; }
+  try {
+    const got = await db.runTransaction(async tx => {
+      const sn = await tx.get(ref), d = sn.exists ? sn.data() : null, R = d && d.items ? scrParse(await unpackStr(d.items)) : []; if (!R) throw Error('ilegible');
+      const str = JSON.stringify(CCTSync.scripts.merge(b, sent, R)), packed = await packStr(str); if (packed.length > SCRIPTS_DOC_MAX) throw Object.assign(Error('lleno'), {full: true});
+      tx.set(ref, {items: packed, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); return str;
+    });
+    if (uid === mine) scriptsTake(got, CCTSync.scripts.sig(sent));
+  } catch (e) { if (uid === mine) toast(e && e.full ? 'Tus scripts ya no caben en la cuenta: borra alguno que no uses' : 'No se pudieron guardar los scripts en tu cuenta. Siguen en este dispositivo'); }
+}
+const scrClean = () => { try { const k = scrBaseKey(); if (k) localStorage.removeItem(k); } catch {} };
+function scriptsTake(str, b) { // llega lo de la cuenta: b = con qué se compara lo de aquí
+  const R = scrParse(str); if (!R) return; const L = userScripts(), out = CCTSync.scripts.merge(b, L, R), os = JSON.stringify(out); scriptsRemote = str;
+  if (os !== JSON.stringify(L)) { scripts = withCatalog(out).concat(scripts.filter(x => x.temp)); saveScriptsLocal(); renderScripts(); refreshPineAfterSync(); }
+  if (CCTSync.eq(CCTSync.scripts.sig(out), CCTSync.scripts.sig(R))) scrClean(); else { try { localStorage.setItem(scrBaseKey(), JSON.stringify(scrBase())); } catch {} pushScripts(); }
 }
 function convertPine(code, name) { // convertidor profesional (pasos + corrección con IA); sin él, se guarda directo
   if (window.CCTConvert) { if (!candles.length) { toast('Abre un gráfico y espera a que carguen las velas'); return; } window.CCTConvert.open(code, name); }
@@ -7548,7 +7569,7 @@ async function deleteMyAccount() {
   try { if (window.VortexPush && VortexPush.on) await VortexPush.disable(); } catch {}
   for (const d of docs) { try { await db.doc(`users/${u}/data/${d}`).delete(); } catch {} }
   try { if (window.CCTVault) await CCTVault.forget(u); } catch {}
-  try { wipeDevice(); localStorage.removeItem(`cct_mobile_v1_${u}`); localStorage.removeItem(`${SCRIPTS_KEY}_${u}`); localStorage.removeItem(`cct_botlab_v1_${u}`); } catch {}
+  try { wipeDevice(); localStorage.removeItem(`cct_mobile_v1_${u}`); localStorage.removeItem(`cct_sync_base_v1_${u}`); localStorage.removeItem(`cct_scripts_base_v1_${u}`); localStorage.removeItem(`${SCRIPTS_KEY}_${u}`); localStorage.removeItem(`cct_botlab_v1_${u}`); } catch {}
   try { await me.delete(); } catch (e) { // Google pide haber iniciado sesión hace poco: se vuelve a confirmar con tu cuenta y se intenta otra vez
     if (e && e.code === 'auth/requires-recent-login') { await me.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider()); await me.delete(); } else throw e; }
   try { localStorage.removeItem(ACCT_KEY); localStorage.removeItem(LASTUID); } catch {}
@@ -7660,6 +7681,7 @@ async function onUser(user) {
   }
   const firstLogin = !uid; uid = user.uid; acctChanged(); try { localStorage.setItem(LASTUID, uid); } catch {} setTimeout(loadProCode, 0);
   if (firstLogin && !isDesktop() && !PANE) switchView('chartView'); // recién iniciaste sesión: directo al gráfico
+  const saved = stateUid === uid ? bootSaved || syncReady : !!lsGet(storeKey()); syncReady = false; syncPend = null;
   if (stateUid !== uid && lsGet(storeKey())) { try { applyState(readLocal(storeKey())); } catch {} } // cambios de esta cuenta guardados aquí que aún no subieron (no el estado de «sin sesión»)
   stateUid = uid;
   const anonScripts = (readLocal(SCRIPTS_KEY).items || []).filter(x => x && typeof x.id === 'string'); // scripts guardados antes de iniciar sesión
@@ -7668,56 +7690,42 @@ async function onUser(user) {
   const ref = db.doc(CLOUD_DOC(uid));
   try {
     const snap = await ref.get();
-    const pendingLocal = (() => { try { return !!localStorage.getItem(dirtyKey()); } catch { return false; } })();
+    const pendingLocal = saved && !!lsGet(dirtyKey()) && !!(syncBaseLoad() || bootDirty || UH.act); // sin copia en común, lo que la app guarda sola al abrir no cuenta como cambio tuyo (revivía dibujos ya borrados)
     const rdata = snap.exists ? snap.data() : null, rstr = rdata ? await readRemote(rdata) : '';
     let rstate = null; try { rstate = rstr ? JSON.parse(rstr) : null; } catch {}
-    if (rstate) {
-      const rr = revOf(rstate, rdata), lr = +state.rev || 0; remoteRev = rr; lastRemote = rstr;
-      if (pendingLocal && lr >= rr) { await cloudPushNow(); } // lo de aquí es más nuevo: se sube
-      else if (pendingLocal) { const merged = reconcile(state, rstate); applyState(merged); persistLocal(); remoteRev = 0; await cloudPushNow(true); } // ambos cambiaron: se mezclan
-      else { applyState(withNewerPaneSizes(rstate, state)); persistLocal(); try { localStorage.removeItem(dirtyKey()); } catch {} }
-    } else { // primera vez en esta cuenta: se sube lo que ya había en este dispositivo
-      state.rev = Math.max(Date.now(), (+state.rev || 0)); const mine = JSON.stringify(state); persistLocal();
-      await ref.set({...(await packState(mine)), updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); lastRemote = mine; remoteRev = state.rev;
-    }
-    let snapSeq = 0;
+    if (rdata && (rdata.state || rdata.stateZ) && !rstate) throw Error('ilegible'); // si no se pudo leer lo de la cuenta, jamás se escribe encima
+    if (fbUser !== user) return;
+    if (rstate) { // con cambios sin subir: se mezclan contra la última copia en común; sin cambios: manda la cuenta
+      remoteRev = revOf(rstate, rdata); lastRemote = rstr; syncBase = pendingLocal ? syncBaseLoad() : CCTSync.base(syncNorm(state)); syncReady = true;
+      syncTake(rstate, syncBase, pendingLocal);
+    } else { syncBase = null; syncReady = true; state.rev = Math.max(Date.now(), +state.rev || 0); persistLocal(); await cloudPushNow(true); } // primera vez en esta cuenta: se sube lo que ya había en este dispositivo
+    syncFails = 0; let snapSeq = 0;
     unsubCloud = ref.onSnapshot(async sn => { // cambios hechos desde otro dispositivo
       if (sn.metadata.hasPendingWrites || !sn.exists) return;
       { const f = sn.data().force; if (f && f.by !== DEV_ID && +f.at > forceSeen && Math.abs(Date.now() - f.at) < 300000) { forceSeen = +f.at; setTimeout(() => forceSync(true), 50); } } // otro dispositivo apretó el botón VORTEX: este también guarda y se actualiza
-      const seq = ++snapSeq, data = sn.data(), str = await readRemote(data); if (seq !== snapSeq || !str || str === lastRemote) return;
+      const seq = ++snapSeq, data = sn.data(), str = await readRemote(data); if (seq !== snapSeq || !str || str === lastRemote || uid !== user.uid) return;
       let st; try { st = JSON.parse(str); } catch { return; }
-      const rr = revOf(st, data); remoteRev = Math.max(remoteRev, rr);
-      const rl = +st.listRev || 0, ll = +state.listRev || 0;
-      if (rr <= (+state.rev || 0)) { // eco viejo o igual a lo que ya tengo: se ignora… salvo que traiga una lista (orden de monedas y secciones) más reciente que la mía
-        if (rl <= ll) return;
-        lastRemote = str; try { applyState({...state, symbols: st.symbols, groups: st.groups, symGroup: st.symGroup, symColor: st.symColor, wlists: st.wlists, wlCur: st.wlCur, listRev: rl}, true); persistLocal(); } catch {} return;
-      }
-      lastRemote = str;
-      st = withNewerPaneSizes(st, state);
-      try {
-        const dirty = (() => { try { return !!localStorage.getItem(dirtyKey()); } catch { return false; } })();
-        if (dirty) { const merged = reconcile(state, st); applyState(merged, true); persistLocal(); cloudPush(); } // lo que acabas de cambiar aquí todavía no se sube: se mezcla, no se pisa
-        else if (ll > rl) { applyState({...st, symbols: state.symbols, groups: state.groups, symGroup: state.symGroup, symColor: state.symColor, wlists: state.wlists, wlCur: state.wlCur, listRev: ll}, true); cloudPush(); } // mi lista es más nueva que la de la nube (otro dispositivo con cambios no relacionados): se conserva y se sube
-        else applyState(st, true);
-        persistLocal(); refreshPineAfterSync();
-      } catch {}
+      const rr = revOf(st, data); if (rr < remoteRev) return; // eco viejo de algo que ya tengo
+      remoteRev = rr; lastRemote = str; syncQueue(st);
     }, () => {});
     const sref = db.doc(`users/${uid}/data/scripts`), ssnap = await sref.get();
-    if (ssnap.exists && ssnap.data().items) { try { scriptsRemote = await unpackStr(ssnap.data().items); scripts = withCatalog(JSON.parse(scriptsRemote)); saveScriptsLocal(); renderScripts(); } catch {} }
+    const sstr = ssnap.exists && ssnap.data().items ? await unpackStr(ssnap.data().items) : '';
+    if (sstr) { const d = lsGet(scrBaseKey()); let b = null; if (d != null) { try { b = JSON.parse(d); } catch {} } scriptsTake(sstr, d == null ? CCTSync.scripts.sig(userScripts()) : b); } // sin cambios pendientes aquí: manda la cuenta
     else { // la cuenta aún no tiene scripts: se suben los de este dispositivo (los de la cuenta local + los guardados antes de iniciar sesión)
       const have = new Set(scripts.map(x => x.id)); for (const x of anonScripts) if (!have.has(x.id)) scripts.push(x);
-      if (userScripts().length) { scriptsRemote = JSON.stringify(userScripts()); saveScriptsLocal(); await sref.set({items: await packStr(scriptsRemote), updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); renderScripts(); }
+      if (userScripts().length) { saveScriptsLocal(); await scriptsPushNow(); renderScripts(); }
     }
     unsubScripts = sref.onSnapshot(async sn => { // scripts cambiados desde otro dispositivo
       if (sn.metadata.hasPendingWrites || !sn.exists) return;
       let str = sn.data().items; if (!str) return; try { str = await unpackStr(str); } catch { return; } if (str === scriptsRemote) return;
-      try { const arr = JSON.parse(str); if (!Array.isArray(arr)) return; scriptsRemote = str; scripts = withCatalog(arr); saveScriptsLocal(); renderScripts(); refreshPineAfterSync(); } catch {}
+      scriptsTake(str, scrBase());
     }, () => {});
     refreshPineAfterSync();
     syncStatus = 'Guardado en tu cuenta · ' + syncSummary();
   } catch (e) {
     const hint = ['permission-denied', 'failed-precondition', 'unavailable', 'not-found'].includes(e.code) ? ' Revisa en Firebase Console que Firestore esté creado y que las reglas de firestore.rules estén publicadas.' : '';
     syncStatus = 'No se pudo sincronizar (' + (e.code || 'error') + '). Tus datos siguen guardados en este dispositivo.' + hint;
+    if (!syncReady && uid === user.uid) setTimeout(() => { if (fbUser === user && !syncReady) onUser(user); }, Math.min(3e5, 15000 * 2 ** syncFails++)); // sin conexión al abrir: se vuelve a intentar
   }
   renderAccount();
 }
@@ -7726,7 +7734,7 @@ function refreshPineAfterSync() { renderIndicators(); countIndicators(); renderA
 /* ───────── Sincronización con la nube: versiones (rev), mezcla y compresión ─────────
    Cada cambio lleva un número de versión (rev). Un cambio de la nube solo se aplica si es MÁS NUEVO que lo que hay aquí; así un eco viejo
    ya no deshace lo último que hiciste (antes borraba dibujos y monedas recién añadidos). Si dos dispositivos cambian a la vez, se mezclan
-   (monedas, dibujos y alertas de ambos) en lugar de pisarse. Si el estado es muy grande se comprime. */
+   pieza por pieza contra la última copia en común (sync-core.js) en lugar de pisarse. La pestaña abierta es de cada aparato. Si el estado es muy grande se comprime. */
 const revOf = (st, data) => { const r = st && +st.rev; if (r > 0) return r; try { const u = data && data.updatedAt; return u && u.toMillis ? u.toMillis() : 0; } catch { return 0; } };
 async function gz(str) { const bs = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let b = ''; const u = new Uint8Array(bs); for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(b); }
 async function gunz(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
@@ -7767,77 +7775,69 @@ function withNewerPaneSizes(preferred, other) {
   }
   return result;
 }
-function reconcile(local, remote) { // mezcla de dos dispositivos que cambiaron a la vez: base = la nube + lo que solo existe aquí
-  const out = JSON.parse(JSON.stringify(remote));
-  const L = local || {};
-  const lNew = (+L.listRev || 0) >= (+remote.listRev || 0); // la lista más recientemente cambiada manda (orden de monedas y secciones, sección y color)
-  const sameList = (L.wlCur || '') === (remote.wlCur || ''); // si un dispositivo cambió de lista, no se mezclan monedas de listas distintas
-  if (lNew && Array.isArray(L.wlists)) { out.wlists = L.wlists; out.wlCur = L.wlCur || ''; }
-  if (lNew && !sameList && Array.isArray(L.symbols)) { out.symbols = L.symbols; out.groups = L.groups || []; out.symGroup = L.symGroup || {}; out.symColor = L.symColor || {}; out.listRev = +L.listRev || 0; }
-  else if (!lNew && !sameList) { /* manda la lista de la nube tal cual */ }
-  else if (lNew && Array.isArray(L.symbols)) {
-    const rs = Array.isArray(remote.symbols) ? remote.symbols : [], rg = Array.isArray(remote.groups) ? remote.groups : [], lg = Array.isArray(L.groups) ? L.groups : [];
-    out.symbols = [...L.symbols, ...rs.filter(k => !L.symbols.includes(k))];
-    out.groups = [...lg, ...rg.filter(g => g && !lg.some(x => x.id === g.id))];
-    out.symGroup = {}; out.symColor = {};
-    for (const k of out.symbols) { const inL = L.symbols.includes(k), src = inL ? L : remote; if (src.symGroup && src.symGroup[k]) out.symGroup[k] = src.symGroup[k]; if (src.symColor && src.symColor[k]) out.symColor[k] = src.symColor[k]; }
-    out.listRev = +L.listRev || 0;
-  } else {
-    if (Array.isArray(L.symbols)) { out.symbols = Array.isArray(out.symbols) ? out.symbols : []; for (const k of L.symbols) if (!out.symbols.includes(k)) out.symbols.push(k); }
-    if (L.symGroup && typeof L.symGroup === 'object') { out.symGroup = {...L.symGroup, ...(out.symGroup || {})}; }
-    if (L.symColor && typeof L.symColor === 'object') { out.symColor = {...L.symColor, ...(out.symColor || {})}; }
-    if (Array.isArray(L.groups)) { out.groups = Array.isArray(out.groups) ? out.groups : []; for (const g of L.groups) if (!out.groups.some(x => x.id === g.id)) out.groups.push(g); }
-  }
-  if (L.drawings && typeof L.drawings === 'object') { out.drawings = out.drawings && typeof out.drawings === 'object' ? out.drawings : {}; for (const [k, arr] of Object.entries(L.drawings)) { const cur = Array.isArray(out.drawings[k]) ? out.drawings[k] : []; const ids = new Set(cur.map(d => d && d.id)); const extra = (Array.isArray(arr) ? arr : []).filter(d => d && !ids.has(d.id)); if (extra.length) out.drawings[k] = [...cur, ...extra].slice(-300); } }
-  if (Array.isArray(L.designs)) { out.designs = Array.isArray(out.designs) ? out.designs : []; for (const d of L.designs) if (d && !out.designs.some(x => x.id === d.id)) out.designs.push(d); }
-  if (Array.isArray(L.tabs) && L.tabs.length && (+L.tabRev || 0) > (+remote.tabRev || 0)) { out.tabs = L.tabs; out.tab = L.tab; out.tabRev = +L.tabRev; } // pestañas de gráficos: las que se cambiaron más recientemente mandan
-  if (Array.isArray(L.alerts)) { out.alerts = Array.isArray(out.alerts) ? out.alerts : []; for (const a of L.alerts) if (a && !out.alerts.some(x => x.id === a.id)) out.alerts.push(a); }
-  { const lk = L.kAt && typeof L.kAt === 'object' ? L.kAt : {}, rk = remote.kAt && typeof remote.kAt === 'object' ? remote.kAt : {}; out.kAt = {...rk};
-    for (const k of Object.keys(lk)) { if (K_SKIP.has(k) || !(+lk[k] > (+rk[k] || 0))) continue; if (k in L) out[k] = JSON.parse(JSON.stringify(L[k])); out.kAt[k] = +lk[k]; } } // cada parte: gana el lado que la cambió más recientemente
-  out.rev = Math.max(Date.now(), (+L.rev || 0), (+remote.rev || 0)) + 1;
-  return withNewerPaneSizes(withNewerPaneSizes(out, remote), L);
+function reconcile(b, local, remote) { // b = huella de la última copia en común (null si no se conoce)
+  return withNewerPaneSizes(withNewerPaneSizes(CCTSync.merge(b, local, remote), remote), local);
 }
 const CLOUD_MAX = 950000; // Firestore limita cada documento a 1 MiB
-async function cloudPushNow(force) {
-  if (!uid || !db || !fbUser || window.__vxAcctSwitch) return;
-  const str = JSON.stringify(state);
-  if (str === lastRemote && !force) { try { localStorage.removeItem(dirtyKey()); } catch {} return; }
-  const mine = uid, ref = db.doc(CLOUD_DOC(mine)), myRev = +state.rev || Date.now();
+let syncBase = null, syncReady = false, syncPend = null, syncPendT = 0, syncFails = 0, pushing = null;
+const syncNorm = o => merge(JSON.parse(JSON.stringify(o))); // misma limpieza en los dos lados: si no, parecería que algo cambió
+const syncBaseKey = () => uid ? 'cct_sync_base_v1_' + uid : null;
+function syncBaseSave() { // la base y el estado guardados aquí llevan la misma marca (sb): si no coinciden (dos ventanas abiertas), la base no se usa y nada se da por borrado
+  state.sb = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); const k = syncBaseKey();
+  try { localStorage.setItem(k, JSON.stringify({id: state.sb, b: syncBase})); } catch { try { localStorage.removeItem(k); } catch {} }
+  persistLocal();
+}
+function syncBaseLoad() { const o = readLocal(syncBaseKey()); return o && o.b && o.id && o.id === state.sb ? o.b : null; }
+const syncBusy = () => !!(gest || pinch || gripDrag || document.querySelector('.wl-dragging')); // con el dedo en el gráfico no se toca nada
+function syncQueue(remote, b) { // b = con qué comparar lo de aquí (si no se dice, la base actual)
+  syncPend = {remote, b: b || (syncPend && syncPend.b)}; clearTimeout(syncPendT);
+  const run = () => { if (!syncPend || window.__vxAcctSwitch) return; if (syncBusy()) { syncPendT = setTimeout(run, 250); return; } const p = syncPend; syncPend = null; try { syncTake(p.remote, p.b || syncBase, true); } catch (e) { console.warn('sync', e); } };
+  run(); // se mezcla al soltar, con lo que acabas de dibujar ya incluido
+}
+function syncTake(remote, b, mine) { // aplica lo de la cuenta aquí; mine = puede haber cambios de este aparato sin subir
+  const L = syncNorm(state), R = syncNorm(remote), sl = CCTSync.base(L), dirty = mine && !(b && CCTSync.eq(sl, b)), live = () => JSON.stringify(CCTSync.LIVE.map(k => state[k])), was = live();
+  const out = reconcile(dirty ? b : 'igual', L, R); syncBase = CCTSync.base(R);
+  if (dirty) out.rev = Math.max(out.rev, (+R.rev || 0) + 1);
+  if (selectedId && !Object.values(out.drawings || {}).some(a => a.some(d => d.id === selectedId))) selectedId = null;
+  applyState(out, true); syncBaseSave(); if (live() !== was) refreshPineAfterSync(); else { renderAlerts(); scheduleRender(); }
+  histRebase(); histBtns(); // lo que llegó de otro aparato no es un paso tuyo de Deshacer
+  if (CCTSync.eq(CCTSync.base(syncNorm(state)), syncBase)) { try { localStorage.removeItem(dirtyKey()); } catch {} } else { try { localStorage.setItem(dirtyKey(), String(Date.now())); } catch {} cloudPush(); }
+}
+function cloudPushNow(force) { // una subida a la vez: si ya hay una en curso, esta va después con lo más nuevo
+  const p = (pushing || Promise.resolve()).then(() => cloudPushOne(force)); pushing = p; p.finally(() => { if (pushing === p) pushing = null; }); return p;
+}
+async function cloudPushOne(force) {
+  if (!uid || !db || !fbUser || !syncReady || window.__vxAcctSwitch) return;
+  if (syncPend) { cloudPush(); return; } // primero se acomoda lo que ya llegó
+  if (navigator.onLine === false) { syncStatus = 'Sin conexión: guardado en este dispositivo, se subirá al volver.'; renderAccount(); return; }
+  const L = syncNorm(state), sl = CCTSync.base(L), b = syncBase;
+  if (!force && b && CCTSync.eq(sl, b)) { try { localStorage.removeItem(dirtyKey()); } catch {} return; } // nada nuevo (cambiar de pestaña abierta es solo de este aparato)
+  const mine = uid, ref = db.doc(CLOUD_DOC(mine));
   try {
-    const body = await packState(str);
-    if ((body.state || body.stateZ).length > CLOUD_MAX) { syncStatus = 'Tu configuración es demasiado grande para la nube (' + Math.round(str.length / 1024) + ' KB). Borra algunos trazos del pincel: siguen guardados en este dispositivo.'; if (!cloudPushNow.warned) { cloudPushNow.warned = 1; toast('Tu configuración es muy grande para sincronizar; borra trazos del pincel'); } renderAccount(); return; }
-    let merged = null;
-    if (navigator.onLine !== false) {
-      const local = JSON.parse(str), knownRev = remoteRev;
-      merged = await db.runTransaction(async tx => { // si otro dispositivo guardó algo más nuevo desde la última vez, se mezcla en lugar de pisarlo
-        const sn = await tx.get(ref), data = sn.exists ? sn.data() : null; let st = null;
-        if (data) { try { st = JSON.parse(await readRemote(data)); } catch {} }
-        const rr = st ? revOf(st, data) : 0;
-        const combined = st && (rr > knownRev ? reconcile(local, st) : withNewerPaneSizes(local, st));
-        if (combined && combined !== local) {
-          combined.rev = Math.max(combined.rev || 0, rr + 1);
-          tx.set(ref, {...(await packState(JSON.stringify(combined))), updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
-          return combined;
-        }
-        tx.set(ref, {...body, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
-        return null;
-      });
-      if (uid !== mine) return;
-      lastRemote = merged ? JSON.stringify(merged) : str; remoteRev = Math.max(remoteRev, merged?.rev || myRev);
-    } else { await ref.set({...body, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); lastRemote = str; remoteRev = myRev; } // sin conexión: Firestore lo guarda y lo sube al volver
-    if (merged && uid === mine) {
-      const latest = withNewerPaneSizes(merged, state);
-      applyState(latest, true); persistLocal();
-      if (latest !== merged) { cloudPush(); return; }
-    }
-    if (uid === mine) { try { localStorage.removeItem(dirtyKey()); } catch {} syncStatus = 'Guardado en tu cuenta · ' + syncSummary(); }
-  } catch (e) { syncStatus = 'No se pudo guardar en la nube. Se reintentará al próximo cambio.'; lastRemote = ''; setTimeout(() => { if (uid === mine) cloudPush(); }, 15000); }
+    const res = await db.runTransaction(async tx => { // se lee lo que hay en la cuenta y se mezcla: nunca se escribe encima a ciegas
+      const sn = await tx.get(ref), data = sn.exists ? sn.data() : null; let R = null, rr = 0, rs = '';
+      if (data && (data.state || data.stateZ)) { rs = await readRemote(data); try { R = syncNorm(JSON.parse(rs)); } catch { throw Error('ilegible'); } rr = revOf(R, data); }
+      const out = R ? reconcile(b, L, R) : L;
+      if (R && CCTSync.eq(CCTSync.base(syncNorm(out)), CCTSync.base(R))) return {st: R, str: rs, rev: rr}; // la cuenta ya lo tiene
+      out.rev = Math.max(Date.now(), +L.rev || 0, rr + 1); delete out.sb; const str = JSON.stringify(out), body = await packState(str);
+      if ((body.state || body.stateZ).length > CLOUD_MAX) throw Object.assign(Error('grande'), {big: str.length});
+      tx.set(ref, {...body, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); return {st: out, str, rev: out.rev};
+    });
+    if (uid !== mine) return;
+    if (res.rev >= remoteRev) { lastRemote = res.str; remoteRev = res.rev; syncQueue(res.st, sl); } // lo que cambiaste mientras se subía se conserva
+    syncStatus = 'Guardado en tu cuenta · ' + syncSummary();
+  } catch (e) {
+    if (uid !== mine) return;
+    if (e && e.big) { syncStatus = 'Tu configuración es demasiado grande para la nube (' + Math.round(e.big / 1024) + ' KB). Borra algunos trazos del pincel: siguen guardados en este dispositivo.'; if (!cloudPushNow.warned) { cloudPushNow.warned = 1; toast('Tu configuración es muy grande para sincronizar; borra trazos del pincel'); } }
+    else { syncStatus = 'No se pudo guardar en la nube. Se reintentará al próximo cambio.'; setTimeout(() => { if (uid === mine) cloudPush(); }, 15000); }
+  }
   renderAccount();
 }
 function cloudPush() {
   if (!uid || !db || !fbUser) return;
   clearTimeout(pushTimer); pushTimer = setTimeout(cloudPushNow, 1200);
 }
+window.addEventListener('online', () => { cloudPush(); if (lsGet(scrBaseKey() || '') != null) pushScripts(); }); // volvió la conexión: sube lo pendiente
 // al cerrar o mandar la pestaña a segundo plano (móvil) se sube de inmediato lo pendiente, sin esperar el retardo
 /* Botón del logo VORTEX: guarda TODO ahora mismo (gráficos, ajustes, lista, indicadores, scripts, alertas) en este dispositivo y en la cuenta,
    baja lo más nuevo de la cuenta y vuelve a cargar velas, precios y conexión en vivo (útil si el celular se quedó trabado). El guardado automático sigue igual. */
@@ -7856,9 +7856,9 @@ async function forceSync(remote) { // remote = lo pidió otro dispositivo con el
       if (!online) msg = 'Sin conexión: guardado en este dispositivo, se subirá a tu cuenta al volver';
       else {
         await cloudPushNow(true); // sube (y mezcla con lo más nuevo de la cuenta si otro dispositivo guardó algo)
-        const sref = db.doc(`users/${uid}/data/scripts`), local = JSON.stringify(userScripts());
-        if (local !== scriptsRemote) { await sref.set({items: await packStr(local), updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); scriptsRemote = local; } // scripts nuevos o borrados aquí
-        else { const sn = await sref.get({source: 'server'}), str = sn.exists ? await unpackStr(sn.data().items) : ''; if (str && str !== scriptsRemote) { const arr = JSON.parse(str); if (Array.isArray(arr)) { scriptsRemote = str; scripts = withCatalog(arr); saveScriptsLocal(); renderScripts(); } } } // sin cambios locales: se baja lo de la cuenta
+        const sref = db.doc(`users/${uid}/data/scripts`);
+        if (JSON.stringify(userScripts()) !== scriptsRemote) await scriptsPushNow(); // scripts nuevos o borrados aquí
+        else { const sn = await sref.get({source: 'server'}), str = sn.exists && sn.data().items ? await unpackStr(sn.data().items) : ''; if (str && str !== scriptsRemote) scriptsTake(str, scrBase()); } // sin cambios locales: se baja lo de la cuenta
         const okCloud = !/^No se pudo/.test(syncStatus);
         if (okCloud && !remote) { try { forceSeen = Date.now(); await db.doc(CLOUD_DOC(uid)).set({force: {at: forceSeen, by: DEV_ID}}, {merge: true}); } catch {} } // señal: los demás dispositivos abiertos guardan lo suyo (se mezcla, no se pisa) y se actualizan
         msg = !okCloud ? 'No se pudo guardar en la nube; sigue guardado en este dispositivo' : remote ? 'Guardado y actualizado (lo pidió otro dispositivo) ✓' : 'Guardado y actualizado en todos tus dispositivos abiertos ✓';
@@ -7960,7 +7960,7 @@ if (isDesktop()) onLayoutChange();
 fetchTicker(); loadCandles(); initCloud(); if (!PANE) refreshPop();
 
 /* Solo para pruebas automáticas: se activa añadiendo ?cct_debug=1 a la dirección */
-if (/[?&]cct_debug=1/.test(location.search)) window.CCT_DEBUG = {applyState, save, setDrawings, pickTool, get FB() { return FB; }, get FAVS() { return FAVS; }, get state() { return state; }, get drawTool() { return drawTool; }, get geo() { return geo; }, toggleFav, handlesOf, cancelTool, select: id => { selectedId = id; updateDrawUI(); render(); }, get view() { return {pan, visible}; }, getDrawings, hitTest, groupOf, TOOL_GROUPS, ONEPT, THREEPT, MULTI, DOPT, addCopy, isCopy, stdName, sp, calcExtra, scheduleRender, sanStdParams, newTab, switchTab, closeSheet, get ind() { return ind; }, setState: o => { state = o; }, setIbCat: c => { ibCat = c; }};
+if (/[?&]cct_debug=1/.test(location.search)) window.CCT_DEBUG = {addScript, userScripts, selectSymbol, syncNorm, applyState, save, setDrawings, pickTool, get FB() { return FB; }, get FAVS() { return FAVS; }, get state() { return state; }, get drawTool() { return drawTool; }, get geo() { return geo; }, toggleFav, handlesOf, cancelTool, select: id => { selectedId = id; updateDrawUI(); render(); }, get view() { return {pan, visible}; }, getDrawings, hitTest, groupOf, TOOL_GROUPS, ONEPT, THREEPT, MULTI, DOPT, addCopy, isCopy, stdName, sp, calcExtra, scheduleRender, sanStdParams, newTab, switchTab, closeSheet, get ind() { return ind; }, setState: o => { state = o; }, setIbCat: c => { ibCat = c; }};
 
 /* ───────── Puente para el Screener (screener.js) ───────── */
 window.CCT_switchView = id => switchView(id);

@@ -7,10 +7,15 @@ test('varias listas de seguimiento: saneado, sincronización y botón «Listas»
   assert.match(app, /wlists: \[\], wlCur: ''/);                       // valores por defecto
   assert.match(app, /o\.wlists = wl; o\.wlCur = /);                     // saneado
   assert.match(app, /K_SKIP = new Set\(\[[^\]]*'wlists', 'wlCur'/);    // viajan con la lista (listRev), no por partes
-  assert.match(app, /const sameList = \(L\.wlCur \|\| ''\) === \(remote\.wlCur \|\| ''\)/); // no se mezclan monedas de listas distintas
   assert.match(app, /function wlSwitch\(id\)/);
   assert.match(app, /id = 'wlListsBtn'/);
   assert.match(app, /!o\.symbols\.length && !o\.wlists\.length/);       // una lista nueva puede quedar vacía
+});
+
+test('dos aparatos en listas distintas: las monedas de una lista no pasan a la otra', () => {
+  const S = require('../sync-core.js'), l = (id, ...symbols) => ({id, name: id, symbols, groups: [], symGroup: {}, symColor: {}}), st = (cur, a, b, rev) => ({wlists: [l('a', ...a), l('b', ...b)], wlCur: cur, ...l('', ...(cur === 'a' ? a : b)), listRev: rev, tabs: []});
+  const base = st('a', ['BTC'], ['EUR'], 1), uno = st('a', ['BTC', 'SOL'], ['EUR'], 2), dos = st('b', ['BTC'], ['EUR', 'GBP'], 3);
+  for (const m of [S.merge(S.base(base), uno, dos), S.merge(S.base(base), dos, uno)]) { const of = id => m.wlists.find(x => x.id === id).symbols; assert.deepEqual(of('a'), ['BTC', 'SOL']); assert.deepEqual(of('b'), ['EUR', 'GBP']); assert.deepEqual(m.symbols, of(m.wlCur)); }
 });
 
 test('niveles exactos en los ajustes de cada herramienta', () => {
