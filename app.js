@@ -6771,6 +6771,7 @@ const codeDraft = new Map();
 window.CCT_atlasHost = {main: !PANE, img: b => symIcon(b), list: () => state.symbols.slice(), uid: () => (fbUser && fbUser.uid) || '',
   can: () => !!((scripts.find(x => x.id === 'cat:nova-atlas') || {}).code),
   async doc(id) { if (PANE || !db || !fbUser) return null; const sn = await db.collection('pro').doc(id).get(); return sn.exists ? sn.data() : null; },
+  async candles(key, tf) { const ms = {'1h': 36e5, '4h': 144e5}[tf]; return (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); }, // solo velas cerradas
   async calc(key, tf) { // corre Atlas sobre otra moneda o temporalidad, solo con velas cerradas
     const code = (scripts.find(x => x.id === 'cat:nova-atlas') || {}).code, ms = {'1h': 36e5, '4h': 144e5}[tf]; if (!code || !ms) return null;
     const cs = (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); if (cs.length < 260) return null;
