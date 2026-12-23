@@ -74,6 +74,16 @@
     if (T.k === 'rango') { const z = `${px(T.bot)} y ${px(T.top)}`; if (P.k === 'preparar') P.s += ` Ojo: sigue dentro del rango entre ${z}.`; else if (d.reg === 0) { P.s = `Lleva ${T.n} velas en rango entre ${z}. Hasta que salga, no hay ventaja.`; P.m = `rango ${px(T.bot)} – ${px(T.top)}`; } }
     else if (P.k === 'esperar' && d.reg === 0) { P.s = T.k === 'pausa' ? `Pausa dentro de una tendencia ${w}. Espera a que la IA vea que retoma.` : T.k === 'tendencia' ? `El precio viene en tendencia ${w}, pero la IA ve que pierde fuerza.` : 'No hay rango ni tendencia clara. Sin ventaja por ahora.'; P.m = T.k === 'mixto' ? 'sin dirección clara' : T.k === 'pausa' ? `pausa en tendencia ${w}` : `tendencia ${w} sin fuerza`; }
     return P; }
+  /* Lectura de la zona más cercana: si rebota va para un lado, si rompe para el otro. Se confirma con cierres, no con la mecha.
+     Es información de la zona, NO una señal de Atlas: en la prueba de 2022–2026 no le ganó a las reglas de plan(), por eso no abre operaciones, avisos ni marcador.
+     cs = velas cerradas. e: lejos | cerca | toca | rebote | ruptura */
+  function reaction(d, cs) {
+    const n = cs.length, a = d.atr, c = n ? cs[n - 1].c : NaN; if (n < 12 || !(a > 0)) return null; const L = [[d.S1, 1], [d.R1, -1]].filter(x => fin(x[0])); if (!L.length) return null; const ctx = (d.mayor || 0) + (d.btc || 0), mk = (lv, s, e, dir) => ({lv, s, e, dir: dir || 0, reb: lv + s * .25 * a, rup: lv - s * .15 * a, tarde: lv - s * 1.15 * a, fr: s * ctx >= 0, fp: -s * ctx >= 0});
+    for (const [lv, s] of L) { // recién rota: el nivel quedó del otro lado (el soporte roto ya es resistencia, y al revés)
+      const q = -s, lado = i => q * (cs[i].c - lv); if (lado(n - 1) < -.15 * a && lado(n - 1) > -1.15 * a) for (let j = n - 2; j >= n - 4; j--) if (lado(j) > 0 && lado(j - 1) > 0) return mk(lv, q, 'ruptura', -q); }
+    const [lv, s] = L.sort((x, y) => Math.abs(x[0] - c) - Math.abs(y[0] - c))[0]; let t = -1; for (let j = n - 1; j >= n - 8; j--) if (s * ((s > 0 ? cs[j].l : cs[j].h) - lv) <= .2 * a) { t = j; break; }
+    if (t >= 0) { for (let j = Math.max(1, t); j < n; j++) { const x = cs[j]; if (s * (x.c - x.o) > 0 && s * (x.c - lv) > .25 * a && s * (x.c - (s > 0 ? cs[j - 1].h : cs[j - 1].l)) > 0 && n - 1 - j <= 2 && s * (c - lv) <= 1.5 * a) return mk(lv, s, 'rebote', s); } if (s * (c - lv) <= .6 * a) return mk(lv, s, 'toca'); }
+    return mk(lv, s, Math.abs(c - lv) <= 1.5 * a ? 'cerca' : 'lejos'); }
   /* Qué falta para entrar. Son las MISMAS condiciones de plan(), una por una; aquí no se inventa ninguna regla.
      Gatillo: que una vela cierre pasando la zona, o que retome a favor tras un retroceso. */
   function setup(d, o) {
@@ -117,5 +127,5 @@
   function news(prev, rows, tf) { const by = new Map((prev || []).map(r => [r.s + r.tf, r])), out = []; for (const r of rows) { const p = by.get(r.s + r.tf); if (r.k === 'entrar' && r.v < 1) out.push({s: r.s, tf, e: 'in', d: r.d, x: `Entrar ${r.d > 0 ? 'long' : 'short'} en ${px(r.c)}, stop ${px(r.stp)}${r.a > 0 && tf === '1h' ? ', 4h coincide' : ''}`}); else if (p && p.t < r.t && p.stp != null && r.stp == null) out.push({s: r.s, tf, e: 'out', d: p.d, x: `Salir del ${(p.ent < p.stp) ? 'short' : 'long'} (entró en ${px(p.ent)}, va en ${px(r.c)})`}); else if (r.casi && p && p.t < r.t && !p.casi && p.k !== 'preparar') out.push({s: r.s, tf, e: 'pr', d: r.casi, x: `Casi lista para ${r.casi > 0 ? 'long' : 'short'}: solo falta que cierre ${r.casi > 0 ? 'arriba' : 'abajo'} de ${px(r.casi > 0 ? r.R1 : r.S1)} o que retome tras un retroceso`});
       else if (r.T) { const v = r.T.ev; if (v) out.push({s: r.s, tf, e: 'rg', d: v.d, x: v.e === 'sale' ? `Salió del rango hacia ${v.d > 0 ? 'arriba' : 'abajo'}, confirmado con 2 cierres ${v.d > 0 ? 'sobre' : 'bajo'} ${px(v.lv)}` : `La salida hacia ${v.d > 0 ? 'arriba' : 'abajo'} falló: regresó al rango`}); }
       else if (p && p.t < r.t && p.reg === 0 && r.reg !== 0) out.push({s: r.s, tf, e: 'rg', d: r.reg, x: `Salió del rango hacia ${r.reg > 0 ? 'arriba' : 'abajo'}`}); } return out; }
-  return {territory, view, setup, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
+  return {territory, view, setup, reaction, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
 });
