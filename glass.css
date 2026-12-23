@@ -999,10 +999,11 @@ body.pane #chartView .chart-bar{margin-bottom:0}
 .ib-cats button:hover{background:rgba(255,255,255,.04);color:var(--text)}
 .ib-cats button.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text)}
 .ib-cats button.on svg{color:var(--accent)}.ib-cats button.on em{background:var(--accent);color:#fff}
-.ib-list{flex:1;min-width:0;overflow:auto;padding-right:4px;scrollbar-width:thin}
+.ib-list{flex:1;min-width:0;overflow:auto;padding-right:4px;scrollbar-width:thin;overscroll-behavior:contain;contain:strict}
+.ib-list>.ib-card{content-visibility:auto;contain-intrinsic-size:auto 56px}.ib-list>.ib-card.pic{contain-intrinsic-size:auto 71px}.ib-list>.ib-card.mine{contain-intrinsic-size:auto 120px}.ib-list>.nova-card{content-visibility:auto;contain-intrinsic-size:auto 224px}@media(max-width:719px){.ib-list>.ib-card,.ib-list>.ib-card.pic{contain-intrinsic-size:auto 94px}.ib-list>.nova-card{contain-intrinsic-size:auto 250px}} /* lo que no se ve no se calcula ni se pinta */
 .ib-sec{margin:14px 4px 6px;font-size:10.5px;font-weight:750;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted)}
 .ib-sec:first-child{margin-top:2px}
-.ib-card{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:6px;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.025);transition:border-color .2s,background .2s}
+.ib-card{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:6px;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.025)}
 .ib-card:hover{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
 .ib-card.on{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .ib-card .ind-art{flex:none;display:grid;place-items:center;width:46px;height:34px;border-radius:9px;background:rgba(0,0,0,.25)}
@@ -1666,11 +1667,16 @@ html.vx-lite :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(
 /* categoría «Nova Nexus ©» del explorador de indicadores: fondo de galaxia delicado, como el botón de Liquidaciones */
 /* «Pro de VORTEX» solo lleva la galaxia mientras está bloqueado; con Plus o Infinity queda como botón normal con su estrella amarilla */
 :is(.ib-cats [data-ibcat="nova"],body:not([data-tier="plus"],[data-tier="infinity"]) .ib-cats [data-ibcat="pro"]){position:relative;color:#ece8fb!important;border:1px solid rgba(167,139,250,.22)!important;
-  background-color:#0a0a16!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='12' cy='9' r='.6' opacity='.6'/%3E%3Ccircle cx='58' cy='29' r='.5' opacity='.4'/%3E%3Ccircle cx='96' cy='13' r='.65' fill='%23d6ccff' opacity='.55'/%3E%3Ccircle cx='80' cy='34' r='.45' opacity='.35'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(80% 140% at 10% 0%,rgba(124,77,255,.2),transparent 65%),radial-gradient(70% 140% at 100% 100%,rgba(56,96,200,.14),transparent 68%)!important;
-  background-size:120px 40px,100% 100%,100% 100%!important;background-repeat:repeat,no-repeat,no-repeat!important;animation:gxDrift2 40s linear infinite}
+  background-color:#0a0a16!important;background-image:radial-gradient(80% 140% at 10% 0%,rgba(124,77,255,.2),transparent 65%),radial-gradient(70% 140% at 100% 100%,rgba(56,96,200,.14),transparent 68%)!important;
+  background-size:100% 100%!important;background-repeat:no-repeat!important;overflow:hidden;isolation:isolate}
+/* las estrellas van en su propia capa y solo se deslizan: las mueve la tarjeta gráfica (antes se volvía a pintar el botón en cada cuadro) */
+:is(.ib-cats [data-ibcat="nova"],body:not([data-tier="plus"],[data-tier="infinity"]) .ib-cats [data-ibcat="pro"])::before{content:'';position:absolute;z-index:-1;inset:0 -120px 0 0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='12' cy='9' r='.6' opacity='.6'/%3E%3Ccircle cx='58' cy='29' r='.5' opacity='.4'/%3E%3Ccircle cx='96' cy='13' r='.65' fill='%23d6ccff' opacity='.55'/%3E%3Ccircle cx='80' cy='34' r='.45' opacity='.35'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 40px repeat;animation:gxDrift2 40s linear infinite}
+.ib-list .gx-lock{animation:none!important}
 .ib-cats [data-ibcat="nova"] svg{color:#c9b6ff}.ib-cats button[data-ibcat="pro"] svg{color:#ffd666}.light body[data-tier]:is([data-tier="plus"],[data-tier="infinity"]) .ib-cats button[data-ibcat="pro"] svg,body.light:is([data-tier="plus"],[data-tier="infinity"]) .ib-cats button[data-ibcat="pro"] svg{color:#d99a00}body:is([data-tier="plus"],[data-tier="infinity"]) .ib-lockt{display:none}
 :is(.ib-cats [data-ibcat="nova"].on,body:not([data-tier="plus"],[data-tier="infinity"]) .ib-cats [data-ibcat="pro"].on){border-color:rgba(196,181,253,.45)!important;box-shadow:0 0 12px rgba(139,92,246,.18)}
-@keyframes gxDrift2{to{background-position:-120px 0,0 0,0 0}}
+@keyframes gxDrift2{to{transform:translateX(-120px)}}
+html.vx-lite .ib-cats [data-ibcat]::before{animation:none!important}
+@media (prefers-reduced-motion:reduce){.ib-cats [data-ibcat]::before{animation:none!important}}
 
 .pl-col.want{box-shadow:0 0 0 2px #b79cff inset,0 0 24px rgba(139,92,246,.25)}
 

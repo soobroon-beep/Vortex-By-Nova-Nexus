@@ -1925,7 +1925,7 @@ function flushTrades() {
    según lo que tarden: así el hilo no se satura y el gráfico nunca se queda «a tirones». Una vela nueva sí recalcula al instante. */
 let rcAt = 0, rcCost = 0, rcTimer = 0;
 function recalcSoon(force) {
-  const now = performance.now(), gap = Math.min(3000, Math.max(300, rcCost * 4));
+  const now = performance.now(), gap = Math.min(3000, Math.max(uiBusy() ? 800 : 300, rcCost * 4));
   if (force || now - rcAt >= gap) { clearTimeout(rcTimer); rcTimer = 0; const t0 = performance.now(); recalc(); rcCost = performance.now() - t0; rcAt = performance.now(); }
   else if (!rcTimer) rcTimer = setTimeout(() => { rcTimer = 0; recalcSoon(true); scheduleRender(); }, gap - (now - rcAt));
 }
@@ -1941,7 +1941,7 @@ function liveGlideStart(k, last) {
   const step = now => { if (liveGlide !== L) return; const n = candles.length; if (!n || candles[n - 1].t !== L.t) { liveGlide = null; return; }
     const p = Math.max(0, Math.min(1, (now - L.t0) / D)), e = 1 - Math.pow(1 - p, 3); // nunca negativo: en equipos lentos «now» puede ser anterior a t0 y el precio se disparaba
     if (p >= 1) { candles[n - 1] = L.k; liveGlide = null; recalcSoon(); try { updateChartHeader(); } catch {} } else { candles[n - 1] = {...L.k, c: L.from + (L.to - L.from) * e}; L.raf = requestAnimationFrame(step); }
-    render(); };
+    if (uiBusy()) scheduleRender(); else render(); };
   L.raf = requestAnimationFrame(step); return true;
 }
 function applyKline(k) {
@@ -2256,7 +2256,7 @@ const indicatorRowsOld = () => { document.body.dataset.indtab = indTab; return i
   : catalogCards() + pineSection()); };
 document.addEventListener('change', e => { const s = e.target.closest('[data-pine-pane]'); if (!s) return; const p = state.pine.find(x => x.sid === s.dataset.pinePane); if (!p) return; if (s.value) p.pane = s.value; else delete p.pane; save(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); scheduleRender(); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-indtab]'); if (!t) return; indTab = t.dataset.indtab; renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); });
-function renderIndicators() { const l = $('#indicatorList'); if (l) { const sc = l.querySelector('.ib-list'), y = sc ? sc.scrollTop : 0; l.innerHTML = indicatorRows(); const n = l.querySelector('.ib-list'); if (n) n.scrollTop = y; } }
+function renderIndicators() { const l = $('#indicatorList'); if (l && !l.offsetParent) { if (l.firstChild) l.textContent = ''; return; } if (l) { /* la vista antigua está escondida: no se arma una segunda lista que nadie ve */ const sc = l.querySelector('.ib-list'), y = sc ? sc.scrollTop : 0; l.innerHTML = indicatorRows(); const n = l.querySelector('.ib-list'); if (n) n.scrollTop = y; } }
 
 /* ───────── Explorador de indicadores (por categorías, con buscador) ───────── */
 const IB_CATS = [['active', 'En el gráfico', '<path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/>'],
@@ -2293,7 +2293,7 @@ const ibBy = o => `<span class="ib-by"><button type="button" data-ib-by="${esc(o
 function ibCard(it) {
   const tog = (attr, on, t) => `<button class="toggle ${on ? 'on' : ''}" ${attr} aria-label="${esc(t)}" aria-pressed="${!!on}"></button>`;
   if (it.kind === 'std') return `<div class="ib-card ${it.on ? 'on' : ''}"${it.key === 'liqmap' ? ' data-pl="inf"' : PLUS_IND.includes(it.key) ? ' data-pl="plus"' : ''}>${indArt(it.key, it.col)}<div class="ib-t"><b>${esc(it.title)}${it.premium ? ' <span class="prem-tag"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>PRO</span>' : ''}</b><small>${esc(it.desc)}</small></div><div class="ib-act">${it.copyable ? `<button class="ib-ib ib-copy" data-std-copy="${it.key}" title="Agregar otra ${esc(COPYABLE[it.key])} al gráfico" aria-label="Agregar otra ${esc(COPYABLE[it.key])}">${I('plus', 15)}</button>` : ''}${STD_SCHEMA[it.key] ? `<button class="ib-ib" data-std-set="${it.key}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${codeBtn('std', it.key, it.title)}${tog(`data-ind="${it.key}"`, it.on, it.title)}</div></div>`;
-  if (it.kind === 'free') return `<div class="ib-card ${it.on ? 'on' : ''}"${PLUS_FREE.includes(it.key) ? ' data-pl="plus"' : ''}>${it.pic ? `<span class="ib-pic"><img src="oss/p/${esc(it.key)}.webp" alt="" loading="lazy" decoding="async" width="88" height="50"></span>` : indArt(it.art, it.col)}<div class="ib-t"><b>${esc(it.title)}</b><small>${esc(it.desc)}</small>${it.oss ? ibBy(it.oss) : ''}</div><div class="ib-act">${it.p ? `<button class="ib-ib" data-pine-set="${it.sid}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${codeBtn('pine', it.sid, it.title)}${tog(`data-free="${it.key}"`, it.on, it.title)}</div></div>`;
+  if (it.kind === 'free') return `<div class="ib-card${it.pic ? ' pic' : ''} ${it.on ? 'on' : ''}"${PLUS_FREE.includes(it.key) ? ' data-pl="plus"' : ''}>${it.pic ? `<span class="ib-pic"><img src="oss/p/${esc(it.key)}.webp" alt="" loading="lazy" decoding="async" width="88" height="50"></span>` : indArt(it.art, it.col)}<div class="ib-t"><b>${esc(it.title)}</b><small>${esc(it.desc)}</small>${it.oss ? ibBy(it.oss) : ''}</div><div class="ib-act">${it.p ? `<button class="ib-ib" data-pine-set="${it.sid}" aria-label="Ajustes de ${esc(it.title)}">${I('gear', 15)}</button>` : ''}${codeBtn('pine', it.sid, it.title)}${tog(`data-free="${it.key}"`, it.on, it.title)}</div></div>`;
   if (it.kind === 'cat') return catalogCards([it.c]);
   const x = it.x, p = it.p, r = p && pineRes[p.sid]; let st = `${x.lines} líneas · ${Math.max(1, Math.round(x.size / 1024))} KB`;
   if (p && p.on && r && !r.ok) st = `<span class="pine-err">Error${r.error.line ? ' · línea ' + r.error.line : ''}: ${esc(r.error.msg)}</span>`;
@@ -2304,20 +2304,40 @@ function ibCard(it) {
     <div class="ib-btns">${p ? `<button class="ib-pill" data-pine-set="${x.id}">${I('gear', 13)} Ajustes</button><button class="ib-pill" data-pine-del="${x.id}">Quitar del gráfico</button>` : `<button class="ib-pill main" data-pine-add="${x.id}">＋ Al gráfico</button>`}${bad ? `<button class="ib-pill warn" data-pine-conv="${x.id}">${I('wrench', 13)} Convertir de nuevo</button>` : ''}${codeOk('pine', x.id) ? `<button class="ib-pill" data-code="${x.id}">${ibIc(IC_CODE).replace(/17/g, '13')} Código</button>` : ''}<button class="ib-pill del" data-ib-del="${x.id}" aria-label="Eliminar ${esc(x.name)}">${I('trash', 13)}</button></div></div>${p ? `<div class="ib-act">${tog(`data-pine-tog="${x.id}"`, p.on, x.name)}</div>` : ''}</div>`;
 }
 const isProItem = it => (it.kind === 'std' && (it.key === 'liqmap' || PLUS_IND.includes(it.key))) || (it.kind === 'free' && PLUS_FREE.includes(it.key)); // pestaña «Pro»: los indicadores premium que no son Nova Nexus
-/* Con cientos de indicadores, la lista pinta 60 y agrega más al acercarse al final (abrir el panel sigue siendo inmediato) */
-const IB_STEP = 60; let ibMax = IB_STEP;
+/* Con cientos de indicadores, la lista pinta 40 y agrega más al acercarse al final (abrir el panel sigue siendo inmediato) */
+const IB_STEP = 40; let ibMax = IB_STEP, ibAll = null; // ibAll: lista completa que se está paginando (para agregar solo lo que sigue)
 const ibMore = left => left > 0 ? `<button class="ib-more" data-ib-more="1">Mostrar más (${left})</button>` : '';
-const ibPage = a => a.slice(0, ibMax).map(ibCard).join('') + ibMore(a.length - ibMax);
+const ibPage = a => (ibAll = a, a).slice(0, ibMax).map(ibCard).join('') + ibMore(a.length - ibMax);
 const IB_OSS = '<a class="ib-oss" href="oss-creditos.txt" target="_blank" rel="noopener">Autores y licencias de los indicadores de código abierto</a>';
 function ibFind(all, q) { // todas las palabras, en cualquier orden; primero los que las traen en el nombre
   const w = q.split(/\s+/).filter(Boolean), out = [];
   for (const it of all) { const t = ibNorm(it.title); if (w.every(x => t.includes(x))) { out.push([t.startsWith(q) ? 0 : 1, it]); continue; } const f = t + ' ' + ibNorm(it.desc + ' ' + (it.kw || '') + (it.oss ? ' ' + it.oss.author : '')); if (w.every(x => f.includes(x))) out.push([2, it]); }
   return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
-function ibGrow(l) { if (!l || !l.querySelector('.ib-more')) return; ibMax += IB_STEP; const y = l.scrollTop; l.innerHTML = ibList(); l.scrollTop = y; }
-document.addEventListener('scroll', e => { const l = e.target; if (l && l.classList && l.classList.contains('ib-list') && l.scrollTop + l.clientHeight > l.scrollHeight - 700) ibGrow(l); }, {capture: true, passive: true});
+/* La lista NUNCA se vuelve a crear entera mientras está abierta: antes, cada recálculo de un indicador con el precio en vivo (y cada tramo nuevo al bajar)
+   la destruía y la armaba otra vez, con sus imágenes, y por eso se trababa al desplazarse. ibPut compara tarjeta por tarjeta y cambia solo la que cambió. */
+const ibKids = html => { const t = document.createElement('template'); t.innerHTML = html; return [...t.content.children]; };
+function ibPut(l, html) {
+  if (l._h === html && l._k && l._k.length === l.children.length) return;
+  const nw = ibKids(html), k = nw.map(x => x.outerHTML), old = l._k; l._h = html; l._k = k;
+  if (!old || old.length !== l.children.length) { l.replaceChildren(...nw); return; }
+  const cur = [...l.children];
+  if (old.length === k.length) { nw.forEach((x, i) => { if (old[i] === k[i]) return; const c = cur[i];
+    if (!/^(ib-card|nova-card)/.test(x.className) || c.tagName !== x.tagName || c.dataset.pl !== x.dataset.pl) { c.replaceWith(x); return; }
+    const gx = ['gx-lock', 'gx-hide'].filter(q => c.classList.contains(q)); c.className = x.className; if (gx.length) c.classList.add(...gx); c.replaceChildren(...x.childNodes); }); return; } // la misma caja con contenido nuevo: conserva su alto y la lista no brinca
+  let i = 0, a = old.length, b = k.length; while (i < a && i < b && old[i] === k[i]) i++; while (a > i && b > i && old[a - 1] === k[b - 1]) { a--; b--; }
+  const ref = cur[a] || null; for (let j = i; j < a; j++) cur[j].remove(); for (let j = i; j < b; j++) l.insertBefore(nw[j], ref);
+}
+const ibFresh = l => { l._k = null; ibPut(l, ibList()); l.scrollTop = 0; }; // otra categoría, filtro o búsqueda: desde arriba
+function ibGrow(l) { // agrega solo las tarjetas que siguen
+  const m = l && l.querySelector('.ib-more'); if (!m) return; const from = ibMax; ibMax += IB_STEP; const i = l._k ? [...l.children].indexOf(m) : -1;
+  if (!ibAll || i < 0 || l._k.length !== l.children.length) { ibPut(l, ibList()); return; }
+  const nw = ibKids(ibAll.slice(from, ibMax).map(ibCard).join('') + ibMore(ibAll.length - ibMax)); l._k.splice(i, 1, ...nw.map(x => x.outerHTML)); l._h = ''; m.replaceWith(...nw);
+}
+document.addEventListener('scroll', e => { const l = e.target; if (l && l.classList && l.classList.contains('ib-list') && l.scrollTop + l.clientHeight > l.scrollHeight - 1400) ibGrow(l); }, {capture: true, passive: true});
 document.addEventListener('click', e => { const b = e.target.closest('[data-ib-more]'); if (b) ibGrow(b.closest('.ib-list')); });
 function ibList() {
+  ibAll = null;
   const all = ibItems(), q = ibNorm(ibQ).trim(), sec = (t, a) => a.length ? `<div class="ib-sec">${t}</div>${a.map(ibCard).join('')}` : '';
   if (q) { const hit = ibFind(all, q); return hit.length ? `<div class="ib-sec">${hit.length} resultado${hit.length === 1 ? '' : 's'}</div>` + ibPage(hit) : `<div class="ib-empty">Nada coincide con «${esc(ibQ)}».<br>¿Lo tienes en TradingView? Importa su código Pine y se convierte aquí.</div>`; }
   if (ibCat === 'pro') return `<div class="ib-sec">Pro de VORTEX<span class="ib-lockt"> · se desbloquean con Plus</span></div>` + all.filter(isProItem).map(ibCard).join('');
@@ -2328,22 +2348,26 @@ function ibList() {
   if (ibCat === 'mine') { const m = all.filter(it => it.kind === 'mine'); return `<div class="ib-import"><div><b>Importa tus indicadores de TradingView</b><small>Pega el código Pine o sube el archivo: se convierte, se prueba en tus velas y se corrige solo si hace falta. Queda guardado en tu cuenta con su imagen.</small></div><div class="ib-btns"><button class="ib-pill main" data-pine-new="1">${I('clipboard', 13)} Pegar código</button><button class="ib-pill" data-ib-file="1">Subir archivo .pine</button></div></div>` + (m.length ? m.map(ibCard).join('') : '<div class="ib-empty">Aún no tienes scripts propios.</div>'); }
   return ibPage(all.filter(it => it.cat === ibCat));
 }
+const ibCounts = () => { const all = ibItems(); return c => c === 'pro' ? all.filter(isProItem).length : c === 'active' ? all.filter(i => i.on).length : c === 'com' ? all.filter(ibIsCom).length : c === 'free' ? all.filter(ibOwn).length : all.filter(i => i.cat === c).length; };
 function indBrowser() {
-  const all = ibItems(), n = c => c === 'pro' ? all.filter(isProItem).length : c === 'active' ? all.filter(i => i.on).length : c === 'com' ? all.filter(ibIsCom).length : c === 'free' ? all.filter(ibOwn).length : all.filter(i => i.cat === c).length;
+  const n = ibCounts();
   return `<div class="ib"><div class="ib-top"><label class="ib-search">${ibIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input id="ibQ" type="search" placeholder="Buscar indicador…" autocomplete="off" value="${esc(ibQ)}"></label><button class="ib-new alt" data-code-open="1" title="Editor de código">${ibIc(IC_CODE)}<span>Editor</span></button><button class="ib-new" data-pine-new="1">${ibIc('<path d="M12 5v14M5 12h14"/>')}<span>Importar Pine</span></button></div>
     <div class="ib-main"><nav class="ib-cats" aria-label="Categorías">${IB_CATS.filter(c => !IB_SUB.includes(c[0])).map(([k, t, ic]) => `<button data-ibcat="${k}" class="${ibCat === k && !ibQ ? 'on' : ''}">${ibIc(ic)}<span>${t}</span><em>${n(k)}</em></button>`).join('')}</nav><div class="ib-list">${ibList()}</div></div></div>`;
 }
-document.addEventListener('input', e => { if (e.target.id !== 'ibQ') return; ibQ = e.target.value; ibMax = IB_STEP; const l = e.target.closest('.ib').querySelector('.ib-list'); if (l) { l.innerHTML = ibList(); l.scrollTop = 0; } e.target.closest('.ib').querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', !ibQ && b.dataset.ibcat === ibCat)); });
+document.addEventListener('input', e => { if (e.target.id !== 'ibQ') return; ibQ = e.target.value; ibMax = IB_STEP; const l = e.target.closest('.ib').querySelector('.ib-list'); if (l) ibFresh(l); e.target.closest('.ib').querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', !ibQ && b.dataset.ibcat === ibCat)); });
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-ibcom]'); if (g) { ibCom = g.dataset.ibcom; ibMax = IB_STEP; const l = g.closest('.ib-list'), x = g.parentNode.scrollLeft; l.innerHTML = ibList(); l.scrollTop = 0; l.querySelector('.ib-chips').scrollLeft = x; return; }
+  const g = e.target.closest('[data-ibcom]'); if (g) { ibCom = g.dataset.ibcom; ibMax = IB_STEP; const l = g.closest('.ib-list'), x = g.parentNode.scrollLeft; ibFresh(l); l.querySelector('.ib-chips').scrollLeft = x; return; }
   const by = e.target.closest('[data-ib-by]'); if (by) { const box = by.closest('.ib'), qi = box && box.querySelector('#ibQ'); if (qi) { qi.value = by.dataset.ibBy; qi.dispatchEvent(new Event('input', {bubbles: true})); } return; }
-  const c = e.target.closest('[data-ibcat]'); if (c) { ibCat = c.dataset.ibcat; ibPicked = true; ibQ = ''; ibMax = IB_STEP; const box = c.closest('.ib'); const qi = box.querySelector('#ibQ'); if (qi) qi.value = ''; box.querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', b === c)); const l = box.querySelector('.ib-list'); l.innerHTML = ibList(); l.scrollTop = 0; return; }
+  const c = e.target.closest('[data-ibcat]'); if (c) { ibCat = c.dataset.ibcat; ibPicked = true; ibQ = ''; ibMax = IB_STEP; const box = c.closest('.ib'); const qi = box.querySelector('#ibQ'); if (qi) qi.value = ''; box.querySelectorAll('[data-ibcat]').forEach(b => b.classList.toggle('on', b === c)); ibFresh(box.querySelector('.ib-list')); return; }
   const f = e.target.closest('[data-free]'); if (f) { const sid = 'free:' + f.dataset.free, p = state.pine.find(x => x.sid === sid); if (p) { if (!p.on && pineFull()) return; p.on = !p.on; } else { if (pineFull()) return; state.pine.push({sid, on: true, inputs: {}}); } save(); countIndicators(); pineKey = ''; schedulePine(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); scheduleRender(); return; }
   const cv = e.target.closest('[data-pine-conv]'); if (cv) { const x = scripts.find(y => y.id === cv.dataset.pineConv); if (x && window.CCTConvert) { closeSheet(); if (!candles.length) { toast('Abre un gráfico y espera a que carguen las velas'); return; } CCTConvert.open(x.code, x.name, {replaceId: x.id}); } return; }
   const fl = e.target.closest('[data-ib-file]'); if (fl) { $('#scriptFile').click(); return; }
   const d = e.target.closest('[data-ib-del]'); if (d) { const x = scripts.find(y => y.id === d.dataset.ibDel); if (x) vxAsk({title: '¿Eliminar este indicador?', text: `«${x.name}» se quita de tus indicadores.`, ok: 'Eliminar', danger: true, always: true}).then(y => { if (!y) return; scripts = scripts.filter(y2 => y2.id !== x.id); state.pine = state.pine.filter(q => q.sid !== x.id); delete pineRes[x.id]; save(); saveScripts(); renderScripts(); countIndicators(); scheduleRender(); ibRefresh(); }); }
 });
-function ibRefresh() { const sl = $('#sheetList'); if (sheetMode !== 'indicators' || !sl || !$('#sheet').classList.contains('open')) return; const l = sl.querySelector('.ib-list'), y = l ? l.scrollTop : 0; sl.innerHTML = indBrowser(); const n = sl.querySelector('.ib-list'); if (n) n.scrollTop = y; }
+function ibRefresh() { const sl = $('#sheetList'); if (sheetMode !== 'indicators' || !sl || !$('#sheet').classList.contains('open')) return; const l = sl.querySelector('.ib-list'); if (!l) { sl.innerHTML = indBrowser(); return; }
+  const y = l.scrollTop, n = ibCounts(); ibPut(l, ibList()); if (l.scrollTop !== y) l.scrollTop = y; // el buscador conserva lo escrito y el foco
+  sl.querySelectorAll('[data-ibcat]').forEach(b => { const e = b.querySelector('em'), t = String(n(b.dataset.ibcat)); if (e && e.textContent !== t) e.textContent = t; b.classList.toggle('on', !ibQ && b.dataset.ibcat === ibCat); });
+}
 function syncLiqBtn() { const b = $('#liqBtn'); if (!b) return; const on = !!state.indicators.liqmap; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
 { const b = $('#liqBtn'); if (b) b.addEventListener('click', () => { state.indicators.liqmap = !state.indicators.liqmap; if (state.stdHide) delete state.stdHide.liqmap; save(); renderIndicators(); countIndicators(); if (candles.length) { calcNova(); calcExtra(); } scheduleRender(); toast(state.indicators.liqmap ? 'Heatmap de liquidaciones activado (estimado)' : 'Heatmap de liquidaciones apagado'); }); }
 document.addEventListener('click', e => { // «＋» en EMA, SMA, WMA y Bollinger: agrega otra copia con su propia configuración
@@ -2369,9 +2393,9 @@ function openSheet(mode = 'select') {
   $('#sheetTitle').textContent = {add: 'Añadir a seguimiento', tools: 'Herramientas de dibujo', indicators: 'Indicadores', select: 'Seleccionar activo', script: 'Código del script', paste: 'Pegar script de Pine', pine: 'Convertir script de Pine', pineSet: 'Script de Pine', novaSet: 'Nova Nexus'}[mode];
   $('#sheetSearch').style.display = ['tools', 'indicators', 'paste', 'pine', 'pineSet', 'novaSet'].includes(mode) ? 'none' : 'block';
   $('#sheetSearch').value = '';
-  renderSheet(); $('#sheetBackdrop').classList.add('open'); $('#sheet').classList.add('open'); /* primero el contenido y luego la animación: así arranca completa */ if (['add', 'select'].includes(mode)) loadSheetUniverse();
+  uiHold(450); renderSheet(); $('#sheetBackdrop').classList.add('open'); $('#sheet').classList.add('open'); /* primero el contenido y luego la animación: así arranca completa */ if (['add', 'select'].includes(mode)) loadSheetUniverse();
 }
-function closeSheet() { $('#sheetBackdrop').classList.remove('open'); $('#sheet').classList.remove('open'); closeSym(); }
+function closeSheet() { uiHold(350); $('#sheetBackdrop').classList.remove('open'); $('#sheet').classList.remove('open'); closeSym(); }
 /* ───────── Catálogo de herramientas de dibujo (estilo TradingView) ─────────
    Cada grupo = un botón en la barra izquierda (escritorio) y una sección en la hoja «Dibujar» (móvil).
    Herramienta: [clave, nombre, ayuda, icono SVG] */
@@ -2555,7 +2579,7 @@ const saveDopt = () => { try { localStorage.setItem(DOPT_KEY, JSON.stringify(DOP
 const isBrushTool = t => t === 'brush' || t === 'highlighter' || t === 'ghost';
 function renderSheet() {
   const list = $('#sheetList');
-  if (sheetMode === 'indicators') { if (!ibPicked) { ibCat = ibItems().some(it => it.on) ? 'active' : 'com'; ibPicked = true; } list.innerHTML = indicatorRows(); return; }
+  if (sheetMode === 'indicators') { if (!ibPicked) { ibCat = ibItems().some(it => it.on) ? 'active' : 'com'; ibPicked = true; } if ($('#sheet').classList.contains('open') && list.querySelector('.ib-list')) ibRefresh(); else list.innerHTML = indicatorRows(); return; }
   if (sheetMode === 'novaSet') { renderNovaSettings(list); return; }
   if (sheetMode === 'pine') { renderPineEditor(list); return; }
   if (sheetMode === 'pineSet') { renderPineSettings(list); return; }
@@ -4064,7 +4088,15 @@ function inertia(v) { // v en velas/ms; se frena con fricción
     render(); if (Math.abs(v) > .0015) inertiaRaf = requestAnimationFrame(step); else inertiaRaf = 0; };
   inertiaRaf = requestAnimationFrame(step);
 }
-function scheduleRender() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+/* Mientras te desplazas por cualquier lista o panel (Indicadores, noticias, Screener, ajustes…) o se abre una ventana, el gráfico de atrás sigue vivo
+   pero se dibuja unas 5 veces por segundo: el movimiento de la lista va primero. Al soltar, vuelve al instante a su fluidez normal. */
+let uiBusyTo = 0, uiDrawT = 0;
+const uiBusy = () => performance.now() < uiBusyTo && !gest && !pinch, uiHold = ms => { uiBusyTo = Math.max(uiBusyTo, performance.now() + ms); };
+document.addEventListener('scroll', e => { const t = e.target; if (t && t.nodeType === 1 && !(t.closest && t.closest('#chartArea'))) uiHold(160); }, {capture: true, passive: true});
+function scheduleRender() {
+  if (uiBusy()) { if (!uiDrawT && !raf) uiDrawT = setTimeout(() => { uiDrawT = 0; if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }, 200); return; }
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); });
+}
 let g = null, DPX = 1, DPY = 1;
 /* Autoescala suave: al hacer zoom o desplazar, el rango de precios entra y sale de golpe con cada vela y la escala «brincaba» en cada cuadro
    (las velas parecían parpadear). Ahora el rango se acerca al nuevo con una curva suave y muy rápida (~70 ms), igual que en las plataformas profesionales. */
@@ -6777,6 +6809,7 @@ window.CCT_atlasHost = {main: !PANE, img: b => symIcon(b), list: () => state.sym
     const cs = (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); if (cs.length < 260) return null;
     const r = await pineRunFull(code, {cs, interval: tf, symbol: key.includes('@') ? key : symOf(key), inputs: {}, name: 'Atlas', timeLimitMs: 20000}); return r && r.ok && r.tables && r.tables.length ? {d: CCTAtlasCore.read(r), cs} : null; },
   open(key, tf) { if (INTERVALS.includes(tf)) state.interval = tf; const p = state.pine.find(x => x.sid === 'cat:nova-atlas'); if (p) p.on = true; else if (state.pine.length < 12) state.pine.unshift({sid: 'cat:nova-atlas', on: true, inputs: {}}); wlAdd(key); renderFrames(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); selectSymbol(key); }};
+const pineSig = sid => { const r = pineRes[sid]; return !r ? '' : r.ok ? 'ok' + (r.warnings || []).filter(w => w.level === 'unsupported').length : 'e' + (r.error ? r.error.line + ':' + r.error.msg : ''); };
 async function pineRunOne(p) {
   if (pineBusy[p.sid]) { pineDirty[p.sid] = true; return; }
   const sc0 = scripts.find(x => x.id === p.sid); if (sc0 && sc0.lazy && !sc0.code) await ossLoad(sc0);
@@ -6788,10 +6821,10 @@ async function pineRunOne(p) {
   pineBusy[p.sid] = false;
   { const t0 = +key.split('|').pop(); if (res && res.ok && candles.length && candles[0].t !== t0 && key === `${state.symbol}|${state.interval}|${t0}`) { const j = Math.round(idxOfTime(t0)); if (j > 0 && candles[j] && candles[j].t === t0) { res = pineShift(res, j); res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; } else res._key = key; } else res._key = key; } // llegaron velas viejas mientras corría: se acomoda igual
   if ((codeDraft.get(p.sid) || (sc0 || {}).code) !== code) { pineDirty[p.sid] = false; pineKey = ''; schedulePine(); return; } // el código cambió mientras corría
-  pineRes[p.sid] = res;
+  const sg0 = pineSig(p.sid); pineRes[p.sid] = res;
   if (!res.ok && /tard/.test((res.error && res.error.msg) || '') && !pineRetried.has(p.sid)) { pineRetried.add(p.sid); pineHeavy.add(p.sid); setTimeout(() => { pineKey = ''; schedulePine(); }, 3000); } else if (res.ok) pineRetried.delete(p.sid); if (res.stats) pineLastMs = Math.max(pineLastMs * .5, res.stats.ms); // los scripts pesados se recalculan con menos frecuencia
   if (pineDirty[p.sid]) { pineDirty[p.sid] = false; pineKey = ''; schedulePine(); }
-  if ((sheetMode === 'indicators' && $('#sheet').classList.contains('open'))) { renderIndicators(); if (sheetMode === 'indicators') ibRefresh(); }
+  if (sg0 !== pineSig(p.sid)) { renderIndicators(); ibRefresh(); } // la lista solo cambia si el indicador pasó de «calculando» a funcionando, o a error (no con cada precio)
   scheduleRender();
 }
 // Estilo y visibilidad elegidos en la ventana de configuración (no obligan a recalcular el script)
