@@ -13,17 +13,19 @@
   const readL = () => { try { const v = JSON.parse(localStorage.getItem(key()) || '{}') || {}; return {items: C.merge(v.items, []), sel: String(v.sel || 'nova'), selAt: +v.selAt || 0, dirty: v.dirty === true}; } catch { return {items: [], sel: 'nova', selAt: 0}; } };
   const writeL = () => { try { localStorage.setItem(key(), JSON.stringify({items: S.items, sel: S.sel, selAt: S.selAt, dirty})); } catch {} };
   const own = () => { if (who !== uid()) { who = uid(); const v = readL(); S = {items: v.items, sel: v.sel, selAt: v.selAt}; dirty = !!v.dirty; pulled = ''; pullBad = 0; pullAt = 0; } return S; };
-  const list = () => own().items.filter(x => !x.del).sort((a, b) => a.name.localeCompare(b.name, 'es', {numeric: true})), get = id => list().find(x => x.id === id) || null, cur = () => get(own().sel), wants = () => list().some(x => x.av.on);
+  const list = () => own().items.filter(x => !x.del).sort((a, b) => a.name.localeCompare(b.name, 'es', {numeric: true})), get = id => list().find(x => x.id === id) || null, cur = () => get(own().sel), wants = () => list().some(x => x.av.on), act = () => wants() || (list().length > 0 && !!(window.CCTRadar && CCTRadar.on()) && can('pixel')); // act: el servidor lee tus screeners (tus avisos o Nexus Pixel)
+  let sentAct = null;
   /* Primera vez en el Screener (cuenta nueva): todavía no elige ni crea ninguno. 'wait' = su cuenta aún se está leyendo. El creador ya lo trae configurado. */
   const first = () => { own(); const c = CP(); if (S.selAt || list().length || (window.CCTPlans && CCTPlans.owner)) return false; if (!c || !c.ready()) return false; return pulled === uid() ? true : pullBad >= 2 ? false : 'wait'; };
   const tell = () => document.dispatchEvent(new CustomEvent('vx:scr'));
   async function push() {
     clearTimeout(timer); const c = CP(); if (!dirty || !c || !c.ready() || window.__vxAcctSwitch) return; if (pulled !== uid()) return pull();
-    const u = uid(), snap = JSON.stringify(S); try { await c.set('screeners', {items: JSON.stringify(S.items), sel: S.sel, selAt: S.selAt, act: wants(), upd: Date.now()}); if (u === uid() && snap === JSON.stringify(S)) { dirty = false; writeL(); } } catch { timer = setTimeout(push, 30000); } }
+    const u = uid(), snap = JSON.stringify(S); try { await c.set('screeners', {items: JSON.stringify(S.items), sel: S.sel, selAt: S.selAt, act: act(), upd: Date.now()}); sentAct = act(); if (u === uid() && snap === JSON.stringify(S)) { dirty = false; writeL(); } } catch { timer = setTimeout(push, 30000); } }
   async function pull(force) {
     own(); const c = CP(); if (!c || !c.ready() || (!force && pulled === uid() && Date.now() - pullAt < 6e4)) return; const u = uid(); pullAt = Date.now();
     let d; try { d = await c.get('screeners'); } catch { pullBad++; pullAt = 0; return; } if (u !== uid()) return; pullBad = 0; let r = []; try { r = JSON.parse((d && d.items) || '[]'); } catch {}
-    own(); const f0 = pulled !== u; pulled = u; const was = JSON.stringify([S.items, S.sel]); S.items = C.merge(S.items, r); if (d && +d.selAt > S.selAt) { S.sel = String(d.sel || 'nova'); S.selAt = +d.selAt; } if (JSON.stringify(S.items) !== JSON.stringify(C.merge(r, []))) dirty = true; writeL(); if (f0 || was !== JSON.stringify([S.items, S.sel])) tell(); push(); }
+    own(); sentAct = !!(d && d.act); if (list().length && sentAct !== act()) dirty = true; const f0 = pulled !== u; pulled = u; const was = JSON.stringify([S.items, S.sel]); S.items = C.merge(S.items, r); if (d && +d.selAt > S.selAt) { S.sel = String(d.sel || 'nova'); S.selAt = +d.selAt; } if (JSON.stringify(S.items) !== JSON.stringify(C.merge(r, []))) dirty = true; writeL(); if (f0 || was !== JSON.stringify([S.items, S.sel])) tell(); push(); }
+  document.addEventListener('vx:radar', () => { if (pulled && pulled === uid() && sentAct !== null && list().length && sentAct !== act()) { sentAct = act(); dirty = true; clearTimeout(timer); timer = setTimeout(push, 800); } }); // encendiste o apagaste a Pixel
   const change = () => { dirty = true; writeL(); clearTimeout(timer); timer = setTimeout(push, 800); tell(); };
   const setSel = id => { own(); if (S.sel === id && S.selAt) return; S.sel = id; S.selAt = Date.now(); change(); };
   function save(d) { own(); const n = C.norm(d); if (!n) return null; if (!n.id) { if (list().length >= C.MAX) return null; n.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); } n.at = Date.now(); S.items = S.items.filter(x => x.id !== n.id).concat(n); S.sel = n.id; S.selAt = n.at; change(); return n; }

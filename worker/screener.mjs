@@ -23,10 +23,10 @@ export async function topSymbols(n = TOP_N) {
   return d.filter(t => /^[A-Z0-9]{2,12}USDT$/.test(t.symbol) && !F.isStable(t) && +t.quoteVolume > 2e6 && +t.lastPrice > 0)
     .sort((a, b) => +b.quoteVolume - +a.quoteVolume).slice(0, n).map(t => ({symbol: t.symbol, price: +t.lastPrice}));
 }
-// misma regla que el Screener de la app: la misma señal que marca el indicador en el gráfico, vigente SIG_BARS velas (solo velas cerradas)
+// misma regla que el Screener de la app: última señal sin enfriamiento, vigente SIG_BARS velas (solo velas cerradas)
 export function signalOf(cs) {
   if (!cs || cs.length < 60) return null;
-  const r = NN.compute(cs, {}), sg = r.last; if (!sg) return null;
+  const r = NN.compute(cs, {cooldown: 0, minScore: 1, hl2Range: true}), sg = r.last; if (!sg) return null;
   const ago = cs.length - 1 - sg.i; if (ago >= SIG_BARS) return null;
   return {side: sg.side, range: !!sg.range, div: !!sg.div, score: sg.score, age: ago + 1, ago};
 }

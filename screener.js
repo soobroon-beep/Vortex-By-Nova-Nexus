@@ -17,10 +17,10 @@
   };
   const st = {atf: '4h', arows: [], af: 'all', menu: false, tf: null, src: 'top', filter: 'sig', rows: [], busy: false, at: 0, gen: 0, done: 0, total: 0};
 
-  /* Señal activa de una moneda: la última señal de Nova Nexus EXACTAMENTE la misma que marca el indicador en el gráfico (dic 2026; antes el Screener usaba otra regla y no siempre coincidían), si tiene como máximo SIG_BARS velas (edad 1 = la vela actual o recién cerrada, … edad 5 = hace 4 velas). */
+  /* Señal activa de una moneda: la última señal de Nova Nexus calculada igual que el Pine del Screener (sin enfriamiento y con el rango máx/mín sobre hl2; el creador pidió dejarla así el 23 dic 2026: da más señales que el indicador del gráfico), si tiene como máximo SIG_BARS velas (edad 1 = la vela actual o recién cerrada, … edad 5 = hace 4 velas). */
   function signalOf(cs) {
     if (!cs || cs.length < 60 || !window.NovaNexus) return null;
-    const r = window.NovaNexus.compute(cs, {}), sg = r.last; if (!sg) return null;
+    const r = window.NovaNexus.compute(cs, {cooldown: 0, minScore: 1, hl2Range: true}), sg = r.last; if (!sg) return null;
     const ago = cs.length - 1 - sg.i; if (ago >= SIG_BARS) return null;
     return {side: sg.side, range: !!sg.range, div: !!sg.div, score: sg.score, ago, age: ago + 1, left: SIG_BARS - ago, price: sg.price};
   }
@@ -75,6 +75,7 @@
   const STAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>';
   const pixelOp = r => { const R = window.CCTRadar; if (!R || !R.mark || !window.CCTPlans || !window.CCTPlans.can('pixel')) return null; return R.mark(r.symbol, st.tf, r.sig ? r.sig.side : null); };
 
+  const starOf = (sym, side, tfs) => { const R = window.CCTRadar; if (!side || !R || !R.mark || !window.CCTPlans || !window.CCTPlans.can('pixel')) return ''; const op = tfs.map(t => R.mark(sym, t, side)).find(Boolean); if (!op) return ''; const w = `${op.v === 'fuerte' ? 'Gran oportunidad' : 'Buena oportunidad'} de Nexus Pixel, confianza IA ${op.ai}%${op.why ? '. ' + op.why : ''}`; return `<i class="scr-star" role="img" aria-label="${esc(w)}" title="${esc(w)}">${STAR}</i>`; }; // en Atlas y en tus screeners
   function rowHtml(r) {
     if (own()) return ownRow(r); const k = kindOf(r.sig), s = r.sig, b = r.name || r.symbol.replace(/USDT$/, ''), chgC = r.chg >= 0 ? 'positive' : 'negative';
     const badge = s ? `<span class="scr-badge ${k}">${s.side === 'buy' ? ICON.up : ICON.down}<b>${s.div ? (s.side === 'buy' ? 'DIV+' : 'DIV-') : LABEL[k]}</b><i title="Vela ${s.age} de ${SIG_BARS} desde que salió la señal">${s.age}/${SIG_BARS}</i></span>` : `<span class="scr-none">${r.ok ? 'Sin señal' : 'Sin datos'}</span>`;
@@ -90,14 +91,15 @@
     const s = r.sig, k = kindOf(s), b = r.name || r.symbol.replace(/USDT$/, ''), n = x => x + (x === 1 ? ' vela' : ' velas');
     const badge = s ? `<span class="scr-badge ${k}">${s.side === 'buy' ? ICON.up : ICON.down}<b>${LABEL[k]}</b>${s.age <= SIG_BARS ? `<i title="Vela ${s.age} de ${SIG_BARS} desde que salió la señal">${s.age}/${SIG_BARS}</i>` : ''}</span>` : `<span class="scr-none">${r.ok ? 'Sin señal' : 'Sin datos'}</span>`;
     const extra = s ? (s.ago === 0 ? 'recién salida' : s.on && s.ago ? `se cumple desde hace ${s.more ? 'más de ' : ''}${n(s.ago)}` : 'hace ' + n(s.ago)) : r.price ? '$' + r.price.toLocaleString('en-US', {maximumFractionDigits: r.price < 1 ? 5 : 2}) : '';
-    return `<button class="scr-row" data-scr-open="${esc(r.symbol)}"><div class="scr-coin"><b>${esc(b)}</b><small>${extra}</small></div><div class="scr-px"><span class="${r.chg >= 0 ? 'positive' : 'negative'}">${r.chg >= 0 ? '+' : ''}${(+r.chg || 0).toFixed(2)}%</span>${badge}</div><span class="scr-go">${ICON.chev}</span></button>`;
+    const star = starOf(r.symbol, s && s.side, [st.tf]); return `<button class="scr-row${star ? ' scr-pix' : ''}" data-scr-open="${esc(r.symbol)}"><div class="scr-coin"><b>${esc(b)}${star}</b><small>${extra}</small></div><div class="scr-px"><span class="${r.chg >= 0 ? 'positive' : 'negative'}">${r.chg >= 0 ? '+' : ''}${(+r.chg || 0).toFixed(2)}%</span>${badge}</div><span class="scr-go">${ICON.chev}</span></button>`;
   }
   const PEN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
   /* Fila de Atlas: el mismo encabezado que la tarjeta del indicador (CCTAtlasCore.headline), por qué y hacia dónde es más probable que vaya */
   function atlasRow(r) {
     if (r.sp && st.busy && st.src === 'mine') r = Object.assign({}, r, {ti: 'Revisando', m: 'Calculando su plan', k: '', d: 0, q: null});
     const sy = r.s.replace(/(USDT|USDC|USD)$/, ''), K = window.CCTAtlasCore, up = r.pa >= .5, k = r.d > 0 ? 'long' : r.d < 0 ? 'short' : 'wait', pr = r.pa != null && r.R1 && r.S1;
-    return `<button class="scr-row" data-scr-atlas="${esc(r.key)}" title="Abrir ${esc(sy)} en ${r.tf}"><div class="scr-coin"><b>${esc(sy)}</b><small>${r.q && r.k !== 'entrar' && r.k !== 'seguir' ? `${r.q[0]} de ${r.q[1]} · ` : ''}${esc(r.m || '')}</small></div><div class="scr-px">${pr ? `<span class="${up ? 'positive' : 'negative'}">${esc(K.pc(up ? r.pa : 1 - r.pa))} a ${esc(K.px(up ? r.R1 : r.S1))}</span>` : ''}<span class="scr-badge ${k}"><b>${esc(r.ti)}</b></span></div><span class="scr-go">${ICON.chev}</span></button>`;
+    const star = r.k === 'entrar' || r.k === 'seguir' ? starOf(r.key, r.d > 0 ? 'buy' : 'sell', r.ap ? ['4h', '1h'] : [r.tf]) : '';
+    return `<button class="scr-row${star ? ' scr-pix' : ''}" data-scr-atlas="${esc(r.key)}" title="Abrir ${esc(sy)} en ${r.tf}"><div class="scr-coin"><b>${esc(sy)}${star}</b><small>${r.q && r.k !== 'entrar' && r.k !== 'seguir' ? `${r.q[0]} de ${r.q[1]} · ` : ''}${esc(r.m || '')}</small></div><div class="scr-px">${pr ? `<span class="${up ? 'positive' : 'negative'}">${esc(K.pc(up ? r.pa : 1 - r.pa))} a ${esc(K.px(up ? r.R1 : r.S1))}</span>` : ''}<span class="scr-badge ${k}"><b>${esc(r.ti)}</b></span></div><span class="scr-go">${ICON.chev}</span></button>`;
   }
 
   /* ───────── Selector: un solo botón con el nombre del que estás usando; al tocarlo se despliegan todos ───────── */

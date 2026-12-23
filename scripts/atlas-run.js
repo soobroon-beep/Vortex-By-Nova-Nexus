@@ -41,6 +41,10 @@ async function plans(D, Z, code, codeP, syms, getK, now, log = () => {}) {
   const n = Object.keys(out).length; if (!n) return false; for (const s in old) if (!out[s] && old[s].t >= slot - A.MS['1h']) out[s] = old[s]; D.plan = {slot: bad > n / 4 ? 0 : slot, at: now, s: out};
   log(`Plan A+: ${n} monedas, ${Object.values(out).filter(x => x.y.Equilibrado && x.y.Equilibrado.open).length} con operación abierta, ${bad} sin dato`); return true;
 }
+/* Lo recién confirmado en Atlas, para que Nexus Pixel lo juzgue: entradas A+ de esta vela y señales de tendencia nuevas donde no hay A+ abierta */
+function pixelCands(D, now) {
+  const slot = A.lastSlot('1h', now), out = [], P = (D.plan && D.plan.s) || {}, op = s => P[s] && P[s].y.Equilibrado && P[s].y.Equilibrado.open; for (const s in P) { const o = P[s].t === slot && op(s); if (o && o.t === slot && !o.h) out.push({s, tf: '4h', side: o.d > 0 ? 'buy' : 'sell', sc: 5, src: 'Atlas A+', e: o.e, sl: o.sl, tp: o.tp2}); }
+  for (const r of D.rows || []) if (r.k === 'entrar' && r.v < 1 && r.stp != null && r.t === A.lastSlot(r.tf, now) && now - (r.t + A.MS[r.tf]) < 40 * 6e4 && !op(r.s)) out.push({s: r.s, tf: r.tf, side: r.d > 0 ? 'buy' : 'sell', sc: r.a > 0 ? 5 : 4, src: 'Atlas', e: r.c, sl: r.stp, tp: r.c + 2 * (r.c - r.stp)}); return out; }
 /* Los dos bots Atlas (simulación). Se crean una sola vez: si los borras, no vuelven */
 function addBots(S, now) {
   const B = require('../botlab-engine.js'), made = []; S.bots = S.bots || [];
@@ -64,7 +68,10 @@ async function main() {
   const post = async b => { const r = await fetch(URL0 + '/ext/atlas', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(Object.assign({key}, b)), signal: AbortSignal.timeout(25000)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   let want = []; try { want = (await post({want: 1})).syms || []; } catch (e) { console.log('avisos: ' + e.message); }
   const top = (await DS.topSymbols(50)).map(t => t.symbol), syms = [...new Set([...DS.MAJORS, ...top, ...want.filter(s => /^[A-Z0-9]{2,16}(USDT|USDC|BTC|ETH)$/.test(s))])].slice(0, 110), kc = new Map(), getK = (s, i) => { const k = s + '|' + i; if (!kc.has(k)) kc.set(k, DS.candles(s, i)); return kc.get(k); };
-  if (due(S.D, now).length) await radar(); if (planDue(S.D, now)) await plan();
+  if (due(S.D, now).length) await radar(); const nuevo = planDue(S.D, now); if (nuevo) await plan(); if (nuevo && !planDue(S.D, now)) try { await pixel(); } catch (e) { console.log('Nexus Pixel: ' + String(e.message || e).slice(0, 120)); }
+  async function pixel() { // solo en la cuenta del creador: es la única que tiene Atlas en el Screener
+    const c = pixelCands(S.D, now); if (!c.length || Date.now() - (A.lastSlot('1h', now) + A.MS['1h']) > 40 * 6e4) return; const uid = await require('./owner.js').ownerUid(admin, db), RQ = require('./radar-mine.js'), W = RQ.wire(db, key, URL0); if (!uid || !(await W.on(uid))) return;
+    const x = await RQ.round({users: new Map([[uid, c]]), getK, st: await W.state(), ask: W.ask, load: W.load, store: W.store, send: W.send, now}); console.log(`Nexus Pixel en Atlas: ${x.cands} candidatas, ${x.found} oportunidades, ${x.sent} avisos`); }
   async function radar() {
   const r = await round(S, code, syms, getK, now, m => console.log(m)); if (!Object.keys(r.news).length) return;
   if (r.archive) await pro.doc('atlas_log_' + now).set({items: LB.gz({log: r.archive}), at: now});
@@ -77,4 +84,4 @@ async function main() {
   }
 }
 if (require.main === module) main().then(() => process.exit(0)).catch(e => { console.log('Error:', String(e.message || e).slice(0, 200)); process.exit(1); });
-module.exports = {round, due, addBots, plans, planDue};
+module.exports = {round, due, addBots, plans, planDue, pixelCands};
