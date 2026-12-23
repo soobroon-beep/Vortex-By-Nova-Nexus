@@ -1091,21 +1091,7 @@ body.pane #chartView .chart-bar{margin-bottom:0}
 /* ── Repetición de mercado ── */
 .chart-toolbar #replayBtn.on{color:#fff!important;background:color-mix(in srgb,var(--accent) 35%,transparent)!important;border-color:transparent!important}
 @media(max-width:1023px){.chart-toolbar #replayBtn .rp-lbl{display:none}}
-body.rp-picking #chartArea{cursor:crosshair}
-.rp-bar{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 10px;max-width:calc(100% - 16px);border-radius:16px;background:rgba(8,11,18,.82);border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 10px 28px rgba(0,0,0,.45);color:var(--text);animation:ppIn .2s ease-out;white-space:nowrap}
-.rp-bar button{display:grid;place-items:center;min-width:32px;height:32px;padding:0 6px;border:0;border-radius:10px;background:none;color:var(--text);cursor:pointer}
-.rp-bar button:hover{background:rgba(255,255,255,.08)}
-.rp-bar .rp-play{background:var(--accent);color:#fff;min-width:38px}
-.rp-bar .rp-play:hover{background:var(--accent);filter:brightness(1.1)}
-.rp-bar .rp-txt{font-size:12px;font-weight:800}
-.rp-bar .rp-spd{color:#f5c568}
-.rp-bar .rp-x{color:var(--muted)}.rp-bar .rp-x:hover{color:var(--red)}
-.rp-tag{font-size:9.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--accent);margin-right:4px}
-.rp-hint{font-size:12.5px;color:var(--text);padding:0 6px}
-.rp-info{display:flex;flex-direction:column;line-height:1.2;padding:0 8px;border-left:1px solid rgba(255,255,255,.1);margin-left:2px}
-.rp-info b{font-size:12px;font-variant-numeric:tabular-nums}.rp-info small{font-size:10px;color:var(--muted)}
-@media(max-width:560px){.rp-bar{bottom:54px;gap:2px;padding:4px}.rp-tag,.rp-bar [data-rp=next10]{display:none}.rp-info small{display:none}.rp-bar button{min-width:30px;height:30px}}
-.light .rp-bar{background:rgba(255,255,255,.88)}
+/* la barra, la línea de corte y sus animaciones: replay.css */
 
 /* ── Calculadora de riesgo ── */
 .rk-back{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:14px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:ppIn .2s ease-out}
