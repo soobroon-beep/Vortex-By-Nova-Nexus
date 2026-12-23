@@ -25,6 +25,7 @@
     for (const k of KEYS) { if (!at[k]) continue; let x = LS.getItem(k); if (x != null && x.length > MAX_VAL) continue;
       if (x && SEAL.includes(k)) { const V = window.CCTVault, b = V ? await V.seal(x) : null; if (!b) { const r = remBox[k]; if (r) { v[k] = r.box; a[k] = r.at; } continue; } x = b; } // ajustes con claves: solo CIFRADOS (si la bóveda no está lista, se suben después)
       v[k] = x; a[k] = at[k]; }
+    try { const d = await c.get('prefs'), ra = (d && d.at) || {}, rv = (d && d.v) || {}; for (const k of Object.keys(ra)) if ((+ra[k] || 0) > (+a[k] || 0)) { a[k] = ra[k]; if (k in rv) v[k] = rv[k]; else delete v[k]; } } catch { return; } // lo que otro aparato cambió después no se pisa con la copia vieja de este
     try { await c.set('prefs', {v, at: a, upd: Date.now()}); } catch (e) { /* sin conexión: se reintenta en el siguiente cambio o al ocultar la app */ }
   }
   async function pull() {

@@ -1,12 +1,9 @@
-// La mezcla con la nube: la lista de seguimiento (orden de monedas/secciones, sección y color) más recientemente cambiada gana;
-// lo que solo existe en el otro lado se conserva. Antes ganaba siempre el orden de la nube y el reorden recién arrastrado se deshacía.
-const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
-const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-const vm = require('node:vm');
-const paneSizes = "const window = {}; " + src.slice(src.indexOf('const DEVS = ['), src.indexOf('/* Preferencias de interfaz'));
-const skip = src.match(/^const K_SKIP = .*$/m)[0];
-const merge = src.slice(src.indexOf('function mergePaneProfiles('), src.indexOf('const CLOUD_MAX'));
-const reconcile = vm.runInNewContext([paneSizes, skip, merge, 'reconcile'].join('\n'));
+// Dos aparatos con la misma cuenta: la mezcla se hace pieza por pieza contra la última copia en común (sync-core.js).
+const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const S = require('../sync-core.js'), src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const paneSizes = src.slice(src.indexOf('const DEVS = ['), src.indexOf('/* Preferencias de interfaz')), wrap = src.slice(src.indexOf('function mergePaneProfiles('), src.indexOf('const CLOUD_MAX'));
+const rec3 = vm.runInNewContext('const window = {};' + paneSizes + wrap + 'reconcile', {CCTSync: S});
+const J = x => JSON.parse(JSON.stringify(x)), reconcile = (l, r, b) => J(rec3(b ? S.base(b) : null, J(l), J(r)));
 const g = (...ids) => ids.map(id => ({id, name: id}));
 const local = {rev: 200, listRev: 200, symbols: ['BTC', 'ETH', 'SOL'], groups: g('c', 'a', 'b'), symGroup: {ETH: 'c', SOL: 'a'}, symColor: {BTC: '#ff9800'}, alerts: []};
 const remote = {rev: 300, listRev: 100, symbols: ['BTC', 'ETH', 'SOL', 'XRP'], groups: g('a', 'b', 'c'), symGroup: {ETH: 'a', SOL: 'a', XRP: 'b'}, symColor: {XRP: '#f23645'}, alerts: []};
@@ -46,4 +43,48 @@ test('restablecer la altura automática en PC conserva el tamaño del móvil', (
   const m = reconcile(pc, phone);
   assert.deepEqual(m.ui.panes.pc.paneH, {});
   assert.equal(m.ui.panes.movil.paneH.rsi, 100);
+});
+
+const cfg = (...on) => ({indicators: Object.fromEntries(['ema', 'rsi', 'macd'].map(k => [k, on.includes(k)])), stdParams: {}, stdHide: {}, pine: []});
+const st = o => ({rev: 1, symbol: 'BTC', interval: '1h', ctype: 'candles', tab: 'aaa', symbols: ['BTC'], groups: [], symGroup: {}, symColor: {}, wlists: [], wlCur: '', drawings: {BTC: [{id: 'd1', p: 1}, {id: 'd2', p: 2}]}, alerts: [], designs: [], ui: {}, ...cfg('ema'),
+  tabs: [{id: 'aaa', s: 'BTC', i: '1h', c: 'candles', dk: '', cfg: cfg('ema')}, {id: 'bbb', s: 'ETH', i: '4h', c: 'candles', dk: 'bbb', cfg: cfg('macd')}], ...o});
+const abrir = (s, id) => { const t = s.tabs.find(x => x.id === id); return {...s, tab: id, symbol: t.s, interval: t.i, ctype: t.c, ...J(t.cfg)}; };
+const on = s => Object.keys(s.indicators).filter(k => s.indicators[k]).join();
+test('cada aparato conserva su pestaña abierta y los indicadores no se mezclan', () => {
+  const b = st(), pc = abrir(b, 'bbb'), cel = J(b); pc.indicators.rsi = true; cel.indicators.macd = true;
+  const m = reconcile(cel, pc, b); assert.equal(m.tab, 'aaa'); assert.equal(m.symbol, 'BTC'); assert.equal(on(m), 'ema,macd'); assert.equal(on(abrir(m, 'bbb')), 'rsi,macd');
+  const n = reconcile(pc, m, b); assert.equal(n.tab, 'bbb'); assert.equal(on(n), 'rsi,macd'); assert.equal(on(abrir(n, 'aaa')), 'ema,macd');
+});
+test('dibujos: agregar, borrar y editar a la vez', () => {
+  const b = st(), l = J(b), r = J(b); l.drawings.BTC = [{id: 'd2', p: 9}, {id: 'l', p: 3}]; r.drawings.BTC = [{id: 'd1', p: 1}, {id: 'd2', p: 2}, {id: 'r', p: 4}];
+  assert.deepEqual(reconcile(l, r, b).drawings.BTC.map(d => d.id + d.p).sort(), ['d29', 'l3', 'r4']);
+  const e = J(b); e.drawings.BTC[0].p = 7; assert.ok(reconcile(l, e, b).drawings.BTC.some(d => d.p === 7)); // editar gana sobre borrar
+  const all = J(b); delete all.drawings.BTC; assert.equal(reconcile(all, b, b).drawings.BTC, undefined); // borrar todos se respeta
+});
+test('sin copia en común no se pierde ningún dibujo', () => {
+  const l = st({drawings: {BTC: [{id: 'x'}]}}), m = reconcile(l, st()); assert.deepEqual(m.drawings.BTC.map(d => d.id).sort(), ['d1', 'd2', 'x']);
+});
+test('cerrar una pestaña: el otro aparato pasa a la de junto solo si era la suya', () => {
+  const b = st(), r = J(b); r.tabs = r.tabs.filter(t => t.id !== 'bbb'); assert.equal(reconcile(b, r, b).tab, 'aaa'); const m = reconcile(abrir(b, 'bbb'), r, b); assert.equal(m.tab, 'aaa'); assert.equal(on(m), 'ema');
+});
+test('dibujos repetidos o sin id no se pierden', () => { const b = st(), r = J(b); r.drawings.BTC.push({id: 'd1', p: 5}, {p: 6}); assert.equal(reconcile(b, r, b).drawings.BTC.length, 4); });
+test('deshacer revierte solo ese paso', () => {
+  const a = {BTC: [{id: '1'}]}, z = {BTC: [{id: '1'}, {id: '2'}]}, now = {BTC: [{id: '1'}, {id: '2'}, {id: 'otro'}]}; assert.deepEqual(S.key3('drawings', z, a, now).BTC.map(d => d.id), ['1', 'otro']);
+});
+test('miles de cambios al azar entre 3 aparatos: todos terminan igual y no se pierde nada', () => {
+  let seed = 5; const rnd = n => (seed = seed * 16807 % 2147483647) % n;
+  for (let run = 0; run < 60; run++) {
+    let cloud = st(), id = 0; const vivos = new Set(['d1', 'd2']), dev = [0, 1, 2].map(() => ({s: J(cloud), b: S.base(cloud)}));
+    const sync = d => { let m = J(rec3(d.b, J(d.s), J(cloud))); if (!S.eq(S.base(m), S.base(cloud))) cloud = J(m); d.s = J(m); d.b = S.base(cloud); };
+    for (let k = 0; k < 40; k++) { const d = dev[rnd(3)], L = d.s.drawings.BTC || (d.s.drawings.BTC = []);
+      switch (rnd(6)) { case 0: case 1: { const n = 'n' + ++id; L.push({id: n, p: rnd(99)}); vivos.add(n); break; } case 2: if (L.length) { const i = rnd(L.length); vivos.delete(L[i].id); const x = L[i].id; for (const q of dev) if (q !== d) sync(q); sync(d); d.s.drawings.BTC = (d.s.drawings.BTC || []).filter(y => y.id !== x); sync(d); for (const q of dev) sync(q); } break;
+        case 3: d.s = abrir({...d.s, tabs: d.s.tabs.map(t => t.id === d.s.tab ? {...t, cfg: {indicators: d.s.indicators, stdParams: {}, stdHide: {}, pine: []}} : t)}, rnd(2) ? 'aaa' : 'bbb'); break; case 4: d.s.indicators = {...d.s.indicators, rsi: !!rnd(2)}; break; default: sync(d); } }
+    for (let i = 0; i < 3; i++) dev.forEach(sync);
+    assert.ok(S.eq(S.base(dev[0].s), S.base(dev[1].s)) && S.eq(S.base(dev[1].s), S.base(dev[2].s))); assert.deepEqual(cloud.drawings.BTC.map(d => d.id).sort(), [...vivos].sort());
+  }
+});
+test('un aparato nuevo no mete sus valores de fábrica en la cuenta, y crear listas en otro no revive monedas borradas', () => {
+  const l1 = {id: 'l1', name: 'Cripto', symbols: ['BTC'], groups: [], symGroup: {}, symColor: {}}, R = st({wlists: [l1], wlCur: 'l1'}), L = st({symbols: ['BTC', 'BNB', 'XRP'], tab: 'zzz', tabs: [{id: 'zzz', s: 'BTC', i: '1h', c: 'candles', dk: ''}]});
+  const m = J(S.merge('igual', J(L), J(R))); assert.deepEqual(m.symbols, ['BTC']); assert.equal(m.tab, 'aaa'); assert.ok(S.eq(S.base(m), S.base(R)));
+  const b = st({symbols: ['BTC', 'BNB']}), q = J(b); q.symbols.push('SOL'); assert.deepEqual(reconcile(q, R, b).symbols.sort(), ['BTC', 'SOL']);
 });
