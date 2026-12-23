@@ -74,16 +74,22 @@
     if (T.k === 'rango') { const z = `${px(T.bot)} y ${px(T.top)}`; if (P.k === 'preparar') P.s += ` Ojo: sigue dentro del rango entre ${z}.`; else if (d.reg === 0) { P.s = `Lleva ${T.n} velas en rango entre ${z}. Hasta que salga, no hay ventaja.`; P.m = `rango ${px(T.bot)} – ${px(T.top)}`; } }
     else if (P.k === 'esperar' && d.reg === 0) { P.s = T.k === 'pausa' ? `Pausa dentro de una tendencia ${w}. Espera a que la IA vea que retoma.` : T.k === 'tendencia' ? `El precio viene en tendencia ${w}, pero la IA ve que pierde fuerza.` : 'No hay rango ni tendencia clara. Sin ventaja por ahora.'; P.m = T.k === 'mixto' ? 'sin dirección clara' : T.k === 'pausa' ? `pausa en tendencia ${w}` : `tendencia ${w} sin fuerza`; }
     return P; }
-  /* Lectura de la zona más cercana: si rebota va para un lado, si rompe para el otro. Se confirma con cierres, no con la mecha.
-     Es información de la zona, NO una señal de Atlas: en la prueba de 2022–2026 no le ganó a las reglas de plan(), por eso no abre operaciones, avisos ni marcador.
-     cs = velas cerradas. e: lejos | cerca | toca | rebote | ruptura */
-  function reaction(d, cs) {
-    const n = cs.length, a = d.atr, c = n ? cs[n - 1].c : NaN; if (n < 12 || !(a > 0)) return null; const L = [[d.S1, 1], [d.R1, -1]].filter(x => fin(x[0])); if (!L.length) return null; const ctx = (d.mayor || 0) + (d.btc || 0), mk = (lv, s, e, dir) => ({lv, s, e, dir: dir || 0, reb: lv + s * .25 * a, rup: lv - s * .15 * a, tarde: lv - s * 1.15 * a, fr: s * ctx >= 0, fp: -s * ctx >= 0});
-    for (const [lv, s] of L) { // recién rota: el nivel quedó del otro lado (el soporte roto ya es resistencia, y al revés)
-      const q = -s, lado = i => q * (cs[i].c - lv); if (lado(n - 1) < -.15 * a && lado(n - 1) > -1.15 * a) for (let j = n - 2; j >= n - 4; j--) if (lado(j) > 0 && lado(j - 1) > 0) return mk(lv, q, 'ruptura', -q); }
-    const [lv, s] = L.sort((x, y) => Math.abs(x[0] - c) - Math.abs(y[0] - c))[0]; let t = -1; for (let j = n - 1; j >= n - 8; j--) if (s * ((s > 0 ? cs[j].l : cs[j].h) - lv) <= .2 * a) { t = j; break; }
-    if (t >= 0) { for (let j = Math.max(1, t); j < n; j++) { const x = cs[j]; if (s * (x.c - x.o) > 0 && s * (x.c - lv) > .25 * a && s * (x.c - (s > 0 ? cs[j - 1].h : cs[j - 1].l)) > 0 && n - 1 - j <= 2 && s * (c - lv) <= 1.5 * a) return mk(lv, s, 'rebote', s); } if (s * (c - lv) <= .6 * a) return mk(lv, s, 'toca'); }
-    return mk(lv, s, Math.abs(c - lv) <= 1.5 * a ? 'cerca' : 'lejos'); }
+  /* ───────── Plan A+: zonas de 4h por confluencia, confirmación en 1h ─────────
+     La fórmula de las zonas es privada (nova-plan, corre en 4h); aquí solo se siguen sus reglas de operación.
+     z = {t, l1 borde de entrada, l2 borde lejano, l3 SL, l4 lecturas (negativo = no alcanza), s1…s4, ctx, atr, up, dn} por vela de 4h · h1 = velas cerradas de 1h
+     Entra cuando una vela de 1h toca la zona y cierra de regreso a favor. SL fijo, TP1 a 1.5R (mitad y SL a la entrada), TP2 a 3R. */
+  const LEC = ['Nube de 100', 'Perfil de volumen', 'Fibonacci', 'Order block', 'Liquidez'], bits = w => LEC.filter((_, q) => Math.abs(w || 0) >> q & 1), PL = {ctx: .4, ai: .3, min: 3, tp1: 1.5, tp2: 3};
+  function sideOf(z, u, d) { const k = d > 0 ? 'l' : 's', e = z[k + '1'][u], sl = z[k + '3'][u]; if (!fin(e) || !fin(sl)) return null; const w = z[k + '4'][u], f = bits(w), R = Math.abs(e - sl), op = d > 0 ? z.dn[u] : z.up[u], c = [f.length >= PL.min && w > 0, d * z.ctx[u] >= PL.ctx, !(op > PL.ai)]; return {d, e, far: z[k + '2'][u], sl, R, tp1: e + d * PL.tp1 * R, tp2: e + d * PL.tp2 * R, f, c, ok: c.every(Boolean), n: c.filter(Boolean).length, op}; }
+  function master(z, h1) {
+    const n = h1.length, m = z.t.length, hist = []; if (!m || n < 50) return null; let j = -1, p = null; const ix = new Int32Array(n); for (let i = 0; i < n; i++) { while (j + 1 < m && z.t[j + 1] + MS['4h'] <= h1[i].t + MS['1h']) j++; ix[i] = j; }
+    for (let i = 1; i < n; i++) { const c = h1[i], u = ix[i - 1], q = ix[i]; if (u < 0) continue;
+      if (p) { const d = p.d, lo = d > 0 ? c.l : c.h, hi = d > 0 ? c.h : c.l; let x = null, w = ''; if (d * (lo - p.st) <= 0) { x = d > 0 ? Math.min(c.o, p.st) : Math.max(c.o, p.st); w = p.h ? 'entrada' : 'SL'; } else if ((d > 0 ? z.dn[q] : z.up[q]) > .5) { x = c.c; w = 'IA'; }
+        if (x == null && !p.h && d * (hi - p.tp1) >= 0) { p.h = 1; p.ht = c.t; p.st = p.e; } if (x == null && d * (hi - p.tp2) >= 0) { x = p.tp2; w = 'TP2'; }
+        if (x != null) { p.x = x; p.xt = c.t; p.w = w; p.r = (p.h ? .5 * PL.tp1 : 0) + (p.h ? .5 : 1) * d * (x - p.e) / p.R - COST * p.e / p.R; hist.push(p); p = null; } }
+      if (p) continue; for (const d of [1, -1]) { const s = sideOf(z, u, d); if (!s || !s.ok || d * ((d > 0 ? c.l : c.h) - s.e) > 0 || !(d * (c.c - s.e) > 0) || !(d * (c.c - c.o) > 0) || d * (c.c - s.e) > .8 * z.atr[u]) continue; const R = d * (c.c - s.sl); if (R < .4 * z.atr[u]) continue; p = {d, t: c.t, e: c.c, sl: s.sl, st: s.sl, R, tp1: c.c + d * PL.tp1 * R, tp2: c.c + d * PL.tp2 * R, f: s.f}; break; } }
+    const u = ix[n - 1], L = sideOf(z, u, 1), S = sideOf(z, u, -1), c = h1[n - 1], fav = L && S ? (L.n !== S.n ? (L.n > S.n ? 1 : -1) : Math.abs(L.e - c.c) <= Math.abs(S.e - c.c) ? 1 : -1) : L ? 1 : S ? -1 : 0, F = fav > 0 ? L : fav < 0 ? S : null;
+    return {open: p, hist, L, S, fav, F, dentro: !!F && fav * ((fav > 0 ? c.l : c.h) - F.e) <= 0, atr: z.atr[u], ctx: z.ctx[u]};
+  }
   /* Qué falta para entrar. Son las MISMAS condiciones de plan(), una por una; aquí no se inventa ninguna regla.
      Gatillo: que una vela cierre pasando la zona, o que retome a favor tras un retroceso. */
   function setup(d, o) {
@@ -127,5 +133,5 @@
   function news(prev, rows, tf) { const by = new Map((prev || []).map(r => [r.s + r.tf, r])), out = []; for (const r of rows) { const p = by.get(r.s + r.tf); if (r.k === 'entrar' && r.v < 1) out.push({s: r.s, tf, e: 'in', d: r.d, x: `Entrar ${r.d > 0 ? 'long' : 'short'} en ${px(r.c)}, stop ${px(r.stp)}${r.a > 0 && tf === '1h' ? ', 4h coincide' : ''}`}); else if (p && p.t < r.t && p.stp != null && r.stp == null) out.push({s: r.s, tf, e: 'out', d: p.d, x: `Salir del ${(p.ent < p.stp) ? 'short' : 'long'} (entró en ${px(p.ent)}, va en ${px(r.c)})`}); else if (r.casi && p && p.t < r.t && !p.casi && p.k !== 'preparar') out.push({s: r.s, tf, e: 'pr', d: r.casi, x: `Casi lista para ${r.casi > 0 ? 'long' : 'short'}: solo falta que cierre ${r.casi > 0 ? 'arriba' : 'abajo'} de ${px(r.casi > 0 ? r.R1 : r.S1)} o que retome tras un retroceso`});
       else if (r.T) { const v = r.T.ev; if (v) out.push({s: r.s, tf, e: 'rg', d: v.d, x: v.e === 'sale' ? `Salió del rango hacia ${v.d > 0 ? 'arriba' : 'abajo'}, confirmado con 2 cierres ${v.d > 0 ? 'sobre' : 'bajo'} ${px(v.lv)}` : `La salida hacia ${v.d > 0 ? 'arriba' : 'abajo'} falló: regresó al rango`}); }
       else if (p && p.t < r.t && p.reg === 0 && r.reg !== 0) out.push({s: r.s, tf, e: 'rg', d: r.reg, x: `Salió del rango hacia ${r.reg > 0 ? 'arriba' : 'abajo'}`}); } return out; }
-  return {territory, view, setup, reaction, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
+  return {territory, view, setup, master, LEC, PL, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
 });
