@@ -821,4 +821,4 @@ html.vx-nar body.side-float:not(.side-off) main>:is(#watchView,#newsView,#aiView
 .sb-emo{font-size:19px;line-height:1}
 /* Pantallas bajitas: la barra izquierda se compacta para que quepan todos los grupos */
 @media (min-width:1024px) and (max-height:820px){.rail-btn{height:32px}.rail-sep{margin:3px 0}}
-.row-prices .tk{display:inline-block;white-space:pre} /* parte del precio que acaba de cambiar (wl-live.js) */
+#watchRows .row-prices{contain:layout style}.row-prices .tk.up{color:var(--green)}.row-prices .tk.dn{color:var(--red)}:root.vx-min .row-prices .tk.up{color:#1a9c7c}:root.vx-min .row-prices .tk.dn{color:#d9566a} /* parte del precio que acaba de cambiar (wl-live.js) */

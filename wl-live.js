@@ -55,12 +55,12 @@
     return {set(ids) { want = new Set(ids); if (!want.size) { drop(); fails = 0; return; } if (!ws && !reT) { try { open(); } catch { retry(); } } else diff(); }, stop() { want = new Set(); drop(); fails = 0; }, live: () => !!ws && ws.readyState === 1, quiet: () => want.size > 0 && Date.now() - data > 10000};
   }
 
-  /* o: {box, active(), lite(), reduced, parse(key) → {sym, src}, tickers, fmt, pct, shown} */
+  /* o: {box, active(), lite(), poll(src), parse(key) → {sym, src}, tickers, fmt, pct, shown} */
   function create(o) {
-    const feeds = {}, keyOf = {}, open24 = {}, own = {}, dirty = new Set(), seen = new Set(), watched = new WeakSet(); let on = false, flushT = 0, offT = 0, pollAt = Date.now();
+    const feeds = {}, keyOf = {}, open24 = {}, own = {}, dirty = new Set(), lit = new Map(), seen = new Set(), watched = new WeakSet(); let on = false, flushT = 0, offT = 0, pollAt = Date.now();
     const row = k => { for (const r of seen) if (r.dataset.symbol === k && r.isConnected) return r; return null; };
     const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { seen.add(e.target); if (e.target.dataset.symbol) dirty.add(e.target.dataset.symbol); } else seen.delete(e.target); } soon(); }) : null;
-    const soon = () => { if (!flushT && dirty.size) flushT = setTimeout(flush, o.lite() ? 1000 : 250); };
+    const soon = () => { if (!flushT && (dirty.size || lit.size)) flushT = setTimeout(flush, o.lite() ? 1000 : 500); };
     function put(k, p, op, chart) {
       if (op > 0) open24[k] = op; if (!(p > 0)) return;
       if (chart) own[k] = Date.now(); else if (Date.now() - (own[k] || 0) < 2500) return; // la moneda abierta va con el gráfico: los dos números siempre iguales
@@ -69,21 +69,24 @@
       t.lastPrice = String(p); if (Number.isFinite(c)) t.priceChangePercent = c.toFixed(3);
       dirty.add(k); soon();
     }
+    /* Todo se pinta junto, como mucho 2 veces por segundo: lo nuevo se enciende y lo anterior se apaga en el mismo repintado. Sin desvanecidos:
+       animar el color obligaba a redibujar la pantalla en cada cuadro y en un celular lento triplicaba el trabajo del procesador. */
     function flush() {
-      flushT = 0; if (!on) return; const ks = [...dirty]; dirty.clear(); for (const k of ks) { const r = row(k); if (r) paint(r, k); }
+      flushT = 0; const now = Date.now(); for (const [b, t] of lit) if (now - t > 450) { b.className = 'tk'; lit.delete(b); }
+      if (on) { const ks = [...dirty]; dirty.clear(); for (const k of ks) { const r = row(k); if (r) paint(r, k, now); } } else dirty.clear();
+      soon();
     }
-    function paint(r, k) {
+    function paint(r, k, now) {
       const st = r.querySelector('.row-prices strong'), sm = r.querySelector('.row-prices small'), t = o.tickers()[k]; if (!st || !t) return;
       const p = num(t.lastPrice), c = num(t.priceChangePercent), txt = o.fmt(p, k), old = st.textContent, was = o.shown[k];
       if (Number.isFinite(p)) o.shown[k] = p;
       if (txt !== old) {
-        const up = !(was > p), i = tailAt(old, txt), b = document.createElement('span'); b.className = 'tk'; b.textContent = txt.slice(i); st.className = ''; st.replaceChildren(txt.slice(0, i), b);
-        if (was > 0 && was !== p && b.animate) {
-          const col = up ? 'var(--green)' : 'var(--red)'; b.animate([{color: col}, {color: col, offset: .35}, {}], {duration: 950, easing: 'ease-out'});
-          if (!o.lite() && !o.reduced) b.animate([{transform: `translateY(${up ? 45 : -45}%)`, opacity: .15}, {transform: 'none', opacity: 1}], {duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)'});
-        }
+        const i = tailAt(old, txt); let h = st.firstChild, b = st.lastChild;
+        if (!(st.childNodes.length === 2 && h.nodeType === 3 && b.className && b.classList.contains('tk'))) { h = document.createTextNode(''); b = document.createElement('span'); b.appendChild(document.createTextNode('')); st.className = ''; st.replaceChildren(h, b); }
+        if (h.data !== txt.slice(0, i)) h.data = txt.slice(0, i); b.firstChild.data = txt.slice(i);
+        if (was > 0 && was !== p) { b.className = p > was ? 'tk up' : 'tk dn'; lit.set(b, now); } else b.className = 'tk';
       }
-      if (sm) { const ct = o.pct(c), cc = c >= 0 ? 'positive' : 'negative'; if (sm.textContent !== ct) sm.textContent = ct; if (sm.className !== cc) sm.className = cc; }
+      if (sm) { const ct = o.pct(c), cc = c >= 0 ? 'positive' : 'negative'; if (sm.textContent !== ct) sm.firstChild ? (sm.firstChild.data = ct) : (sm.textContent = ct); if (sm.className !== cc) sm.className = cc; }
     }
     const halt = () => { offT = 0; on = false; for (const s in feeds) feeds[s].stop(); };
     /* Se llama al pintar la lista y cada pocos segundos: decide si toca escuchar y qué monedas. */

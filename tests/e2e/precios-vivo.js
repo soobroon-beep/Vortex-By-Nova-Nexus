@@ -14,12 +14,12 @@ const zlib = require('zlib'), vx = require('./_vx.js'), kind = process.argv[2] |
   if (kind !== 'pc') await p.click('.bottom-nav [data-view="watchView"]'); await p.waitForTimeout(4000);
   const r = await p.evaluate(async () => {
     const box = document.querySelector('#watchRows'), cnt = {}, vis = r => { const b = r.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; }; let added = 0;
-    const mo = new MutationObserver(l => { for (const m of l) { const w = m.target.nodeType === 1 && m.target.closest('.watch-row'); if (w && m.target.matches('.row-prices strong')) cnt[w.dataset.symbol] = (cnt[w.dataset.symbol] || 0) + 1; for (const x of m.addedNodes) if (x.classList && x.classList.contains('watch-row')) added++; } });
+    const mo = new MutationObserver(l => { for (const m of l) { const w = m.target.nodeType === 1 && m.type === 'attributes' && / /.test(m.target.className) && m.target.closest('.watch-row'); if (w && m.target.matches('.row-prices .tk')) cnt[w.dataset.symbol] = (cnt[w.dataset.symbol] || 0) + 1; for (const x of m.addedNodes) if (x.classList && x.classList.contains('watch-row')) added++; } });
     let long = 0; const po = new PerformanceObserver(l => { for (const e of l.getEntries()) long += e.duration; }); po.observe({entryTypes: ['longtask']});
-    mo.observe(box, {childList: true, subtree: true}); await new Promise(f => setTimeout(f, 6000)); mo.disconnect(); po.disconnect();
+    mo.observe(box, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']}); await new Promise(f => setTimeout(f, 6000)); mo.disconnect(); po.disconnect();
     return {cambiosPorMoneda: cnt, visibles: [...box.querySelectorAll('.watch-row')].filter(vis).length, total: box.querySelectorAll('.watch-row').length, filasRecreadas: added, tareasLargasMs: Math.round(long), eth: [...document.querySelectorAll('[data-symbol="ETHUSDT"] .row-prices > *')].map(x => x.textContent)};
   });
-  await p.waitForFunction(() => [...document.querySelectorAll('#watchRows .tk')].some(x => x.getAnimations().some(n => n.currentTime < 260)), null, {polling: 20, timeout: 4000}).catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll('#watchRows .tk.up, #watchRows .tk.dn').length > 5, null, {polling: 20, timeout: 4000}).catch(() => {});
   await p.screenshot({path: `/tmp/pv-${kind}-${style}${light ? '-claro' : ''}.png`});
   console.log(JSON.stringify(r), JSON.stringify(st));
 const c0 = st.closed; await p.evaluate(() => { Object.defineProperty(document, 'hidden', {get: () => true, configurable: true}); }); await p.waitForTimeout(13000);
