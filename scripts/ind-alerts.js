@@ -116,4 +116,4 @@ async function main() {
   } while (Date.now() < end);
 }
 if (require.main === module) main().then(() => process.exit(0)).catch(e => { console.error('Error:', String(e.message || e).slice(0, 200)); process.exit(1); });
-module.exports = {round, klines, makeScripts, setup, smartJob};
+module.exports = {round, klines, makeScripts, setup, smartJob, pineRun};

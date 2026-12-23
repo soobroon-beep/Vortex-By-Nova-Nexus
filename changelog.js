@@ -2,6 +2,12 @@
    SOLO hitos grandes: lanzamiento, IA, Nova Bot Lab, publicación con planes y un resumen de mejoras.
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
 window.CCT_CHANGELOG = [
+  {v: '3.53', d: '23 dic 2026', t: 'Crea tu propio screener', items: [
+    'Arma tu screener con tus reglas o con un indicador que ya marque señales, y las monedas salen en el panel derecho.',
+    'Con Infinity puedes decirle a la IA qué quieres encontrar y ella prepara las reglas.',
+    'Guarda varios en tu cuenta y cambia entre ellos. El de Nova Nexus sigue por defecto.',
+    'Avisos con la app cerrada cuando nace una señal nueva, en 1h y 4h.'
+  ]},
   {v: '3.52', d: '22 dic 2026', t: 'Radar Atlas', items: [
     'El plan de Atlas para todas tus monedas en una sola lista: cuáles tienen entrada, cuáles están por darla y cuáles conviene esperar.',
     'Avisos de Atlas con la app cerrada, solo de tus monedas y en las temporalidades que elijas.',

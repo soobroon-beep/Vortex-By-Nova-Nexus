@@ -7394,7 +7394,7 @@ async function signOut() { if (!auth) return; clearTimeout(pushTimer); try { awa
    de este dispositivo y la cuenta de inicio de sesión. Lo del servidor que no se puede borrar desde la app (plan pagado) se queda sin datos personales. */
 async function deleteMyAccount() {
   if (!auth || !fbUser || !db) throw new Error('Inicia sesión primero');
-  const me = fbUser, u = me.uid, docs = ['cct_mobile', 'scripts', 'botlab', 'claudio', 'exchanges', 'radar', 'journal', 'lens_notes', 'vigia', 'ownai', 'prefs', 'sala', 'sala_props'];
+  const me = fbUser, u = me.uid, docs = ['cct_mobile', 'scripts', 'botlab', 'claudio', 'exchanges', 'radar', 'journal', 'lens_notes', 'vigia', 'ownai', 'prefs', 'screeners', 'sala', 'sala_props'];
   try { await me.getIdToken(true); } catch {}
   window.__vxAcctSwitch = true; clearTimeout(pushTimer); // nada más se sube a la nube
   try { if (window.CCTExchange && CCTExchange.forget) await CCTExchange.forget(); } catch {}
@@ -7835,7 +7835,28 @@ window.CCT_host = {
     const p = state.pine.find(x => x.sid === 'cat:nova-nexus'); if (p) p.on = true; else if (state.pine.length < 12) state.pine.unshift({sid: 'cat:nova-nexus', on: true, inputs: {}});
     wlAdd(sym);
     renderFrames(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); selectSymbol(sym);
-  }
+  },
+  /* Screener propio (screener.js, scr-maker.js): qué indicadores se pueden elegir, correrlos en otra moneda y abrir el gráfico con ellos */
+  inds() {
+    const on = new Set(state.pine.filter(p => p.on).map(p => p.sid)), lock = sid => proSid(sid) && !planOk('novaNexus') || PLUS_FREE.some(id => sid === 'free:' + id) && !planOk('proInd'), out = [];
+    for (const x of userScripts()) if (x.code) out.push({sid: x.id, name: x.name, g: 'mine', on: on.has(x.id)});
+    for (const c of window.CCTCatalog || []) out.push({sid: 'cat:' + c.id, name: nnName(c.name), g: 'nova', on: on.has('cat:' + c.id), lock: lock('cat:' + c.id)});
+    for (const f of window.CCTFree || []) out.push({sid: 'free:' + f.id, name: f.name, g: f.oss ? 'com' : 'free', by: f.oss ? f.oss.author : '', on: on.has('free:' + f.id), lock: lock('free:' + f.id), sg: /se[ñn]al|compra|venta|buy|sell/i.test(f.name + ' ' + f.desc + ' ' + (f.kw || ''))});
+    return out;
+  },
+  indInputs(sid) { const p = state.pine.find(x => x.sid === sid); return p && p.inputs ? JSON.parse(JSON.stringify(p.inputs)) : {}; },
+  async runInd(sid, inputs, key, itv, cs, ms) {
+    if (proSid(sid) && !planOk('novaNexus')) throw new Error('Ese indicador es del plan Infinity');
+    const s = scripts.find(x => x.id === sid); if (!s) throw new Error(proSid(sid) ? 'El indicador todavía se está cargando desde tu cuenta. Intenta en unos segundos' : 'Ese indicador ya no está en tu cuenta');
+    if (s.lazy && !s.code) await ossLoad(s); if (!s.code) throw new Error('No se pudo cargar el indicador');
+    return pineRunFull(s.code, {cs, inputs, interval: itv, symbol: String(key).includes('@') ? key : symOf(key), name: s.name, timeLimitMs: ms || 20000, alertCap: 30000, logLabels: true});
+  },
+  openMine(sym, itv, sid) { // abre la moneda; si el screener usa un indicador, lo enciende para ver su señal
+    if (INTERVALS.includes(itv)) state.interval = itv;
+    if (sid) { const p = state.pine.find(x => x.sid === sid); if (p) { p.on = true; delete p.hide; } else if (scripts.some(x => x.id === sid) && !pineFull()) state.pine.unshift({sid, on: true, inputs: {}}); }
+    wlAdd(sym); renderFrames(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); selectSymbol(sym);
+  },
+  toast: m => toast(m)
 };
 /* ───────── Nova Bot Lab: ganchos mínimos (historial de velas, guardado en la cuenta y marcadores en el gráfico) ───────── */
 window.CCT_bot = {
