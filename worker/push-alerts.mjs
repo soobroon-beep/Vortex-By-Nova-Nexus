@@ -11,7 +11,7 @@ import {storeOf, MAX_PER_UID, MAX_NEW_PER_IP_DAY} from './devstore.mjs'; // celu
 import {verifyIdToken, saOf, syncPlan, fsGet} from './fbauth.mjs'; // sesión de Firebase verificada y Firestore con la cuenta de servicio
 import {trialRoute} from './trial.mjs'; // prueba de Infinity de 7 días
 import * as SCR from './screener.mjs';
-import {radarInternal, loadState as radarState} from './radar-server.mjs';
+import {radarInternal, loadState as radarState, ask as radarAsk} from './radar-server.mjs';
 import DOM from '../dominance-core.js';
 import TWM from '../trade-watch.js';
 const TW = globalThis.CCTTradeWatch || TWM; // seguimiento de tus trades abiertos (misma lógica que la app)
@@ -666,6 +666,7 @@ export default {
       return json({colo: (req.cf && req.cf.colo) || '', out});
     }
     if (req.method === 'POST' && path === '/bot-push') return botPush(req, env);
+    if (req.method === 'POST' && path === '/ext/radar') return radarExt(req, env); // Nexus Pixel en Atlas y en los screeners de cada quien: el Motor filtra y aquí opina la IA
     if (req.method === 'POST' && path === '/ext/atlas') return atlasExt(req, env); // el Motor revisó Atlas: qué monedas interesan y a quién avisar
     if (req.method === 'POST' && path === '/ext/scr') return scrExt(req, env); // el Motor (GitHub Actions) calculó el Screener con Binance: aquí se aparta la franja y se avisa a los celulares + radar
     if (req.method === 'POST' && (path === '/ind/jobs' || path === '/ind/report')) return indRoute(req, env, path); // alertas con indicador (GitHub Actions) // Nova Bot Lab (GitHub Actions): avisos de tus bots a tus celulares
@@ -848,15 +849,19 @@ export async function vaultRoute(env, path, b, json, fetchFn = fetch) {
 /* llave del servidor: la nueva (HMAC con la llave privada) o, mientras se actualizan los trabajos que ya estaban corriendo, la anterior */
 const botKeyOk = (env, k) => !!((env.BOT_PUSH_KEY && sameKey(k, env.BOT_PUSH_KEY)) || (env.BOT_PUSH_KEY_OLD && sameKey(k, env.BOT_PUSH_KEY_OLD)));
 export function sameKey(a, b) { a = String(a || ''); b = String(b || ''); if (!a || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
+async function radarExt(req, env) { // {want} → exigencia y pesos aprendidos · {sys, user} → opinión de la IA
+  let b; try { b = JSON.parse((await req.text()).slice(0, 20000)); } catch { return J({error: 'JSON inválido'}, 400); } if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401);
+  if (b.want) { const s = await radarState(env); return J({ok: true, min: s.min, w: s.w, log: s.log.slice(0, 40)}); } const P = {sys: String(b.sys || '').slice(0, 3000), user: String(b.user || '').slice(0, 6000)}; if (!P.sys || !P.user) return J({error: 'Falta la pregunta'}, 400);
+  let ai = null; try { ai = await radarAsk(P, await aiKey(env), m => openChain(env, 'pixel', m, {temperature: .2, max_tokens: 900, json: true})); } catch {} return J({ok: true, ai}); }
 async function botPush(req, env) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 20000)); } catch { return J({error: 'JSON inválido'}, 400); }
   if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401);
   const uid = String(b.uid || ''); if (!/^[A-Za-z0-9]{10,64}$/.test(uid)) return J({error: 'uid inválido'}, 400);
-  const msgs = (Array.isArray(b.msgs) ? b.msgs : []).slice(0, 6).map(m => ({title: String(m.title || 'VORTEX').slice(0, 80), body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'bot').slice(0, 80), url: APP_URL + (b.kind === 'scr' ? '#screener' : '#bots')})).filter(m => m.body);
+  const msgs = (Array.isArray(b.msgs) ? b.msgs : []).slice(0, 6).map(m => ({title: String(m.title || 'VORTEX').slice(0, 80), body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'bot').slice(0, 80), url: APP_URL + (b.kind === 'scr' ? '#screener' : b.kind === 'radar' ? '#alertas' : '#bots')})).filter(m => m.body);
   if (!msgs.length) return J({ok: true, sent: 0});
   const S = storeOf(env); let sent = 0, devices = 0;
   for (const [id, d] of await S.getMany(await S.ids('uid', uid))) { // solo los celulares donde esa cuenta inició sesión (uid verificado)
-    if (!d || !d.sub || d.uid !== uid || (b.kind === 'scr' ? d.mine !== true : d.bots === false)) continue; devices++; // kind «scr»: avisos de tu propio screener
+    if (!d || !d.sub || d.uid !== uid || (b.kind === 'scr' ? d.mine !== true : b.kind === 'radar' ? d.radar !== true : d.bots === false)) continue; devices++; // kind «scr»: avisos de tu propio screener
     try { const sts = (await self(env, '/int/push', {id, sub: d.sub, msgs})).sts || []; sent += sts.filter(x => x >= 200 && x < 300).length; } catch (e) { console.warn('bot-push', e.message); }
   }
   return J({ok: true, devices, sent});

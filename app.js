@@ -7562,7 +7562,7 @@ async function signOut() { if (!auth) return; clearTimeout(pushTimer); try { awa
    de este dispositivo y la cuenta de inicio de sesión. Lo del servidor que no se puede borrar desde la app (plan pagado) se queda sin datos personales. */
 async function deleteMyAccount() {
   if (!auth || !fbUser || !db) throw new Error('Inicia sesión primero');
-  const me = fbUser, u = me.uid, docs = ['cct_mobile', 'scripts', 'botlab', 'claudio', 'exchanges', 'radar', 'journal', 'lens_notes', 'vigia', 'ownai', 'prefs', 'screeners', 'sala', 'sala_props'];
+  const me = fbUser, u = me.uid, docs = ['cct_mobile', 'scripts', 'botlab', 'claudio', 'exchanges', 'radar', 'radar_srv', 'journal', 'lens_notes', 'vigia', 'ownai', 'prefs', 'screeners', 'sala', 'sala_props'];
   try { await me.getIdToken(true); } catch {}
   window.__vxAcctSwitch = true; clearTimeout(pushTimer); // nada más se sube a la nube
   try { if (window.CCTExchange && CCTExchange.forget) await CCTExchange.forget(); } catch {}

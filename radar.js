@@ -73,7 +73,7 @@
   /* ───────── IA ───────── */
   const SYS = 'Eres Nexus Pixel, analista de trading de VORTEX. Evalúas UNA oportunidad que ya pasó filtros técnicos. Sé exigente: solo «fuerte» si todo el contexto acompaña. Responde SOLO un JSON válido, sin texto extra: {"veredicto":"fuerte|buena|debil|descartar","confianza":0-100,"entrada":numero,"stop":numero,"objetivo":numero,"razon":"máx 220 caracteres en español"}.';
   function buildPrompt(c, st) { // también lo usa el servidor (worker/radar-server.mjs)
-    return {sys: SYS, user: `Moneda: ${base(c.symbol)} · temporalidad ${c.tf} · señal Nova Nexus ${c.side === 'buy' ? 'COMPRA (long)' : 'VENTA (short)'} puntaje ${c.sig.score}/5, hace ${c.sig.ago} velas${c.sig.div ? ', con divergencia' : ''}.
+    return {sys: SYS, user: `Moneda: ${base(c.symbol)} · temporalidad ${c.tf} · señal ${c.sig.src || 'Nova Nexus'} ${c.side === 'buy' ? 'COMPRA (long)' : 'VENTA (short)'}${/screener/.test(c.sig.src || '') ? '' : ` puntaje ${c.sig.score}/5`}, hace ${c.sig.ago} velas${c.sig.div ? ', con divergencia' : ''}.
 Precio ${c.ev.entry}. Stop técnico ${c.ev.stop.toPrecision(6)} · objetivo 2R ${c.ev.target.toPrecision(6)} · espacio hasta el extremo de 120 velas ${c.ev.rr.toFixed(2)}R.
 RSI14 ${c.ev.rsi.toFixed(1)} · ATR ${c.ev.atr.toPrecision(4)} · volumen ${c.ev.volX.toFixed(2)}× el promedio · tendencia ${HTF[c.tf]}: ${c.ev.trendUp == null ? 'lateral' : c.ev.trendUp ? 'alcista' : 'bajista'} · BTC ${c.btcUp == null ? 'lateral' : c.btcUp ? 'alcista' : 'bajista'}.
 Cambio 24h ${(+c.chg || 0).toFixed(2)}%. Últimos 24 cierres: ${c.closes.map(x => +x.toPrecision(5)).join(', ')}.
@@ -89,10 +89,16 @@ Aprendizaje previo: ${lessons(st)}`};
   /* ───────── Ronda ───────── */
   const PUSH_SRV = 'https://vortex-push.soobroon.workers.dev';
   const serverMode = () => !!(root.VortexPush && root.VortexPush.on); // con «Activar notificaciones» (push) el radar trabaja en el servidor, aunque la app y el celular estén cerrados
-  let srv = null;
+  let srv = null, mine = [], mineAt = 0, mineU = '';
+  /* Lo que Pixel encontró en Atlas y en tus screeners con la app cerrada (scripts/radar-mine.js): solo tuyo */
+  async function pullMine() { const C = root.CCTCloudPriv; if (!C || !C.ready()) { mine = []; return; } const u = C.uid(); if (u !== mineU) { mine = []; mineAt = 0; mineU = u; } if (Date.now() - mineAt < 6e4) return; mineAt = Date.now(); try { const d = await C.get('radar_srv'), l = d && d.log ? JSON.parse(d.log) : []; if (u === C.uid() && Array.isArray(l)) { mine = l; paint(); emit(); } } catch {} }
   async function pullServer() { try { const r = await fetch(PUSH_SRV + '/radar/state'); if (r.ok) { srv = await r.json(); paint(); emit(); } } catch {} }
+  /* Señales recién salidas de una moneda: la de Nova Nexus y las de tus screeners (las de tus screeners no traen puntaje: van a la mitad) */
+  async function signals(SC, sym, cs, tf) {
+    const a = SC.signalOf(cs), out = a && !a.range && a.ago <= 2 ? [a] : [], M = root.CCTScrMine; if (!M || !SC.ownSignal) return out;
+    for (const d of M.list()) { try { const s = await SC.ownSignal(d, sym, cs, tf); if (s && s.ago === 0 && !out.some(x => x.side === s.side)) out.push(Object.assign({}, s, {score: 3.5, src: 'Tu screener'})); } catch {} } return out; }
   async function run(force) {
-    if (serverMode()) { await pullServer(); return; }
+    if (S.on) pullMine(); if (serverMode()) { await pullServer(); return; }
     const h = root.CCT_host, SC = root.CCTScreener; if (!S.on || busy || !h || !SC) return; // también con la app minimizada: el aviso sale a su hora
     busy = true; status = 'Revisando el top 50…'; paint();
     try {
@@ -101,7 +107,7 @@ Aprendizaje previo: ${lessons(st)}`};
       const top = await h.top(50), now = Date.now(), cands = [];
       for (const tf of TFS) {
         const ms = tf === '1h' ? 36e5 : 144e5, slot = Math.floor(now / ms); if (!force && S.last[tf] === slot) continue; S.last[tf] = slot;
-        let k = 0; const work = async () => { while (k < top.length) { const t = top[k++]; try { const cs = await h.klines(t.symbol, tf), sig = SC.signalOf(cs); if (!sig || sig.range || sig.ago > 2) continue; const key = `${t.symbol}|${tf}|${cs[cs.length - 1 - sig.ago].t}`; if (S.seen[key]) continue; let htf = null; try { htf = await h.klines(t.symbol, HTF[tf]); } catch {} const ev = evaluate(cs, sig, htf, btcUp), score = scoreOf(ev.f, S.w); if (score >= S.min) cands.push({symbol: t.symbol, tf, sig, side: sig.side, ev, score, key, chg: t.chg, btcUp, closes: cs.slice(-24).map(x => x.c), t: cs[cs.length - 1].t}); } catch {} } };
+        let k = 0; const work = async () => { while (k < top.length) { const t = top[k++]; try { const cs = await h.klines(t.symbol, tf); for (const sig of await signals(SC, t.symbol, cs, tf)) { const key = `${t.symbol}|${tf}|${cs[cs.length - 1 - sig.ago].t}`; if (S.seen[key] || cands.some(c => c.key === key)) continue; let htf = null; try { htf = await h.klines(t.symbol, HTF[tf]); } catch {} const ev = evaluate(cs, sig, htf, btcUp), score = scoreOf(ev.f, S.w); if (score >= S.min) cands.push({symbol: t.symbol, tf, sig, side: sig.side, ev, score, key, chg: t.chg, btcUp, closes: cs.slice(-24).map(x => x.c), t: cs[cs.length - 1].t}); } } catch {} } };
         await Promise.all(Array.from({length: 4}, work));
       }
       cands.sort((a, b) => b.score - a.score);
@@ -110,7 +116,7 @@ Aprendizaje previo: ${lessons(st)}`};
         status = `La IA revisa ${base(c.symbol)} (${c.tf})…`; paint();
         const ai = await askAI(c); if (ai) S.seen[c.key] = now; // si la IA falló, se vuelve a intentar
         if (!ai || !(ai.v === 'fuerte' || ai.v === 'buena') || ai.conf < 70) continue;
-        const op = {id: 'r' + now.toString(36) + sent, symbol: c.symbol, tf: c.tf, side: c.side, t: c.t, at: now, entry: c.ev.entry, stop: sane(ai.stop, c, 'stop'), target: sane(ai.target, c, 'target'), score: c.score, ai: ai.conf, v: ai.v, why: ai.why, f: c.ev.f};
+        const op = {id: 'r' + now.toString(36) + sent, symbol: c.symbol, tf: c.tf, side: c.side, t: c.t, at: now, entry: c.ev.entry, stop: sane(ai.stop, c, 'stop'), target: sane(ai.target, c, 'target'), score: c.score, ai: ai.conf, v: ai.v, why: ai.why, f: c.ev.f, ...(c.sig.src ? {src: c.sig.src} : {})};
         S.log.unshift(op); S.log = S.log.slice(0, MAX_LOG); sent++; notify(op);
       }
       for (const k of Object.keys(S.seen)) if (now - S.seen[k] > 3 * 864e5) delete S.seen[k];
@@ -136,11 +142,11 @@ Aprendizaje previo: ${lessons(st)}`};
   /* ───────── Pantalla (Alertas › Historial) ───────── */
   function paint() {
     const box = typeof document !== 'undefined' && document.getElementById('radarBox'); if (!box) return;
-    const R = serverMode() && srv && Array.isArray(srv.log) ? srv : S, LOG = R.log || [], done = LOG.filter(o => o.res), wins = done.filter(o => o.res === 'win' || o.res === 'exp+').length;
+    const R = serverMode() && srv && Array.isArray(srv.log) ? srv : S, LOG = (R.log || []).concat(S.on ? mine : []).sort((a, b) => b.at - a.at), done = LOG.filter(o => o.res), wins = done.filter(o => o.res === 'win' || o.res === 'exp+').length;
     const lbl = {win: 'Objetivo', loss: 'Stop', 'exp+': 'Cerró a favor', 'exp-': 'Cerró en contra'};
     box.innerHTML = `<div class="section-label">RADAR DE NEXUS PIXEL</div>`
-      + (S.on ? `<p class="small-note">${serverMode() ? 'Trabaja en el servidor cada hora, aunque la app y el celular estén cerrados' + (srv && srv.at ? ' · última revisión ' + new Date(srv.at).toLocaleString('es-MX', {hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short'}) + (srv.note ? ' · ' + esc(srv.note) : '') : '') : esc(status || 'Revisa cada hora las 50 monedas con más volumen (con la app abierta; activa las notificaciones para que trabaje en el servidor).')}${done.length ? ` · Aprendizaje: ${wins}/${done.length} ganadas · exigencia ${R.min || S.min}/100` : ''}</p>` : '<p class="small-note">Apagado. Enciéndelo en Configuración › Avisos › «Grandes oportunidades».</p>')
-      + LOG.slice(0, 10).map(o => `<div class="setting-row move-row ${o.side === 'buy' ? 'up' : 'down'}"><div><b>${esc(base(o.symbol))} ${o.side === 'buy' ? 'LONG' : 'SHORT'} · ${esc(o.tf)} · IA ${o.ai}%${o.res ? ` · <span class="${o.res === 'win' || o.res === 'exp+' ? 'positive' : 'negative'}">${lbl[o.res]}</span>` : ' · en curso'}</b><small>${new Date(o.at).toLocaleString('es-MX', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'})} · entrada ${fmt(o.entry)} · stop ${fmt(o.stop)} · objetivo ${fmt(o.target)} · ${esc(o.why)}</small></div></div>`).join('')
+      + (S.on ? `<p class="small-note">${serverMode() ? 'Trabaja en el servidor cada hora con Nova Nexus y tus screeners, aunque la app y el celular estén cerrados' + (srv && srv.at ? ' · última revisión ' + new Date(srv.at).toLocaleString('es-MX', {hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short'}) + (srv.note ? ' · ' + esc(srv.note) : '') : '') : esc(status || 'Revisa cada hora las 50 monedas con más volumen en Nova Nexus y en tus screeners (con la app abierta; activa las notificaciones para que trabaje en el servidor).')}${done.length ? ` · Aprendizaje: ${wins}/${done.length} ganadas · exigencia ${R.min || S.min}/100` : ''}</p>` : '<p class="small-note">Apagado. Enciéndelo en Configuración › Avisos › «Grandes oportunidades».</p>')
+      + LOG.slice(0, 10).map(o => `<div class="setting-row move-row ${o.side === 'buy' ? 'up' : 'down'}"><div><b>${esc(base(o.symbol))} ${o.side === 'buy' ? 'LONG' : 'SHORT'} · ${esc(o.tf)} · IA ${o.ai}%${o.res ? ` · <span class="${o.res === 'win' || o.res === 'exp+' ? 'positive' : 'negative'}">${lbl[o.res]}</span>` : ' · en curso'}</b><small>${new Date(o.at).toLocaleString('es-MX', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'})} · entrada ${fmt(o.entry)} · stop ${fmt(o.stop)} · objetivo ${fmt(o.target)} · ${o.src ? esc(o.src) + '. ' : ''}${esc(o.why)}</small></div></div>`).join('')
       + (S.on ? `<button type="button" class="small-button" data-radar-now ${busy ? 'disabled' : ''}>${busy ? 'Revisando…' : 'Revisar ahora'}</button>` : '');
   }
   async function cloudSave() { const C = root.CCTCloudPriv; if (!C || !C.ready()) return; clearTimeout(cloudSave.t); cloudSave.t = setTimeout(() => C.set('radar', {s: JSON.stringify({on: S.on, min: S.min, w: S.w, log: S.log.slice(0, 60)}), at: Date.now()}).catch(() => {}), 3000); }
@@ -149,8 +155,8 @@ Aprendizaje previo: ${lessons(st)}`};
   function setOn(on) { S.on = !!on; save(); start(); paint(); emit(); try { root.VortexPush && root.VortexPush.sync(true); } catch {} if (on) setTimeout(() => run(true), 1500); }
   if (typeof document !== 'undefined') { document.addEventListener('click', e => { if (e.target.closest('[data-radar-now]')) run(true); }); setTimeout(() => { paint(); start(); }, 4000); }
   // Lo que Pixel encontró en este dispositivo y en el servidor (con las notificaciones activadas el radar trabaja allá).
-  const mark = (symbol, tf, side) => S.on ? markFor([].concat((serverMode() && srv && srv.log) || [], S.log), symbol, tf, side, Date.now()) : null;
-  const refresh = () => { if (S.on && serverMode()) pullServer(); };
+  const mark = (symbol, tf, side) => S.on ? markFor([].concat((serverMode() && srv && srv.log) || [], mine, S.log), symbol, tf, side, Date.now()) : null;
+  const refresh = () => { if (S.on) pullMine(); if (S.on && serverMode()) pullServer(); };
   const api = {mark, markFor, refresh, on: () => !!S.on, setOn, run, paint, cloudLoad, evaluate, scoreOf, resolve, learn, lessons, parseAI, buildPrompt, ema, FEATS, HTF, DEF, _state: () => S};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTRadar = api;

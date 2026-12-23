@@ -57,16 +57,18 @@
     return out;
   }
   /* Señal vigente: la que nació más tarde. ago = velas desde que nació; on = todavía se cumple */
+  /* «Señal LONG/SHORT de Nova Nexus» en una regla = la del Screener de Nova Nexus (misma cuenta que screener.js) */
+  const SCR = {cooldown: 0, minScore: 1, hl2Range: true}, ctxOf = env => ({cache: {}, nova: env.nova, user: env.user || {}, scr: {cache: {}, nova: env.nova && {compute: cs => env.nova.compute(cs, SCR)}, user: {}}});
   function evalSide(list, C, ctx) {
-    if (!list.length) return null; const N = C.length, ok = i => i >= 0 && list.every(c => B.condOk(c, i, C, ctx)), last = N - 1, on = ok(last); let i = last;
+    if (!list.length) return null; const N = C.length, ok = i => i >= 0 && list.every(c => B.condOk(c, i, C, /^novaSig/.test(c.a.k) ? ctx.scr : ctx)), last = N - 1, on = ok(last); let i = last;
     if (!on) { while (i > last - SIG_BARS && !ok(i)) i--; if (i <= last - SIG_BARS) return null; }
     const lim = Math.max(0, N - LOOK); while (i > lim && ok(i - 1)) i--; if (!on && last - i >= SIG_BARS) return null; return {i, ago: last - i, on, max: i === lim};
   }
   function signal(C, d, env) {
-    if (!C || C.length < 60) return null; const ctx = {cache: {}, nova: env.nova, user: env.user || {}}, l = evalSide(d.long, C, ctx), s = evalSide(d.short, C, ctx); if (!l && !s) return null; if (l && s && l.i === s.i) return null; // los dos lados a la vez: no dice nada
+    if (!C || C.length < 60) return null; const ctx = ctxOf(env), l = evalSide(d.long, C, ctx), s = evalSide(d.short, C, ctx); if (!l && !s) return null; if (l && s && l.i === s.i) return null; // los dos lados a la vez: no dice nada
     const x = !s || (l && l.i > s.i) ? l : s; return {side: x === l ? 'buy' : 'sell', ago: x.ago, age: x.ago + 1, left: Math.max(0, SIG_BARS - x.ago), on: x.on, more: x.max, price: C[x.i].c, score: 0, mine: true};
   }
-  const count = (C, d, env) => { const ctx = {cache: {}, nova: env.nova, user: env.user || {}}, n = L => { let k = 0, p = false; if (L.length) for (let i = 50; i < C.length; i++) { const o = L.every(c => B.condOk(c, i, C, ctx)); if (o && !p) k++; p = o; } return k; }; return {long: n(d.long), short: n(d.short)}; };
+  const count = (C, d, env) => { const ctx = ctxOf(env), n = L => { let k = 0, p = false; if (L.length) for (let i = 50; i < C.length; i++) { const o = L.every(c => B.condOk(c, i, C, /^novaSig/.test(c.a.k) ? ctx.scr : ctx)); if (o && !p) k++; p = o; } return k; }; return {long: n(d.long), short: n(d.short)}; };
   /* Junta lo de dos dispositivos: de cada screener gana el cambio más nuevo; lo borrado se queda borrado */
   function merge(a, b) { const m = new Map(); for (const x of [...(a || []), ...(b || [])]) { if (!x || !x.id) continue; const y = m.get(x.id); if (!y || (+x.at || 0) > (+y.at || 0)) m.set(x.id, x); } return [...m.values()].map(x => x.del ? {id: x.id, del: 1, at: +x.at || 0} : norm(x)).filter(x => x && x.id).sort((x, y) => x.id < y.id ? -1 : 1); }
   const SYS = () => `Conviertes lo que un trader quiere encontrar en un screener de criptomonedas en reglas JSON. Responde SOLO con un objeto JSON, sin texto extra, de una de estas dos formas:
