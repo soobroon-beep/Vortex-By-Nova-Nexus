@@ -9,21 +9,23 @@
 
   /* ───────── Guardado por cuenta ───────── */
   const uid = () => { const c = CP(); return (c && c.uid && c.uid()) || ''; }, key = () => 'cct_scr_mine_v1' + (uid() ? '_' + uid() : '');
-  let S = {items: [], sel: 'nova', selAt: 0}, who = null, pulled = '', pullAt = 0, dirty = false, timer = 0;
+  let S = {items: [], sel: 'nova', selAt: 0}, who = null, pulled = '', pullAt = 0, pullBad = 0, dirty = false, timer = 0;
   const readL = () => { try { const v = JSON.parse(localStorage.getItem(key()) || '{}') || {}; return {items: C.merge(v.items, []), sel: String(v.sel || 'nova'), selAt: +v.selAt || 0, dirty: v.dirty === true}; } catch { return {items: [], sel: 'nova', selAt: 0}; } };
   const writeL = () => { try { localStorage.setItem(key(), JSON.stringify({items: S.items, sel: S.sel, selAt: S.selAt, dirty})); } catch {} };
-  const own = () => { if (who !== uid()) { who = uid(); const v = readL(); S = {items: v.items, sel: v.sel, selAt: v.selAt}; dirty = !!v.dirty; pulled = ''; } return S; };
-  const list = () => own().items.filter(x => !x.del).sort((a, b) => a.name.localeCompare(b.name, 'es')), get = id => list().find(x => x.id === id) || null, cur = () => get(own().sel), wants = () => list().some(x => x.av.on);
+  const own = () => { if (who !== uid()) { who = uid(); const v = readL(); S = {items: v.items, sel: v.sel, selAt: v.selAt}; dirty = !!v.dirty; pulled = ''; pullBad = 0; pullAt = 0; } return S; };
+  const list = () => own().items.filter(x => !x.del).sort((a, b) => a.name.localeCompare(b.name, 'es', {numeric: true})), get = id => list().find(x => x.id === id) || null, cur = () => get(own().sel), wants = () => list().some(x => x.av.on);
+  /* Primera vez en el Screener (cuenta nueva): todavía no elige ni crea ninguno. 'wait' = su cuenta aún se está leyendo. El creador ya lo trae configurado. */
+  const first = () => { own(); const c = CP(); if (S.selAt || list().length || (window.CCTPlans && CCTPlans.owner)) return false; if (!c || !c.ready()) return false; return pulled === uid() ? true : pullBad >= 2 ? false : 'wait'; };
   const tell = () => document.dispatchEvent(new CustomEvent('vx:scr'));
   async function push() {
     clearTimeout(timer); const c = CP(); if (!dirty || !c || !c.ready() || window.__vxAcctSwitch) return; if (pulled !== uid()) return pull();
     const u = uid(), snap = JSON.stringify(S); try { await c.set('screeners', {items: JSON.stringify(S.items), sel: S.sel, selAt: S.selAt, act: wants(), upd: Date.now()}); if (u === uid() && snap === JSON.stringify(S)) { dirty = false; writeL(); } } catch { timer = setTimeout(push, 30000); } }
   async function pull(force) {
     own(); const c = CP(); if (!c || !c.ready() || (!force && pulled === uid() && Date.now() - pullAt < 6e4)) return; const u = uid(); pullAt = Date.now();
-    let d; try { d = await c.get('screeners'); } catch { return; } if (u !== uid()) return; let r = []; try { r = JSON.parse((d && d.items) || '[]'); } catch {}
-    own(); pulled = u; const was = JSON.stringify([S.items, S.sel]); S.items = C.merge(S.items, r); if (d && +d.selAt > S.selAt) { S.sel = String(d.sel || 'nova'); S.selAt = +d.selAt; } if (JSON.stringify(S.items) !== JSON.stringify(C.merge(r, []))) dirty = true; writeL(); if (was !== JSON.stringify([S.items, S.sel])) tell(); push(); }
+    let d; try { d = await c.get('screeners'); } catch { pullBad++; pullAt = 0; return; } if (u !== uid()) return; pullBad = 0; let r = []; try { r = JSON.parse((d && d.items) || '[]'); } catch {}
+    own(); const f0 = pulled !== u; pulled = u; const was = JSON.stringify([S.items, S.sel]); S.items = C.merge(S.items, r); if (d && +d.selAt > S.selAt) { S.sel = String(d.sel || 'nova'); S.selAt = +d.selAt; } if (JSON.stringify(S.items) !== JSON.stringify(C.merge(r, []))) dirty = true; writeL(); if (f0 || was !== JSON.stringify([S.items, S.sel])) tell(); push(); }
   const change = () => { dirty = true; writeL(); clearTimeout(timer); timer = setTimeout(push, 800); tell(); };
-  const setSel = id => { own(); if (S.sel === id) return; S.sel = id; S.selAt = Date.now(); change(); };
+  const setSel = id => { own(); if (S.sel === id && S.selAt) return; S.sel = id; S.selAt = Date.now(); change(); };
   function save(d) { own(); const n = C.norm(d); if (!n) return null; if (!n.id) { if (list().length >= C.MAX) return null; n.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); } n.at = Date.now(); S.items = S.items.filter(x => x.id !== n.id).concat(n); S.sel = n.id; S.selAt = n.at; change(); return n; }
   function del(id) { own(); S.items = S.items.filter(x => x.id !== id).concat({id, del: 1, at: Date.now()}); if (S.sel === id) { S.sel = 'nova'; S.selAt = Date.now(); } change(); }
   document.addEventListener('vx:account', () => { let n = 0; const t = setInterval(() => { own(); if (pulled === uid() || n++ > 20) clearInterval(t); else pull(true); }, 1000); tell(); });
@@ -128,5 +130,5 @@
     const t = e.target, D = t.dataset; if (D.smF === 'ai') ai.txt = t.value; else if (D.smF === 'name') d.name = t.value; else if (D.smF === 'q') { ind.q = t.value; el.querySelector('.sm-il').innerHTML = indList(); } else if (D.smN) { const k = D.smN.split('.'), q = k.pop(); at(k.join('.'))[q] = t.value === '' ? NaN : +t.value; check(); } }
 
   document.addEventListener('click', e => { if (e.target.closest('[data-scr-new]')) open(); else { const b = e.target.closest('[data-scr-edit]'); if (b) open(b.dataset.scrEdit); } });
-  window.CCTScrMine = {list, get, cur, sel: () => own().sel, setSel, save, del, pull, push, open, close, wants};
+  window.CCTScrMine = {first, max: C.MAX, list, get, cur, sel: () => own().sel, setSel, save, del, pull, push, open, close, wants};
 })();
