@@ -715,7 +715,7 @@ export default {
       const incoming = (Array.isArray(b.alerts) ? b.alerts : []).map(sanAlert).filter(Boolean).slice(0, MAX_ALERTS);
       const m = mergeAlerts(incoming, cur.alerts, b.since);
       const d = {sub, lastPush: cur.lastPush, alerts: m.alerts, move: sanMove(b.move), scr: b.scr ? sanScr(b.scr) : sanScr(cur.scr), atlas: sanAtlas(b.atlas || cur.atlas), radar: b.radar == null ? !!cur.radar : b.radar === true, priceOn: b.priceOn !== false, dc: sanDc(b.dc, b.dcUrl), dcUrl: typeof b.dcUrl === 'string' && b.dcUrl.length < 300 && /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[\w/-]+$/.test(b.dcUrl) ? b.dcUrl : '', moveLast: cur.moveLast || {}, updated: cur.updated || Date.now(), cx: b.cx === undefined ? cur.cx || {} : sanCx(b.cx),
-        uid, bots: b.bots == null ? cur.bots !== false : b.bots !== false,
+        uid, bots: b.bots == null ? cur.bots !== false : b.bots !== false, ...((b.mine == null ? cur.mine === true : b.mine === true) ? {mine: true} : {}), // mine: avisos de los screeners que creaste
         trades: TW.merge(b.trades, cur.trades), indOn: b.indOn == null ? cur.indOn !== false : b.indOn !== false, smartOn: b.smartOn == null ? cur.smartOn !== false : b.smartOn !== false, tradeStep: TW.STEPS.includes(+b.tradeStep) ? +b.tradeStep : TW.DEF_STEP, syncAt: cur.syncAt || 0};
       if (cur.testAt) d.testAt = cur.testAt; // una prueba «con la app cerrada» pendiente no se pierde al sincronizar
       const mi = b.ind === undefined ? {ind: cur.ind || [], back: []} : mergeInd(b.ind, cur.ind, b.since); d.ind = mi.ind;
@@ -852,11 +852,11 @@ async function botPush(req, env) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 20000)); } catch { return J({error: 'JSON inválido'}, 400); }
   if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401);
   const uid = String(b.uid || ''); if (!/^[A-Za-z0-9]{10,64}$/.test(uid)) return J({error: 'uid inválido'}, 400);
-  const msgs = (Array.isArray(b.msgs) ? b.msgs : []).slice(0, 6).map(m => ({title: String(m.title || 'VORTEX').slice(0, 80), body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'bot').slice(0, 80), url: APP_URL + '#bots'})).filter(m => m.body);
+  const msgs = (Array.isArray(b.msgs) ? b.msgs : []).slice(0, 6).map(m => ({title: String(m.title || 'VORTEX').slice(0, 80), body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'bot').slice(0, 80), url: APP_URL + (b.kind === 'scr' ? '#screener' : '#bots')})).filter(m => m.body);
   if (!msgs.length) return J({ok: true, sent: 0});
   const S = storeOf(env); let sent = 0, devices = 0;
   for (const [id, d] of await S.getMany(await S.ids('uid', uid))) { // solo los celulares donde esa cuenta inició sesión (uid verificado)
-    if (!d || !d.sub || d.uid !== uid || d.bots === false) continue; devices++;
+    if (!d || !d.sub || d.uid !== uid || (b.kind === 'scr' ? d.mine !== true : d.bots === false)) continue; devices++; // kind «scr»: avisos de tu propio screener
     try { const sts = (await self(env, '/int/push', {id, sub: d.sub, msgs})).sts || []; sent += sts.filter(x => x >= 200 && x < 300).length; } catch (e) { console.warn('bot-push', e.message); }
   }
   return J({ok: true, devices, sent});

@@ -402,7 +402,7 @@
 
   for (const k of Object.keys(PRESETS)) { const f0 = PRESETS[k]; PRESETS[k] = () => { const sp = f0(); if (sp.kind) return normalizeSpec(sp); const f = fixQuickClose(sp); return f ? Object.assign(f.spec, {name: sp.name}) : sp; }; } // ninguna plantilla abre y cierra enseguida
 
-  const api = {fixQuickClose, novaVolBoth, NOVA8, IV_MS, OPERANDS, OPS, ema, sma, rsi, atr, macd, bb, adx, backtest, backtestBasket, verdict, tradeStats, defaultSpec, normalizeSpec, validateSpec, describeSpec, condText, opText, PRESETS, series, maxDD, fundTimes, FUND_PCT, buyHold};
+  const api = {fixQuickClose, novaVolBoth, NOVA8, IV_MS, OPERANDS, OPS, ema, sma, rsi, atr, macd, bb, adx, backtest, backtestBasket, verdict, tradeStats, defaultSpec, normalizeSpec, validateSpec, describeSpec, condText, opText, PRESETS, series, condOk, maxDD, fundTimes, FUND_PCT, buyHold};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTBotLab = api;
 })(typeof self !== 'undefined' ? self : this);

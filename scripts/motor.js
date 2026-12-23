@@ -4,6 +4,7 @@
 //   · cada 15 min (minuto 2, 17, 32, 47): paper trading de tus bots (scripts/botlab-retrain.js MODE=paper; cada sesión avanza solo si cerró su vela)
 //   · cada hora (minuto 8): Claudio (scripts/claudio-run.js MODE=tick)
 //   · al cerrar cada vela de 1h/4h: el Screener a Discord + celulares + radar (scripts/discord-screener.js · motorRound)
+//   · cada hora (minuto 1): avisos de los screeners que creó cada usuario (scripts/scr-mine.js)
 //   · una vez al día (7:17 a. m. Veracruz): lanza el Vigía si GitHub se saltó su horario
 //   · cada 10 min: lanza las tareas con horario que GitHub se saltó (Taller y Revisión de la Sala, Cerebro, noticias y las nocturnas; ver wf-rescue.js)
 // Cada tarea corre por separado: si una falla, las demás siguen.
@@ -45,7 +46,7 @@ const child = (script, env) => new Promise(res => {
   // franjas del Screener ya enviadas (en Firestore, para no repetirlas al relanzarse el Motor)
   let db = null, scr = {}; try { db = require('firebase-admin').firestore(); const d = await db.doc('server/motor').get(); scr = (d.exists && d.data().scr) || {}; } catch (e) { console.log('estado del Screener:', String(e.message || e).slice(0, 120)); }
   if (db) MK.setStore(CS.reader(db)); // si los exchanges fallan, alertas y Screener usan las velas guardadas por VORTEX
-  let learning = false, learnHour = -1, atl = false, atlKey = -1; const memC = {}; let retrainAt = 0, beatKey = -1, rescueKey = -1;
+  let mine = false, mineHour = -1, learning = false, learnHour = -1, atl = false, atlKey = -1; const memC = {}; let retrainAt = 0, beatKey = -1, rescueKey = -1;
   console.log(`Motor encendido hasta ${new Date(end).toISOString()}`);
   while (Date.now() < end) {
     const t0 = Date.now(), d = new Date(), hourKey = Math.floor(t0 / 36e5);
@@ -64,6 +65,7 @@ const child = (script, env) => new Promise(res => {
     }
     if (!learning && learnHour !== hourKey && d.getUTCMinutes() >= 20) { learnHour = hourKey; learning = true; child('bots-learn.js', {}).finally(() => { learning = false; }); } // bots del Screener: su estudio diario por moneda (aparte, sin detener lo demás; él mismo ve si ya toca)
     if (!atl && Math.floor(t0 / 6e5) !== atlKey && d.getUTCMinutes() >= 1) { atlKey = Math.floor(t0 / 6e5); atl = true; child('atlas-run.js', {}).finally(() => { atl = false; }); } // Radar Atlas: plan, marcador y avisos al cerrar cada vela (aparte, sin detener lo demás)
+    if (!mine && mineHour !== hourKey && d.getUTCMinutes() >= 1) { mineHour = hourKey; mine = true; child('scr-mine.js', {}).finally(() => { mine = false; }); } // screeners que creó cada usuario: avisos al cerrar cada vela de 1h/4h (aparte, sin detener lo demás)
     if (hourKey !== lastHour && d.getUTCMinutes() >= 8) { // Claudio, cada hora
       lastHour = hourKey;
       await child('claudio-run.js', {MODE: 'tick'});

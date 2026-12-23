@@ -268,6 +268,12 @@ test('/bot-push: avisos de tus bots solo a los celulares de tu cuenta y con la l
     assert.strictEqual((await call({key: 'mala', uid: 'UserAbc1234567', msgs: [{title: 't', body: 'b'}]})).status, 401);
     const r = await call({key: 'k'.repeat(64), uid: 'UserAbc1234567', msgs: [{title: 'VORTEX · Lucas: COMPRA BTCUSDT', body: 'Abrió un largo', tag: 'bot-x'}]});
     assert.deepStrictEqual(r.j, {ok: true, devices: 1, sent: 1}); assert.strictEqual(pushes.length, 1); assert.ok(pushes[0].url.endsWith('/abc')); assert.strictEqual(pushes[0].msg.title, 'VORTEX · Lucas: COMPRA BTCUSDT');
+    // screener propio: solo llega si ese celular lo tiene encendido, aunque tenga apagados los avisos de bots
+    const scr = {key: 'k'.repeat(64), uid: 'UserAbc1234567', kind: 'scr', msgs: [{title: 'Mi screener · 1h', body: 'Long: BTC', tag: 'scr-a-1h'}]}; assert.deepStrictEqual((await call(scr)).j, {ok: true, devices: 0, sent: 0});
+    globalThis.fetch = FB.withJwks(() => { throw new Error('sin red'); }); await sync({id: 'dev_uuuuuuuuuuuuuuuuuuuu', sub: f.sub, move: {on: false}, uid: 'UserAbc1234567', bots: false, mine: true, idToken: await FB.mint('UserAbc1234567')});
+    globalThis.fetch = async (url, init) => { pushes.push({url: String(url), msg: JSON.parse(await decrypt(new Uint8Array(init.body), f.kp, f.auth))}); return new Response('', {status: 201}); };
+    assert.deepStrictEqual((await call(scr)).j, {ok: true, devices: 1, sent: 1}); assert.strictEqual(pushes[1].msg.title, 'Mi screener · 1h'); assert.ok(JSON.stringify(pushes[1].msg).includes('#screener'));
+    assert.strictEqual((await call({key: 'k'.repeat(64), uid: 'UserAbc1234567', msgs: [{title: 't', body: 'b'}]})).j.devices, 0);
   } finally { globalThis.fetch = realFetch; }
   const {botPushKey} = require('../scripts/bot-push-key.js'); const sa = JSON.stringify({private_key_id: 'abc', client_email: 'x@y'});
   assert.strictEqual(botPushKey(sa), botPushKey(sa)); assert.strictEqual(botPushKey(sa).length, 64); assert.strictEqual(botPushKey(''), '');

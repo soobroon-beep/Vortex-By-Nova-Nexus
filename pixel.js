@@ -459,7 +459,7 @@ REGLAS:
     catch { big(true); mood('surprised', 'idle'); say('No pude hablar con la IA, pero estos son los titulares más nuevos:\n' + items.slice(0, 6).map(n => '• ' + n.title).join('\n')); }
   }
   async function skillScreener(t) {
-    const S = window.CCTScreener; let rows = S ? S.rows() : []; if (section() !== 'screenerView') { H().go('screenerView'); await sleep(700); }
+    const S = window.CCTScreener; if (S && S.useNova) S.useNova(); let rows = S ? S.rows() : []; if (section() !== 'screenerView') { H().go('screenerView'); await sleep(700); }
     if (!rows.filter(r => r.sig).length) { if (S && S.open) S.open(); mood('analyzing', 'think'); say('Estoy escaneando las criptos del Screener…', {busy: true}); for (let i = 0; i < 30 && !(S.rows().filter(r => r.sig).length && !S.busy()); i++) await sleep(1000); rows = S.rows(); }
     const sig = rows.filter(r => r.sig); if (!sig.length) { mood('thinking', 'idle'); say('Ahorita ninguna moneda del Screener tiene señal en esta temporalidad. Prueba otra (por ejemplo 15m o 4h) y te digo.'); return; }
     const q = nrm(t), want = /short|venta/.test(q) ? 'sell' : /long|compra/.test(q) ? 'buy' : '';
