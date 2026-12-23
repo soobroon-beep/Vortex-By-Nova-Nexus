@@ -35,14 +35,49 @@
     { const e = Math.pow(10, Math.floor(Math.log10(p)) - 1), st = p / e >= 50 ? 5 * e : e, r = Math.round(p / st) * st; if (Math.abs(r - p) <= .3 * atr && st > 2 * atr) out.push({k: 'red', t: `está junto a un número redondo (${px(r)})`}); }
     return out;
   }
+  /* ───────── Territorio: ¿rango, tendencia o pausa? Se mide en las velas CERRADAS y tiene memoria ─────────
+     Un rango nace cuando el precio visita techo y piso por turnos dentro de un ancho corto para el tiempo que lleva,
+     y solo termina con una salida confirmada. Si la salida falla y el precio regresa, el rango sigue desde donde empezó.
+     o = {tam: 'Automático'|'Corto'|'Medio'|'Largo', sale: '1 cierre'|'2 cierres'|'Cierre con fuerza'} */
+  const TAM = {Corto: [20, 70], Medio: [40, 180], Largo: [90, 500], 'Automático': [40, 300]};
+  function visits(cs, a, b, lo, hi) { const q = (hi - lo) / 4, T = [], B = []; let side = 0, alt = 0, ext = 0, last = 0; const end = () => { if (side > 0) T.push(ext); else if (side < 0) B.push(ext); };
+    for (let i = a; i <= b; i++) { const c = cs[i], s = c.c >= hi - q ? 1 : c.c <= lo + q ? -1 : c.c > lo + 1.6 * q && c.c < hi - 1.6 * q ? 0 : side; if (s !== side) { end(); side = s; if (s) { if (s !== last) { alt++; last = s; } ext = s > 0 ? c.h : c.l; } } else if (s) ext = s > 0 ? Math.max(ext, c.h) : Math.min(ext, c.l); }
+    end(); return {T, B, alt}; }
+  const med = l => { const s = l.slice().sort((x, y) => x - y), n = s.length; return n ? n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2 : NaN; };
+  function findRange(cs, i, from, at, N0, N1, wide) { // si es ancho para su edad, se le piden más idas y vueltas; la ventana más larga que termina en i y se comporta como rango
+    let hi = -Infinity, lo = Infinity, best = null, chk = 0; for (let j = i; j >= from && i - j < N1; j--) { const c = cs[j].c; if (c > hi) hi = c; if (c < lo) lo = c; const n = i - j + 1; if (hi - lo > wide * at * Math.sqrt(N1)) break; if (n < N0 || n < chk || hi - lo > wide * at * Math.sqrt(n) || hi - lo < 1.2 * at) continue; chk = n + Math.max(1, n >> 5); const v = visits(cs, j, i, lo, hi); if (v.alt >= (hi - lo > .5 * wide * at * Math.sqrt(n) ? 7 : 4) && v.T.length >= 2 && v.B.length >= 2) best = {a: j, hi, lo}; } return best; }
+  function territory(cs, o) {
+    const n = cs.length; if (n < 60) return null; const [N0, N1] = TAM[o && o.tam] || TAM['Automático'], sale = (o && o.sale) || '2 cierres', atr = new Float64Array(n); let s = cs[0].h - cs[0].l; for (let i = 0; i < n; i++) { const c = cs[i], p = i ? cs[i - 1].c : c.o, t = Math.max(c.h, p) - Math.min(c.l, p); s = i < 100 ? (s * i + t) / (i + 1) : s + (t - s) / 100; atr[i] = s; }
+    let R = null, prev = null, out = 0, free = 0; const start = Math.max(30, n - 1600), size = (b, i) => { const v = visits(cs, b.a, i, b.lo, b.hi); b.top = med(v.T); b.bot = med(v.B); b.nT = v.T.length; b.nB = v.B.length; }, beyond = (b, i) => { const c = cs[i].c, m = .15 * atr[i], u = Math.max(b.hi, b.top) + m, d = Math.min(b.lo, b.bot) - m; return c > u ? c - u : c < d ? c - d : 0; };
+    for (let i = start; i < n; i++) {
+      if (R) { const e = beyond(R, i), k = Math.sign(e); if (!e) { if (out) R.fake.push(i - 1); out = 0; R.b = i;
+          if (i - R.a >= 160 && i % 4 === 0) { const L = Math.max(100, (i - R.a) >> 1); let h = -Infinity, l = Infinity; for (let j = i - L; j <= i; j++) { if (cs[j].c > h) h = cs[j].c; if (cs[j].c < l) l = cs[j].c; } if (h - l < .5 * (R.hi - R.lo)) { const f = findRange(cs, i, i - L, atr[i], N0, N1, 1); if (f) { R = Object.assign(f, {b: i, fake: []}); size(R, i); } } } // el rango viejo quedó enorme (p. ej. tras un desplome): se queda con el que de verdad se está respetando
+          continue; } out = Math.sign(out) === k ? out + k : k;
+        if (sale === 'Cierre con fuerza' ? Math.abs(e) >= .8 * atr[i] || Math.abs(out) >= 4 : Math.abs(out) >= (sale === '1 cierre' ? 1 : 2)) { R.b = i - Math.abs(out); R.end = i; R.dir = k; size(R, R.b); prev = R; R = null; out = 0; free = i; } continue; }
+      if (prev && i - prev.end <= Math.min(20, Math.max(6, (prev.b - prev.a) >> 2)) && !beyond(prev, i) && !beyond(prev, i - 1)) { R = prev; R.fake.push(prev.end); delete R.end; delete R.dir; R.b = i; prev = null; out = 0; continue; }
+      const f = findRange(cs, i, Math.max(0, i - N1), atr[i], N0, N1, 1); if (f) { R = Object.assign(f, {b: i, fake: []}); size(R, i); if (prev && prev.a >= R.a) prev = null; out = 0; }
+    }
+    const li = n - 1, at = atr[li]; if (R) { size(R, li); const w = R.hi - R.lo; let hi = -Infinity, lo = Infinity, m = 0; for (let j = li; j > R.a; j--) { hi = Math.max(hi, cs[j].h); lo = Math.min(lo, cs[j].l); if (hi - lo > .5 * w) break; m = li - j + 1; if (m > .5 * (li - R.a)) { m = 0; break; } }
+      let inner = null; if (m >= 12) { hi = -Infinity; lo = Infinity; for (let j = li - m + 1; j <= li; j++) { hi = Math.max(hi, cs[j].h); lo = Math.min(lo, cs[j].l); } inner = {a: li - m + 1, top: hi, bot: lo, n: m}; }
+      return {k: 'rango', dir: 0, a: R.a, n: li - R.a + 1, top: R.top, bot: R.bot, nT: R.nT, nB: R.nB, fake: R.fake.filter(x => x >= R.a), inner, prev: null, sale: out}; }
+    let bt = 0, bm = 0; for (let m = 16; m <= Math.min(300, li); m++) { const t = (cs[li].c - cs[li - m].c) / (at * Math.sqrt(m)); if (Math.abs(t) > Math.abs(bt)) { bt = t; bm = m; } } const dir = Math.sign(bt); let r = {k: 'mixto', dir: 0, a: li - bm, n: bm};
+    if (Math.abs(bt) >= .7) { let a = li - bm, x = a; for (let j = a; j <= li; j++) if (dir > 0 ? cs[j].h > cs[x].h : cs[j].l < cs[x].l) x = j; const X = dir > 0 ? cs[x].h : cs[x].l, leg = Math.abs(X - cs[a].c), back = Math.abs(X - cs[li].c); r = {k: li - x >= 10 || back > .38 * leg ? 'pausa' : 'tendencia', dir, a, n: li - a + 1, x, back: leg ? back / leg : 0}; }
+    r.prev = prev && li - prev.end < 200 ? prev : null; return r;
+  }
+  const dur = (n, tf) => { const h = n * ({m: 1 / 60, h: 1, d: 24, w: 168}[String(tf).slice(-1)] || 1) * (parseFloat(tf) || 1); return h < 36 ? Math.round(h) + ' h' : Math.round(h / 24) + ' días'; };
+  const TN = T => !T ? '' : T.k === 'rango' ? 'Rango' : T.k === 'tendencia' ? 'Tendencia ' + (T.dir > 0 ? 'alcista' : 'bajista') : T.k === 'pausa' ? 'Pausa en tendencia ' + (T.dir > 0 ? 'alcista' : 'bajista') : 'Sin dirección clara';
   const join = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
   /* La explicación en palabras de lo que se ve en el gráfico. Devuelve párrafos de trozos [texto, color] (r = resistencia, s = soporte, a = stop, g = rango) */
-  function story(d, cs) {
+  function story(d, cs, T, tf) {
     const P = [], ok = fin(d.R1) && fin(d.S1) && fin(d.pa); if (ok) { const up = d.pa >= .5, p = up ? d.pa : 1 - d.pa, A = up ? d.R1 : d.S1, B = up ? d.S1 : d.R1, ra = reasons(A, up ? -1 : 1, up ? d.gR : d.gS, cs, d.atr).slice(0, 3), rb = reasons(B, up ? 1 : -1, up ? d.gS : d.gR, cs, d.atr).slice(0, 2), par = Math.abs(d.pa - .5) < .06;
       P.push([[par ? 'Está casi parejo: calculo ' : 'Calculo ', ''], [`${pc(p)} de que ${up ? 'suba' : 'baje'} primero a `, 'n'], [px(A), up ? 'r' : 's'], [`, la zona ${up ? 'roja de arriba' : 'verde de abajo'}, ${par ? 'aunque los dos lados le quedan a distancia parecida' : 'porque le queda más cerca que el otro lado'}. `, ''], [ra.length ? `La marqué como ${up ? 'resistencia' : 'soporte'} porque ${join(ra.map(x => x.t))}, así que ahí puede frenarse${up ? '' : ' la caída'}.` : `Es la ${up ? 'resistencia' : 'zona de soporte'} más cercana que encontré.`, '']]);
       P.push([['Si se va al otro lado, lo que ', ''], [`${up ? 'lo detendría está en' : 'le estorba arriba está en'} ${px(B)}`, up ? 's' : 'r'], [`, la zona ${up ? 'verde' : 'roja'}${rb.length ? ': ' + join(rb.map(x => x.t)) : ''}.`, '']]); }
-    if (d.est && fin(d.stp)) P.push([['La ', ''], [`línea amarilla punteada en ${px(d.stp)} es el stop`, 'a'], [`. Sigue al precio a distancia y ya no regresa: si la toca, la idea ${d.est > 0 ? 'de subir' : 'de bajar'} dejó de servir.`, '']]);
-    if (d.reg === 0) P.push([['El ', ''], ['recuadro gris', 'g'], [` aparece porque la IA ve rango con ${pc(d.pR)} de seguridad: el precio va y viene sin dirección.`, '']]);
+    if (d.est && fin(d.stp)) P.push([['La ', ''], [`línea amarilla escalonada, ahora en ${px(d.stp)}, es el stop`, 'a'], [`. Sigue al precio a distancia y ya no regresa: si la toca, la idea ${d.est > 0 ? 'de subir' : 'de bajar'} dejó de servir.`, '']]);
+    if (T && T.k === 'rango') { P.push([['El precio lleva ', ''], [`${T.n} velas${tf ? ' (' + dur(T.n, tf) + ')' : ''} en rango`, 'g'], [` entre ${px(T.bot)} y ${px(T.top)}: giró ${T.nT} veces arriba y ${T.nB} abajo${T.fake.length ? `, y ${T.fake.length === 1 ? 'una salida falló' : T.fake.length + ' salidas fallaron'}` : ''}.`, '']]); if (T.inner) P.push([['El ', ''], ['recuadro amarillo', 'a'], [` marca dónde se está apretando: las últimas ${T.inner.n} velas van entre ${px(T.inner.bot)} y ${px(T.inner.top)}.`, '']]); }
+    else if (T && T.k === 'pausa') P.push([['El precio hace una ', ''], [`pausa dentro de una tendencia ${T.dir > 0 ? 'alcista' : 'bajista'}`, T.dir > 0 ? 's' : 'r'], [`: devolvió ${pc(T.back)} del último movimiento. Todavía no es un rango.`, '']]);
+    else if (T && T.k === 'mixto') P.push([['Ahora ', ''], ['no hay rango ni tendencia clara', 'g'], [' en las velas.', '']]);
+    else if (T) P.push([['El ', ''], [`canal ${T.dir > 0 ? 'verde' : 'rojo'}`, T.dir > 0 ? 's' : 'r'], [` marca la tendencia ${T.dir > 0 ? 'alcista' : 'bajista'} que lleva ${T.n} velas.`, '']]);
+    else if (d.reg === 0) P.push([['El ', ''], ['recuadro gris', 'g'], [` aparece porque la IA ve rango con ${pc(d.pR)} de seguridad: el precio va y viene sin dirección.`, '']]);
     else P.push([['El ', ''], [`canal ${d.reg > 0 ? 'verde' : 'rojo'}`, d.reg > 0 ? 's' : 'r'], [` marca la tendencia ${d.reg > 0 ? 'alcista' : 'bajista'} que la IA ve con ${pc(d.reg > 0 ? d.pU : d.pD)} de seguridad.`, '']]);
     return P;
   }
@@ -63,5 +98,5 @@
   function score(log, f) { const l = log.filter(x => x.x && (!f || f(x))), g = l.filter(x => x.r > 0), G = g.reduce((a, x) => a + x.r, 0), P = -l.filter(x => x.r <= 0).reduce((a, x) => a + x.r, 0); return {n: l.length, w: g.length, win: l.length ? g.length / l.length : null, pf: P > 0 ? G / P : l.length ? Infinity : null, r: G - P, open: log.filter(x => !x.x && (!f || f(x))).length}; }
   /* Novedades entre dos rondas, para avisar */
   function news(prev, rows, tf) { const by = new Map((prev || []).map(r => [r.s + r.tf, r])), out = []; for (const r of rows) { const p = by.get(r.s + r.tf); if (r.k === 'entrar' && r.v < 1) out.push({s: r.s, tf, e: 'in', d: r.d, x: `Entrar ${r.d > 0 ? 'long' : 'short'} en ${px(r.c)}, stop ${px(r.stp)}${r.a > 0 && tf === '1h' ? ', 4h coincide' : ''}`}); else if (p && p.t < r.t && p.stp != null && r.stp == null) out.push({s: r.s, tf, e: 'out', d: p.d, x: `Salir del ${(p.ent < p.stp) ? 'short' : 'long'} (entró en ${px(p.ent)}, va en ${px(r.c)})`}); else if (p && p.t < r.t && p.reg === 0 && r.reg !== 0) out.push({s: r.s, tf, e: 'rg', d: r.reg, x: `Salió del rango hacia ${r.reg > 0 ? 'arriba' : 'abajo'}`}); } return out; }
-  return {MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
+  return {territory, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
 });
