@@ -779,8 +779,17 @@ function renderWatch() {
   $('#winners').textContent = state.symbols.filter(s => Number(tickers[s]?.priceChangePercent) > 0).length;
   $('#losers').textContent = state.symbols.filter(s => Number(tickers[s]?.priceChangePercent) < 0).length;
   const as = $('#addSection'); if (as) as.hidden = false;
-  paintWlFab();
+  paintWlFab(); wlLiveSync();
 }
+/* Precios en vivo de la lista (wl-live.js): solo se escucha mientras la lista está a la vista y se pinta únicamente el número que cambió. */
+var wlLive = null;
+function wlLiveSync() {
+  if (PANE || !window.CCTWlLive) return;
+  if (!wlLive) wlLive = CCTWlLive.create({box: $('#watchRows'), tickers: () => tickers, shown: lastShown, fmt, pct, parse: k => ({sym: symOf(k), src: srcOf(k)}), reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
+    lite: () => document.documentElement.classList.contains('vx-lite'), active: () => !document.hidden && !wlDragOn && $('#watchRows').getClientRects().length > 0});
+  wlLive.sync();
+}
+setInterval(wlLiveSync, 3000);
 const moveInGroup = (k, dir) => { const g = grpOf(k), idx = state.symbols.map((x, i) => grpOf(x) === g ? i : -1).filter(i => i >= 0), p = idx.indexOf(state.symbols.indexOf(k)), o = idx[p + dir]; if (o === undefined) return; const i = state.symbols.indexOf(k); [state.symbols[i], state.symbols[o]] = [state.symbols[o], state.symbols[i]]; };
 const newSecId = () => 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e3).toString(36);
 let dragKey = null;
@@ -1919,7 +1928,7 @@ function applyKline(k) {
   if (k.t === last.t) { if (!liveGlideStart(k, last)) candles[n - 1] = k; }
   else if (k.t > last.t) { liveGlideStop(); candles.push(k); if (pan > 0) pan += 1; isNew = true; }
   else return;
-  recalcSoon(isNew); updateChartHeader(); checkAlerts(state.symbol, k.c); if (window.CCTTrade) CCTTrade.tick(state.symbol, k.c); smartTick(isNew);
+  recalcSoon(isNew); updateChartHeader(); if (wlLive && !wsAlt && (dataSrc || 'binance') === srcOf(state.symbol)) wlLive.tick(state.symbol, k.c); checkAlerts(state.symbol, k.c); if (window.CCTTrade) CCTTrade.tick(state.symbol, k.c); smartTick(isNew);
   if (chartOn()) scheduleRender();
 }
 /* Celular: al mandar la app a segundo plano el sistema congela o corta el socket. Antes, el aviso «Sin conexión · reintentando» se armaba
