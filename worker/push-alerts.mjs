@@ -108,7 +108,7 @@ export function mergeInd(incoming, server, since = 0) {
   return {ind: out.slice(0, MAX_ALERTS), back};
 }
 const smartPlan = sp => sp ? [sp.sd, sp.e, sp.t, sp.s0, sp.be, sp.tr].join('|') : '';
-export function sanAtlas(x) { const q = x && typeof x === 'object' ? x : {}, syms = (Array.isArray(q.syms) ? q.syms : []).filter(s => typeof s === 'string' && /^[A-Z0-9]{5,20}$/.test(s)).slice(0, 40); return {on: q.on === true && syms.length > 0, h1: q.h1 === true, h4: q.h4 !== false, syms}; }
+export function sanAtlas(x) { const q = x && typeof x === 'object' ? x : {}, syms = (Array.isArray(q.syms) ? q.syms : []).filter(s => typeof s === 'string' && /^[A-Z0-9]{5,20}$/.test(s)).slice(0, 40); return {on: q.on === true && syms.length > 0, h1: q.h1 === true, h4: q.h4 !== false, pr: q.pr !== false, syms}; }
 export function sanScr(x) { const q = x && typeof x === 'object' ? x : {}; return {on: q.on === true, h1: q.h1 !== false, h4: q.h4 !== false}; }
 export function sanMove(m) { const q = m && typeof m === 'object' ? m : {}; return {on: q.on !== false, pct: Math.max(0.5, Math.min(25, +q.pct || 2))}; }
 /* Solo servicios push reales (Chrome/Android, Firefox, Edge/Windows, Safari/iPhone): el servidor nunca le manda nada a otra dirección */
@@ -868,7 +868,7 @@ async function botPush(req, env) {
    celulares que activaron las señales y le pasa las señales al radar de Nexus Pixel. */
 /* Radar Atlas: cada dispositivo recibe solo las novedades de SUS monedas y de las temporalidades que eligió */
 export function atlasMsg(d, tf, news) {
-  const a = d && d.atlas; if (!a || !a.on || !(tf === '1h' ? a.h1 : a.h4)) return null; const l = news.filter(n => a.syms.includes(n.s)).sort((x, y) => (x.e === 'in' ? 0 : x.e === 'out' ? 1 : 2) - (y.e === 'in' ? 0 : y.e === 'out' ? 1 : 2)); if (!l.length) return null; const b = n => n.s.replace(/(USDT|USDC)$/, '');
+  const a = d && d.atlas; if (!a || !a.on || !(tf === '1h' ? a.h1 : a.h4)) return null; const O = {in: 0, out: 1, pr: 2}, o = n => O[n.e] === undefined ? 3 : O[n.e], l = news.filter(n => a.syms.includes(n.s) && (n.e !== 'pr' || a.pr !== false)).sort((x, y) => o(x) - o(y)); if (!l.length) return null; const b = n => n.s.replace(/(USDT|USDC)$/, '');
   return {title: l.length === 1 ? `Atlas ${tf} · ${b(l[0])}` : `Atlas ${tf} · ${l.length} novedades`, body: l.slice(0, 5).map(n => (l.length === 1 ? '' : b(n) + ': ') + n.x).join('\n') + (l.length > 5 ? `\ny ${l.length - 5} más` : ''), tag: 'atlas-' + tf, url: APP_URL + '#atlas'};
 }
 async function atlasExt(req, env) {
@@ -876,7 +876,7 @@ async function atlasExt(req, env) {
   if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401); const S = storeOf(env), ids = await S.ids('atlas');
   if (b.want) { const n = new Map(); for (const part of chunkArr(ids, 40)) for (const [, d] of await S.getMany(part)) for (const s of (d.atlas && d.atlas.syms) || []) n.set(s, (n.get(s) || 0) + 1); return J({ok: true, syms: [...n].sort((x, y) => y[1] - x[1]).slice(0, 60).map(x => x[0])}); }
   const tf = b.tf === '1h' ? '1h' : '4h', slot = +b.slot || 0, st = (await env.KV.get('atlas', 'json')) || {}; if (!(slot > (+st[tf] || 0))) return J({ok: true, skip: 'ya enviado', sent: 0}); await env.KV.put('atlas', JSON.stringify(Object.assign(st, {[tf]: slot})));
-  const news = (Array.isArray(b.news) ? b.news : []).slice(0, 120).filter(n => n && /^[A-Z0-9]{2,20}$/.test(n.s) && typeof n.x === 'string').map(n => ({s: n.s, e: n.e === 'in' ? 'in' : n.e === 'out' ? 'out' : 'rg', x: n.x.slice(0, 160)}));
+  const news = (Array.isArray(b.news) ? b.news : []).slice(0, 120).filter(n => n && /^[A-Z0-9]{2,20}$/.test(n.s) && typeof n.x === 'string').map(n => ({s: n.s, e: n.e === 'in' ? 'in' : n.e === 'out' ? 'out' : n.e === 'pr' ? 'pr' : 'rg', x: n.x.slice(0, 160)}));
   return J({ok: true, sent: news.length ? sumOf(await fanout(env, ids, PUSH_BATCH, '/int/atlas', {tf, news}), 'sent') : 0});
 }
 async function scrExt(req, env) {
