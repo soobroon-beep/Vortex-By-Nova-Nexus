@@ -15,7 +15,7 @@
     up: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 5l8 12H4z"/></svg>',
     down: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 19L4 7h16z"/></svg>'
   };
-  const st = {tf: null, src: 'top', filter: 'sig', rows: [], busy: false, at: 0, gen: 0, done: 0, total: 0};
+  const st = {atf: '4h', arows: [], af: 'all', menu: false, tf: null, src: 'top', filter: 'sig', rows: [], busy: false, at: 0, gen: 0, done: 0, total: 0};
 
   /* Señal activa de una moneda: la última señal de Nova Nexus EXACTAMENTE la misma que marca el indicador en el gráfico (dic 2026; antes el Screener usaba otra regla y no siempre coincidían), si tiene como máximo SIG_BARS velas (edad 1 = la vela actual o recién cerrada, … edad 5 = hace 4 velas). */
   function signalOf(cs) {
@@ -27,12 +27,15 @@
   const kindOf = s => !s ? 'none' : s.range ? 'rng' : s.side === 'buy' ? 'long' : 'short';
   /* Screener propio elegido (null = el de Nova Nexus) */
   const MN = () => window.CCTScrMine, CO = () => window.CCTScrCore, own = () => (st.nova || !MN() ? null : MN().cur());
+  /* Atlas en el Screener: solo en la cuenta del creador (lee el mismo radar del indicador, en 1h y 4h) */
+  const AR = () => window.CCTAtlasRadar, atlasOk = () => !!(AR() && window.CCTPlans && window.CCTPlans.owner && window.CCTPlans.can('novaNexus'));
+  const isAtlas = () => !st.nova && !!MN() && MN().sel() === 'atlas' && atlasOk(), first = () => (st.nova || !MN() ? false : MN().first()), idNow = () => { const d = own(); return isAtlas() ? 'atlas' : d ? d.id + d.at : 'nova'; };
   const locked = d => CO().needs(d) === 'infinity' && !!window.CCTPlans && !window.CCTPlans.can('novaNexus');
   async function ownSignal(d, key, cs, tf) { const h = H(), user = await CO().userSeries(d, cs.length, (sid, inp) => h.runInd(sid, inp, key, tf, cs)); return CO().signal(cs, d, {nova: window.NovaNexus, user}); }
   const LABEL = {long: 'LONG', short: 'SHORT', rng: 'RANGO', none: 'Sin señal'};
 
   async function scan() {
-    const h = H(); if (!h) return; const gen = ++st.gen; const d = own(), tf = st.tf; st.id = d ? d.id + d.at : 'nova'; st.err = ''; st.rows = []; st.done = 0; if (d && locked(d)) { st.busy = false; st.at = Date.now(); paint(); return; } st.busy = true; paint();
+    const h = H(); if (!h) return; const gen = ++st.gen; const d = own(), tf = st.tf; st.id = idNow(); if (first()) { st.busy = false; st.rows = []; return paint(); } if (isAtlas()) return scanAtlas(gen); st.err = ''; st.rows = []; st.done = 0; if (d && locked(d)) { st.busy = false; st.at = Date.now(); paint(); return; } st.busy = true; paint();
     let top = []; try { top = st.src === 'mine' ? h.mine() : await h.top(TOP_N); } catch {}
     st.total = top.length; paint();
     let k = 0, bad = 0;
@@ -47,6 +50,13 @@
     await Promise.all(Array.from({length: d && CO().sidsOf(d).length ? 2 : 6}, worker));
     if (gen === st.gen) { st.busy = false; st.at = Date.now(); paint(); }
   }
+
+  async function scanAtlas(gen) {
+    const R = AR(), A = window.CCT_atlasHost, tf = st.atf, mine = st.src === 'mine', ok = () => gen === st.gen, take = () => { if (!ok()) return; st.arows = R.list(tf, mine); st.aat = R.seen(tf); paint(); };
+    st.busy = true; st.err = ''; st.rows = []; st.arows = R.list(tf, mine); paint();
+    for (let i = 0; i < 20 && ok() && !A.can(); i++) await new Promise(r => setTimeout(r, 1000)); if (!ok()) return; // el indicador se carga desde la cuenta al abrir
+    if (!A.can()) st.err = 'Atlas todavía no carga desde tu cuenta. Intenta de nuevo en un momento.'; else { await R.load(true); take(); if (mine) await R.fill(tf, ok, take); }
+    if (ok()) { st.busy = false; st.at = Date.now(); take(); } }
 
   /* Orden: primero las que tienen señal, de la más reciente a la más vieja (edad 1, 2, 3, 4, 5); a igual edad, mayor puntaje primero y, si empatan, la de más volumen. */
   const sortRows = rows => rows.sort((a, b) => (!!b.sig - !!a.sig) || ((a.sig ? a.sig.ago : 99) - (b.sig ? b.sig.ago : 99)) || ((b.sig ? b.sig.score : 0) - (a.sig ? a.sig.score : 0)) || ((a.idx || 0) - (b.idx || 0)));
@@ -74,27 +84,60 @@
   function ownRow(r) {
     const s = r.sig, k = kindOf(s), b = r.name || r.symbol.replace(/USDT$/, ''), n = x => x + (x === 1 ? ' vela' : ' velas');
     const badge = s ? `<span class="scr-badge ${k}">${s.side === 'buy' ? ICON.up : ICON.down}<b>${LABEL[k]}</b>${s.age <= SIG_BARS ? `<i title="Vela ${s.age} de ${SIG_BARS} desde que salió la señal">${s.age}/${SIG_BARS}</i>` : ''}</span>` : `<span class="scr-none">${r.ok ? 'Sin señal' : 'Sin datos'}</span>`;
-    const extra = s ? (s.ago === 0 ? 'en esta vela (recién salida)' : s.on && s.ago ? `se cumple desde hace ${s.more ? 'más de ' : ''}${n(s.ago)}` : 'hace ' + n(s.ago)) : r.price ? '$' + r.price.toLocaleString('en-US', {maximumFractionDigits: r.price < 1 ? 5 : 2}) : '';
+    const extra = s ? (s.ago === 0 ? 'recién salida' : s.on && s.ago ? `se cumple desde hace ${s.more ? 'más de ' : ''}${n(s.ago)}` : 'hace ' + n(s.ago)) : r.price ? '$' + r.price.toLocaleString('en-US', {maximumFractionDigits: r.price < 1 ? 5 : 2}) : '';
     return `<button class="scr-row" data-scr-open="${esc(r.symbol)}"><div class="scr-coin"><b>${esc(b)}</b><small>${extra}</small></div><div class="scr-px"><span class="${r.chg >= 0 ? 'positive' : 'negative'}">${r.chg >= 0 ? '+' : ''}${(+r.chg || 0).toFixed(2)}%</span>${badge}</div><span class="scr-go">${ICON.chev}</span></button>`;
   }
   const PEN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
-  const picker = d => { const l = MN() ? MN().list() : []; return l.length ? `<div class="scr-own"><div class="scr-chips"><button data-scr-sel="nova" class="${d ? '' : 'on'}">Nova Nexus</button>${l.map(x => `<button data-scr-sel="${x.id}" class="${d && d.id === x.id ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>${d ? `<button type="button" class="scr-edit" data-scr-edit="${d.id}" aria-label="Editar ${esc(d.name)}" title="Editar">${PEN}</button>` : ''}</div>` : ''; };
+  /* Fila de Atlas: qué hacer, por qué y hacia dónde es más probable que vaya */
+  function atlasRow(r) {
+    const sy = r.s.replace(/(USDT|USDC|USD)$/, ''), K = window.CCTAtlasCore, up = r.pa >= .5, k = r.d > 0 ? 'long' : r.d < 0 ? 'short' : 'wait', pr = r.pa != null && r.R1 && r.S1;
+    return `<button class="scr-row" data-scr-atlas="${esc(r.key)}" title="Abrir ${esc(sy)} en ${r.tf}"><div class="scr-coin"><b>${esc(sy)}</b><small>${r.q && r.k !== 'entrar' && r.k !== 'seguir' ? `${r.q[0]} de ${r.q[1]} · ` : ''}${esc(r.m || '')}</small></div><div class="scr-px">${pr ? `<span class="${up ? 'positive' : 'negative'}">${esc(K.pc(up ? r.pa : 1 - r.pa))} a ${esc(K.px(up ? r.R1 : r.S1))}</span>` : ''}<span class="scr-badge ${k}"><b>${esc(r.ti)}</b></span></div><span class="scr-go">${ICON.chev}</span></button>`;
+  }
 
+  /* ───────── Selector: un solo botón con el nombre del que estás usando; al tocarlo se despliegan todos ───────── */
+  const G = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, GI = {nova: G('<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/>'), atlas: G('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/>'), own: G('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), plus: G('<path d="M12 5v14M5 12h14"/>'), ok: G('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), bell: G('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>'), chev: G('<path d="M6 9l6 6 6-6"/>')};
+  function items() { const l = [{id: 'nova', n: 'Nova Nexus', s: 'Por defecto', i: 'nova'}]; if (atlasOk()) l.push({id: 'atlas', n: 'Atlas', s: 'Qué hacer en cada moneda, en 1h y 4h', i: 'atlas'}); for (const x of MN() ? MN().list() : []) l.push({id: x.id, n: x.name, s: CO().describe(x).slice(0, -1), i: 'own', bell: x.av.on}); return l; }
+  function drawPick(box) {
+    const L = items(), d = own(), cur = isAtlas() ? 'atlas' : d ? d.id : 'nova', c = L.find(x => x.id === cur) || L[0], mine = L.filter(x => x.i === 'own'), sig = JSON.stringify([L, cur, st.menu]); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+    const it = x => `<button type="button" role="option" aria-selected="${x.id === cur}" class="scr-mi${x.id === cur ? ' on' : ''}" data-scr-sel="${x.id}"><span class="scr-pi">${GI[x.i]}</span><span class="scr-pt"><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span>${x.bell ? `<span class="scr-mb" role="img" aria-label="Con avisos" title="Con avisos">${GI.bell}</span>` : ''}${x.id === cur ? `<span class="scr-mk">${GI.ok}</span>` : ''}</button>`, y = (box.querySelector('.scr-ml') || {}).scrollTop || 0;
+    box.innerHTML = `<div class="scr-pick"><button type="button" class="scr-pb" data-scr-menu aria-haspopup="listbox" aria-expanded="${st.menu}" aria-label="Screener en uso: ${esc(c.n)}. Cambiar"><span class="scr-pi">${GI[c.i]}</span><span class="scr-pt"><b>${esc(c.n)}</b><small>${esc(c.s)}</small></span><span class="scr-pc">${GI.chev}</span></button>${d ? `<button type="button" class="scr-edit" data-scr-edit="${d.id}" aria-label="Editar ${esc(d.name)}" title="Editar">${PEN}</button>` : ''}</div>
+      ${st.menu ? `<div class="scr-menu"><div class="scr-ml" role="listbox" aria-label="Elegir screener">${L.filter(x => x.i !== 'own').map(it).join('')}${mine.length ? `<div class="scr-mh"><span>Tus screeners</span><span>${mine.length} de ${MN().max}</span></div>${mine.map(it).join('')}` : ''}</div><button type="button" class="scr-mn" data-scr-new><span class="scr-pi">${GI.plus}</span><span class="scr-pt"><b>Crear screener</b></span></button></div>` : ''}`;
+    const m = box.querySelector('.scr-ml'); if (m) m.scrollTop = y;
+  }
+  const menu = (v, focus) => { if (st.menu === v) return; st.menu = v; const b = $('#scrPick'); if (!b) return; drawPick(b); const f = focus && $(v ? '.scr-mi.on' : '.scr-pb', b); if (f) f.focus({preventScroll: !v}); };
+  document.addEventListener('pointerdown', e => { if (st.menu && !(e.target.closest && e.target.closest('#scrPick'))) menu(false); });
+  document.addEventListener('keydown', e => { if (!st.menu) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return menu(false, true); } if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const l = [...document.querySelectorAll('#scrPick .scr-menu button')], i = l.indexOf(document.activeElement); e.preventDefault(); const n = l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length]; if (n) n.focus(); }, true);
+
+  /* Primera vez: sin nada elegido, dos caminos claros */
+  const welcome = () => `<div class="scr-hi"><div class="scr-hv" aria-hidden="true"><svg viewBox="0 0 200 96"><path class="g" d="M8 24h184M8 48h184M8 72h184"/><path class="l" d="M8 70l22-14 18 8 24-30 20 14 22-22 20 12 24-20 34 10"/><g class="p"><circle cx="72" cy="34" r="4"/><circle cx="114" cy="26" r="4"/><circle cx="158" cy="18" r="4"/></g></svg></div><h2>Elige tu screener</h2><p>Revisa 50 criptos a la vez y deja a la vista solo las que dan señal.</p>
+    <button type="button" class="scr-ho main" data-scr-sel="nova"><span class="scr-pi">${GI.nova}</span><span class="scr-pt"><b>Usar el de Nova Nexus</b><small>Listo para usar, con señales long, short y rango</small></span></button><button type="button" class="scr-ho" data-scr-new><span class="scr-pi">${GI.plus}</span><span class="scr-pt"><b>Crear el mío</b><small>Con tus reglas, un indicador o la IA</small></span></button><small class="scr-hn">Puedes cambiarlo cuando quieras.</small></div>`;
+
+  const seg = (attr, l, on, c) => `<div class="scr-seg${c ? ' ' + c : ''}" role="group">${l.map(([k, t, n]) => `<button type="button" ${attr}="${k}" class="${k === on ? 'on' : ''}" aria-pressed="${k === on}">${t}${n == null ? '' : `<i>${n}</i>`}</button>`).join('')}</div>`;
+  const tools = (tfs, tf, top) => `<div class="scr-bar">${seg('data-scr-src', [['top', top], ['mine', 'Mi seguimiento']], st.src)}<div class="scr-l2">${seg('data-scr-tf', tfs.map(t => [t, t]), tf)}<button type="button" class="scr-refresh" data-scr-refresh="1" aria-label="Actualizar" title="Actualizar" ${st.busy ? 'disabled' : ''}>${ICON.refresh}</button></div></div>`;
   function paint() {
-    const el = $('#scrBody'); if (!el) return;
+    const el = $('#scrBody'); if (!el) return; if (!el.firstElementChild) el.innerHTML = '<div id="scrPick"></div><div id="scrMain"></div>';
+    const P = $('#scrPick', el), M = $('#scrMain', el), F = first(), view = $('#screenerView'); if (view) view.classList.toggle('scr-first', !!F);
+    if (F) { P.innerHTML = ''; delete P.dataset.sig; st.menu = false; const w = F === true; if (M.dataset.hi !== String(w)) { M.dataset.hi = String(w); M.innerHTML = w ? welcome() : '<div class="scr-empty">Cargando…</div>'; } return; }
+    delete M.dataset.hi; drawPick(P); const act = document.activeElement, at = act && M.contains(act) ? [...act.attributes].find(a => /^data-scr-(tf|src|f|open|atlas|refresh)$/.test(a.name)) : null;
+    M.innerHTML = isAtlas() ? atlasMain() : mainHtml(); if (at) { const n = [...M.querySelectorAll(`[${at.name}]`)].find(x => x.getAttribute(at.name) === at.value); if (n) n.focus({preventScroll: true}); } // al repintar no se pierde el botón enfocado
+  }
+  const hour = t => new Date(t).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'});
+  function atlasMain() {
+    const R = st.arows, n = k => R.filter(r => r.k === k).length, l = st.af === 'all' ? R : R.filter(r => r.k === st.af), why = st.err || (st.busy ? '' : !R.length ? (st.src === 'mine' ? 'No hay monedas para revisar. Agrega criptos a Mi seguimiento.' : 'Atlas todavía no revisa esta vela. Llega al cerrar la próxima.') : st.af === 'entrar' ? `Ninguna tiene entrada ahora en ${st.atf}. Toca esperar.` : 'Ninguna está así ahora.');
+    return `${tools(['1h', '4h'], st.atf, 'Todas')}${seg('data-scr-af', [['all', 'Todas', R.length], ['entrar', 'Entrar', n('entrar')], ['preparar', 'Preparar', n('preparar')], ['seguir', 'En curso', n('seguir')]], st.af, 'scr-cnt')}${st.busy ? '<div class="scr-prog ind"><i></i></div>' : ''}<div class="scr-list">${l.length ? l.map(atlasRow).join('') : why || st.busy ? `<div class="scr-empty">${esc(why || 'Revisando tus monedas…')}</div>` : ''}</div>
+      <small class="scr-note">El plan de Atlas al cerrar cada vela de ${st.atf}${st.aat ? ' · revisado ' + hour(st.aat) : ''}. Es una herramienta de análisis, no asesoría financiera.</small>`;
+  }
+  function mainHtml() {
     const d = own(); if (d && st.filter === 'rng') st.filter = 'sig';
-    if (d && locked(d)) { el.innerHTML = picker(d) + '<div class="scr-empty">Este screener usa un indicador Nova Nexus del plan Infinity. Sigue guardado; puedes editarlo o usar el de Nova Nexus.</div>'; return; }
+    if (d && locked(d)) return '<div class="scr-empty">Este screener usa un indicador Nova Nexus del plan Infinity. Sigue guardado; puedes editarlo o usar el de Nova Nexus.</div>';
     const n = {long: 0, short: 0, rng: 0}; for (const r of st.rows) { const k = kindOf(r.sig); if (n[k] != null) n[k]++; }
-    const chips = [['sig', 'Con señal', n.long + n.short + n.rng], ['long', 'Long', n.long], ['short', 'Short', n.short], ['rng', 'Rango', n.rng], ['all', 'Todas', st.rows.length]].filter(x => !d || x[0] !== 'rng');
+    const chips = [['sig', 'Señal', n.long + n.short + n.rng], ['long', 'Long', n.long], ['short', 'Short', n.short], ['rng', 'Rango', n.rng], ['all', 'Todas', st.rows.length]].filter(x => !d || x[0] !== 'rng');
     const prog = st.busy ? `<div class="scr-prog"><i style="width:${st.total ? Math.round(st.done / st.total * 100) : 5}%"></i></div><small class="scr-note">Analizando ${st.done}/${st.total || TOP_N}…</small>` : '';
     const list = visibleRows();
-    const keep = [...el.querySelectorAll('.scr-chips')].map(x => x.scrollLeft);
-    el.innerHTML = `${picker(d)}<div class="scr-chips scr-src"><button data-scr-src="top" class="${st.src === 'top' ? 'on' : ''}">Top 50 volumen</button><button data-scr-src="mine" class="${st.src === 'mine' ? 'on' : ''}">Mi seguimiento</button></div><div class="scr-tfs">${TFS.map(t => `<button data-scr-tf="${t}" class="${t === st.tf ? 'on' : ''}">${t}</button>`).join('')}<button class="scr-refresh" data-scr-refresh="1" aria-label="Actualizar" ${st.busy ? 'disabled' : ''}>${ICON.refresh}</button></div>
-      <div class="scr-chips">${chips.map(([k, l, c]) => `<button data-scr-f="${k}" class="${st.filter === k ? 'on' : ''}">${l}<i>${c}</i></button>`).join('')}</div>${prog}
+    return `${tools(TFS, st.tf, 'Top 50')}${seg('data-scr-f', chips, st.filter, 'scr-cnt')}${prog}
       <div class="scr-list">${list.length ? list.map(rowHtml).join('') : `<div class="scr-empty">${st.busy ? '' : st.err ? 'No se pudo calcular este screener: ' + esc(st.err) : 'Ninguna de las ' + (st.rows.length || TOP_N) + ' monedas tiene señal ahora en ' + st.tf + '. Prueba otra temporalidad.'}</div>`}</div>
-      <small class="scr-note">${st.src === 'mine' ? 'Tu lista de Mi seguimiento (cada moneda con su exchange)' : 'Top ' + TOP_N + ' por volumen en Binance Spot'} · ${d ? esc(CO().describe(d).slice(0, -1)) : `señales de Nova Nexus (visibles ${SIG_BARS} velas)`} · ${st.at ? 'actualizado ' + new Date(st.at).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'}) : 'calculando…'}. Es una herramienta de análisis, no asesoría financiera.</small>`;
-    el.querySelectorAll('.scr-chips').forEach((x, i) => { if (keep[i]) x.scrollLeft = keep[i]; });
-    { const c = $('.scr-own .on', el), w = c && c.parentElement; if (w && st.shown !== st.id) { st.shown = st.id; w.scrollLeft = c.offsetLeft - w.offsetLeft - 40; } } // el elegido siempre a la vista
+      <small class="scr-note">${st.src === 'mine' ? 'Tu lista de Mi seguimiento (cada moneda con su exchange)' : 'Top ' + TOP_N + ' por volumen en Binance Spot'} · ${d ? esc(CO().describe(d).slice(0, -1)) : `señales de Nova Nexus (visibles ${SIG_BARS} velas)`} · ${st.at ? 'actualizado ' + hour(st.at) : 'calculando…'}. Es una herramienta de análisis, no asesoría financiera.</small>`;
   }
 
   /* El Screener vive en el panel lateral (#screenerView, igual que Noticias o Alertas), no en una ventana emergente. */
@@ -102,17 +145,20 @@
   function bind() {
     const el = $('#screenerView'); if (!el || bound) return; bound = true;
     el.addEventListener('click', e => {
-      const tf = e.target.closest('[data-scr-tf]'); if (tf) { st.tf = tf.dataset.scrTf; scan(); return; }
+      const tf = e.target.closest('[data-scr-tf]'); if (tf) { if (isAtlas()) st.atf = tf.dataset.scrTf; else st.tf = tf.dataset.scrTf; scan(); return; }
+      if (e.target.closest('[data-scr-menu]')) { menu(!st.menu, true); return; } if (e.target.closest('[data-scr-new], [data-scr-edit]')) { menu(false); return; }
+      const af = e.target.closest('[data-scr-af]'); if (af) { st.af = af.dataset.scrAf; paint(); return; } const ao = e.target.closest('[data-scr-atlas]'); if (ao) { window.CCT_atlasHost.open(ao.dataset.scrAtlas, st.atf); return; }
       const sc = e.target.closest('[data-scr-src]'); if (sc) { st.src = sc.dataset.scrSrc; scan(); return; }
       const f = e.target.closest('[data-scr-f]'); if (f) { st.filter = f.dataset.scrF; paint(); return; }
-      const se = e.target.closest('[data-scr-sel]'); if (se) { st.nova = false; const was = st.id; MN().setSel(se.dataset.scrSel); if (st.id === was) scan(); return; }
+      const se = e.target.closest('[data-scr-sel]'); if (se) { st.menu = false; st.nova = false; const g = st.gen; MN().setSel(se.dataset.scrSel); if (st.gen === g) scan(); const b = $('#scrPick .scr-pb'); if (b) b.focus({preventScroll: true}); return; }
       if (e.target.closest('[data-scr-refresh]')) { scan(); return; }
       const o = e.target.closest('[data-scr-open]'); if (o) { const h = H(), d = own(); if (h) { if (d) h.openMine(o.dataset.scrOpen, st.tf, CO().sidsOf(d)[0]); else h.openSignal(o.dataset.scrOpen, st.tf); } }
     });
   }
   function open() {
     const h = H(); if (!h) return; bind(); if (MN()) MN().pull(); if (!st.tf) st.tf = TFS.includes(h.interval()) ? h.interval() : '1h';
-    paint(); if (window.CCTRadar && window.CCTRadar.refresh) window.CCTRadar.refresh(); if (!st.rows.length || Date.now() - st.at > 120e3 || st.tfDone !== st.tf) { st.tfDone = st.tf; scan(); }
+    if (first() === 'wait' && !st.wt) st.wt = setInterval(() => { if (first() === 'wait') MN().pull(true); else { clearInterval(st.wt); st.wt = 0; scan(); } }, 1000); // la cuenta aún se está leyendo
+    paint(); if (window.CCTRadar && window.CCTRadar.refresh) window.CCTRadar.refresh(); if (st.id !== idNow() || !(isAtlas() ? st.arows : st.rows).length || Date.now() - st.at > 120e3 || st.tfDone !== st.tf) { st.tfDone = st.tf; scan(); }
   }
   /* Solo los botones que abren el Screener. Ojo: <body data-side="screenerView"> también coincidía, así que CUALQUIER clic (por ejemplo en el
      gráfico) volvía a pintar la lista y la recargaba. */
@@ -121,9 +167,10 @@
   document.addEventListener('vx:radar', () => { if (st.tf) paint(); }); // Pixel encontró (o cerró) una oportunidad: se actualizan las estrellas
   /* Cambió tu lista de screeners (creaste, editaste, borraste uno o llegó de otro dispositivo) */
   const seen = () => { const v = $('#screenerView'); return !!v && v.getClientRects().length > 0; };
-  document.addEventListener('vx:scr', () => { if (!st.tf) return; if (MN().cur() && st.nova) st.nova = false; const d = own(), id = d ? d.id + d.at : 'nova'; if (id === st.id) return paint(); if (seen()) scan(); else { st.rows = []; st.at = 0; st.gen++; st.busy = false; } });
+  document.addEventListener('vx:scr', () => { if (!st.tf) return; if (MN().sel() !== 'nova' && st.nova) st.nova = false; if (!first() && idNow() === st.id && (st.rows.length || st.arows.length || st.busy)) return paint(); if (seen()) scan(); else { st.rows = []; st.at = 0; st.gen++; st.busy = false; } });
+  document.addEventListener('vx:owner', () => { if (st.tf && seen()) scan(); }); // ya se sabe si esta cuenta es la del creador
   { let n = 0; const go = () => { if (location.hash !== '#screener') return; if ((window.CCTPlans && window.CCTPlans.can('screener')) || n++ > 40) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (window.CCT_switchView) window.CCT_switchView('screenerView'); open(); } else setTimeout(go, 500); }; if (typeof addEventListener === 'function') { addEventListener('hashchange', go); go(); } if (typeof navigator !== 'undefined' && navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vx === 'screener') { n = 0; location.hash = '#screener'; } }); }
   /* Nexus Pixel analiza las señales de Nova Nexus: si tienes puesto un screener tuyo, muestra el de por defecto (sin cambiar tu elección guardada) */
-  const useNova = () => { if (!own()) return; st.nova = true; st.gen++; st.busy = false; st.rows = []; st.at = 0; };
-  window.CCTScreener = {useNova, ownSignal, signalOf, kindOf, open, sortRows, SIG_BARS, rows: () => own() ? [] : st.rows.slice(), tf: () => st.tf, busy: () => !!st.busy};
+  const useNova = () => { if (!own() && !isAtlas() && !first()) return; st.nova = true; st.gen++; st.busy = false; st.rows = []; st.at = 0; };
+  window.CCTScreener = {useNova, ownSignal, signalOf, kindOf, open, sortRows, SIG_BARS, rows: () => own() || isAtlas() || first() ? [] : st.rows.slice(), tf: () => st.tf, busy: () => !!st.busy};
 })();

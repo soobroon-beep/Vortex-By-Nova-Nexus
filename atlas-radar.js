@@ -16,12 +16,13 @@
   const row = (key, tf) => { const s = srv(key); return (s && D && D.rows && D.rows.find(r => r.s === s && r.tf === tf)) || null; };
   const live = (key, tf) => { load(); const s = srv(key), l = L && L.log; if (!l || !s) return null; return C.score(l, x => x.s === s && x.tf === tf); };
   const fresh = r => r && r.t >= C.lastSlot(r.tf, Date.now()) - C.MS[r.tf];
-  const listOf = tf => { const h = H(), out = []; if (cfg.mine) for (const k of h.list()) { if (/@(yh|dom)$/.test(k)) continue; const r = row(k, tf), x = fresh(r) ? r : local.get(k + tf); if (x) out.push(Object.assign({key: k}, x)); } else for (const r of (D && D.rows) || []) if (r.tf === tf && fresh(r)) out.push(Object.assign({key: r.s}, r)); return C.sortRows(out); };
+  const listOf = (tf, mine = cfg.mine) => { const h = H(), out = []; if (mine) for (const k of h.list()) { if (/@(yh|dom)$/.test(k)) continue; const r = row(k, tf), x = fresh(r) ? r : local.get(k + tf); if (x) out.push(Object.assign({key: k}, x)); } else for (const r of (D && D.rows) || []) if (r.tf === tf && fresh(r)) out.push(Object.assign({key: r.s}, r)); return C.sortRows(out); };
   /* Tus monedas que el servidor no revisó: se calculan aquí, una por una */
+  async function fillFor(tf, alive, tick) {
+    const h = H(); for (const k of h.list().filter(k => !/@(yh|dom)$/.test(k)).slice(0, 40)) { if (!alive()) break; const have = local.get(k + tf); if (fresh(row(k, tf)) || (have && have.t === C.lastSlot(tf, Date.now()))) continue;
+      try { const x = await h.calc(k, tf); if (!x) continue; let o = null; const ot = tf === '1h' ? '4h' : '1h', or = row(k, ot); if (fresh(or)) o = or; else { const y = await h.calc(k, ot); if (y) o = {pU: y.d.pU, pR: y.d.pR, pD: y.d.pD}; } local.set(k + tf, Object.assign(C.row(srv(k) || norm(k.split('@')[0]), tf, x.d, o, x.cs[x.cs.length - 1].t, C.territory(x.cs)), {loc: 1})); if (alive()) tick(); } catch {} } }
   async function fill() {
-    if (busy || !cfg.mine) return; busy = true; const h = H(), tf = cfg.tf;
-    try { for (const k of h.list().filter(k => !/@(yh|dom)$/.test(k)).slice(0, 40)) { if (!el || tf !== cfg.tf || !cfg.mine) break; const have = local.get(k + tf); if (fresh(row(k, tf)) || (have && have.t === C.lastSlot(tf, Date.now()))) continue;
-        try { const x = await h.calc(k, tf); if (!x) continue; let o = null; const ot = tf === '1h' ? '4h' : '1h', or = row(k, ot); if (fresh(or)) o = or; else { const y = await h.calc(k, ot); if (y) o = {pU: y.d.pU, pR: y.d.pR, pD: y.d.pD}; } local.set(k + tf, Object.assign(C.row(srv(k) || norm(k.split('@')[0]), tf, x.d, o, x.cs[x.cs.length - 1].t, C.territory(x.cs)), {loc: 1})); if (el) draw(); } catch {} } } finally { busy = false; }
+    if (busy || !cfg.mine) return; busy = true; const tf = cfg.tf; try { await fillFor(tf, () => !!el && tf === cfg.tf && cfg.mine, draw); } finally { busy = false; }
     if (el) { draw(); if (tf !== cfg.tf) fill(); } }
   const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 2880 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
   const seg = (l, v, f) => { const s = mk('div', 'ar-seg'); s.setAttribute('role', 'group'); for (const [k, t] of l) { const b = btn(k === v ? 'on' : '', t, () => f(k)); b.setAttribute('aria-pressed', String(k === v)); s.appendChild(b); } return s; };
@@ -56,7 +57,7 @@
   const push = () => { const h = H(), on = cfg.on && !!h && h.can(); return {on, h1: !!cfg.h1, h4: !!cfg.h4, pr: cfg.pr !== false, syms: on ? [...new Set(h.list().map(srv).filter(s => /^[A-Z0-9]{5,20}$/.test(s)))].slice(0, 40) : []}; };
   /* Otras monedas de tu lista que ya están para entrar o por entrar (primero las que ya dieron señal) */
   const best = (key, tf) => { const h = H(); if (!h || !h.main || !h.can()) return []; load(); return C.sortRows(h.list().filter(k => k !== key && srv(k) !== srv(key) && !/@(yh|dom)$/.test(k)).map(k => { const r = row(k, tf), x = fresh(r) ? r : local.get(k + tf); return x && fresh(x) && (x.k === 'entrar' || x.k === 'preparar') ? Object.assign({}, x, {key: k}) : null; }).filter(Boolean)).filter((x, i, l) => l.findIndex(y => y.s === x.s) === i).slice(0, 3); };
-  window.CCTAtlasRadar = {best, on: () => cfg.on, open, close, row, live, load, push, cfg};
+  window.CCTAtlasRadar = {list: listOf, fill: fillFor, seen: tf => (D && D.at && D.at[tf]) || 0, best, on: () => cfg.on, open, close, row, live, load, push, cfg};
   document.addEventListener('click', e => { if (e.target.closest('[data-atlas-radar]')) open('radar'); });
   { let n = 0; const go = () => { if (location.hash !== '#atlas') return; const h = H(); if ((h && h.can()) || n++ > 40) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} open('radar'); } else setTimeout(go, 500); }; addEventListener('hashchange', go); go(); if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.vx === 'atlas') { n = 0; location.hash = '#atlas'; } }); }
 })();
