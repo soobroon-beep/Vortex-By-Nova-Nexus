@@ -31,7 +31,7 @@
     const id = 'cfg_' + i.key, tip = i.tooltip ? `<span class="cfg-tip-btn" data-tip="${esc(i.tooltip)}" title="${esc(i.tooltip)}" tabindex="0">i</span>` : '', lab = i.title ? `<label for="${id}" class="cfg-lab">${esc(i.title)}</label>` : '';
     let ctl;
     if (i.type === 'bool') return `<div class="cfg-cell cfg-bool"><input type="checkbox" id="${id}" data-k="${i.key}" data-t="bool" ${v ? 'checked' : ''}>${lab}${tip}</div>`;
-    if (i.type === 'color') { const c = hexOf(v); ctl = `<input type="color" id="${id}" data-k="${i.key}" data-t="color" data-part="c" value="${c.hex}"><input type="range" min="0" max="100" step="5" data-k="${i.key}" data-t="color" data-part="o" value="${c.op}" title="Opacidad ${c.op}%" class="cfg-op">`; }
+    if (i.type === 'color') { const c = hexOf(v); ctl = `<input type="color" id="${id}" data-k="${i.key}" data-t="color" data-part="c" value="${c.hex}">${i.noOp ? '' : `<input type="range" min="0" max="100" step="5" data-k="${i.key}" data-t="color" data-part="o" value="${c.op}" title="Opacidad ${c.op}%" class="cfg-op">`}`; }
     else if (i.type === 'source') ctl = `<select id="${id}" data-k="${i.key}" data-t="source">${(i.options || []).map(o => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(SRC_LABEL[o] || o)}</option>`).join('')}</select>`;
     else if (i.options && i.options.length) ctl = `<select id="${id}" data-k="${i.key}" data-t="${i.type}">${i.options.map(o => `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     else if (i.type === 'time') { const d = Number.isFinite(+v) ? new Date(+v).toISOString().slice(0, 16) : ''; ctl = `<input type="datetime-local" id="${id}" data-k="${i.key}" data-t="time" value="${d}">`; }

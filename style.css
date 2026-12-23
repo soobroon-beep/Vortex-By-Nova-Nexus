@@ -148,7 +148,7 @@ pre.code{margin:0;padding:12px;background:var(--bg);border:1px solid var(--line)
 .cfg-row:not(.inline):not(.sty) .cfg-cell:not(.cfg-bool){flex:1;justify-content:space-between}
 .cfg-lab{font-size:13.5px;line-height:1.25}
 .cfg-cell input[type=number],.cfg-cell input[type=text],.cfg-cell select{background:var(--raised);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 8px;font-size:13px;min-width:0;max-width:220px}
-.cfg-cell input[type=number]{width:84px}
+.cfg-cell input[type=number]{width:84px}.cfg-row:not(.inline):not(.sty) .cfg-cell:not(.cfg-bool)>.cfg-tip-btn{order:1;margin-right:auto}.cfg-row:not(.inline):not(.sty) .cfg-cell:not(.cfg-bool)>.cfg-lab~:not(.cfg-tip-btn){order:2}
 .cfg-cell input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);flex:none}
 .cfg-cell input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--line);border-radius:5px;background:none;flex:none}
 .cfg-op{width:64px;accent-color:var(--accent)}

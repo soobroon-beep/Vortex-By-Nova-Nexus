@@ -253,6 +253,7 @@ function sanDrawExtra(d) { // estilo propio de cada dibujo: color, grosor, estil
   if (o.sp != null) { const v = +o.sp; if (Number.isFinite(v) && (v > 0 || o.pane)) o.sp = v; else delete o.sp; } // en un panel los valores pueden ser negativos (MACD…) // Long/Short: precio del stop puesto a mano
   if (o.gc != null && !hex(o.gc)) delete o.gc; if (o.rc != null && !hex(o.rc)) delete o.rc; // Long/Short: color del objetivo y del stop
   for (const k of ['nt', 'no', 'ns', 'nr']) if (o[k] !== true) delete o[k]; // Long/Short: ocultar título / texto del objetivo / texto del stop
+  if (o.lv != null) { const v = Math.round(+o.lv); if (v >= 1 && v <= 125) o.lv = v; else delete o.lv; } // Long/Short agregado desde Atlas: apalancamiento de su plan
   if (o.emo != null && !EMO_OK(o.emo)) delete o.emo; // herramienta Emoji
   if (o.lock !== true) delete o.lock; if (o.hide !== true) delete o.hide;
   if (o.o != null) { const x = CCTDrawCfg.sanitize(o.o); if (x) o.o = x; else delete o.o; } // ajustes propios de la herramienta (niveles, fondo, extensiones…)
@@ -3356,7 +3357,7 @@ function openRisk(d, priceHint, loose) { // loose: plan de la IA que aún no es 
     const b = e.target.closest('[data-rk]'); if (!b) return;
     state.risk = sanRisk({pct: $v('rkPct'), lev: +m.querySelector('#rkLev').value, fee: $v('rkFee'), cap: Math.abs($v('rkCap') - ((state.acct || {}).cur || (state.acct || {}).start || 0)) < .005 ? 0 : $v('rkCap'), show: m.querySelector('#rkShow').checked});
     if (b.dataset.rk === 'apply' && d) { const e2 = $v('rkE'), s2 = $v('rkS'), t2 = $v('rkT'); if (e2 > 0 && t2 > 0 && s2 > 0 && (s2 - e2) * (t2 - e2) < 0) patchD({a: {...d.a, p: e2}, b: {...d.b, p: t2}, sp: s2}); else { toast('Revisa entrada, stop y objetivo'); return; } }
-    save(); scheduleRender(); close(); toast(b.dataset.rk === 'apply' ? 'Dibujo actualizado con la calculadora' : 'Riesgo guardado');
+    save(); scheduleRender(); close(); toast(b.dataset.rk === 'apply' ? 'Dibujo actualizado con la calculadora' : 'Riesgo guardado'); if (window.CCTAtlas && CCTAtlas.refresh) CCTAtlas.refresh();
   });
   setTimeout(() => { const i = m.querySelector(riskCap() ? '#rkS' : '#rkCap'); if (i && deskMQ.matches) i.focus(); }, 50);
 }
@@ -5725,7 +5726,7 @@ function drawShapeExtra(d, a, b, rightX, col) {
         : `Inteligente · ${cur >= 0 ? '+' : ''}${cur.toFixed(2)}R${lock >= -.01 ? (lock > .2 ? ` · aseguras ${lock.toFixed(1)}R` : ' · stop en la entrada') : ''}`;
       tag(txt, q.x2 + 6, q.yE, m.phase === 'out' ? (m.res === 'tp' || m.res === 'trail' ? gc : m.res === 'sl' ? rc : '#5b6b83') : 'rgba(84,143,255,.85)', 'left', '#fff', Math.max(9, fs - 1)); }
     const RK = state.risk || {}, cap = riskCap(); // tamaño de posición según tu riesgo (calculadora)
-    if (RK.show !== false && cap > 0 && window.CCTRisk && !d.nr) { const r = CCTRisk.calc({capital: cap, riskPct: RK.pct, entry: q.entry, stop: q.stop, target: q.target, leverage: RK.lev, feePct: RK.fee});
+    if (RK.show !== false && cap > 0 && window.CCTRisk && !d.nr) { const r = CCTRisk.calc({capital: cap, riskPct: RK.pct, entry: q.entry, stop: q.stop, target: q.target, leverage: d.lv || RK.lev, feePct: RK.fee});
       if (r.ok) tag(`Tamaño ${fmtQty(r.qty)} (${usd(r.notional)}) · x${r.lev} · arriesgas ${usd(r.loss)}${r.warn.length && /liquidar/.test(r.warn[0]) ? ' · ⚠ liquidación antes del stop' : ''}`, q.x1, q.yE + (q.yS > q.yE ? 13 : -13), '#2a3446', 'left', tc, Math.max(9, fs - 1)); }
   }
 }
@@ -6913,6 +6914,7 @@ window.CCT_atlasHost = {main: !PANE, img: b => symIcon(b), list: () => state.sym
   async doc(id) { if (PANE || !db || !fbUser) return null; const sn = await db.collection('pro').doc(id).get(); return sn.exists ? sn.data() : null; },
   async candles(key, tf) { const ms = {'1h': 36e5, '4h': 144e5}[tf]; return (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); }, // solo velas cerradas
   redraw: () => scheduleRender(),
+  risk: () => Object.assign(sanRisk(state.risk), {cap: riskCap()}), openRisk: pl => CCT_aiHost.risk(pl), toast: m => toast(m),
   async plan(key) { // zonas del plan A+ (siempre 4h) y velas de 1h para confirmarlas; el código es privado y se lee con la cuenta
     const u = this.uid(); if (!u || !this.can()) return null; if (this._pu !== u) { this._pu = u; this._pc = this.doc('nova-plan').then(x => (x && x.code) || '').catch(() => { this._pu = ''; return ''; }); } const code = await this._pc; if (!code) return null;
     const [a, h1] = await Promise.all([this.calc(key, '4h'), this.candles(key, '1h')]); if (!a) return null; const r = await pineRunFull(code, {cs: a.cs, interval: '4h', symbol: key.includes('@') ? key : symOf(key), inputs: {}, name: 'Atlas', timeLimitMs: 20000}); if (!r || !r.ok) return null;
@@ -8095,7 +8097,7 @@ window.CCT_aiHost = {
     const same = getDrawings().find(d => isPos(d) && d.type === (pl.side > 0 ? 'long' : 'short') && Math.abs(d.a.p - pl.e) < Math.abs(pl.e - pl.s) * .02 && Math.abs(d.b.p - pl.t) < Math.abs(pl.e - pl.s) * .02), smOn = watch ? {...smartNew(), be: false, trail: false, s0: pl.s, ...(pl.now ? {phase: 'live', ext: pl.e} : {})} : null;
     snapDraw(); let id;
     if (same) { id = same.id; setDrawings(getDrawings().map(d => d.id === id ? {...d, hide: undefined, ...(smOn ? {sp: pl.s, sm: smOn} : {})} : d)); }
-    else { id = newDrawId(); setDrawings([...getDrawings(), {id, type: pl.side > 0 ? 'long' : 'short', a: {t: L.t, p: pl.e}, b: {t: L.t + iv * 24, p: pl.t}, sp: pl.s, ...(smOn ? {sm: smOn} : {})}]); }
+    else { id = newDrawId(); setDrawings([...getDrawings(), {id, type: pl.side > 0 ? 'long' : 'short', a: {t: L.t, p: pl.e}, b: {t: L.t + iv * 24, p: pl.t}, sp: pl.s, ...(pl.lev > 0 ? {lv: Math.min(5, Math.max(1, Math.round(pl.lev)))} : {}), ...(smOn ? {sm: smOn} : {})}]); }
     selectedId = null; stopMotion(); pan = Math.min(pan, -Math.min(30, Math.round(visible * .28))); /* deja lugar a la derecha para que la caja se vea completa */ updateDrawUI(); render(); if (watch) { smartTick(true); if (window.VortexPush) setTimeout(() => VortexPush.sync(true), 300); }
     return {id, push: !!(window.VortexPush && VortexPush.on), off: PR.n.smart === false};
   },

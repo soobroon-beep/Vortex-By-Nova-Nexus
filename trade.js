@@ -244,6 +244,11 @@
     const b = document.getElementById('tradeBtn'); if (b) { b.classList.toggle('on', ui.open); b.setAttribute('aria-pressed', ui.open); }
     if (ui.open) { renderPanel(); if (real()) X().refresh(); }
   }
+  /* Boleta lista con un plan completo (entrada, SL, TP y monto). NO envía nada: tú la revisas y tocas Comprar o Vender */
+  function plan(o) {
+    if (!(o && o.e > 0 && o.sl > 0 && o.tp > 0 && (o.e - o.sl) * o.side > 0 && (o.tp - o.e) * o.side > 0)) return false; toggle(true); const L = px(H.sym()), near = fin(L) && Math.abs(L - o.e) <= .15 * Math.abs(o.e - o.sl);
+    ui.type = near ? 'market' : fin(L) ? (o.side > 0 ? (o.e <= L ? 'limit' : 'stop') : (o.e >= L ? 'limit' : 'stop')) : 'limit'; ui.lev = Math.max(1, Math.min(5, Math.round(o.lev) || 1)); ui.unit = 'usdt'; ui.tpOn = ui.slOn = true; inp('price').value = rp(o.e); inp('tp').value = rp(o.tp); inp('sl').value = rp(o.sl); inp('amt').value = o.margin > 0 ? (+o.margin).toFixed(2) : ''; saveUi(); renderPanel(); renderCalc();
+    H.toast(o.margin > 0 ? `Orden preparada, sin enviar. Revísala y toca ${o.side > 0 ? 'Comprar' : 'Vender'}` : `Falta el monto. Escríbelo y toca ${o.side > 0 ? 'Comprar' : 'Vender'}`); return true; }
   // clic derecho en el gráfico → boleta lista con ese precio (límite o stop según el lado)
   function at(side, price) {
     toggle(true); const L = px(H.sym());
@@ -261,5 +266,5 @@
     if (ui.open) setTimeout(() => toggle(true), 0);
   }
   const symChanged = () => { if (panel && !panel.hidden) { inp('price').value = ''; if (ui.type !== 'market') inp('price').value = rp(px(H.sym())); renderPanel(); } };
-  root.CCTTrade = {bind, tick, lines, moveLine, xLine, addTpSl, toggle, at, symChanged, acct: () => A, isOpen: () => !!(panel && !panel.hidden)};
+  root.CCTTrade = {bind, tick, lines, moveLine, xLine, addTpSl, toggle, at, plan, symChanged, acct: () => A, isOpen: () => !!(panel && !panel.hidden)};
 })(typeof self !== 'undefined' ? self : this);
