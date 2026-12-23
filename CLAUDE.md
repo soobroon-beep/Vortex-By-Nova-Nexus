@@ -57,6 +57,7 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 
 ## Mapa
 - `app.js` (≈940 KB: gráfico, seguimiento, ajustes; solo grep) · `index.html` · `style.css`, `glass.css` (base), `vx-*.css` (temas, tablet, movimiento)
+- Precios en vivo de Mi seguimiento: `wl-live.js` (WebSocket por exchange; pinta solo el número de las filas visibles). Prueba: `node tests/e2e/precios-vivo.js [pc|movil]`.
 - Indicadores: `nova-nexus.js`, `indicators.js`, `catalog.js`, `free-ind*.js`, `oss/`. Pine: `pine*.js`
 - Bots: `botlab-engine.js` (motor), `-paper` (simulación en vivo), `-optimizer` (walk-forward), `-coach`, `-guard`, `-risk`, `-universe`, `-ui`; `claudio-*.js`. Servidor: `scripts/motor.js`, `botlab-retrain.js`, `bots-nova.js`, `claudio-run.js`
 - Operar real: `exchange.js`, `trade*.js`, `vault.js`, `worker/exchange-proxy.mjs`. Nexus Lens: `lens.js`
