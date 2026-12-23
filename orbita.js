@@ -61,13 +61,13 @@
     let any = false, pos = ''; ctx = geo.ctx || null; unleg = geo.unleg || null; if (leg !== !!geo.leg) { leg = !!geo.leg; for (const k in V) V[k].last = null; } // con la lista de indicadores abierta, las tarjetas se pliegan y se hacen a un lado
     for (const k of ['at', 'qs', 'orb']) { const x = list.find(q => kind(q.p) === k), r = x && x.r, ok = r && r.tables && r.tables.length && r.tables[0].cells.length;
       if (!ok) { if (V[k].el) { V[k].el.remove(); V[k].el = null; V[k].last = null; if (k === 'at' && window.CCTAtlas) CCTAtlas.drop(); } continue; }
-      any = true; V[k].sid = x.p.sid; paint(k, r); if (k === 'orb' || !pos) pos = String(r.tables[0].pos || ''); }
+      any = true; V[k].sid = x.p.sid; if (k === 'at' && window.CCTAtlas) { CCTAtlas.cfg(x.p.inputs); const q = JSON.stringify(x.p.inputs || {}); if (V.at.cf !== q) { V.at.cf = q; V.at.last = null; } } paint(k, r); if (k === 'orb' || !pos) pos = String(r.tables[0].pos || ''); }
     if (!any) { if (box) { box.remove(); box = null; } return; }
     if (!box) box = mk('div', 'vxi'); const area = document.querySelector('#chartArea'); if (area && box.parentNode !== area) area.appendChild(box);
     for (const k of ['orb', 'qs', 'at']) if (V[k].el && V[k].el.parentNode !== box) box.prepend(V[k].el);
     const key = `${geo.right}|${geo.top}|${geo.bottom}|${pos}|${leg}`; if (box.dataset.g !== key) { box.dataset.g = key; box.className = 'vxi' + (pos.includes('left') ? ' izq' : '') + (pos.includes('bottom') ? ' abajo' : '') + (leg ? ' leg' : ''); box.style.setProperty('--orb-r', geo.right + 'px'); box.style.setProperty('--orb-t', geo.top + 'px'); box.style.setProperty('--orb-bt', geo.bottom + 'px'); }
   }
-  window.CCTOrbita = {sync, ctx: () => ctx, draw: (g, x, o) => { if (kind(x.p) === 'at' && window.CCTAtlas && x.r.tables && x.r.tables.length) try { CCTAtlas.draw(g, x.r, o); } catch (e) { console.warn('Atlas', e); } }, is: p => !!kind(p),
+  window.CCTOrbita = {sync, ctx: () => ctx, draw: (g, x, o) => { if (kind(x.p) === 'at' && window.CCTAtlas && x.r.tables && x.r.tables.length) try { CCTAtlas.draw(g, x.r, Object.assign({cfg: x.p.inputs}, o)); } catch (e) { console.warn('Atlas', e); } }, is: p => !!kind(p),
     fit: (l, min, max) => { for (const x of l) if (kind(x.p) === 'at' && window.CCTAtlas && x.r.tables && x.r.tables.length) try { [min, max] = CCTAtlas.fit(x.r, min, max); } catch {} return [min, max]; },
     ahead: (p, r, w) => kind(p) === 'at' && window.CCTAtlas && r.tables && r.tables.length ? CCTAtlas.ahead(r, w) : null};
 })();
