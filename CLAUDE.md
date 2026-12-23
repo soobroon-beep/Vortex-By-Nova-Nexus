@@ -60,6 +60,7 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 - Indicadores: `nova-nexus.js`, `indicators.js`, `catalog.js`, `free-ind*.js`, `oss/`. Pine: `pine*.js`
 - Bots: `botlab-engine.js` (motor), `-paper` (simulación en vivo), `-optimizer` (walk-forward), `-coach`, `-guard`, `-risk`, `-universe`, `-ui`; `claudio-*.js`. Servidor: `scripts/motor.js`, `botlab-retrain.js`, `bots-nova.js`, `claudio-run.js`
 - Operar real: `exchange.js`, `trade*.js`, `vault.js`, `worker/exchange-proxy.mjs`. Nexus Lens: `lens.js`
+- Repetición de mercado: `replay.js` (reloj, vela que se forma, cámara y barra) y `replay.css`; `app.js` solo la conecta (`RP`). Nunca debe verse nada calculado con velas del futuro. Prueba: `node tests/e2e/repeticion.js [pc|tab|movil] [estilo] [claro] [lento] [pesado]`.
 - IA: `ai*.js`, `llm.js`, `own-ai.js`. Pixel: `pixel*.js`
 - `botlab-exam.js`: examen de 10 requisitos para dinero real y consejo por bot (listo / seguir / cambiar / eliminar). Un bot solo «Mejoró» cuando `botlab-guard.js` confirma que la versión nueva ganó a la anterior en las mismas velas. Toda simulación cobra comisión, deslizamiento y financiación.
 - `botlab-kinds.js`: DCA y Grid (un solo simulador para backtest y en vivo; el estado viaja en `kst`/`kday`). Su pérdida abierta siempre cuenta.
