@@ -8,7 +8,8 @@ test('cada exchange: identificador, suscripción y lectura del precio', () => {
   assert.equal(SRC.okx.id('SOLUSDT'), 'SOL-USDT'); assert.equal(SRC.okxf.id('SOL-USDT'), 'SOL-USDT-SWAP');
   assert.deepEqual(SRC.okx.parse({arg: {channel: 'tickers'}, data: [{instId: 'SOL-USDT', last: '9', open24h: '10'}]}), [{id: 'SOL-USDT', p: 9, o: 10}]);
   assert.equal(SRC.bingxf.sub(['BTC-USDT', 'ETH-USDT']).length, 2);
-  assert.deepEqual(SRC.bingxf.parse({dataType: 'BTC-USDT@ticker', data: {s: 'BTC-USDT', c: '5', o: '4'}}), [{id: 'BTC-USDT', p: 5, o: 4}]);
+  assert.deepEqual(SRC.bingxf.parse({dataType: 'BTC-USDT@ticker', data: {e: '24hTicker', s: 'BTC-USDT', c: '5', o: '4'}}), [{id: 'BTC-USDT', p: 5, o: 4}]);
+  assert.deepEqual(SRC.bingx.parse({code: 0, timestamp: 1, data: {e: '24hTicker', s: 'BTC-USDT', c: 5, o: 4}}), [{id: 'BTC-USDT', p: 5, o: 4}]); // BingX Spot no manda dataType
   for (const s of Object.values(SRC)) { assert.deepEqual(s.parse({result: null, id: 1}), []); assert.deepEqual(s.parse({event: 'subscribe', arg: {channel: 'tickers'}}), []); }
 });
 test('cambio de 24 h y parte que cambió', () => {

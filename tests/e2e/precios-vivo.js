@@ -6,7 +6,7 @@ const zlib = require('zlib'), vx = require('./_vx.js'), kind = process.argv[2] |
   await p.routeWebSocket(/.*/, ws => {
     const u = ws.url(), bn = /binance.*\/stream$/.test(u), bx = /bingx/.test(u); if (!bn && !bx) return;
     const key = bn ? 'bn' : 'bx'; st.open[key] = (st.open[key] || 0) + 1; const ids = new Set(); let n = 0;
-    const iv = setInterval(() => { n++; for (const s of ids) { const pr = (s.startsWith('btc') || s.startsWith('BTC') ? 88000 : 150) * (1 + .0004 * Math.sin(n * 1.7 + s.length)); if (bn) ws.send(JSON.stringify({stream: s + '@miniTicker', data: {e: '24hrMiniTicker', s: s.toUpperCase(), c: pr.toFixed(2), o: '149'}})); else ws.send(zlib.gzipSync(JSON.stringify({dataType: s + '@ticker', data: {s, c: pr.toFixed(2), o: '149'}}))); } if (bx && n === 3) ws.send(zlib.gzipSync('Ping')); }, 1000);
+    const iv = setInterval(() => { n++; for (const s of ids) { const pr = (s.startsWith('btc') || s.startsWith('BTC') ? 88000 : 150) * (1 + .0004 * Math.sin(n * 1.7 + s.length)); if (bn) ws.send(JSON.stringify({stream: s + '@miniTicker', data: {e: '24hrMiniTicker', s: s.toUpperCase(), c: pr.toFixed(2), o: '149'}})); else ws.send(zlib.gzipSync(JSON.stringify({dataType: s + '@ticker', data: {e: '24hTicker', s, c: pr.toFixed(2), o: '149'}}))); } if (bx && n === 3) ws.send(zlib.gzipSync('Ping')); }, 1000);
     ws.onMessage(m => { if (m === 'Pong') { st.pong = 1; return; } const j = JSON.parse(m); if (j.method === 'SUBSCRIBE') j.params.forEach(x => ids.add(x.split('@')[0])); if (j.method === 'UNSUBSCRIBE') j.params.forEach(x => ids.delete(x.split('@')[0])); if (j.reqType === 'sub') ids.add(j.dataType.split('@')[0]); st.subs[key] = [...ids]; });
     ws.onClose(() => { clearInterval(iv); st.closed++; });
   });
