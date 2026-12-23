@@ -6901,14 +6901,14 @@ async function pineRunFull(code, opts) {
   if (res && res.ok && res.needs && res.needs.length) {
     const sec = Object.assign({}, opts.sec);
     const need = res.needs.slice(0, 40);
-    for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(async n => { sec[n.symbol + '|' + n.interval] = await pineSecCandles(n.symbol, n.interval); }));
+    for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(async n => { const x = await pineSecCandles(n.symbol, n.interval), k = x.length; sec[n.symbol + '|' + n.interval] = opts.soloCerradas && k > 1 && 2 * x[k - 1].t - x[k - 2].t > Date.now() ? x.slice(0, -1) : x; })); // soloCerradas: sin la vela mayor que sigue abierta
     res = await pineRunRaw(code, Object.assign({}, opts, {sec, timeLimitMs: need.length > 6 ? 26000 : opts.timeLimitMs}));
   }
   return res;
 }
 const codeDraft = new Map();
 /* Lo que Atlas necesita de la app (atlas.js y atlas-radar.js) */
-window.CCT_atlasHost = {main: !PANE, img: b => symIcon(b), list: () => state.symbols.slice(), uid: () => (fbUser && fbUser.uid) || '',
+window.CCT_atlasHost = {inputs: () => (state.pine.find(x => x.sid === 'cat:nova-atlas') || {}).inputs || {}, main: !PANE, img: b => symIcon(b), list: () => state.symbols.slice(), uid: () => (fbUser && fbUser.uid) || '',
   can: () => !!((scripts.find(x => x.id === 'cat:nova-atlas') || {}).code),
   async doc(id) { if (PANE || !db || !fbUser) return null; const sn = await db.collection('pro').doc(id).get(); return sn.exists ? sn.data() : null; },
   async candles(key, tf) { const ms = {'1h': 36e5, '4h': 144e5}[tf]; return (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); }, // solo velas cerradas
@@ -6916,12 +6916,12 @@ window.CCT_atlasHost = {main: !PANE, img: b => symIcon(b), list: () => state.sym
   risk: () => Object.assign(sanRisk(state.risk), {cap: riskCap()}), openRisk: pl => CCT_aiHost.risk(pl), toast: m => toast(m),
   async plan(key) { // zonas del plan A+ (siempre 4h) y velas de 1h para confirmarlas; el código es privado y se lee con la cuenta
     const u = this.uid(); if (!u || !this.can()) return null; if (this._pu !== u) { this._pu = u; this._pc = this.doc('nova-plan').then(x => (x && x.code) || '').catch(() => { this._pu = ''; return ''; }); } const code = await this._pc; if (!code) return null;
-    const [a, h1] = await Promise.all([this.calc(key, '4h'), this.candles(key, '1h')]); if (!a) return null; const r = await pineRunFull(code, {cs: a.cs, interval: '4h', symbol: key.includes('@') ? key : symOf(key), inputs: {}, name: 'Atlas', timeLimitMs: 20000}); if (!r || !r.ok) return null;
-    const z = {t: a.cs.map(c => c.t), up: a.d.up, dn: a.d.dn}; for (const p of r.plots) z[p.title] = p.values; return {z, h1}; },
+    const [a, h1] = await Promise.all([this.calc(key, '4h'), this.candles(key, '1h')]); if (!a) return null; const r = await pineRunFull(code, {cs: a.cs, interval: '4h', symbol: key.includes('@') ? key : symOf(key), inputs: {}, name: 'Atlas', timeLimitMs: 20000, soloCerradas: true}); if (!r || !r.ok) return null;
+    const z = {t: a.cs.map(c => c.t), up: a.d.up, dn: a.d.dn}; for (const p of r.plots) z[p.title] = p.values; return {z, h1, a}; },
   async calc(key, tf) { // corre Atlas sobre otra moneda o temporalidad, solo con velas cerradas
     const code = (scripts.find(x => x.id === 'cat:nova-atlas') || {}).code, ms = {'1h': 36e5, '4h': 144e5}[tf]; if (!code || !ms) return null;
     const cs = (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); if (cs.length < 260) return null;
-    const r = await pineRunFull(code, {cs, interval: tf, symbol: key.includes('@') ? key : symOf(key), inputs: {}, name: 'Atlas', timeLimitMs: 20000}); return r && r.ok && r.tables && r.tables.length ? {d: CCTAtlasCore.read(r), cs} : null; },
+    const r = await pineRunFull(code, {cs, interval: tf, symbol: key.includes('@') ? key : symOf(key), inputs: {}, name: 'Atlas', timeLimitMs: 20000, soloCerradas: true}); return r && r.ok && r.tables && r.tables.length ? {d: CCTAtlasCore.read(r), cs} : null; },
   open(key, tf) { if (INTERVALS.includes(tf)) state.interval = tf; const p = state.pine.find(x => x.sid === 'cat:nova-atlas'); if (p) p.on = true; else if (state.pine.length < 12) state.pine.unshift({sid: 'cat:nova-atlas', on: true, inputs: {}}); wlAdd(key); renderFrames(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); selectSymbol(key); }};
 const pineSig = sid => { const r = pineRes[sid]; return !r ? '' : r.ok ? 'ok' + (r.warnings || []).filter(w => w.level === 'unsupported').length : 'e' + (r.error ? r.error.line + ':' + r.error.msg : ''); };
 async function pineRunOne(p) {

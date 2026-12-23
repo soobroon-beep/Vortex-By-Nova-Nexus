@@ -93,6 +93,23 @@
     const u = ix[n - 1], L = sideOf(z, u, 1, Y), S = sideOf(z, u, -1, Y), c = h1[n - 1], fav = L && S ? (L.n !== S.n ? (L.n > S.n ? 1 : -1) : Math.abs(L.e - c.c) <= Math.abs(S.e - c.c) ? 1 : -1) : L ? 1 : S ? -1 : 0, F = fav > 0 ? L : fav < 0 ? S : null;
     return {open: p, hist, L, S, fav, F, dentro: !!F && fav * ((fav > 0 ? c.l : c.h) - F.e) <= 0, atr: z.atr[u], ctx: z.ctx[u]};
   }
+  /* Encabezado del Plan A+: lo usan IGUAL la tarjeta del indicador, el Screener y el Radar. M = master() o su versión corta (slim).
+     P = plan de tendencia {k, dir} · d = {motivo, ent, stp}. c: color (d = su dirección, a = vigilar, m = neutro). Orden: operación abierta → tendencia → zona */
+  const SD = x => x > 0 ? 'Long' : 'Short', FALTA = F => (l => (l.length > 1 ? 'faltan ' : 'falta ') + l.slice(0, -1).concat(l.length > 1 ? ['y ' + l[l.length - 1]] : l).join(l.length > 2 ? ', ' : ' '))([F.c[0] ? '' : 'confluencia', F.c[1] ? '' : 'tendencia diaria a favor', F.c[2] ? '' : 'IA de 4h a favor'].filter(Boolean));
+  function headline(M, P, d) {
+    if (!M) return null; const o = M.open; if (o) return {k: 'plan', dir: o.d, c: 'd', t: `${SD(o.d)} ${o.g || 'A+'} ${o.h ? '· TP1 logrado' : 'activo'}`, s: `Entrada ${px(o.e)}. ${o.h ? 'SL en la entrada' : 'SL ' + px(o.sl)}, siguiente objetivo ${px(o.h ? o.tp2 : o.tp1)}.`, m: `SL ${px(o.st)} · ${o.h ? 'TP2 ' + px(o.tp2) : 'TP1 ' + px(o.tp1)}`};
+    if (P.k === 'entrar') return {k: P.k, dir: P.dir, c: 'd', t: `Señal ${SD(P.dir).toLowerCase()}`, s: `Entrada de tendencia: ${d.motivo}. SL ${px(d.stp)}, sigue al precio.`, m: `SL ${px(d.stp)}`};
+    if (P.k === 'seguir') return {k: P.k, dir: P.dir, c: 'd', t: `${SD(P.dir)} en curso`, s: `Desde ${px(d.ent)}, SL en ${px(d.stp)}. Entrada vencida: espera la próxima zona.`, m: `SL ${px(d.stp)}`};
+    const F = M.F; if (!F) return {k: 'esperar', dir: 0, c: 'm', t: 'Sin zona operable', s: 'No hay suficientes lecturas juntas cerca del precio.', m: 'sin zona cercana'}; const w = SD(F.d).toLowerCase();
+    return {k: 'esperar', dir: 0, c: F.ok ? (M.dentro ? 'd' : 'a') : 'm', z: F.ok ? F.d : 0, g: {n: F.n, of: 4}, t: F.ok ? (M.dentro ? `En zona ${w}` : `Zona ${w} vigente`) : 'En espera', s: F.ok ? (M.dentro ? `Todo listo: entra cuando una vela de 1h cierre ${F.d > 0 ? 'arriba' : 'abajo'} de ${px(F.e)}.` : `Vigilar ${px(F.e)}: entra si una vela de 1h lo toca y cierra ${F.d > 0 ? 'arriba' : 'abajo'}.`) : `${M.dentro ? 'El precio ya está en el' : 'El'} ${w} de ${px(F.e)}, pero no se opera: ${F.c ? FALTA(F) : 'faltan condiciones'}.`, m: F.ok ? `entrada ${px(F.e)}` : `${w} ${px(F.e)} no activa`}; }
+  /* ¿Todavía se puede tomar la entrada? Precio a menos de media R, sin tocar SL y sin TP1 (igual que «Preparar orden») */
+  const canEnter = (o, last) => !!o && !o.h && Math.abs(last - o.e) <= .5 * o.R && (last - o.sl) * o.d > 0;
+  /* Versión corta de master() para guardar o listar; c = último cierre de 1h */
+  function slim(M, c) { if (!M) return null; const r = v => fin(v) ? +(+v).toPrecision(8) : null, o = M.open, F = M.F; return {c: r(c), open: o ? {d: o.d, g: o.g || 'A+', t: o.t, e: r(o.e), sl: r(o.sl), st: r(o.st), R: r(o.R), tp1: r(o.tp1), tp2: r(o.tp2), h: o.h ? 1 : 0} : null, F: F ? {d: F.d, e: r(F.e), far: r(F.far), ok: !!F.ok, n: F.n} : null, dentro: !!M.dentro}; }
+  /* Fila del radar + plan A+ → la fila que se enseña, con el mismo encabezado que la tarjeta */
+  function withPlan(r, M) {
+    if (!M) return r; const h = headline(M, {k: r.k, dir: r.d}, {motivo: '', ent: r.ent, stp: r.stp}), o = M.open, x = Object.assign({}, r, {ti: h.t, m: h.m, d: h.dir, ap: 0, q: h.g ? [h.g.n, h.g.of] : null}); if (h.k !== 'plan' && h.k !== 'esperar') return x;
+    if (o) return Object.assign(x, {k: canEnter(o, M.c) ? 'entrar' : 'seguir', ap: 1, plan: o}); x.k = h.z ? 'preparar' : 'esperar'; x.d = h.z || 0; if (!h.z && M.F) x.m = `${SD(M.F.d).toLowerCase()} ${px(M.F.e)}`; if (!h.z && r.T && r.T.k === 'rango' && r.T.a != null) x.m = `rango ${px(r.T.b)} – ${px(r.T.a)}`; return x; }
   /* ───────── Segunda opinión: hechos (calendario, Bitcoin, noticias) → aviso. Nunca cambia la señal ───────── */
   const NOM = {BTC: 'bitcoin', ETH: 'ethereum|ether', SOL: 'solana', XRP: 'xrp|ripple', BNB: 'bnb|binance coin', DOGE: 'dogecoin', ADA: 'cardano', AVAX: 'avalanche', LINK: 'chainlink', LTC: 'litecoin', NEAR: 'near protocol', TRX: 'tron', TON: 'toncoin', DOT: 'polkadot', SUI: 'sui'};
   function opFacts(o) { // o = {base, dir, now, events, news, btc: velas de 1h}
@@ -132,7 +149,7 @@
   /* Fila del radar (lo que se guarda en el servidor y se enseña en la lista) */
   function row(sym, tf, d, other, t, T) { const P = view(plan(d, {tf, other}), d, T), Q = setup(d, {tf, other}), r = v => fin(v) ? +(+v).toPrecision(7) : null, q = v => Math.round(v * 1000) / 1000; return {s: sym, tf, t, k: P.k, d: P.dir, a: P.a || 0, ti: P.t, m: P.m || (P.k === 'entrar' ? 'stop ' + px(d.stp) : ''), c: r(d.cierre), R1: r(d.R1), S1: r(d.S1), pa: fin(d.pa) ? q(d.pa) : null, pU: q(d.pU), pR: q(d.pR), pD: q(d.pD), reg: d.reg, ent: d.est ? r(d.ent) : null, stp: d.est ? r(d.stp) : null, v: d.velas, q: Q ? [Q.n, Q.of, Q.dir] : null, casi: P.k === 'preparar' && Q && Q.lista && Q.cerca ? Q.dir : 0, T: T ? {k: T.k, d: T.dir, n: T.n, a: r(T.top), b: r(T.bot), ev: T.ev ? {e: T.ev.e, d: T.ev.dir, lv: r(T.ev.lv)} : null} : null}; }
   const ORD = {entrar: 0, preparar: 1, seguir: 2, esperar: 3};
-  const sortRows = l => l.slice().sort((x, y) => ORD[x.k] - ORD[y.k] || (y.a || 0) - (x.a || 0) || Math.max(y.pU, y.pD) - Math.max(x.pU, x.pD) || (x.s < y.s ? -1 : 1));
+  const sortRows = l => l.slice().sort((x, y) => ORD[x.k] - ORD[y.k] || (y.ap || 0) - (x.ap || 0) || (y.a || 0) - (x.a || 0) || Math.max(y.pU, y.pD) - Math.max(x.pU, x.pD) || (x.s < y.s ? -1 : 1));
 
   /* ───────── Marcador en vivo: cada entrada que dio, desde que se encendió, y cómo terminó ───────── */
   const lastSlot = (tf, now) => Math.floor(now / MS[tf]) * MS[tf] - MS[tf];
@@ -147,5 +164,5 @@
   function news(prev, rows, tf) { const by = new Map((prev || []).map(r => [r.s + r.tf, r])), out = []; for (const r of rows) { const p = by.get(r.s + r.tf); if (r.k === 'entrar' && r.v < 1) out.push({s: r.s, tf, e: 'in', d: r.d, x: `Entrar ${r.d > 0 ? 'long' : 'short'} en ${px(r.c)}, stop ${px(r.stp)}${r.a > 0 && tf === '1h' ? ', 4h coincide' : ''}`}); else if (p && p.t < r.t && p.stp != null && r.stp == null) out.push({s: r.s, tf, e: 'out', d: p.d, x: `Salir del ${(p.ent < p.stp) ? 'short' : 'long'} (entró en ${px(p.ent)}, va en ${px(r.c)})`}); else if (r.casi && p && p.t < r.t && !p.casi && p.k !== 'preparar') out.push({s: r.s, tf, e: 'pr', d: r.casi, x: `Casi lista para ${r.casi > 0 ? 'long' : 'short'}: solo falta que cierre ${r.casi > 0 ? 'arriba' : 'abajo'} de ${px(r.casi > 0 ? r.R1 : r.S1)} o que retome tras un retroceso`});
       else if (r.T) { const v = r.T.ev; if (v) out.push({s: r.s, tf, e: 'rg', d: v.d, x: v.e === 'sale' ? `Salió del rango hacia ${v.d > 0 ? 'arriba' : 'abajo'}, confirmado con 2 cierres ${v.d > 0 ? 'sobre' : 'bajo'} ${px(v.lv)}` : `La salida hacia ${v.d > 0 ? 'arriba' : 'abajo'} falló: regresó al rango`}); }
       else if (p && p.t < r.t && p.reg === 0 && r.reg !== 0) out.push({s: r.s, tf, e: 'rg', d: r.reg, x: `Salió del rango hacia ${r.reg > 0 ? 'arriba' : 'abajo'}`}); } return out; }
-  return {territory, view, setup, master, LEC, PL, STY, opFacts, opRule, opParse, opFinal, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
+  return {territory, view, setup, master, headline, canEnter, slim, withPlan, LEC, PL, STY, opFacts, opRule, opParse, opFinal, dur, TN, MS, COST, px, pc, sg, base, read, agree, plan, reasons, story, plain, row, sortRows, lastSlot, openTrade, follow, score, news};
 });

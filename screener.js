@@ -51,12 +51,17 @@
     if (gen === st.gen) { st.busy = false; st.at = Date.now(); paint(); }
   }
 
+  /* Mientras lo ves: al cerrar una vela de 1h trae lo nuevo sin tocar nada, y si el indicador recalcula una moneda, su fila cambia al momento */
+  const atlasTake = () => { const R = AR(); st.arows = R.list(st.atf, st.src === 'mine'); st.aat = R.seen(st.atf); paint(); };
+  async function atlasTick() {
+    if (!st.tf || !isAtlas() || st.busy || !seen() || document.visibilityState === 'hidden') return; const R = AR(), slot = window.CCTAtlasCore.lastSlot('1h', Date.now()), gen = st.gen, mine = st.src === 'mine'; if (st.aslot === slot) return;
+    if (Date.now() - slot < 36e5 + 9e4) return; await R.load(true); if (gen !== st.gen) return; if (R.planAt() >= slot) st.aslot = slot; atlasTake(); if (mine) { await R.fill(st.atf, () => gen === st.gen, atlasTake); } }
   async function scanAtlas(gen) {
     const R = AR(), A = window.CCT_atlasHost, tf = st.atf, mine = st.src === 'mine', ok = () => gen === st.gen, take = () => { if (!ok()) return; st.arows = R.list(tf, mine); st.aat = R.seen(tf); paint(); };
     st.busy = true; st.err = ''; st.rows = []; st.arows = R.list(tf, mine); paint();
     for (let i = 0; i < 20 && ok() && !A.can(); i++) await new Promise(r => setTimeout(r, 1000)); if (!ok()) return; // el indicador se carga desde la cuenta al abrir
     if (!A.can()) st.err = 'Atlas todavía no carga desde tu cuenta. Intenta de nuevo en un momento.'; else { await R.load(true); take(); if (mine) await R.fill(tf, ok, take); }
-    if (ok()) { st.busy = false; st.at = Date.now(); take(); } }
+    if (ok()) { st.busy = false; st.at = Date.now(); if (R.planAt() >= window.CCTAtlasCore.lastSlot('1h', Date.now())) st.aslot = R.planAt(); take(); } }
 
   /* Orden: primero las que tienen señal, de la más reciente a la más vieja (edad 1, 2, 3, 4, 5); a igual edad, mayor puntaje primero y, si empatan, la de más volumen. */
   const sortRows = rows => rows.sort((a, b) => (!!b.sig - !!a.sig) || ((a.sig ? a.sig.ago : 99) - (b.sig ? b.sig.ago : 99)) || ((b.sig ? b.sig.score : 0) - (a.sig ? a.sig.score : 0)) || ((a.idx || 0) - (b.idx || 0)));
@@ -88,8 +93,9 @@
     return `<button class="scr-row" data-scr-open="${esc(r.symbol)}"><div class="scr-coin"><b>${esc(b)}</b><small>${extra}</small></div><div class="scr-px"><span class="${r.chg >= 0 ? 'positive' : 'negative'}">${r.chg >= 0 ? '+' : ''}${(+r.chg || 0).toFixed(2)}%</span>${badge}</div><span class="scr-go">${ICON.chev}</span></button>`;
   }
   const PEN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
-  /* Fila de Atlas: qué hacer, por qué y hacia dónde es más probable que vaya */
+  /* Fila de Atlas: el mismo encabezado que la tarjeta del indicador (CCTAtlasCore.headline), por qué y hacia dónde es más probable que vaya */
   function atlasRow(r) {
+    if (r.sp && st.busy && st.src === 'mine') r = Object.assign({}, r, {ti: 'Revisando', m: 'Calculando su plan', k: '', d: 0, q: null});
     const sy = r.s.replace(/(USDT|USDC|USD)$/, ''), K = window.CCTAtlasCore, up = r.pa >= .5, k = r.d > 0 ? 'long' : r.d < 0 ? 'short' : 'wait', pr = r.pa != null && r.R1 && r.S1;
     return `<button class="scr-row" data-scr-atlas="${esc(r.key)}" title="Abrir ${esc(sy)} en ${r.tf}"><div class="scr-coin"><b>${esc(sy)}</b><small>${r.q && r.k !== 'entrar' && r.k !== 'seguir' ? `${r.q[0]} de ${r.q[1]} · ` : ''}${esc(r.m || '')}</small></div><div class="scr-px">${pr ? `<span class="${up ? 'positive' : 'negative'}">${esc(K.pc(up ? r.pa : 1 - r.pa))} a ${esc(K.px(up ? r.R1 : r.S1))}</span>` : ''}<span class="scr-badge ${k}"><b>${esc(r.ti)}</b></span></div><span class="scr-go">${ICON.chev}</span></button>`;
   }
@@ -124,9 +130,9 @@
   }
   const hour = t => new Date(t).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'});
   function atlasMain() {
-    const R = st.arows, n = k => R.filter(r => r.k === k).length, l = st.af === 'all' ? R : R.filter(r => r.k === st.af), why = st.err || (st.busy ? '' : !R.length ? (st.src === 'mine' ? 'No hay monedas para revisar. Agrega criptos a Mi seguimiento.' : 'Atlas todavía no revisa esta vela. Llega al cerrar la próxima.') : st.af === 'entrar' ? `Ninguna tiene entrada ahora en ${st.atf}. Toca esperar.` : 'Ninguna está así ahora.');
-    return `${tools(['1h', '4h'], st.atf, 'Todas')}${seg('data-scr-af', [['all', 'Todas', R.length], ['entrar', 'Entrar', n('entrar')], ['preparar', 'Preparar', n('preparar')], ['seguir', 'En curso', n('seguir')]], st.af, 'scr-cnt')}${st.busy ? '<div class="scr-prog ind"><i></i></div>' : ''}<div class="scr-list">${l.length ? l.map(atlasRow).join('') : why || st.busy ? `<div class="scr-empty">${esc(why || 'Revisando tus monedas…')}</div>` : ''}</div>
-      <small class="scr-note">El plan de Atlas al cerrar cada vela de ${st.atf}${st.aat ? ' · revisado ' + hour(st.aat) : ''}. Es una herramienta de análisis, no asesoría financiera.</small>`;
+    const R = st.arows, n = k => R.filter(r => r.k === k).length, l = st.af === 'all' ? R : R.filter(r => st.af === 'ap' ? r.ap : r.k === st.af), why = st.err || (st.busy ? '' : !R.length ? (st.src === 'mine' ? 'No hay monedas para revisar. Agrega criptos a Mi seguimiento.' : 'Atlas todavía no revisa esta vela. Llega al cerrar la próxima.') : st.af === 'ap' ? 'Ninguna tiene una operación A+ abierta ahora.' : st.af === 'entrar' ? `Ninguna tiene entrada ahora en ${st.atf}. Toca esperar.` : 'Ninguna está así ahora.');
+    return `${tools(['1h', '4h'], st.atf, 'Todas')}${seg('data-scr-af', [['all', 'Todas', R.length], ['ap', 'A+', R.filter(r => r.ap).length], ['entrar', 'Entrar', n('entrar')], ['preparar', 'Preparar', n('preparar')], ['seguir', 'En curso', n('seguir')]], st.af, 'scr-cnt')}${st.busy ? '<div class="scr-prog ind"><i></i></div>' : ''}<div class="scr-list">${l.length ? l.map(atlasRow).join('') : why || st.busy ? `<div class="scr-empty">${esc(why || 'Revisando tus monedas…')}</div>` : ''}</div>
+      <small class="scr-note">El mismo plan que ves en el indicador Atlas. Las A+ se confirman al cerrar cada vela de 1h${st.aat ? ' · revisado ' + hour(st.aat) : ''}. Es una herramienta de análisis, no asesoría financiera.</small>`;
   }
   function mainHtml() {
     const d = own(); if (d && st.filter === 'rng') st.filter = 'sig';
@@ -165,6 +171,8 @@
   document.addEventListener('click', e => { const b = e.target.closest('#scrOpen, [data-side="screenerView"], [data-view="screenerView"]'); if (b && b !== document.body && b !== document.documentElement) open(); });
   document.addEventListener('vx:view', e => { if (e.detail === 'screenerView') open(); }); // tablet y Nexus Pixel abren la sección sin esos botones: antes no cargaba
   document.addEventListener('vx:radar', () => { if (st.tf) paint(); }); // Pixel encontró (o cerró) una oportunidad: se actualizan las estrellas
+  document.addEventListener('vx:atlasplan', () => { if (st.tf && !st.busy && isAtlas() && seen()) atlasTake(); });
+  if (typeof setInterval === 'function') { const t = setInterval(atlasTick, 6e4); if (t && t.unref) t.unref(); }
   /* Cambió tu lista de screeners (creaste, editaste, borraste uno o llegó de otro dispositivo) */
   const seen = () => { const v = $('#screenerView'); return !!v && v.getClientRects().length > 0; };
   document.addEventListener('vx:scr', () => { if (!st.tf) return; if (MN().sel() !== 'nova' && st.nova) st.nova = false; if (!first() && idNow() === st.id && (st.rows.length || st.arows.length || st.busy)) return paint(); if (seen()) scan(); else { st.rows = []; st.at = 0; st.gen++; st.busy = false; } });
