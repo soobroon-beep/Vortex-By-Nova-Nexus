@@ -28,6 +28,19 @@ async function round(S, code, syms, getK, now, log = () => {}) {
   const done = L.log.filter(x => x.x); if (done.length > KEEP) { const cut = new Set(done.slice(0, done.length - KEEP + 500)); out.archive = [...cut]; L.log = L.log.filter(x => !cut.has(x)); }
   return out;
 }
+/* Plan A+ de cada moneda al cerrar cada vela de 1h, con las mismas reglas y velas que la tarjeta (los 3 estilos). Las zonas solo cambian cada 4h: se guardan en Z.
+   Si faltan más de 1 de cada 5 monedas, la vela queda pendiente y se completa en la siguiente vuelta. */
+const planDue = (D, now) => { const s = A.lastSlot('1h', now); return ((D && D.plan && D.plan.slot) || 0) < s && now - (s + A.MS['1h']) >= 6e4; };
+async function plans(D, Z, code, codeP, syms, getK, now, log = () => {}) {
+  const slot = A.lastSlot('1h', now), s4 = A.lastSlot('4h', now), old = (D.plan && D.plan.s) || {}, out = {}; let bad = 0; if (Z.slot !== s4) { Z.slot = s4; Z.s = {}; }
+  for (const s of syms) { try {
+    if (old[s] && old[s].t === slot) { out[s] = old[s]; continue; } const h1 = await getK(s, '1h'); if (h1.length < 260) continue; if (h1[h1.length - 1].t !== slot) { bad++; continue; }
+    if (!Z.s[s]) { const cs = await getK(s, '4h'); if (cs.length < 260) continue; if (cs[cs.length - 1].t !== s4) { bad++; continue; } Z.s[s] = await LB.zones(codeP, s, cs, await LB.compute(code, s, '4h', cs, getK), getK); }
+    const y = {}; for (const e of Object.keys(A.STY)) y[e] = A.slim(A.master(Z.s[s], h1, e), h1[h1.length - 1].c); if (y.Equilibrado) out[s] = {t: slot, y};
+  } catch (e) { bad++; log(`plan ${s}: ${String(e.message || e).slice(0, 100)}`); } }
+  const n = Object.keys(out).length; if (!n) return false; for (const s in old) if (!out[s] && old[s].t >= slot - A.MS['1h']) out[s] = old[s]; D.plan = {slot: bad > n / 4 ? 0 : slot, at: now, s: out};
+  log(`Plan A+: ${n} monedas, ${Object.values(out).filter(x => x.y.Equilibrado && x.y.Equilibrado.open).length} con operación abierta, ${bad} sin dato`); return true;
+}
 /* Los dos bots Atlas (simulación). Se crean una sola vez: si los borras, no vuelven */
 function addBots(S, now) {
   const B = require('../botlab-engine.js'), made = []; S.bots = S.bots || [];
@@ -44,17 +57,24 @@ async function ensureBots(admin, db) {
 async function main() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) return console.log('Sin FIREBASE_SERVICE_ACCOUNT'); const admin = require('firebase-admin'); admin.initializeApp({credential: admin.credential.cert(JSON.parse(raw))}); const db = admin.firestore(), pro = db.collection('pro'), now = Date.now();
   try { await ensureBots(admin, db); } catch (e) { console.log('bots Atlas: ' + String(e.message || e).slice(0, 160)); }
-  const rd = await pro.doc('atlas_radar').get(), S = {D: rd.exists ? LB.unz(rd.data().items) : null}; if (!due(S.D, now).length) return console.log('Atlas: nada nuevo');
+  const rd = await pro.doc('atlas_radar').get(), S = {D: rd.exists ? LB.unz(rd.data().items) : null}; if (!due(S.D, now).length && !planDue(S.D, now)) return console.log('Atlas: nada nuevo');
   const cd = await pro.doc('nova-atlas').get(), code = cd.exists && cd.data().code; if (!code) return console.log('Atlas: falta el código del indicador');
   const [l, g] = await Promise.all([pro.doc('atlas_log').get(), pro.doc('atlas_sig').get()]); S.L = l.exists ? LB.unz(l.data().items) : null; S.G = g.exists ? LB.unz(g.data().items) : null; // si no se puede leer, falla y no se pisa
   const MK = require('../markets.js'), DS = require('./discord-screener.js'), {botPushKey} = require('./bot-push-key.js'), key = botPushKey(raw), URL0 = process.env.PUSH_URL || 'https://vortex-push.soobroon.workers.dev'; try { MK.setStore(require('./candle-store.js').reader(db)); } catch {}
   const post = async b => { const r = await fetch(URL0 + '/ext/atlas', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(Object.assign({key}, b)), signal: AbortSignal.timeout(25000)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   let want = []; try { want = (await post({want: 1})).syms || []; } catch (e) { console.log('avisos: ' + e.message); }
   const top = (await DS.topSymbols(50)).map(t => t.symbol), syms = [...new Set([...DS.MAJORS, ...top, ...want.filter(s => /^[A-Z0-9]{2,16}(USDT|USDC|BTC|ETH)$/.test(s))])].slice(0, 110), kc = new Map(), getK = (s, i) => { const k = s + '|' + i; if (!kc.has(k)) kc.set(k, DS.candles(s, i)); return kc.get(k); };
+  if (due(S.D, now).length) await radar(); if (planDue(S.D, now)) await plan();
+  async function radar() {
   const r = await round(S, code, syms, getK, now, m => console.log(m)); if (!Object.keys(r.news).length) return;
   if (r.archive) await pro.doc('atlas_log_' + now).set({items: LB.gz({log: r.archive}), at: now});
   await pro.doc('atlas_sig').set({items: LB.gz(S.G), at: now}); await pro.doc('atlas_log').set({items: LB.gz(S.L), at: now}); await pro.doc('atlas_radar').set({items: LB.gz(S.D), at: now}); // el radar al final: si algo falla antes, se repite la ronda
   for (const tf in r.news) { if (!r.news[tf].length || Date.now() - (S.D.slot[tf] + A.MS[tf]) > (tf === '1h' ? 40 : 90) * 6e4) continue; try { const x = await post({tf, slot: S.D.slot[tf], news: r.news[tf]}); console.log(`avisos ${tf}: ${x.sent || 0} dispositivos`); } catch (e) { console.log('avisos: ' + e.message); } }
+  }
+  async function plan() { // aparte: si falla, el radar y los avisos ya quedaron guardados
+    const p = await pro.doc('nova-plan').get(), codeP = p.exists && p.data().code; if (!codeP) return console.log('Plan A+: falta la fórmula'); const fs = require('fs'), F = require('path').join(require('os').tmpdir(), 'vx-atlas-z.json'), v = LB.tag(code + codeP); let Z = {}; try { Z = JSON.parse(fs.readFileSync(F, 'utf8')); } catch {} if (Z.v !== v) Z = {v};
+    const t = Date.now(), D = S.D || (S.D = {rows: [], at: {}, slot: {}}); if (!(await plans(D, Z, code, codeP, syms, getK, now, m => console.log(m)))) return; await pro.doc('atlas_radar').set({items: LB.gz(D), at: now}); try { fs.writeFileSync(F, JSON.stringify(Z), {mode: 0o600}); } catch {} console.log(`Plan A+ guardado en ${Math.round((Date.now() - t) / 1000)} s`);
+  }
 }
 if (require.main === module) main().then(() => process.exit(0)).catch(e => { console.log('Error:', String(e.message || e).slice(0, 200)); process.exit(1); });
-module.exports = {round, due, addBots};
+module.exports = {round, due, addBots, plans, planDue};
