@@ -3,7 +3,7 @@
    (rojo = largos liquidados, verde = cortos liquidados) y suma lo liquidado de la última hora. Solo se conecta mientras el mapa está encendido. */
 (function (root) {
   'use strict';
-  const WS = 'wss://fstream.binance.com/ws/', MAX = 1500, KEEP = 864e5; // hasta 1 500 eventos o 24 h por moneda
+  const WS = 'wss://fstream.binance.com/market/ws/', MAX = 1500, KEEP = 864e5; // hasta 1 500 eventos o 24 h por moneda
   const ev = {}, listeners = []; let sock = null, cur = '', retry = 0, timer = 0, emitT = 0;
   const emit = () => { clearTimeout(emitT); emitT = setTimeout(() => { for (const f of listeners) try { f(cur); } catch {} }, 120); };
   function parse(msg) { // {e:'forceOrder', o:{s, S:'SELL'|'BUY', ap, p, z, q, T}}
