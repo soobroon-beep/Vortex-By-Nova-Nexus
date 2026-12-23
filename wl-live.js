@@ -10,7 +10,7 @@
   const bnParse = m => { const d = m && m.data && m.stream ? m.data : m; return d && d.e === '24hrMiniTicker' ? [{id: d.s, p: num(d.c), o: num(d.o)}] : []; };
   const byParse = m => { const d = m && typeof m.topic === 'string' && m.topic.startsWith('tickers.') && m.data; return d ? [{id: d.symbol || m.topic.slice(8), p: num(d.lastPrice), o: num(d.prevPrice24h)}] : []; }; // futuros: manda solo lo que cambió
   const okParse = m => (m && m.arg && m.arg.channel === 'tickers' && Array.isArray(m.data) ? m.data.map(d => Object.assign({id: d.instId}, okxPct(d))) : []);
-  const bxParse = m => { const d = m && m.data, t = d && String(m.dataType || '').endsWith('@ticker') ? d : null; if (!t) return []; return [{id: String(t.s || m.dataType.split('@')[0]).toUpperCase(), p: num(t.c), o: num(t.o)}]; };
+  const bxParse = m => { const d = m && m.data; return d && d.e === '24hTicker' && d.s ? [{id: String(d.s).toUpperCase(), p: num(d.c), o: num(d.o)}] : []; }; // en Spot el aviso no trae «dataType»
   const many = (n, f) => ids => { const out = []; for (let i = 0; i < ids.length; i += n) out.push(f(ids.slice(i, i + n))); return out; };
   const bnMsg = method => many(100, a => ({method, params: a.map(s => s.toLowerCase() + '@miniTicker'), id: 1})), byMsg = op => many(10, a => ({op, args: a.map(s => 'tickers.' + s)})), okMsg = op => many(50, a => ({op, args: a.map(s => ({channel: 'tickers', instId: s}))})), bxMsg = t => many(1, a => ({id: a[0], reqType: t, dataType: a[0] + '@ticker'}));
   const BN = {id: s => s.toUpperCase(), parse: bnParse, sub: bnMsg('SUBSCRIBE'), unsub: bnMsg('UNSUBSCRIBE'), gap: 300};
@@ -36,7 +36,7 @@
 
   /* Una conexión por exchange. on(id, precio, apertura 24 h) */
   function feed(src, on) {
-    const S = SRC[src]; let ws = null, want = new Set(), have = new Set(), q = [], qT = 0, reT = 0, pingT = 0, fails = 0, host = 0, last = 0, gen = 0;
+    const S = SRC[src]; let ws = null, want = new Set(), have = new Set(), q = [], qT = 0, reT = 0, pingT = 0, fails = 0, host = 0, last = 0, gen = 0, data = 0;
     const pump = () => { if (qT || !q.length || !ws || ws.readyState !== 1) return; ws.send(JSON.stringify(q.shift())); qT = setTimeout(() => { qT = 0; pump(); }, S.gap); };
     const diff = () => { if (!ws || ws.readyState !== 1) return; const add = [...want].filter(x => !have.has(x)), del = [...have].filter(x => !want.has(x)); if (del.length) q.push(...S.unsub(del)); if (add.length) q.push(...S.sub(add)); have = new Set(want); pump(); };
     const drop = () => { gen++; clearTimeout(reT); clearTimeout(qT); clearInterval(pingT); reT = qT = pingT = 0; q = []; have = new Set(); const w = ws; ws = null; if (w) { w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch {} } };
@@ -47,17 +47,17 @@
       w.onmessage = async e => {
         let t = e.data; if (typeof t !== 'string') { try { t = await gunzip(t); } catch { return; } } if (g !== gen) return; last = Date.now();
         if (t === 'Ping' || (S.gzip && /^\s*\{\s*"ping"/.test(t))) { try { w.send(t === 'Ping' ? 'Pong' : t.replace('"ping"', '"pong"')); } catch {} return; }
-        let m; try { m = JSON.parse(t); } catch { return; } const r = S.parse(m); if (r.length) fails = 0; for (const x of r) on(x.id, x.p, x.o);
+        let m; try { m = JSON.parse(t); } catch { return; } const r = S.parse(m); if (r.length) { fails = 0; data = Date.now(); } for (const x of r) on(x.id, x.p, x.o);
       };
       w.onclose = w.onerror = () => { if (g === gen) retry(); };
       pingT = setInterval(() => { if (Date.now() - last > 40000) { retry(); return; } if (S.ping && w.readyState === 1) try { w.send(S.ping); } catch {} }, 15000);
     }
-    return {set(ids) { want = new Set(ids); if (!want.size) { drop(); fails = 0; return; } if (!ws && !reT) { try { open(); } catch { retry(); } } else diff(); }, stop() { want = new Set(); drop(); fails = 0; }, live: () => !!ws && ws.readyState === 1};
+    return {set(ids) { want = new Set(ids); if (!want.size) { drop(); fails = 0; return; } if (!ws && !reT) { try { open(); } catch { retry(); } } else diff(); }, stop() { want = new Set(); drop(); fails = 0; }, live: () => !!ws && ws.readyState === 1, quiet: () => want.size > 0 && Date.now() - data > 10000};
   }
 
   /* o: {box, active(), lite(), reduced, parse(key) → {sym, src}, tickers, fmt, pct, shown} */
   function create(o) {
-    const feeds = {}, keyOf = {}, open24 = {}, own = {}, dirty = new Set(), seen = new Set(), watched = new WeakSet(); let on = false, flushT = 0, offT = 0;
+    const feeds = {}, keyOf = {}, open24 = {}, own = {}, dirty = new Set(), seen = new Set(), watched = new WeakSet(); let on = false, flushT = 0, offT = 0, pollAt = Date.now();
     const row = k => { for (const r of seen) if (r.dataset.symbol === k && r.isConnected) return r; return null; };
     const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { seen.add(e.target); if (e.target.dataset.symbol) dirty.add(e.target.dataset.symbol); } else seen.delete(e.target); } soon(); }) : null;
     const soon = () => { if (!flushT && dirty.size) flushT = setTimeout(flush, o.lite() ? 1000 : 250); };
@@ -98,6 +98,8 @@
       }
       for (const r of seen) if (!r.isConnected) { seen.delete(r); if (io) io.unobserve(r); }
       for (const s of new Set([...Object.keys(feeds), ...Object.keys(by)])) { if (!feeds[s]) feeds[s] = feed(s, (id, p, op) => { const k = keyOf[s][id]; if (k) put(k, p, op); }); feeds[s].set(by[s] || []); }
+      /* BingX: si su conexión en vivo no contesta, sus precios se consultan cada 12 s (en vez de cada 30) mientras la lista está a la vista. */
+      if (o.poll && !o.lite() && Date.now() - pollAt > 12000) { const mute = Object.keys(by).filter(s => SRC[s].gzip && feeds[s].quiet()); if (mute.length) { pollAt = Date.now(); for (const s of mute) o.poll(s).then(l => { const m = keyOf[s]; if (on) for (const x of l) if (m[x.sym]) put(m[x.sym], x.last, x.last / (1 + x.chg / 100)); }).catch(() => {}); } }
     }
     return {sync, tick: (k, p) => put(k, p, 0, true), status: () => Object.fromEntries(Object.entries(feeds).map(([s, f]) => [s, f.live()]))};
   }

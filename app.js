@@ -785,7 +785,7 @@ function renderWatch() {
 var wlLive = null;
 function wlLiveSync() {
   if (PANE || !window.CCTWlLive) return;
-  if (!wlLive) wlLive = CCTWlLive.create({box: $('#watchRows'), tickers: () => tickers, shown: lastShown, fmt, pct, parse: k => ({sym: symOf(k), src: srcOf(k)}), reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
+  if (!wlLive) wlLive = CCTWlLive.create({box: $('#watchRows'), poll: src => (window.CCTMarkets ? CCTMarkets.universe(src, 10000) : Promise.resolve([])), tickers: () => tickers, shown: lastShown, fmt, pct, parse: k => ({sym: symOf(k), src: srcOf(k)}), reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
     lite: () => document.documentElement.classList.contains('vx-lite'), active: () => !document.hidden && !wlDragOn && $('#watchRows').getClientRects().length > 0});
   wlLive.sync();
 }
