@@ -33,6 +33,6 @@ test('estudio mensual: aprende algo separable, cambia pesos y solo gana si es me
   const o = {ll: 1, acc: .7, r: 10, pf: 1.2}; assert.equal(AL.wins(o, {ll: .98, acc: .71, r: 11, pf: 1.3}), true); assert.equal(AL.wins(o, {ll: .98, acc: .71, r: 9, pf: 1.3}), false); assert.equal(AL.wins(o, {ll: .999, acc: .71, r: 11, pf: 1.3}), false);
 });
 test('avisos: cada quien recibe solo sus monedas y sus temporalidades', async () => {
-  const W = await import('../worker/push-alerts.mjs'), news = [{s: 'SOLUSDT', e: 'in', x: 'Entrar long'}, {s: 'ETHUSDT', e: 'rg', x: 'Salió del rango'}], a = W.sanAtlas({on: true, syms: ['SOLUSDT', '<x>', 5]}); assert.deepEqual(a, {on: true, h1: false, h4: true, syms: ['SOLUSDT']}); assert.equal(W.sanAtlas({on: true, syms: []}).on, false); assert.equal(W.sanAtlas(null).on, false);
+  const W = await import('../worker/push-alerts.mjs'), news = [{s: 'SOLUSDT', e: 'in', x: 'Entrar long'}, {s: 'ETHUSDT', e: 'rg', x: 'Salió del rango'}], a = W.sanAtlas({on: true, syms: ['SOLUSDT', '<x>', 5]}); assert.deepEqual(a, {on: true, h1: false, h4: true, pr: true, syms: ['SOLUSDT']}); assert.equal(W.sanAtlas({on: true, syms: []}).on, false); assert.equal(W.sanAtlas(null).on, false);
   assert.equal(W.atlasMsg({atlas: a}, '1h', news), null); const m = W.atlasMsg({atlas: a}, '4h', news); assert.match(m.title, /SOL/); assert.doesNotMatch(m.title + m.body, /ETH/); assert.equal(W.atlasMsg({}, '4h', news), null); assert.equal(W.atlasMsg({atlas: W.sanAtlas({on: true, syms: ['BTCUSDT']})}, '4h', news), null);
 });
