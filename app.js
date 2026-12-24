@@ -6912,7 +6912,7 @@ function nnName(t) {
   if (!/^\s*(nova|nexus)/i.test(t)) return t;
   let r = t.replace(/^\s*nova\s*nexus\s*(©|\(c\))?/i, '').replace(/^\s*nova\b\s*(©)?/i, '').replace(/^[\s·:\-–—|]+/, '').trim();
   r = r.replace(/\s*\[.*$/, '').replace(/\s+v?\d+(\.\d+)*\s*$/i, '').replace(/\s+\d+\s*cryptos?$/i, '').trim();
-  if (/^oscillat/i.test(r)) r = 'Oscilador';
+  if (/^oscillat/i.test(r)) r = /oscillator\s+(©\s*)?2(\.\d+)*\s*$/i.test(t) ? 'Oscilador 2' : 'Oscilador';
   else if (/^se[ñn]ales\s*i?a\b|^signals?\b/i.test(r)) r = 'Señales';
   else if (/^i?a\s*signals?/i.test(r)) r = 'IA Signals';
   else if (/^screener/i.test(r)) r = 'Screener';
@@ -7120,6 +7120,11 @@ function catPreviewSvg(id) {
     f = `${a}L${X(n - 1)},65L${X(0)},65Z`;
     return `<svg class="nova-prev" viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg">${bg}<line x1="0" x2="300" y1="30" y2="30" stroke="#444" stroke-dasharray="3 3"/><line x1="0" x2="300" y1="100" y2="100" stroke="#444" stroke-dasharray="3 3"/><line x1="0" x2="300" y1="65" y2="65" stroke="#333"/><path d="${f}" fill="rgba(0,230,118,.22)"/><path d="${a}" fill="none" stroke="#00e676" stroke-width="1.6"/><path d="${b}" fill="none" stroke="#ff9800" stroke-width="1.2"/><circle cx="${X(10)}" cy="${flux(10)}" r="3" fill="#ff2d55"/><circle cx="${X(29)}" cy="${flux(29)}" r="3" fill="#00e676"/><rect x="0" y="120" width="300" height="10" fill="#1c1c3d"/><rect x="${X(20)}" y="120" width="60" height="10" fill="#00e676" opacity=".7"/><text x="8" y="12" font-size="9" fill="#a5a5ff" font-weight="700">Nova Oscillator · Flux + Momentum</text></svg>`;
   }
+  if (id === 'nova-osc2') { // el momentum con su banda: ancha con fuerza, delgada al perderla
+    const n = 58, X = i => 8 + i * 4.98, m = i => 66 - Math.sin(i / 9.2) * 34, U = '#12a38c', D = '#f23645'; let s = '';
+    for (let i = 1; i < n; i++) { const w = k => 1 + 15 * Math.pow(Math.abs(Math.cos(k / 9.2)), 1.6), up = m(i) < m(i - 1), d = up ? 1 : -1, c = up ? U : D, p = (k, e) => `${X(k).toFixed(1)},${(m(k) + e).toFixed(1)}`; s += `<path d="M${p(i - 1, 0)}L${p(i, 0)}L${p(i, d * w(i))}L${p(i - 1, d * w(i - 1))}Z" fill="${c}" opacity=".5"/><path d="M${p(i - 1, 0)}L${p(i, 0)}" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`; }
+    return `<svg class="nova-prev" viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg">${bg}<line x1="0" x2="300" y1="66" y2="66" stroke="#444" stroke-dasharray="5 4"/>${s}<rect x="0" y="8" width="300" height="4" fill="#169b5d" opacity=".55"/><rect x="0" y="118" width="300" height="4" fill="#970529" opacity=".6"/></svg>`;
+  }
   if (id === 'nova-atlas') { // territorio, zonas y dos escenarios con su probabilidad
     let cs = ''; const n = 30, X = i => 10 + i * 5.4, ser = i => i < 15 ? 62 + Math.sin(i * .9) * 16 : 62 + Math.sin(i * .75) * 17, y = v => 118 - v, U = '#35d39a', D = '#ff6370';
     for (let i = 0; i < n; i++) { const o = ser(i), c = ser(i + 1), col = c >= o ? U : D; cs += `<line x1="${X(i)}" x2="${X(i)}" y1="${y(Math.max(o, c) + 3)}" y2="${y(Math.min(o, c) - 3)}" stroke="${col}"/><rect x="${X(i) - 1.8}" y="${y(Math.max(o, c))}" width="3.6" height="${Math.max(2, Math.abs(c - o))}" fill="${col}"/>`; }
@@ -7155,6 +7160,14 @@ function catalogCards(list) {
   }).join('');
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-std-set]'); if (b) openStdDialog(b.dataset.stdSet); const r = e.target.closest('[data-pine-retry]'); if (r) { delete pineRes[r.dataset.pineRetry]; pineKey = ''; schedulePine(); renderIndicators(); if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh(); } });
+/* Oscilador 2: copia los ajustes del oscilador 1.1 que ya está en el gráfico. Se emparejan por grupo y nombre (no por posición), así no se cruzan. */
+async function oscCarry(code) {
+  const old = state.pine.find(p => p.sid === 'cat:nova-osc'), oc = (window.CCTCatalog || []).find(x => x.id === 'nova-osc'); if (!old || !oc || !oc.code) return null;
+  const o = {interval: state.interval, symbol: symOf(state.symbol), timeLimitMs: 12000}, [a, b] = await Promise.all([pineRunRaw(oc.code, o), pineRunRaw(code, o)]); if (!a || !b || !a.ok || !b.ok) return null;
+  const tag = l => { const n = {}; return l.map(i => { const k = [i.group || '', i.title || '', i.type].join('|'); n[k] = (n[k] || 0) + 1; return [k + '|' + n[k], i.key]; }); }, to = new Map(tag(b.inputs)), inputs = {};
+  for (const [k, key] of tag(a.inputs)) if (to.has(k) && old.inputs && old.inputs[key] !== undefined) inputs[to.get(k)] = old.inputs[key];
+  return {inputs, style: old.style && Object.keys(old.style).length ? JSON.parse(JSON.stringify(old.style)) : null};
+}
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cat-add]'); if (!b) return;
   const c = (window.CCTCatalog || []).find(x => x.id === b.dataset.catAdd); if (!c) return;
@@ -7163,7 +7176,8 @@ document.addEventListener('click', async e => {
   const sid = 'cat:' + c.id;
   const inputs = {};
   if (c.id === 'nova-scr') { const r = await pineRunRaw(c.code, {interval: state.interval, symbol: symOf(state.symbol), timeLimitMs: 12000}); if (r && r.ok) r.inputs.filter(i => i.type === 'symbol').forEach((i, k) => { inputs[i.key] = CAT_SYMS[k] || ''; }); }
-  if (!state.pine.some(p => p.sid === sid)) state.pine.push({sid, on: true, inputs});
+  let style = null; if (c.id === 'nova-osc2') { const o = await oscCarry(c.code); if (o) { Object.assign(inputs, o.inputs); style = o.style; } } // hereda los colores y ajustes que ya tenías en el oscilador
+  if (!state.pine.some(p => p.sid === sid)) state.pine.push(Object.assign({sid, on: true, inputs}, style ? {style} : {}));
   save(); renderIndicators(); countIndicators(); pineKey = ''; schedulePine(); toast(c.id === 'nova-scr' ? 'Añadido: calcula 40 símbolos, puede tardar unos segundos' : 'Añadido al gráfico');
   if (sheetMode === 'indicators' && $('#sheet').classList.contains('open')) ibRefresh();
 });

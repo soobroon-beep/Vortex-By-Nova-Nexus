@@ -55,11 +55,15 @@
     for (const f of res.fills) {
       if (f.hidden) continue;
       const val = (r, i) => r.kind === 'hline' ? (res.hlines[r.id] ? res.hlines[r.id].price : null) : at(res.plots[r.id], i);
+      // las velas seguidas del mismo color se rellenan en una sola pieza (sin rayitas verticales entre vela y vela)
+      let run = null; const flush = () => { if (!run) return; g.fillStyle = col(run.c); g.beginPath(); run.a.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); for (let k = run.b.length - 1; k >= 0; k--) g.lineTo(run.b[k][0], run.b[k][1]); g.closePath(); g.fill(); run = null; };
       for (let i = Math.max(lo, 1); i < hi; i++) {
-        const c = f.cc !== undefined ? f.cc : f.ci[i]; if (c === null || c === undefined) continue;
-        const a0 = val(f.a, i - 1), a1 = val(f.a, i), b0 = val(f.b, i - 1), b1 = val(f.b, i); if ([a0, a1, b0, b1].some(isn)) continue;
-        g.fillStyle = col(c); g.beginPath(); g.moveTo(X(i - 1), Y(a0)); g.lineTo(X(i), Y(a1)); g.lineTo(X(i), Y(b1)); g.lineTo(X(i - 1), Y(b0)); g.closePath(); g.fill();
+        const c = f.cc !== undefined ? f.cc : f.ci[i]; if (c === null || c === undefined) { flush(); continue; }
+        const a0 = val(f.a, i - 1), a1 = val(f.a, i), b0 = val(f.b, i - 1), b1 = val(f.b, i); if ([a0, a1, b0, b1].some(isn)) { flush(); continue; }
+        if (run && run.c !== c) flush(); if (!run) run = {c, a: [[X(i - 1), Y(a0)]], b: [[X(i - 1), Y(b0)]]};
+        run.a.push([X(i), Y(a1)]); run.b.push([X(i), Y(b1)]);
       }
+      flush();
     }
     // relleno entre dos líneas (linefill)
     for (const f of res.linefills || []) {
