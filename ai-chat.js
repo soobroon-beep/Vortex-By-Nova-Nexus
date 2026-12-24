@@ -101,7 +101,8 @@
         + (o.extra ? '\n\n' + o.extra : '') + (chartToo || um.ref ? '\n\nDATOS DE VORTEX (actualizados ahora):\n' + dataText(cv, D) : '\n\n(El usuario pidió ver solo su captura, sin datos de VORTEX. Termina con PLAN: NINGUNO.)') + '\n\nPREGUNTA DEL USUARIO: ' + um.t;
       const msgs = [{role: 'system', content: await X.withBrain(X.SYS_CHART + SYS_ADD, 'Úsalo para adaptar tu respuesta a SU estrategia: si algo rompe una de sus reglas, dilo en una línea.')}, ...hist, {role: 'user', content: send.length ? [{type: 'text', text: txt}, ...send.map(u => ({type: 'image_url', image_url: {url: u}}))] : txt}];
       const r = await X.callLLM(msgs, {purpose: 'chart', needVision: !!send.length, maxTokens: o.analyze ? 1300 : 900, signal: ctl.signal, render: t => X.md(T.splitPlan(t).text || '…')}, el);
-      if (foreign && !r.image) { bm.err = 1; bm.t = `Ahora mismo no pude abrir ${send.length > 1 ? 'tus capturas' : 'tu captura'}: la IA gratis que ve imágenes está ocupada. Prefiero no adivinar; inténtalo de nuevo en un minuto.`; bm.re = um.id; }
+      const PK = window.CCTAIPick, want = PK && !r.own ? PK.get() : ''; if (r.used && PK) { bm.by = PK.by(r.used); if (want && want !== r.used) bm.by += send.length && !PK.LIST.find(x => x[0] === want)[3] ? ` (${PK.by(want)} no ve capturas)` : ` (${PK.by(want)} no contestó)`; }
+      if (foreign && !r.image) { bm.err = 1; bm.t = `Ahora mismo no pude abrir ${send.length > 1 ? 'tus capturas' : 'tu captura'}: la IA gratis que ve imágenes está ocupada o ya usaste tus análisis de captura de hoy. Prefiero no adivinar; inténtalo de nuevo más tarde.`; bm.re = um.id; }
       else { const p = T.splitPlan(r.text), pl = chartToo || um.ref ? D.plans.find(x => x.id === p.id) : null; bm.t = p.text.slice(0, 6000) || 'Sin respuesta.'; if (cap && !r.image) bm.n = 'No se pudo usar la captura: la respuesta sale de los datos de tu gráfico.';
         if (pl) { bm.p = {side: pl.side, e: pl.entry, s: pl.stop, t: pl.target, rr: pl.rr, now: pl.now, key: cv.key, tf: cv.tf, at: Date.now()}; score(bm, cv); } else if (p.id === 'ESPERAR' && (D.sup || D.res)) bm.w = {sup: D.sup, res: D.res, px: D.px, key: cv.key}; }
     } catch (e) {
@@ -147,7 +148,7 @@
   function msgHtml(m) {
     if (m.r === 'u') return `<div class="aiv-msg user">${m.im ? `<div class="tc-ths">${thumbs(m)}</div>` : ''}<p>${esc(m.t)}</p></div>`;
     if (m.sim) return `<div class="aiv-msg bot full">${simCard(m.sim)}</div>`;
-    return `<div class="aiv-msg bot">${X.md(m.t)}${m.n ? `<p class="aiv-dim">${esc(m.n)}</p>` : ''}${m.re ? `<button type="button" class="aiv-mini" data-tc="retry" data-id="${esc(m.re)}">Intentar de nuevo</button>` : ''}</div>${m.p ? planCard(m.p, m.id) : ''}${m.w ? waitCard(m.w, m.id) : ''}`;
+    return `<div class="aiv-msg bot">${X.md(m.t)}${m.n ? `<p class="aiv-dim">${esc(m.n)}</p>` : ''}${m.by && !m.err ? `<p class="aiv-dim">${esc(m.by)}</p>` : ''}${m.re ? `<button type="button" class="aiv-mini" data-tc="retry" data-id="${esc(m.re)}">Intentar de nuevo</button>` : ''}</div>${m.p ? planCard(m.p, m.id) : ''}${m.w ? waitCard(m.w, m.id) : ''}`;
   }
   const head = (t, s, r) => `<div class="aiv-top"><button class="aiv-ib" data-tc="back" aria-label="Volver">${ic(I.back)}</button><div class="aiv-title"><b>${esc(t)}</b><small>${esc(s)}</small></div>${r || ''}</div>`;
   function paint() {
@@ -160,7 +161,7 @@
       <div class="aiv-log" id="tcLog" aria-live="polite"><div id="tcMtf"><div class="tc-mtf"><div class="tc-vd">Leyendo 1h, 4h y diario…</div></div></div>${cv.msgs.map(msgHtml).join('')}</div>
       <div class="aiv-chips"><button data-tc="analyze">Analizar mi gráfico</button><button data-tc="q" data-q="¿Entro ahora o espero? Dame tu lectura y el plan.">¿Entro o espero?</button><button data-tc="sim">¿Qué pasó las otras veces?</button><button data-tc="q" data-q="¿Qué dicen mis indicadores, uno por uno?">¿Qué dicen mis indicadores?</button></div>
       <div class="tc-atts" id="tcAtts" hidden></div>
-      <form class="aiv-form tc-form" id="tcForm"><button type="button" class="aiv-ib" data-tc="clip" aria-label="Adjuntar capturas" title="Adjuntar capturas (también puedes pegarlas)">${ic(I.clip)}</button><input type="file" id="tcFile" accept="image/*" multiple hidden><textarea id="tcIn" rows="1" maxlength="1500" placeholder="Pregunta algo…"></textarea><button class="aiv-send" aria-label="${busy ? 'Detener' : 'Enviar'}">${ic(busy ? I.stop : I.send)}</button></form></div>`;
+      <form class="aiv-form tc-form" id="tcForm"><button type="button" class="aiv-ib" data-tc="clip" aria-label="Adjuntar capturas" title="Adjuntar capturas (también puedes pegarlas)">${ic(I.clip)}</button><input type="file" id="tcFile" accept="image/*" multiple hidden><textarea id="tcIn" rows="1" maxlength="1500" placeholder="Pregunta algo…"></textarea><button class="aiv-send" aria-label="${busy ? 'Detener' : 'Enviar'}">${ic(busy ? I.stop : I.send)}</button></form>${X.pickRow ? X.pickRow() : ''}</div>`;
     if (keep) { const i = $('#tcIn', root); i.value = keep; grow(i); } root.querySelectorAll('.aiv-chips button').forEach(b => { b.disabled = busy; }); paintAtts(); bottom();
     const key = cv.key; H().mtf(key).then(r => { const b = $('#tcMtf', root); if (!b || !cur || cur.key !== key) return; const l = $('#tcLog', root), end = l.scrollHeight - l.scrollTop - l.clientHeight < 60; b.innerHTML = mtfCard(r, T.verdict(r)); if (end && cur.msgs.length) bottom(); });
   }

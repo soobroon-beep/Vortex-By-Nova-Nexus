@@ -2966,3 +2966,13 @@ body.light .ac-pl+.ac-pl{border-color:rgba(20,40,80,.1)}
 @keyframes ppOut{to{opacity:0;transform:scale(.92)}}
 @keyframes ppItem{from{opacity:0;transform:translateY(8px) scale(.8)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#chartView.pill-bar :is(.timeframes,.more-group,.favbar.fb-mobile,.favbar.fb-mobile .fb-btn){animation:none!important;transition:none!important}}
+/* Elegir IA (ai-pick.js) */
+.aip-row{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:-4px}
+.aip-btn{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 8px;margin-left:-4px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.aip-btn svg{color:var(--muted)}@media(hover:hover){.aip-btn:hover{background:var(--raised)}}
+.aip-left{margin-left:auto;font-size:11.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.pop-menu.aip-menu{z-index:420;width:min(300px,calc(100vw - 16px));overflow-y:auto}
+.aip-menu button{min-height:46px;padding:7px 10px}.aip-menu button .bd{width:auto;flex:1;min-width:0;text-align:left;opacity:1}
+.aip-menu b{display:block;font-size:13.5px;font-weight:600}.aip-menu small{display:block;font-size:11.5px;color:var(--muted)}
+.aip-menu em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}.aip-menu i{width:16px;height:16px;color:var(--accent)}
+.aip-menu p{margin:4px 10px 6px;font-size:11.5px;line-height:1.4;color:var(--muted)}

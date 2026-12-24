@@ -6,6 +6,7 @@
 // · Solo escribe en el KV cuando algo cambia (el plan gratis permite 1000 escrituras al día).
 // Se publica solo con .github/workflows/deploy-push-worker.yml (configuración en worker/wrangler-push.toml). Secretos opcionales: BINGX_AGENT_KEY / BINGX_AGENT_SECRET (plan Infinity), GROQ_KEY (IA gratis) y GEMINI_KEY / MISTRAL_KEY / OPENROUTER_KEY (IA gratis extra para Nexus Pixel) y PIXEL_GROQ_KEY / CEREBRAS_KEY (IA EXCLUSIVA de Nexus Pixel).
 
+import * as AU from './ai-use.mjs'; // tope diario de IA por persona
 import {memRoute} from './memoria.mjs'; // Memoria compartida entre Claude, ChatGPT y Gemini (/mem/<llave>/…)
 import {storeOf, MAX_PER_UID, MAX_NEW_PER_IP_DAY} from './devstore.mjs'; // celulares registrados: base D1 (miles) o KV de respaldo
 import {verifyIdToken, saOf, syncPlan, fsGet} from './fbauth.mjs'; // sesión de Firebase verificada y Firestore con la cuenta de servicio
@@ -358,9 +359,10 @@ function aiAllowed(ip, now = Date.now()) { const h = (aiHits.get(ip) || []).filt
    Cada uso tiene su modelo: chat (Nexus Pixel, briefing), vision (Analizar gráfico con captura) y code (Laboratorio de Pine).
    Workers AI usa el cupo diario gratis de tu cuenta de Cloudflare (enlace «AI» del Worker). Groq se usa si existe el secreto GROQ_KEY (cuenta gratis). */
 export const OPEN_AI = {
-  chat: {wai: ['@cf/openai/gpt-oss-120b', '@cf/meta/llama-4-scout-17b-16e-instruct'], groq: ['openai/gpt-oss-120b', 'qwen/qwen3.6-27b']},
-  vision: {wai: ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/google/gemma-4-26b-a4b-it'], groq: []},
-  code: {wai: ['@cf/qwen/qwen2.5-coder-32b-instruct', '@cf/openai/gpt-oss-120b'], groq: ['openai/gpt-oss-120b', 'qwen/qwen3.6-27b']},
+  /* 24 dic 2026: más respaldos (Groq y Cloudflare tienen cupos separados) y captura también por Groq: antes solo la leía Cloudflare. */
+  chat: {groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], gemini: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], mistral: ['mistral-small-latest'], openrouter: ['openai/gpt-oss-120b:free'], wai: ['@cf/openai/gpt-oss-120b', '@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/zai-org/glm-4.7-flash', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/openai/gpt-oss-20b']},
+  vision: {groq: ['qwen/qwen3.8-27b'], gemini: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], mistral: ['mistral-small-latest'], wai: ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct']},
+  code: {groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], gemini: ['gemini-2.5-flash'], wai: ['@cf/qwen/qwen2.5-coder-32b-instruct', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash', '@cf/google/gemma-4-26b-a4b-it']},
   /* Nexus Pixel (el avatar del gráfico): su propia cadena de IA gratis, separada de los bots.
      Antes usaba «qwen/qwen3.6-27b» (ese nombre ya no existe en Groq) y GPT-OSS 120B, cuyo cupo diario gratis (200 000 tokens) se lo
      acaban los bots, el Vigía y las salas: por la noche ya no quedaba nada, Pixel caía en Pollinations y contestaba «sin créditos».
@@ -374,6 +376,23 @@ export const OPEN_AI = {
   see: {gemini: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], mistral: ['mistral-small-latest'], groq: [/^qwen\/qwen3/], wai: ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-4-26b-a4b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], pixelgroq: [/llama-4-(scout|maverick)/], order: ['Gemini', 'PixelGroq', 'Mistral', 'Cloudflare', 'Groq'], cap: 22000, budget: 32000}
 };
 export const AI_TASKS = Object.keys(OPEN_AI);
+/* IAs que cada persona puede elegir (mismos ids que ai-pick.js). La elegida contesta primero; si falla, sigue la lista automática.
+   vis: ve capturas. Con captura y una IA que no ve, se usa la automática de «vision». Nexus Pixel no usa esto. */
+export const AI_PICK = {
+  'gpt-oss': {groq: 'openai/gpt-oss-120b', wai: '@cf/openai/gpt-oss-120b'}, qwen: {groq: 'qwen/qwen3.8-27b', wai: '@cf/qwen/qwen3.8-27b', vis: true}, gemma: {wai: '@cf/google/gemma-4-26b-a4b-it', vis: true},
+  llama: {wai: '@cf/meta/llama-3.3-70b-instruct-fp8-fast'}, glm: {wai: '@cf/zai-org/glm-4.7-flash'}, mistral: {wai: '@cf/mistralai/mistral-small-3.1-24b-instruct', vis: true}, 'gpt-oss-mini': {groq: 'openai/gpt-oss-20b', wai: '@cf/openai/gpt-oss-20b'}
+};
+const pickId = m => (Object.entries(AI_PICK).find(([, p]) => p.groq === m || p.wai === m) || [''])[0];
+/* Descansos: una IA en su límite se deja al final un rato, para no perder tiempo con ella en cada consulta */
+const aiRest = new Map(); export const resetRest = () => aiRest.clear();
+const restKey = (who, m) => who + '|' + m, isResting = (who, m) => Math.max(aiRest.get(restKey(who, m)) || 0, aiRest.get(restKey(who, '*')) || 0) > Date.now();
+const cfDayOver = e => /\b4006\b|daily free allocation|10,?000 neurons/i.test(String(e && e.message || e)); // se acabó el cupo gratis de hoy en Cloudflare
+function noteRest(who, m, e) {
+  if (who === 'Cloudflare' && cfDayOver(e)) { const d = new Date(); aiRest.set(restKey(who, '*'), Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)); }
+  else if (/ 429$/.test(e && e.message || '')) aiRest.set(restKey(who, m), Date.now() + Math.min(Math.max((e.retry || 30) * 1000, 10000), 6 * 3600e3));
+  else if (/ (401|403|404)$/.test(e && e.message || '')) aiRest.set(restKey(who, m), Date.now() + 3600e3);
+}
+export function pickStates(env) { return Object.entries(AI_PICK).map(([id, p]) => { const r = [env.GROQ_KEY && p.groq && ['Groq', p.groq], env.AI && p.wai && ['Cloudflare', p.wai]].filter(Boolean); return {id, vis: !!p.vis, state: !r.length ? 'off' : r.every(x => isResting(...x)) ? 'rest' : 'ok'}; }); }
 const OPEN_NAME = m => m.replace(/^@cf\/[^/]+\//, '').replace(/^(openai|meta-llama|qwen)\//, '');
 export const hasImg = msgs => (msgs || []).some(m => Array.isArray(m.content) && m.content.some(p => p && p.type === 'image_url'));
 export const noImg = msgs => (msgs || []).map(m => Array.isArray(m.content) ? {role: m.role, content: m.content.filter(p => p && p.type === 'text').map(p => p.text).join('\n') + '\n(La captura no se pudo analizar: usa los datos numéricos del gráfico.)'} : m);
@@ -388,7 +407,7 @@ export function aiText(j) { // respuesta de Workers AI o de una API tipo OpenAI 
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), ms))]);
 /* Parámetros propios de cada modelo de Groq: los que razonan esconden su razonamiento (solo llega la respuesta) */
 export function groqExtra(m, task) {
-  if (/^qwen\//.test(m)) return {reasoning_format: 'hidden'};
+  if (/^qwen\//.test(m)) return task === 'chat' || task === 'vision' ? {reasoning_effort: 'none'} : {reasoning_format: 'hidden'}; // en el chat, pensar se comía los tokens de la respuesta
   if (/gpt-oss/.test(m)) return {reasoning_effort: task === 'pixel' || task === 'code' ? 'medium' : 'low', include_reasoning: false};
   return {};
 }
@@ -432,7 +451,7 @@ export function providerExtra(who, m, task) {
   return {};
 }
 export async function openChain(env, task, messages, opts = {}, fetchFn = fetch) {
-  const T = OPEN_AI[task] || OPEN_AI.chat, max_tokens = Math.min(+opts.max_tokens || 1600, AI_MAX_TOKENS), temperature = Number.isFinite(+opts.temperature) ? +opts.temperature : .4, tried = [];
+  const T = OPEN_AI[task] || OPEN_AI.chat, max_tokens = Math.min(+opts.max_tokens || 1600, AI_MAX_TOKENS), temperature = Number.isFinite(+opts.temperature) ? +opts.temperature : .4, tried = [], own = task !== 'pixel' && task !== 'see'; // own: secciones con selector y descansos; Pixel sigue con su propia cadena, sin cambios
   const end = Date.now() + (T.budget || 120000), left = () => end - Date.now(), cap = ms => Math.max(4000, Math.min(T.cap || ms, ms, left()));
   const clean = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\S]*?<\/think>/, '').trim();
   const viaOai = who => async (m, msgs) => {
@@ -440,9 +459,13 @@ export async function openChain(env, task, messages, opts = {}, fetchFn = fetch)
     const go = b => fetchFn(P.url, {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + P.key(env)}, body: JSON.stringify(b), signal: AbortSignal.timeout(cap(45000))});
     let r = await go({...base, ...json});
     if (!r.ok && r.status === 400) { const lite = {model: m, messages: msgs, max_tokens, temperature}; r = await go(json.response_format ? {...base} : lite); if (!r.ok && r.status === 400) r = await go(lite); } // el modelo no acepta algún parámetro (modo JSON o de razonamiento): se pide normal
-    if (!r.ok) throw new Error(who.toLowerCase() + ' ' + r.status); return clean(aiText(await r.json()));
+    if (!r.ok) { const e = new Error(who.toLowerCase() + ' ' + r.status); e.retry = +((r.headers && r.headers.get && r.headers.get('retry-after')) || 0); throw e; } return clean(aiText(await r.json()));
   };
-  const viaWai = async (m, msgs) => clean(aiText(await withTimeout(env.AI.run(m, {messages: msgs, max_tokens, temperature}), cap(55000))));
+  const viaWai = async (m, msgs) => {
+    const run = x => withTimeout(env.AI.run(m, Object.assign({messages: msgs, max_tokens, temperature}, x)), cap(own ? 30000 : 55000)).then(j => clean(aiText(j)));
+    if (!own || !/qwen3|glm-|gemma-4/.test(m)) return run(); // los que «piensan»: sin apagarlo gastaban los tokens pensando y contestaban vacío
+    try { return await run({chat_template_kwargs: {enable_thinking: false}}); } catch (e) { if (cfDayOver(e) || /^tiempo$/.test(e && e.message || '')) throw e; return run(); }
+  };
   const routes = []; const add = (who, list, fn) => { for (const m of list || []) routes.push([who, m, fn]); };
   const viaAnon = async (m, msgs) => { // servicio público SIN CLAVE (no usa créditos): último recurso de Pixel
     const r = await fetchFn(ANON_URL, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({model: m, messages: noImg(msgs), max_tokens, temperature, private: true, referrer: 'vortex-nexus'}), signal: AbortSignal.timeout(cap(40000))});
@@ -455,11 +478,18 @@ export async function openChain(env, task, messages, opts = {}, fetchFn = fetch)
     const list = T[who.toLowerCase()], pat = list.some(p => typeof p !== 'string'), ids = pat && (who === 'Groq' || OAI[who].models) ? await providerModels(who, env, fetchFn) : null;
     add(who, pat ? resolveModels(list, ids) : list, viaOai(who));
   }
-  for (const [who, m, fn] of routes) {
-    if (left() < 4000) break;
-    try { const text = await fn(m, messages); if (text && text.length > 1 && !NO_CREDIT.test(text.slice(0, 300))) return {text, model: OPEN_NAME(m) + ' · ' + who}; tried.push(m + ': vacío'); }
-    catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); }
+  if (own) {
+    const P = Object.prototype.hasOwnProperty.call(AI_PICK, opts.pick) ? AI_PICK[opts.pick] : null, auto = routes.splice(0), first = [];
+    if (P && (P.vis || !hasImg(messages))) { if (P.groq && env.GROQ_KEY) first.push(['Groq', P.groq, viaOai('Groq')]); if (P.wai && env.AI) first.push(['Cloudflare', P.wai, viaWai]); }
+    const rest = auto.filter(a => !first.some(f => f[0] === a[0] && f[1] === a[1])); routes.push(...first, ...rest.filter(x => !isResting(x[0], x[1])), ...rest.filter(x => isResting(x[0], x[1])));
   }
+  let cfOver = false;
+  for (const [who, m, fn] of routes) {
+    if (left() < 4000) break; if (cfOver && who === 'Cloudflare') continue; // sin cupo hoy: no insistir con cada modelo
+    try { const text = await fn(m, messages); if (text && text.length > 1 && !NO_CREDIT.test(text.slice(0, 300))) return {text, model: OPEN_NAME(m) + ' · ' + who, used: pickId(m)}; tried.push(m + ': vacío'); }
+    catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); if (own) noteRest(who, m, e); if (who === 'Cloudflare' && cfDayOver(e)) cfOver = true; }
+  }
+  if (own && tried.length) console.log('IA sin respuesta (' + task + '): ' + tried.join(' | ').slice(0, 900));
   if ((task === 'vision' || task === 'pixel') && hasImg(messages) && left() > 6000) { const r = await openChain(env, task === 'pixel' ? 'pixel' : 'chat', noImg(messages), opts, fetchFn); if (r) return Object.assign(r, {image: false}); } // sin visión disponible: analiza con los datos
   return null;
 }
@@ -516,6 +546,10 @@ async function aiRoute(req, env, path, json, cors) {
     const r = await sttChain(env, {audio: b.audio, mime: String(b.mime || ''), wav: typeof b.wav === 'string' ? b.wav : ''});
     return r.text == null ? json({error: 'No se pudo transcribir', tried: r.tried}, 502) : json({text: r.text, via: r.via});
   }
+  if (path === '/ai/list' && req.method === 'POST') { // selector: qué IAs están libres y cuántas consultas te quedan hoy
+    let b = {}; try { b = JSON.parse((await req.text()).slice(0, 6000)); } catch {}
+    return json({ok: true, models: pickStates(env), use: await AU.state(env, await AU.whoIs(req, b.idToken))});
+  }
   if (path === '/ai/models') { const r = await fetch(AI_MODELS, {headers: key ? {authorization: 'Bearer ' + key} : {}}); return new Response(r.body, {status: r.status, headers: {...cors, 'content-type': 'application/json', 'cache-control': 'max-age=1800'}}); }
   if (path === '/ai' && req.method === 'POST') {
     const raw = await req.text(); if (raw.length > AI_MAX_BODY) return json({error: 'La consulta es demasiado grande'}, 413);
@@ -523,7 +557,8 @@ async function aiRoute(req, env, path, json, cors) {
     const want = String(b.model || 'openai'), model = AI_MODELS_OK.includes(want) ? want : 'openai'; // solo modelos de chat (nunca filtros tipo qwen3guard)
     if (model !== 'openai-audio' && freeAI) { // IA open source y gratis primero (Workers AI / Groq); si no contesta, sigue con Pollinations
       const msgs = Array.isArray(b.messages) ? b.messages.slice(-16) : [], task = AI_TASKS.includes(b.task) ? b.task : hasImg(msgs) ? 'vision' : 'chat';
-      try { const r = await openChain(env, task === 'chat' && hasImg(msgs) ? 'vision' : task, msgs, b); if (r) return json({object: 'chat.completion', model: r.model, image: r.image !== false && hasImg(msgs), choices: [{index: 0, message: {role: 'assistant', content: r.text}, finish_reason: 'stop'}]}); } catch {}
+      const real = task === 'chat' && hasImg(msgs) ? 'vision' : task, who = await AU.whoIs(req, b.idToken), no = await AU.over(env, who, real); if (no) return json(no, 429);
+      try { const r = await openChain(env, real, msgs, b); if (r) await AU.count(env, who.id, real === 'vision' && r.image === false ? 'chat' : real); if (r) return json({object: 'chat.completion', model: r.model, used: r.used, image: r.image !== false && hasImg(msgs), choices: [{index: 0, message: {role: 'assistant', content: r.text}, finish_reason: 'stop'}]}); } catch {}
       if (task === 'pixel' || task === 'see') return json({error: 'La IA gratis no respondió', kind: 'busy'}, 502); // Pixel: no gastar créditos de Pollinations; la app reintenta por su lado
     }
     const body = {model, messages: Array.isArray(b.messages) ? b.messages.slice(-16) : [], temperature: Number.isFinite(+b.temperature) ? +b.temperature : .4, max_tokens: Math.min(+b.max_tokens || 1200, AI_MAX_TOKENS), stream: !!b.stream};
