@@ -14,6 +14,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
   await page.route('**/*', route => { const u = route.request().url(), cors = {'access-control-allow-origin': '*'};
     if (/accounts.google|stream/.test(u)) return route.abort(); if (u.includes('tour.html') || u.includes('tour-boot')) return route.abort();
     if (u.startsWith('http://localhost')) return route.continue();
+    if (/workers\.dev\/ai\/list$/.test(u)) return route.fulfill({json: {ok: true, models: [{id: 'gpt-oss', state: 'rest'}, {id: 'gemma', state: 'ok'}], use: {used: {ia: 3, img: 1, pixel: 0}, max: {ia: 40, img: 12, pixel: 60}, reset: Date.now() + 36e5}}, headers: cors});
     if (/workers\.dev\/ai$/.test(u)) { const b = JSON.parse(route.request().postData() || '{}'); calls.push(b); if (down) return route.fulfill({status: 502, json: {error: 'ocupada'}, headers: cors}); const img = JSON.stringify(b.messages).includes('data:image'); return route.fulfill({json: {model: 'prueba', image: img && !blind, choices: [{message: {role: 'assistant', content: typeof reply === 'function' ? reply(b) : reply}}]}, headers: cors}); }
     if (u.includes('calendar-data')) return route.fulfill({json: cal, headers: cors});
     if (/pollinations/.test(u)) return route.abort();
@@ -49,6 +50,11 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
   blind = true; await page.setInputFiles('#tcFile', [{name: 'b.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64')}]); await page.waitForSelector('#tcAtts img'); reply = 'INVENTO total\nPLAN: L1'; await page.click('.aiv-send'); await done(); t = await logT(); ok(/no pude abrir tu captura/.test(t) && !/INVENTO/.test(t), 'si nadie pudo ver la captura, no inventa'); blind = false;
   await page.click('[data-tc="sim"]'); await done(); t = await logT(); ok(/momentos parecidos/.test(t) && /Lo normal de esta moneda/.test(t), 'qué pasó las otras veces, con lo normal al lado'); await shot('6-otras-veces');
   down = true; await page.fill('#tcIn', '¿entro?'); await page.press('#tcIn', 'Enter'); await done(); t = await logT(); ok(/La IA no respondió/.test(t) && /esto calculó VORTEX/.test(t), 'si la IA se cae, da la lectura calculada'); down = false;
+
+  // elegir IA
+  await page.waitForFunction(() => /Te quedan 37 de 40/.test(document.querySelector('.aip-left')?.innerText || ''), null, {timeout: 8000}).catch(() => {}); ok(/Te quedan 37 de 40/.test(await page.$eval('.aip-left', e => e.innerText)), 'dice cuántas consultas quedan hoy');
+  await page.click('.aip-btn'); await page.waitForTimeout(500); ok(/En su límite/.test(await page.$eval('.aip-menu', e => e.innerText)), 'la lista marca la que llegó a su límite'); await shot('9-elegir-ia'); const mb = await page.$eval('.aip-menu', e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }); ok(mb, 'la lista cabe en la pantalla');
+  await page.click('.aip-menu [data-id="gemma"]'); reply = 'Va lateral.\nPLAN: NINGUNO'; await page.fill('#tcIn', '¿cómo va?'); await page.press('#tcIn', 'Enter'); await done(); ok(calls.at(-1).pick === 'gemma' && await page.$eval('.aip-btn', e => e.innerText.trim()) === 'Gemma 4', 'pregunta con la IA elegida'); await page.waitForTimeout(900); ok(!(await page.$('.aip-menu')), 'la lista se cierra al elegir'); await shot('10-ia-elegida');
 
   // guardado por cuenta
   await page.evaluate(() => CCTAIChat._.push()); await page.waitForTimeout(400); const db = await page.evaluate(() => __db.journal); ok(db.viejo === 'diario' && JSON.parse(db.ai).convs.length === 1, 'se guarda en la cuenta sin tocar lo que ya había'); ok(!/"url"/.test(db.ai) && db.ai.length < 200000, 'sube miniaturas, no capturas completas (' + Math.round(db.ai.length / 1024) + ' KB)');

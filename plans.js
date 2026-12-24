@@ -38,7 +38,7 @@
     plus: {n: 'Plus', c: 'plus', sub: 'Screener, liquidaciones y más gráficos', ic: '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
       f: ['Todo lo de Gratis', 'Hasta 10 indicadores a la vez en el gráfico', 'Hasta 10 alertas activas a la vez', 'Screener de señales (1h y 4h)', 'Mapa de calor de liquidaciones', 'VPVR, Figuras dinámicas (triángulos, banderas, cuñas, canales), patrones y Fibonacci automático', 'Varios gráficos a la vez en una pantalla', 'Tus avisos en tu propio canal de Discord']},
     infinity: {n: 'Infinity', c: 'inf', sub: 'Todo VORTEX desbloqueado', ic: '<path d="M6.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 7.5-7 11-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-7.5-7-11-7z"/>',
-      f: ['Todo lo de Plus', 'Indicadores y alertas sin límite de plan', 'IA: análisis del gráfico, briefing del día y laboratorio de indicadores', 'Todos los indicadores Nova Nexus (Señales, Cloud, Screener…)', 'Nexus Pixel, tu asistente dentro del gráfico', 'Nexus Lens: tu cuenta del exchange analizada', 'Nova Bot Lab: crea y prueba tus propios bots', 'Todas las herramientas nuevas']}
+      f: ['Todo lo de Plus', 'Indicadores y alertas sin límite de plan', 'IA: análisis del gráfico, briefing del día y laboratorio de indicadores (hasta 40 consultas al día)', 'Todos los indicadores Nova Nexus (Señales, Cloud, Screener…)', 'Nexus Pixel, tu asistente dentro del gráfico', 'Nexus Lens: tu cuenta del exchange analizada', 'Nova Bot Lab: crea y prueba tus propios bots', 'Todas las herramientas nuevas']}
   };
   // qué plan necesita cada herramienta
   const RANK = {free: 0, plus: 1, infinity: 2};

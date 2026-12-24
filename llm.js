@@ -76,6 +76,7 @@
   }
   function friendly(e) {
     if (!e) return 'Error desconocido de la IA.';
+    if (e.kind === 'daily') return e.message;
     if (e.kind === 'network') return 'No hay conexión con el modelo de IA. Revisa tu internet o cambia de proveedor en ⚙.';
     if (e.kind === 'rate') return 'La IA gratuita tiene límite de uso: espera unos 45 segundos e inténtalo otra vez.';
     if (e.kind === 'auth') return 'El servidor rechazó la clave o el permiso. Revisa los datos del proveedor en ⚙.';
@@ -105,11 +106,17 @@
     }
     return out;
   }
+  /* Tu servidor VORTEX cuenta las consultas de IA por cuenta (tope diario): se manda la sesión, solo a ese servidor */
+  async function idTok() { try { const C = root.CCTCloudPriv; return C && C.token ? await Promise.race([C.token(), sleep(4000).then(() => '')]) || '' : ''; } catch { return ''; } }
+  const noteUse = u => { try { root.CCTAIPick && root.CCTAIPick.noteUse(u); } catch {} };
+  async function dailyErr(j) { noteUse(); let h = ''; try { h = new Date(j.reset).toLocaleTimeString('es', {hour: 'numeric', minute: '2-digit'}); } catch {} const e = new LLMError(String(j.error || 'Llegaste a tu tope de IA de hoy.') + (h ? ` Se renuevan a las ${h}.` : ''), 'daily', 429); e.what = j.what; return e; }
+  async function aiList() { const r = await fetchT(VX + '/ai/list', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({idToken: await idTok()})}, 8000); if (!r.ok) throw new LLMError('Error ' + r.status, kindOf(r.status), r.status); return r.json(); }
   async function openaiCall(url, key, model, messages, o) {
     /* Límite total y límite de SILENCIO: antes, si el servidor empezaba a responder y luego se quedaba callado, la app esperaba para siempre
        (el celular se quedaba «trabado»). Ahora se corta y se prueba otro modelo o se usa el análisis local. */
     const body = {model, messages, temperature: o.temperature == null ? .4 : o.temperature, max_tokens: o.maxTokens || 1600, stream: !!o.onToken};
     if (o.newParams) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; if (/^(o\d|gpt-5)/i.test(model)) delete body.temperature; } if (o.own && /^(o\d|gpt-5|gemini-2\.5|gemini-3)/i.test(model)) { body.reasoning_effort = 'low'; const k = body.max_completion_tokens ? 'max_completion_tokens' : 'max_tokens'; body[k] = Math.round(body[k] * 1.3); } // modelos que «piensan»: sin esto gastaban los tokens pensando y no respondían // OpenAI: modelos nuevos
+    if (/vortex-push/.test(url)) { const t = await idTok(); if (t) body.idToken = t; if (o.pick) body.pick = o.pick; }
     if (o.task && /vortex-push/.test(url)) body.task = o.task; // tu servidor elige la IA open source según el uso: chat, vision o code
     const headers = {'content-type': 'application/json'}; if (key) headers.authorization = 'Bearer ' + key;
     const ctl = new AbortController(), kill = () => ctl.abort(); let idle = 0; const total = setTimeout(kill, o.timeout || 60000), bump = () => { clearTimeout(idle); idle = setTimeout(kill, o.idle || 25000); };
@@ -117,14 +124,14 @@
     const cut = e => e instanceof LLMError ? e : new LLMError(ctl.signal.aborted ? 'Tiempo agotado' : 'Sin conexión', ctl.signal.aborted ? 'abort' : 'network');
     try {
       bump(); let r; try { r = await fetch(url, {method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal}); } catch (e) { throw cut(e); }
-      if (!r.ok) { let m = ''; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || j.message || ''; } catch {} throw new LLMError(String(m || 'Error ' + r.status).slice(0, 200), kindOf(r.status), r.status); }
+      if (!r.ok) { let m = ''; try { const j = await r.json(); if (j.kind === 'daily') throw await dailyErr(j); m = (j.error && (j.error.message || j.error)) || j.message || ''; } catch (e) { if (e instanceof LLMError) throw e; } throw new LLMError(String(m || 'Error ' + r.status).slice(0, 200), kindOf(r.status), r.status); }
       const ct = r.headers.get('content-type') || ''; bump();
       let text = '';
-      try { if (o.onToken && /event-stream/i.test(ct) && r.body) text = await readStream(r, o.onToken, bump); else { const raw = await r.text(); try { const j = JSON.parse(raw); text = textOf(j); if (o.meta) o.meta.image = j.image; } catch { text = raw; } if (text && o.onToken) o.onToken(text); } }
+      try { if (o.onToken && /event-stream/i.test(ct) && r.body) text = await readStream(r, o.onToken, bump); else { const raw = await r.text(); try { const j = JSON.parse(raw); text = textOf(j); if (o.meta) { o.meta.image = j.image; o.meta.model = /vortex-push/.test(url) ? j.model : ''; o.meta.used = j.used || ''; } } catch { text = raw; } if (text && o.onToken) o.onToken(text); } }
       catch (e) { throw cut(e); }
       text = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
       if (!text) throw new LLMError('El modelo no devolvió texto.', 'server');
-      return text;
+      if (/vortex-push/.test(url)) noteUse(); return text;
     } finally { clearTimeout(total); clearTimeout(idle); }
   }
 
@@ -170,18 +177,18 @@
     if (Date.now() < vxDown) throw new LLMError('Servidor de IA no disponible', 'nokey');
     if (!vxModels || Date.now() - vxModels.t > 30 * 6e4) { try { const r = await fetchT(VX + '/ai/models', {}, 7000); if (r.status === 503) { vxDown = Date.now() + 10 * 6e4; throw new LLMError('El servidor aún no tiene la clave', 'nokey'); } if (r.ok) { const j = await r.json(); const arr = Array.isArray(j) ? j : Array.isArray(j && j.data) ? j.data : []; vxModels = {t: Date.now(), list: arr.map(x => typeof x === 'string' ? {name: x} : {name: x.name || x.id, aliases: Array.isArray(x.aliases) ? x.aliases : [], vision: x.vision === true || (Array.isArray(x.input_modalities) && x.input_modalities.includes('image')), description: x.description})}; } } catch (e) { if (e.kind === 'nokey') throw e; } }
     const list = (vxModels && vxModels.list.length) ? vxModels.list : [];
-    const img = hasImage(messages), code = o.purpose === 'code', cand = pickVx(list, {needVision: o.needVision || img, code}), end = o.deadline || (Date.now() + (code ? 150000 : 75000)); let last;
+    const img = hasImage(messages), code = o.purpose === 'code', cand = pickVx(list, {needVision: o.needVision || img, code}), meta = {}, end = o.deadline || (Date.now() + (code ? 150000 : 75000)); let last;
     const left = () => end - Date.now(), say = t => { try { o.onProgress && o.onProgress({text: t}); } catch {} };
-    const tryOne = async (m, msgs, cap) => { const text = await openaiCall(VX + '/ai', '', m, msgs, Object.assign({}, o, {task: code ? 'code' : hasImage(msgs) ? 'vision' : 'chat', timeout: Math.max(5000, Math.min(cap, left())), idle: code ? 45000 : 30000})); if (noCredit(text)) { vxDown = Date.now() + 15 * 6e4; throw new LLMError('El servidor de IA se quedó sin créditos', 'credit'); } if (looksBad(text)) throw new LLMError('Modelo no apto para chat', 'model'); return text; };
+    const tryOne = async (m, msgs, cap) => { const text = await openaiCall(VX + '/ai', '', m, msgs, Object.assign({}, o, {meta, task: code ? 'code' : hasImage(msgs) ? 'vision' : 'chat', timeout: Math.max(5000, Math.min(cap, left())), idle: code ? 45000 : 30000})); if (noCredit(text)) { vxDown = Date.now() + 15 * 6e4; throw new LLMError('El servidor de IA se quedó sin créditos', 'credit'); } if (looksBad(text)) throw new LLMError('Modelo no apto para chat', 'model'); return text; };
     for (const [i, m] of cand.entries()) {
       if (left() < 8000 || (o.signal && o.signal.aborted)) break; const vis = VX_VISION.has(m);
       if (i) say('Probando otro modelo de IA…');
-      try { const text = await tryOne(m, img && !vis ? stripImages(messages) : messages, code ? 100000 : (img ? 35000 : 45000)); return {text, model: m + ' · servidor VORTEX', image: img && vis}; }
-      catch (e) { last = e; if (e.kind === 'credit') break; if (e.status === 503) { vxDown = Date.now() + 10 * 6e4; break; } if (e.kind === 'network') break; if (o.signal && o.signal.aborted) throw e; if (img) break; if (e.kind === 'rate') await sleep(1500); } // con imagen: no insistir, pasar a solo datos
+      try { const text = await tryOne(m, img && !vis ? stripImages(messages) : messages, code ? 100000 : (img ? 35000 : 45000)); return {text, model: meta.model || m + ' · servidor VORTEX', used: meta.used || '', image: img && vis && meta.image !== false}; }
+      catch (e) { last = e; if (e.kind === 'daily') throw e; if (e.kind === 'credit') break; if (e.status === 503) { vxDown = Date.now() + 10 * 6e4; break; } if (e.kind === 'network') break; if (o.signal && o.signal.aborted) throw e; if (img) break; if (e.kind === 'rate') await sleep(1500); } // con imagen: no insistir, pasar a solo datos
     }
     if (img && left() > 8000 && !(last && (last.status === 503 || last.kind === 'network' || last.kind === 'credit'))) { // la imagen no pasó (modelo sin visión o sin créditos para imágenes): analiza con los datos del gráfico
       say('Analizando con los datos de tu gráfico…');
-      for (const m of ['openai', 'mistral']) { if (left() < 6000) break; try { const text = await tryOne(m, stripImages(messages), 40000); return {text, model: m + ' · servidor VORTEX', image: false}; } catch (e) { last = e; if (e.kind === 'network') break; } }
+      for (const m of ['openai', 'mistral']) { if (left() < 6000) break; try { const text = await tryOne(m, stripImages(messages), 40000); return {text, model: meta.model || m + ' · servidor VORTEX', used: meta.used || '', image: false}; } catch (e) { last = e; if (e.kind === 'daily') throw e; if (e.kind === 'network') break; } }
     }
     throw last || new LLMError('El servidor de IA no respondió.', 'server');
   }
@@ -211,8 +218,8 @@
           if (noCredit(text)) throw new LLMError('Sin créditos en esta ruta', 'credit');
           if (freeLimit(text)) throw new LLMError('Límite del servicio gratis', 'rate');
           if (looksBad(text)) throw new LLMError('El modelo ' + m + ' no está disponible gratis ahora', 'model');
-          return {text, model: m + tag};
-        } catch (e) { last = e; if (o.signal && o.signal.aborted) throw e; if (e.kind === 'model' || e.kind === 'abort') break; } // el modelo no sirve o se tardó: no insistir con él por la otra ruta
+          return {text, model: url.includes('vortex-push') && meta.model || m + tag, used: meta.used || ''};
+        } catch (e) { last = e; if (e.kind === 'daily') throw e; if (o.signal && o.signal.aborted) throw e; if (e.kind === 'model' || e.kind === 'abort') break; } // el modelo no sirve o se tardó: no insistir con él por la otra ruta
       }
       throw last || new LLMError('Sin tiempo', 'abort');
     };
@@ -222,13 +229,13 @@
       if (n++) say('Probando otra IA…');
       const vis = T.vision.has(m);
       try { const r = await one(m, img && !vis ? stripImages(messages) : messages); return Object.assign(r, {image: img && vis && meta.image !== false}); }
-      catch (e) { errs.push(e); if (o.signal && o.signal.aborted) throw e; if (e.kind === 'rate') await sleep(1200); }
+      catch (e) { errs.push(e); if (e.kind === 'daily' && !(img && e.what === 'img')) throw e; if (e.kind === 'daily') break; if (o.signal && o.signal.aborted) throw e; if (e.kind === 'rate') await sleep(1200); }
     }
     if (img && left() > 8000) { // la captura pudo ser el problema: un intento más solo con los datos numéricos
       say('Analizando con los datos de tu gráfico…');
       try { const r = await one(T.models[0], stripImages(messages)); return Object.assign(r, {image: false}); } catch (e) { errs.push(e); }
     }
-    throw errs.find(e => e.kind === 'network') || errs[errs.length - 1] || new LLMError('La IA no respondió a tiempo.', 'abort');
+    throw errs.find(e => e.kind === 'daily') || errs.find(e => e.kind === 'network') || errs[errs.length - 1] || new LLMError('La IA no respondió a tiempo.', 'abort');
   }
   /* ───────── Nexus Pixel: SIEMPRE la IA gratis de VORTEX (nunca «Tu IA» ni Pollinations) ─────────
      Va directo a tu servidor VORTEX con su propia cadena de IA gratis (task «pixel»: Qwen 3.x → GPT-OSS 120B → Kimi K2 → Llama 3.3 en Groq,
@@ -271,7 +278,7 @@
   }
   async function pixelChat(messages, o) {
     o = o || {}; const task = o.task === 'see' ? 'see' : 'pixel', tm = o.timeout || (task === 'see' ? 34000 : 85000), t0 = Date.now(), left = () => tm - (Date.now() - t0);
-    const body = JSON.stringify({model: 'openai', task, messages, temperature: o.temperature == null ? .3 : o.temperature, max_tokens: o.maxTokens || (task === 'see' ? 500 : 1800), json: !!o.json});
+    const body = JSON.stringify({model: 'openai', task, idToken: await idTok() || undefined, messages, temperature: o.temperature == null ? .3 : o.temperature, max_tokens: o.maxTokens || (task === 'see' ? 500 : 1800), json: !!o.json});
     let last;
     for (let i = 0; i < 2; i++) { // 1) tu servidor (una vez más si estaba ocupado)
       if (left() < 15000 || (o.signal && o.signal.aborted)) break;
@@ -409,7 +416,7 @@
       if (typeof document !== 'undefined' && taskOf(o.purpose)) return await chatTask(messages, o, taskOf(o.purpose)); // Analizar gráfico y Laboratorio: su propia IA
       if (typeof document !== 'undefined') { // en la app (Nexus Pixel, briefing…): 1) tu servidor VORTEX, 2) Pollinations directo con la clave de la app, 3) servicio antiguo sin clave
         const end = Date.now() + (o.purpose === 'code' ? 150000 : 75000), oo = Object.assign({}, o, {deadline: end}); // nunca más de ~75 s (2½ min para código) en total
-        let lastE; try { return await chatVortex(messages, oo); } catch (e) { lastE = e; if (o.signal && o.signal.aborted) throw e; }
+        let lastE; try { return await chatVortex(messages, oo); } catch (e) { lastE = e; if (e.kind === 'daily' || (o.signal && o.signal.aborted)) throw e; }
         if (end - Date.now() > 20000) { try { return await chatFree(messages, Object.assign({}, oo, {budget: end - Date.now()}), Object.assign({}, cfg, {pkey: cfg.pkey || POLLEN_KEY})); } catch (e) { lastE = e; if (o.signal && o.signal.aborted) throw e; } }
         if (end - Date.now() > 20000) return await chatFree(messages, Object.assign({}, oo, {budget: end - Date.now()}), cfg);
         throw lastE || new LLMError('La IA no respondió a tiempo.', 'abort');
@@ -448,7 +455,7 @@ FORMATO DE RESPUESTA: primero 2-4 líneas en español explicando qué hace y có
 
   // Libera el espacio del modelo de navegador (cientos de MB) que se descargaba antes por defecto, si no lo elegiste tú
   try { if (typeof caches !== 'undefined' && typeof document !== 'undefined' && !load().webllmOptIn) setTimeout(() => caches.keys().then(ks => ks.filter(k => /^webllm\//.test(k)).forEach(k => caches.delete(k))).catch(() => {}), 4000); } catch {}
-  const api = {pixelChat, OWN, ownLoad, ownSave, ownModels, ownTest, pickVx, looksBad, serverStatus, serverSetKey, resetCache: () => { freeCache = null; }, LLMError, load, save, chat, freeModels, pickFree, supportsVision, imageMessage, hasImage, stripImages, extractCode, stripCode, applyPatch, friendly, providerLabel, PINE_GUIDE, signalMetrics, WEBLLM_MODELS, FREE_URL};
+  const api = {aiList, pixelChat, OWN, ownLoad, ownSave, ownModels, ownTest, pickVx, looksBad, serverStatus, serverSetKey, resetCache: () => { freeCache = null; }, LLMError, load, save, chat, freeModels, pickFree, supportsVision, imageMessage, hasImage, stripImages, extractCode, stripCode, applyPatch, friendly, providerLabel, PINE_GUIDE, signalMetrics, WEBLLM_MODELS, FREE_URL};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTLLM = api;
 })(typeof self !== 'undefined' ? self : this);

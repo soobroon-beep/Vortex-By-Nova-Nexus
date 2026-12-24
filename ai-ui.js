@@ -100,9 +100,10 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
   }
 
   /* ───────── Llamada con transmisión a una burbuja ───────── */
+  const PK = () => window.CCTAIPick, pickOf = () => PK() ? PK().get() || undefined : undefined, pickRow = () => PK() ? PK().row() : '';
   async function callLLM(messages, opts, bubble) {
     const rend = (opts && opts.render) || (t => md(t));
-    const o = Object.assign({cfg: Object.assign(LLM.load(), {provider: 'free', lab: 'free'})}, opts, {onToken: t => { if (bubble) { bubble.innerHTML = rend(t) + '<span class="aiv-cursor"></span>'; scroll(); } }, onProgress: p => { if (bubble && p && p.text) bubble.innerHTML = `<p class="aiv-dim">${esc(p.text)}</p>`; }});
+    const o = Object.assign({cfg: Object.assign(LLM.load(), {provider: 'free', lab: 'free'}), pick: pickOf()}, opts, {onToken: t => { if (bubble) { bubble.innerHTML = rend(t) + '<span class="aiv-cursor"></span>'; scroll(); } }, onProgress: p => { if (bubble && p && p.text) bubble.innerHTML = `<p class="aiv-dim">${esc(p.text)}</p>`; }});
     const r = await LLM.chat(messages, o); if (bubble) bubble.innerHTML = rend(r.text); return r;
   }
   const scroll = () => { const l = $('#aivLog') || $('#tcLog'); if (l) l.scrollTop = l.scrollHeight; };
@@ -126,13 +127,13 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
   }
 
   /* ───────── 1 · Chat de trading (ai-chat.js): tu gráfico, tus capturas, planes con botones, aciertos y repasos ───────── */
-  const CHATX = {md, callLLM, withBrain, SYS_CHART, dataBlock: c => dataBlock(c), friendly: e => LLM.friendly(e), home: () => home()};
+  const CHATX = {md, callLLM, withBrain, SYS_CHART, pickRow, dataBlock: c => dataBlock(c), friendly: e => LLM.friendly(e), home: () => home()};
   function chartView(view) { if (!window.CCTAIChat) return; st.view = 'chart'; window.CCTAIChat.mount(root, Object.assign({}, CHATX, {view})); }
 
   /* ───────── 2 · Briefing del día ───────── */
   function briefView(auto) {
     st.view = 'brief';
-    root.innerHTML = head('Briefing del día') + `<div class="aiv-log" id="aivLog"></div><div class="aiv-bar"><button class="aiv-btn" data-act="rebrief" data-busy-off>Actualizar briefing</button></div>`;
+    root.innerHTML = head('Briefing del día') + `<div class="aiv-log" id="aivLog"></div><div class="aiv-bar"><button class="aiv-btn" data-act="rebrief" data-busy-off>Actualizar briefing</button></div>${pickRow()}`;
     if (st.brief.text) renderBrief(); else if (auto !== false) makeBrief();
   }
   function renderBrief() {
@@ -166,7 +167,7 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
       <div id="labOut"></div></div>
       <div class="aiv-chips">${LAB_EX.map(q => `<button data-lab="${esc(q)}" data-busy-off>${esc(q.length > 44 ? q.slice(0, 42) + '…' : q)}</button>`).join('')}</div>
       <div class="aiv-prev" id="labPrev" hidden></div><form class="aiv-form" id="labForm"><button type="button" class="aiv-ib" data-act="attach" aria-label="Adjuntar imagen de referencia" title="Adjuntar una imagen de cómo quieres el indicador"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg></button><input type="file" id="labFile" accept="image/*" hidden><textarea id="labIn" rows="2" placeholder="${L.code ? 'Pide un cambio: «hazlo más sensible», «añade alerta»…' : 'Ej.: indicador que marque cruces de EMA 20/50 con flechas'}" maxlength="900"></textarea><button class="aiv-send" data-busy-off aria-label="Enviar">${ICONS.send}</button></form>
-      <div class="aiv-saved" id="labSaved"></div>`;
+      ${pickRow()}<div class="aiv-saved" id="labSaved"></div>`;
     const old = L.msgs; L.msgs = []; for (const m of old) addMsg(m.role, m.html, m.cls && m.cls !== 'typing' ? m.cls : ''); renderTail(); renderSaved();
   }
   function renderPrev() {
@@ -202,7 +203,7 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
     if (L.req) { const r0 = L.req, i0 = img || L.reqImg; L.req = ''; L.reqImg = null; return labGenerate(r0, 'Respuestas del usuario a tus preguntas (respétalas; si dejó algo sin responder o dijo que decidas tú, decide con criterio):\n' + req, true, i0, req, img); }
     addMsg('user', userHtml(req, img)); setBusy(true); const m = addMsg('bot', note('Pensando en qué preguntarte…'), 'typing'); let txt = '';
     const q = 'Indicador pedido: ' + req + (img ? ' (adjunto una imagen de referencia de cómo lo quiero)' : '');
-    try { const r = await LLM.chat([{role: 'system', content: 'Eres un asistente que ayuda a definir indicadores técnicos de trading. El usuario pide un indicador. NO escribas código todavía. Responde en español con una frase breve y luego EXACTAMENTE 5 preguntas numeradas, cortas y específicas para ESE indicador (tipo de visualización: sobre las velas u oscilador en panel aparte; qué debe medir; parámetros o periodos; señales y condiciones; colores o estilo). Si hay imagen, no preguntes lo que ya se ve en ella. Al final de cada pregunta sugiere 2-3 opciones entre paréntesis. Termina con: «Respóndeme en un solo mensaje (puedes contestar solo algunas, o decir "tú decides")».'}, img ? LLM.imageMessage(q, img) : {role: 'user', content: q}], {purpose: 'lab', maxTokens: 500, temperature: .3, budget: 45000, needVision: !!img}); txt = r.text; } catch {}
+    try { const r = await LLM.chat([{role: 'system', content: 'Eres un asistente que ayuda a definir indicadores técnicos de trading. El usuario pide un indicador. NO escribas código todavía. Responde en español con una frase breve y luego EXACTAMENTE 5 preguntas numeradas, cortas y específicas para ESE indicador (tipo de visualización: sobre las velas u oscilador en panel aparte; qué debe medir; parámetros o periodos; señales y condiciones; colores o estilo). Si hay imagen, no preguntes lo que ya se ve en ella. Al final de cada pregunta sugiere 2-3 opciones entre paréntesis. Termina con: «Respóndeme en un solo mensaje (puedes contestar solo algunas, o decir "tú decides")».'}, img ? LLM.imageMessage(q, img) : {role: 'user', content: q}], {purpose: 'lab', pick: pickOf(), maxTokens: 500, temperature: .3, budget: 45000, needVision: !!img}); txt = r.text; } catch {}
     if ((txt.match(/^\s*\d+[.)]/gm) || []).length < 3) txt = 'Para dejarlo a tu gusto, cuéntame:\n' + DEF_Q.map((x, i) => `${i + 1}. ${x[0]} (${x[1]})`).join('\n') + '\n\nRespóndeme en un solo mensaje (puedes contestar solo algunas, o decir «tú decides»).';
     L.req = req; L.reqImg = img; setMsg(m, md(txt)); setBusy(false); const i = $('#labIn'); if (i) { i.placeholder = 'Responde a las preguntas (o «tú decides»)…'; i.focus(); }
   }
