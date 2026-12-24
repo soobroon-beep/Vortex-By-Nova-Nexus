@@ -29,3 +29,11 @@ test('IA elegida primero; si falla sigue otra; con captura usa una que ve; sin c
   const seen = []; const g = await W.openChain({GROQ_KEY: 'k', AI: none.AI}, 'vision', img, {}, async (u, o) => { const b = JSON.parse(o.body); seen.push(b); return {ok: true, json: async () => ({choices: [{message: {content: 'veo el gráfico'}}]})}; }); assert.equal(g.used, 'qwen'); assert.equal(seen[0].reasoning_effort, 'none');
   const ids = require('../ai-pick.js').LIST.map(x => x[0]).filter(Boolean).sort(); assert.deepEqual(ids, Object.keys(W.AI_PICK).sort()); for (const x of require('../ai-pick.js').LIST) if (x[0]) assert.equal(!!x[3], !!W.AI_PICK[x[0]].vis, x[0]); W.resetRest();
 });
+test('mensajes grandes: a Groq van recortados (conserva reglas, pregunta y captura) y espera si el límite se libera en segundos', async () => {
+  const W = await import('../worker/push-alerts.mjs'); W.resetRest(); const url = 'data:image/jpeg;base64,' + 'A'.repeat(90000);
+  const msgs = [{role: 'system', content: 'REGLA: no inventes niveles. ' + 'r'.repeat(3000)}, {role: 'user', content: [{type: 'text', text: 'DATOS ' + 'd'.repeat(40000) + ' PREGUNTA DEL USUARIO: ¿entro?'}, {type: 'image_url', image_url: {url}}]}];
+  const sent = []; let n = 0; const f = async (u, o) => { const b = JSON.parse(o.body); sent.push(b); return n++ ? {ok: true, json: async () => ({choices: [{message: {content: 'espera'}}]})} : {ok: false, status: 429, headers: {get: () => '3'}}; };
+  const r = await W.openChain({GROQ_KEY: 'k'}, 'vision', msgs, {max_tokens: 1300, noWait: true}, f); assert.equal(r.text, 'espera'); assert.equal(r.used, 'qwen'); assert.equal(sent.length, 2);
+  const m = sent[0].messages, t = m[1].content[0].text; assert.ok(W.tokensOf(m) + sent[0].max_tokens <= 7410, 'cabe en 8,000'); assert.equal(m[0].content, msgs[0].content); assert.match(t, /PREGUNTA DEL USUARIO: ¿entro\?$/); assert.equal(m[1].content[1].image_url.url, url); assert.equal(msgs[1].content[0].text.length > 40000, true, 'no toca el original');
+  W.resetRest(); const runs = []; await W.openChain({GROQ_KEY: 'k', AI: {run: async x => { runs.push(x); return {response: 'completo'}; }}}, 'vision', msgs, {}, f); assert.match(runs[0], /gemma-4/, 'si hay una libre donde cabe completo, va primero'); W.resetRest();
+});
