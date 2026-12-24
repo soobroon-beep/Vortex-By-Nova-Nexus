@@ -360,7 +360,7 @@ function aiAllowed(ip, now = Date.now()) { const h = (aiHits.get(ip) || []).filt
    Workers AI usa el cupo diario gratis de tu cuenta de Cloudflare (enlace «AI» del Worker). Groq se usa si existe el secreto GROQ_KEY (cuenta gratis). */
 export const OPEN_AI = {
   /* 24 dic 2026: más respaldos (Groq y Cloudflare tienen cupos separados) y captura también por Groq: antes solo la leía Cloudflare. */
-  chat: {groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], gemini: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], mistral: ['mistral-small-latest'], openrouter: ['openai/gpt-oss-120b:free'], wai: ['@cf/openai/gpt-oss-120b', '@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/zai-org/glm-4.7-flash', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/openai/gpt-oss-20b']},
+  chat: {groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], gemini: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], mistral: ['mistral-small-latest'], openrouter: ['openai/gpt-oss-120b:free'], wai: ['@cf/openai/gpt-oss-120b', '@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/openai/gpt-oss-20b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']},
   vision: {groq: ['qwen/qwen3.8-27b'], gemini: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], mistral: ['mistral-small-latest'], wai: ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct']},
   code: {groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], gemini: ['gemini-2.5-flash'], wai: ['@cf/qwen/qwen2.5-coder-32b-instruct', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash', '@cf/google/gemma-4-26b-a4b-it']},
   /* Nexus Pixel (el avatar del gráfico): su propia cadena de IA gratis, separada de los bots.
@@ -450,15 +450,30 @@ export function providerExtra(who, m, task) {
   if (who === 'Gemini' && /2\.5/.test(m)) return {reasoning_effort: task === 'pixel' ? 'low' : 'none'}; // piensa un poco (Pixel) sin comerse los tokens
   return {};
 }
+/* El plan gratis de Groq acepta 8,000 tokens por minuto y modelo, sumando lo que se manda y lo que se reserva para contestar: un mensaje más
+   grande se rechaza SIEMPRE (413) aunque esa IA esté libre. Por eso a Groq se le manda recortado: se acorta por en medio el texto más largo
+   (casi siempre los datos del gráfico) y se conservan las instrucciones, la pregunta (va al final) y la captura. */
+const GROQ_TPM = 7400, IMG_TOK = 1500, partsOf = m => typeof m.content === 'string' ? [m] : (m.content || []).filter(p => p && p.type === 'text'), keyOf = p => 'text' in p ? 'text' : 'content';
+export const tokensOf = msgs => msgs.reduce((a, m) => a + 6 + partsOf(m).reduce((t, p) => t + String(p[keyOf(p)] || '').length / 3, 0) + (Array.isArray(m.content) ? m.content.filter(p => p && p.type === 'image_url').length * IMG_TOK : 0), 0);
+export function shrinkMsgs(msgs, max) {
+  const out = msgs.map(m => Object.assign({}, m, Array.isArray(m.content) ? {content: m.content.map(p => Object.assign({}, p))} : {})), all = out.flatMap(m => partsOf(m).map(p => [p, keyOf(p), m.role === 'system']));
+  for (let i = 0; i < 40 && all.length && tokensOf(out) > max; i++) {
+    const free = all.filter(x => !x[2] && x[0][x[1]].length > 600), [p, k] = (free.length ? free : all).reduce((a, b) => b[0][b[1]].length > a[0][a[1]].length ? b : a), t = p[k], keep = Math.max(300, t.length - Math.ceil((tokensOf(out) - max) * 3) - 60, Math.floor(t.length * .5));
+    if (keep >= t.length) break; const head = Math.ceil(keep * .6); p[k] = t.slice(0, head) + '\n[…datos recortados…]\n' + t.slice(t.length - (keep - head));
+  }
+  return out;
+}
 export async function openChain(env, task, messages, opts = {}, fetchFn = fetch) {
   const T = OPEN_AI[task] || OPEN_AI.chat, max_tokens = Math.min(+opts.max_tokens || 1600, AI_MAX_TOKENS), temperature = Number.isFinite(+opts.temperature) ? +opts.temperature : .4, tried = [], own = task !== 'pixel' && task !== 'see'; // own: secciones con selector y descansos; Pixel sigue con su propia cadena, sin cambios
   const end = Date.now() + (T.budget || 120000), left = () => end - Date.now(), cap = ms => Math.max(4000, Math.min(T.cap || ms, ms, left()));
   const clean = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\S]*?<\/think>/, '').trim();
   const viaOai = who => async (m, msgs) => {
     const P = OAI[who], base = {model: m, messages: msgs, max_tokens, temperature, ...providerExtra(who, m, task)}, json = T.json && opts.json ? {response_format: {type: 'json_object'}} : {};
+    if (own && who === 'Groq') { base.max_tokens = Math.min(max_tokens, task === 'code' ? 3200 : 1600); base.messages = shrinkMsgs(msgs, GROQ_TPM - base.max_tokens); }
     const go = b => fetchFn(P.url, {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + P.key(env)}, body: JSON.stringify(b), signal: AbortSignal.timeout(cap(45000))});
     let r = await go({...base, ...json});
-    if (!r.ok && r.status === 400) { const lite = {model: m, messages: msgs, max_tokens, temperature}; r = await go(json.response_format ? {...base} : lite); if (!r.ok && r.status === 400) r = await go(lite); } // el modelo no acepta algún parámetro (modo JSON o de razonamiento): se pide normal
+    if (!r.ok && r.status === 400) { const lite = {model: m, messages: base.messages, max_tokens: base.max_tokens, temperature}; r = await go(json.response_format ? {...base} : lite); if (!r.ok && r.status === 400) r = await go(lite); } // el modelo no acepta algún parámetro (modo JSON o de razonamiento): se pide normal
+    if (r.status === 413 && own) r = await go({...base, messages: shrinkMsgs(msgs, Math.max(900, GROQ_TPM * .6 - base.max_tokens))}); // todavía grande: una vez más, más corto
     if (!r.ok) { const e = new Error(who.toLowerCase() + ' ' + r.status); e.retry = +((r.headers && r.headers.get && r.headers.get('retry-after')) || 0); throw e; } return clean(aiText(await r.json()));
   };
   const viaWai = async (m, msgs) => {
@@ -481,13 +496,18 @@ export async function openChain(env, task, messages, opts = {}, fetchFn = fetch)
   if (own) {
     const P = Object.prototype.hasOwnProperty.call(AI_PICK, opts.pick) ? AI_PICK[opts.pick] : null, auto = routes.splice(0), first = [];
     if (P && (P.vis || !hasImg(messages))) { if (P.groq && env.GROQ_KEY) first.push(['Groq', P.groq, viaOai('Groq')]); if (P.wai && env.AI) first.push(['Cloudflare', P.wai, viaWai]); }
-    const rest = auto.filter(a => !first.some(f => f[0] === a[0] && f[1] === a[1])); routes.push(...first, ...rest.filter(x => !isResting(x[0], x[1])), ...rest.filter(x => isResting(x[0], x[1])));
+    const big = tokensOf(messages) + Math.min(max_tokens, task === 'code' ? 3200 : 1600) > GROQ_TPM, late = x => isResting(x[0], x[1]) ? 2 : big && x[0] === 'Groq' ? 1 : 0; // las libres donde cabe completo → Groq recortado → las que descansan
+    const rest = auto.filter(a => !first.some(f => f[0] === a[0] && f[1] === a[1])); routes.push(...first, ...[0, 1, 2].flatMap(n => rest.filter(x => late(x) === n)));
   }
-  let cfOver = false;
+  let cfOver = false; const soon = [];
   for (const [who, m, fn] of routes) {
     if (left() < 4000) break; if (cfOver && who === 'Cloudflare') continue; // sin cupo hoy: no insistir con cada modelo
     try { const text = await fn(m, messages); if (text && text.length > 1 && !NO_CREDIT.test(text.slice(0, 300))) return {text, model: OPEN_NAME(m) + ' · ' + who, used: pickId(m)}; tried.push(m + ': vacío'); }
-    catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); if (own) noteRest(who, m, e); if (who === 'Cloudflare' && cfDayOver(e)) cfOver = true; }
+    catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); if (own) { noteRest(who, m, e); if (who === 'Groq' && / 429$/.test(e && e.message || '') && e.retry && e.retry <= 30) soon.push([Date.now() + e.retry * 1000, who, m, fn]); } if (who === 'Cloudflare' && cfDayOver(e)) cfOver = true; }
+  }
+  for (const [t, who, m, fn] of soon.sort((a, b) => a[0] - b[0]).slice(0, 2)) { // todas ocupadas: el límite por minuto se libera en segundos; mejor esperar que rendirse
+    const w = Math.max(0, t - Date.now()) + 400; if (left() < w + 6000) break; await new Promise(ok => setTimeout(ok, opts.noWait ? 0 : w));
+    try { const text = await fn(m, messages); if (text && text.length > 1 && !NO_CREDIT.test(text.slice(0, 300))) { aiRest.delete(restKey(who, m)); return {text, model: OPEN_NAME(m) + ' · ' + who, used: pickId(m)}; } } catch (e) { tried.push(m + ' (2.º): ' + String(e && e.message || e).slice(0, 60)); noteRest(who, m, e); }
   }
   if (own && tried.length) console.log('IA sin respuesta (' + task + '): ' + tried.join(' | ').slice(0, 900));
   if ((task === 'vision' || task === 'pixel') && hasImg(messages) && left() > 6000) { const r = await openChain(env, task === 'pixel' ? 'pixel' : 'chat', noImg(messages), opts, fetchFn); if (r) return Object.assign(r, {image: false}); } // sin visión disponible: analiza con los datos
