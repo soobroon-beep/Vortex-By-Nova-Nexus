@@ -554,6 +554,59 @@ function kickPremium() { // al cerrar sesión o bajar de plan: si estás dentro 
   if (isDesktop()) { const sd = document.body.dataset.side; if (sd && !viewAllowed(sd)) setSide('watchView'); }
   else if (!viewAllowed(currentView)) switchView('chartView');
 }
+/* ───────── Panel derecho con movimiento (como el de Gravedad Cero) ─────────
+   Al abrir, cerrar o cambiar de ancho, el panel sale de la barra de iconos y el gráfico se acomoda con él cuadro por cuadro. El contenido del panel no se vuelve a acomodar
+   mientras se mueve (va con su ancho final y solo se recorta) y el gráfico se dibuja en el mismo cuadro en que cambia de tamaño, así nunca se ve estirado.
+   Se puede tocar a media animación: sigue desde donde iba. `change` aplica el estado y dice si el panel queda abierto. Prueba: node tests/e2e/panel-derecho.js */
+const SG = {on: false, an: [], el: null, w: 0, raf: 0, end: null, fl: false}, SG_EASE = 'cubic-bezier(.32,.72,0,1)';
+const sideShown = () => [...document.querySelectorAll('main>.view:not(#chartView)')].find(e => e.offsetWidth) || null;
+function sideUnpin(el) { if (el) for (const k of ['display', 'width', 'min-width', 'max-width', 'justify-self', 'will-change', 'pointer-events']) el.style.removeProperty(k); }
+function sideStop() {
+  if (!SG.on) return; SG.on = false; cancelAnimationFrame(SG.raf); const an = SG.an, end = SG.end, el = SG.el; SG.an = []; SG.end = SG.el = null;
+  if (end) end(); sideUnpin(el); an.forEach(a => a.cancel()); document.body.classList.remove('side-mo'); uiBusyTo = 0; scheduleRender();
+}
+function sideCascade(el) { // lo de adentro entra en cascada, de arriba abajo (solo lo que se alcanza a ver)
+  const R = el.getBoundingClientRect(); let L = [...el.children];
+  for (let d = 0; d < 3; d++) L = L.flatMap(x => x.children.length > 1 && x.getBoundingClientRect().height > R.height * .4 ? [...x.children] : [x]);
+  L = L.filter(x => { const q = x.getBoundingClientRect(); return q.height > 4 && q.width > 4 && q.top < R.bottom && q.bottom > R.top; }).slice(0, 14);
+  return L.map((x, i) => x.animate({opacity: [0, 1], translate: ['22px 0', '0 0']}, {duration: 360, delay: 40 + i * 20, easing: SG_EASE, fill: 'backwards'}));
+}
+function sideGlide(change, o = {}) {
+  const main = $('main'); if (REDUCED || PANE || document.hidden || !main.animate) { sideStop(); change(); if (o.end && !o.open) o.end(); scheduleRender(); return; }
+  const cols = () => { const t = getComputedStyle(main).gridTemplateColumns.split(' ').map(parseFloat); return t.length > 1 && t.every(Number.isFinite) ? t : null; }, shut = t => { const q = [...t], n = q.length - 1; q[n - 1] += q[n]; q[n] = 0; return q; };
+  const live = SG.on, el0 = live ? SG.el : sideShown(), w0 = live ? SG.w : el0 ? el0.offsetWidth : 0, x0 = live && SG.fl && el0 ? new DOMMatrix(getComputedStyle(el0).transform).m41 : el0 ? 0 : null; let from = cols();
+  const disp = el0 && getComputedStyle(el0).display, op0 = live && el0 ? +getComputedStyle(el0).opacity : 1; if (el0) el0.style.setProperty('display', disp, 'important'); // que no desaparezca entre un estado y otro
+  if (live) { const e = SG.end; SG.end = null; SG.on = false; cancelAnimationFrame(SG.raf); if (e && o.open) e(); SG.an.forEach(a => a.cancel()); SG.an = []; sideUnpin(SG.el); if (el0) el0.style.setProperty('display', disp, 'important'); }
+  const open = change(); let to = cols(); if (open) sideUnpin(el0);
+  const el = open ? sideShown() : el0, quit = () => { sideUnpin(el0); sideUnpin(el); document.body.classList.remove('side-mo'); if (o.end && !open) o.end(); uiBusyTo = 0; scheduleRender(); };
+  if (!el || !to) return quit();
+  const ms = document.documentElement.classList.contains('vx-lite') ? 260 : 460, opt = {duration: ms, easing: SG_EASE, fill: 'both'}, clip = x => `inset(-40px ${Math.max(0, x).toFixed(2)}px -40px -60px)`, an = []; let first = false;
+  if (o.float) { // PC con la ventana angosta: el panel va encima del gráfico; solo se desliza
+    const w = el.offsetWidth, a = x0 == null ? w : x0, b = open ? 0 : w; if (Math.abs(a - b) < 2) return quit(); first = x0 == null;
+    an.push(el.animate({transform: [`translateX(${a}px)`, `translateX(${b}px)`], clipPath: [clip(a), clip(b)]}, opt)); SG.w = w;
+  } else {
+    if (!from || from.length !== to.length) from = shut(to); if (!open && o.end) to = shut(from);
+    const n = to.length - 1, a = from[n], b = to[n], W = open ? b : Math.max(w0, a); if (from.every((v, i) => Math.abs(v - to[i]) < 1.5)) return quit();
+    const px = t => t.map(v => v.toFixed(2) + 'px').join(' '); first = open && a < 40 && !live;
+    for (const [k, v] of [['width', W + 'px'], ['min-width', '0'], ['max-width', 'none'], ['justify-self', open && a > b ? 'end' : 'start'], ['will-change', 'transform']]) el.style.setProperty(k, v, 'important');
+    an.push(main.animate({gridTemplateColumns: [px(from), px(to)]}, opt), el.animate({clipPath: [clip(W - a), clip(W - b)]}, opt)); SG.w = W;
+  }
+  if (!open) { el.style.setProperty('pointer-events', 'none', 'important'); an.push(el.animate({opacity: [op0, op0, 0], offset: [0, .5, 1]}, opt)); } else if (op0 < .98 && el === el0) an.push(el.animate({opacity: [op0, 1]}, opt));
+  const casc = first ? sideCascade(el) : []; [...an, ...casc].forEach(x => { x.pause(); x.currentTime = 0; }); // el reloj arranca cuando el primer cuadro ya se pintó: mostrar un panel pesado no se come la animación
+  const go = () => { if (SG.an !== an) { casc.forEach(x => x.cancel()); return; } const t = document.timeline.currentTime; [...an, ...casc].forEach(x => { x.startTime = t; }); }; requestAnimationFrame(() => requestAnimationFrame(go));
+  document.body.classList.add('side-mo'); Object.assign(SG, {on: true, an, el, end: open ? null : o.end || null, fl: !!o.float}); an[0].onfinish = () => { if (SG.an === an) sideStop(); };
+  /* Cada cuadro: el gráfico se dibuja ya con su tamaño nuevo. Si el aparato se tarda en un cuadro, la animación espera un poco en vez de saltarse el pedazo (hasta 0.3 s en total) */
+  let last = 0, wait = 0;
+  const tick = () => { if (SG.an !== an) return; const now = document.timeline.currentTime, d = last && an[0].startTime != null ? now - last : 0; last = now; if (d > 45 && wait < 300) { const q = Math.min(d - 30, 300 - wait); wait += q; [...an, ...casc].forEach(x => { if (x.startTime != null) x.startTime += q; }); } if (!o.float) { uiHold(60); render(); } SG.raf = requestAnimationFrame(tick); }; SG.raf = requestAnimationFrame(tick);
+}
+/* Tablet acostada: la columna de la derecha entra y sale igual. Al cerrar, la pantalla sigue dividida hasta que el panel termina de salir. */
+let splitWant = false;
+function splitTo(sp, old) {
+  if (splitWant === sp && document.body.classList.contains('tab-split') === sp) return; splitWant = sp; const cl = document.body.classList, fin = () => { cl.remove('tab-split'); if (old) old.classList.remove('tab-bye'); };
+  if (sp) sideGlide(() => { document.querySelectorAll('.tab-bye').forEach(x => x.classList.remove('tab-bye')); cl.add('tab-split'); return true; }, {open: true});
+  else if (!old || !cl.contains('tab-split')) { sideStop(); fin(); requestAnimationFrame(() => render()); }
+  else { old.classList.add('tab-bye'); sideGlide(() => false, {end: fin}); }
+}
 function setSide(id) {
   if (!viewAllowed(id)) { viewDenied(id); return; }
   { const cur = document.body.dataset.side; if (id === 'alertsView' && cur && !SUB_VIEWS.includes(cur)) alBackTo = cur; }
@@ -567,7 +620,7 @@ function setSide(id) {
 /* Tablet en horizontal: Seguimiento, Noticias, IA, Bots… se abren en una columna a la derecha y el gráfico sigue a la vista (pantalla dividida) */
 function chartOn() { return currentView === 'chartView' || document.body.classList.contains('tab-split'); } // el gráfico está a la vista (también en la pantalla dividida de la tablet)
 const tabSplitOk = () => document.documentElement.classList.contains('vx-tab') && innerWidth >= 960 && innerWidth > innerHeight;
-addEventListener('resize', () => { const sp = tabSplitOk() && currentView !== 'chartView'; if (document.body.classList.contains('tab-split') !== sp) { document.body.classList.toggle('tab-split', sp); requestAnimationFrame(() => render()); } });
+addEventListener('resize', () => { const sp = tabSplitOk() && currentView !== 'chartView'; if (document.body.classList.contains('tab-split') !== sp) { sideStop(); splitWant = sp; document.body.classList.toggle('tab-split', sp); requestAnimationFrame(() => render()); } });
 function switchView(id) {
   if (!viewAllowed(id)) { viewDenied(id); if (!viewAllowed(currentView)) id = 'chartView'; else return; }
   if (isDesktop()) { // computadora: seguimiento + gráfico siempre visibles; Indicadores/Ajustes en el panel derecho
@@ -579,11 +632,11 @@ function switchView(id) {
   if (id === 'lensView' && window.CCTLens) CCTLens.open();
   if (id === 'mapView' && window.CCTMap) CCTMap.open();
   if (id === 'codeView' && window.CCTCode) CCTCode.show();
-  $$('.view').forEach(x => x.classList.toggle('active', x.id === id));
+  const wasView = $('main>.view.active:not(#chartView)'); $$('.view').forEach(x => x.classList.toggle('active', x.id === id));
   $$('.bottom-nav button').forEach(x => x.classList.toggle('active', x.dataset.view === id));
   { const ta = $('#topAlertsBtn'); if (ta) ta.classList.toggle('active', id === 'alertsView'); } // celular: Alertas vive arriba, junto a Notificaciones
   document.body.classList.toggle('chart-mode', id === 'chartView');
-  { const sp = tabSplitOk() && id !== 'chartView'; if (document.body.classList.contains('tab-split') !== sp) { document.body.classList.toggle('tab-split', sp); requestAnimationFrame(() => { if (typeof resize === 'function') resize(); render(); }); } } // tablet horizontal: gráfico + panel lado a lado
+  { const sp = tabSplitOk() && id !== 'chartView'; if (document.documentElement.classList.contains('vx-tab')) splitTo(sp, wasView); } // tablet horizontal: gráfico + panel lado a lado
   if (id === 'chartView' && typeof dvRefresh === 'function') setTimeout(() => dvRefresh(), 0);
   if (id !== 'chartView') document.body.classList.remove('expanded');
   if (id === 'chartView') requestAnimationFrame(() => { if (!candles.length) loadCandles(); render(); });
@@ -7970,7 +8023,7 @@ async function initCloud() {
   const wide = () => window.innerWidth, K = () => document.body.dataset.side === 'codeView' ? 'code' : 'side'; // K: qué ancho se usa (el editor de código guarda el suyo)
   const nar = () => document.documentElement.classList.contains('vx-nar'); let ov = false; // PC con la ventana angosta: el panel se abre encima del gráfico al tocar su icono (no cambia lo que tienes guardado)
   const apply = () => {
-    const N = nar(); document.body.classList.toggle('side-float', N);
+    sideStop(); const N = nar(); document.body.classList.toggle('side-float', N);
     const mx = k => Math.min(LIM[k][1], Math.max(LIM[k][0], wide() * (k === 'wl' ? .4 : k === 'code' ? .62 : .45)));
     main.style.removeProperty('--wl-w'); document.body.classList.remove('wl-off');
     for (const [k, v] of [['side', '--side-w']]) {
@@ -7983,6 +8036,7 @@ async function initCloud() {
     document.getElementById('splitLBtn').textContent = L.wlOff ? '›' : '‹'; document.getElementById('splitRBtn').textContent = L.sideOff ? '‹' : '›';
     scheduleRender();
   };
+  const glide = () => { const N = nar(), op = N ? ov : !L.sideOff; if (N && !op) sideGlide(() => false, {float: true, end: () => apply()}); else sideGlide(() => { apply(); return op; }, {float: N, open: op}); }; // con movimiento
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch {} if (isDesktop()) syncUi(); }; // en este aparato y en tu cuenta (PC, tablet y celular por separado)
   window.CCT_layGive = () => ({side: L.side, code: L.code, sideOff: !!L.sideOff});
   window.CCT_layTake = q => { const n = {...L, side: q.side, code: q.code, sideOff: !!q.sideOff}; if (JSON.stringify([n.side, n.code, n.sideOff]) === JSON.stringify([L.side, L.code, !!L.sideOff])) return; L = n; try { localStorage.setItem(KEY, JSON.stringify(L)); } catch {} apply(); };
@@ -7993,19 +8047,19 @@ async function initCloud() {
     el.addEventListener('pointerdown', e => {
       if (e.target.closest('.split-btn') || !isDesktop()) return; e.preventDefault();
       const x0 = e.clientX, w0 = L[k + 'Off'] ? 0 : curW(k); el.setPointerCapture(e.pointerId); el.classList.add('drag');
-      const mv = ev => { const d = ev.clientX - x0, w = k === 'wl' ? w0 + d : w0 - d; if (w < 90) { L[k + 'Off'] = true; } else { const q = k === 'side' ? K() : k; L[k + 'Off'] = false; L[q] = Math.round(Math.min(LIM[q][1], Math.max(LIM[q][0], w))); } apply(); };
+      const mv = ev => { const d = ev.clientX - x0, w = k === 'wl' ? w0 + d : w0 - d, was = !!L[k + 'Off']; if (w < 90) { L[k + 'Off'] = true; } else { const q = k === 'side' ? K() : k; L[k + 'Off'] = false; L[q] = Math.round(Math.min(LIM[q][1], Math.max(LIM[q][0], w))); } if (SG.on || was !== L[k + 'Off']) glide(); else apply(); };
       const up = () => { el.classList.remove('drag'); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); store(); };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     });
-    const toggle = () => { L[k + 'Off'] = !L[k + 'Off']; store(); apply(); };
+    const toggle = () => { L[k + 'Off'] = !L[k + 'Off']; store(); glide(); };
     el.addEventListener('dblclick', e => { if (!e.target.closest('.split-btn')) toggle(); });
     el.querySelector('.split-btn').addEventListener('click', toggle);
   };
   bind('splitR', 'side');
-  let lastK = 'side'; window.CCT_sideApply = () => { if (K() !== lastK) { lastK = K(); apply(); } };
-  window.CCT_sideShow = () => { if (nar()) { ov = true; apply(); return; } if (L.sideOff) { L.sideOff = false; store(); apply(); } }; // botones fuera de la barra derecha (Discord, abajo) también muestran el panel
+  let lastK = 'side'; window.CCT_sideApply = () => { if (K() !== lastK) { lastK = K(); if (nar()) apply(); else glide(); } };
+  window.CCT_sideShow = () => { if (nar()) { ov = true; glide(); return; } if (L.sideOff) { L.sideOff = false; store(); glide(); } }; // botones fuera de la barra derecha (Discord, abajo) también muestran el panel
   // al cambiar de panel derecho (indicadores / alertas / ajustes) se mantiene el ancho; si estaba oculto, se muestra al elegir una pestaña
-  document.querySelectorAll('.right-rail [data-side]').forEach(b => b.addEventListener('click', () => { if (nar()) { ov = !(ov && prevSide === b.dataset.side); apply(); return; } if (L.sideOff) L.sideOff = false; else if (prevSide === b.dataset.side) L.sideOff = true; else return; store(); apply(); })); // si estaba oculto se muestra; tocar el icono del panel abierto lo oculta
+  document.querySelectorAll('.right-rail [data-side]').forEach(b => b.addEventListener('click', () => { if (nar()) { const o0 = ov; ov = !(ov && prevSide === b.dataset.side); if (o0 && ov) apply(); else glide(); return; } if (L.sideOff) L.sideOff = false; else if (prevSide === b.dataset.side) L.sideOff = true; else return; store(); glide(); })); // si estaba oculto se muestra; tocar el icono del panel abierto lo oculta
   window.addEventListener('resize', () => { if (isDesktop()) apply(); });
   apply();
 })();
