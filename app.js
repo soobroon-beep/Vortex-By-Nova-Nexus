@@ -1833,6 +1833,7 @@ const RP = CCTReplay.create({
   },
   purge(n) { for (const k of Object.keys(pineRes)) { const r = pineRes[k]; if (r && r.ok && !(r._n <= n)) r._key = ''; } pineKey = ''; }, // resultados de Pine calculados con velas que en la repetición aún no existen: no se dibujan
   pickMode(on) { document.body.classList.toggle('rp-picking', on); if (on) { if (typeof currentView !== 'undefined' && currentView !== 'chartView') switchView('chartView'); if (drawTool) cancelTool(); } },
+  sim: {start: (all, k) => window.CCTSim && CCTSim.rpStart(all, k, state.symbol), feed: (all, k, f) => window.CCTSim && CCTSim.rpFeed(all, k, f), end: () => window.CCTSim && CCTSim.rpEnd()}, // Gravedad Cero: operar dentro de la repetición, en una sesión aparte
   button: on => { const b = $('#replayBtn'); if (b) b.classList.toggle('on', on); }
 });
 { const b = $('#replayBtn'); if (b) b.addEventListener('click', () => RP.start()); }
@@ -1980,14 +1981,14 @@ function liveGlideStart(k, last) {
   L.raf = requestAnimationFrame(step); return true;
 }
 function applyKline(k) {
-  if (RP.on()) { RP.live(k); return; } // en repetición el gráfico no se mueve con el precio en vivo
+  if (RP.on()) { RP.live(k); if (window.CCTSim) CCTSim.tick(state.symbol, k.c); return; } // en repetición el gráfico no se mueve con el precio en vivo
   const n = candles.length; if (!n) return;
   const last = candles[n - 1];
   let isNew = false;
   if (k.t === last.t) { if (!liveGlideStart(k, last)) candles[n - 1] = k; }
   else if (k.t > last.t) { liveGlideStop(); candles.push(k); if (pan > 0) pan += 1; isNew = true; }
   else return;
-  recalcSoon(isNew); updateChartHeader(); if (wlLive && !wsAlt && (dataSrc || 'binance') === srcOf(state.symbol)) wlLive.tick(state.symbol, k.c); checkAlerts(state.symbol, k.c); if (window.CCTTrade) CCTTrade.tick(state.symbol, k.c); smartTick(isNew);
+  recalcSoon(isNew); updateChartHeader(); if (wlLive && !wsAlt && (dataSrc || 'binance') === srcOf(state.symbol)) wlLive.tick(state.symbol, k.c); checkAlerts(state.symbol, k.c); if (window.CCTTrade) CCTTrade.tick(state.symbol, k.c); if (window.CCTSim) CCTSim.tick(state.symbol, k.c); smartTick(isNew);
   if (chartOn()) scheduleRender();
 }
 /* Celular: al mandar la app a segundo plano el sistema congela o corta el socket. Antes, el aviso «Sin conexión · reintentando» se armaba
@@ -3567,6 +3568,7 @@ function renderSelBar() {
     + (d && SB_ALERT.has(d.type) ? b('alert', '', 'Añadir alerta a esta línea', sbIc('alert')) : '')
     + (isPos(d) ? b('smart', '', 'Caja inteligente: stop y objetivo sugeridos y gestión automática', `<span class="sb-smart${d.sm && d.sm.on ? ' on' : ''}">${SV('<path d="M12 3 5 6v5.5c0 4.4 3 7.7 7 9.5 4-1.8 7-5.1 7-9.5V6z"/><path d="M12 8.2l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.3-2.3 1.3.5-2.5-1.8-1.7 2.5-.3z"/>', 20)}</span>`) : '')
     + (isPos(d) && window.CCTAITrade && planOk('aiChart') ? b('chk', '', 'Revisión antes de entrar: verde, amarillo o rojo', SV('<rect x="8" y="2.5" width="8" height="19" rx="4"/><circle cx="12" cy="7.2" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="16.8" r="1.5"/>', 20)) : '')
+    + (isPos(d) && window.CCTSim && !PANE ? b('sim', '', 'Operar esta idea en el simulador', SV('<circle cx="12" cy="12" r="4.6"/><path d="M7.9 14.6C4.7 16.8 2.7 18.6 3.3 19.5c.9 1.4 7.3-1.4 12.300-5.500 3.900-3.200 6.200-6.700 5.200-8-.700-.900-3.100-.100-6 1.600"/>', 20)) : '')
     + (isPos(d) ? b('risk', '', 'Calculadora de riesgo: tamaño de la posición', SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 14h2M12 14h2M8 17h2M12 17h2"/>', 20)) : '')
     + (d ? b('lock', '', d.lock ? 'Desbloquear' : 'Bloquear', sbIc(d.lock ? 'lock' : 'unlock')) + b('del', '', 'Eliminar (Supr)', sbIc('trash')) : '')
     + b('more', '', 'Más opciones', sbIc('dots'));
@@ -3606,6 +3608,7 @@ document.addEventListener('click', e => {
   if (k === 'lvok') { dApplyLevels(); return; }
   if (k === 'priceok') { const v = parseFloat(String($('#sbPrice').value).replace(',', '.')), d = curDraw(); if (d && v > 0) patchD({a: {...d.a, p: v}}); else toast('Escribe un precio válido'); return; }
   if (k === 'tplsave') { sbSaveTpl(); return; } if (k === 'tplreset') { sbResetStyle(); return; }
+  if (k === 'sim') { closePop(); const d = curDraw(); if (d && isPos(d) && window.CCTSim) { if (CCTSim.plan({side: d.type === 'long' ? 1 : -1, e: d.a.p, sl: posStop(d), tp: d.b.p})) { selectedId = null; updateDrawUI(); scheduleRender(); } } return; }
   if (k === 'risk') { closePop(); openRisk(curDraw()); return; }
   if (k === 'alert') { sbAlert(); return; } if (k === 'lock') { sbLock(); return; } if (k === 'del') { closePop(); deleteSelected(); return; }
   if (k === 'clone') { sbClone(); closePop(); return; } if (k === 'copy') { sbCopy(); closePop(); return; } if (k === 'paste') { sbPaste(); closePop(); return; }
@@ -5078,6 +5081,8 @@ function renderCore() {
       g.globalAlpha = .78; g.textAlign = 'left'; g.fillText(tx, w - right + 5, ly + 16.5); g.globalAlpha = 1; g.font = f0;
     }
   }
+  // Gravedad Cero (sim.js): entradas, stops, objetivos, órdenes y marcas de la cuenta simulada; en la repetición, las de esa sesión
+  if (window.CCTSim && CCTSim.on() && candles.length) trHit.push(...CCTSim.draw(g, {X, Y, idx: idxOfTime, n, t0: candles[0].t, left, right: w - right, w, top: plotTop, h: plotH, up, down, text, bg, step: geo.step, sty: tlSty, ink: txtOn, drag: trDrag, cross: ptrs.size && cross && !trDrag ? null : cross, desk: isDesktop(), rr: roundRect, last: lastC.c, light: document.body.classList.contains('light')}));
   if (vpvr) drawVPVRTags(vpvr); // etiquetas de POC / VAH / VAL en la escala de precios
   try { drawSelTags(drawCol); } catch {} // niveles del dibujo seleccionado en la escala de precios
   // leyenda de indicadores
@@ -6112,7 +6117,7 @@ area.addEventListener('pointerdown', e => { stopMotion();
     const b = trHit.find(q => !q.line && pt.x >= q.x && pt.x <= q.x + q.w && pt.y >= q.y && pt.y <= q.y + q.h);
     if (b && b.act !== 'drag' && b.act !== 'sel') { gest.mode = 'trbtn'; gest.tr = b; clearTimeout(gest.timer); }
     else { const tol = e.pointerType === 'mouse' ? 6 : 14, ln = b ? trHit.find(q => q.line && q.id === b.id && q.kind === b.kind) : trHit.filter(q => q.line).sort((u, v) => Math.abs(u.yy - pt.y) - Math.abs(v.yy - pt.y)).find(q => Math.abs(q.yy - pt.y) <= tol);
-      if (ln) { gest.mode = 'trmove'; gest.tr = {id: ln.id, kind: ln.kind, dy: pt.y - ln.yy}; } }
+      if (ln) { gest.mode = 'trmove'; gest.tr = {id: ln.id, kind: ln.kind, dy: pt.y - ln.yy, sim: ln.sim}; } }
   }
   if (gest.mode === 'pending' && !drawTool && !PANE && selAlertId) { const al = alertHit(pt, e); if (al && al.id === selAlertId) { gest.mode = 'almove'; gest.al = {id: al.id}; gest.snapY = pt.y - Y(al.price); } } // línea de alerta seleccionada: arrastrarla cambia su precio
   if (gest.mode === 'pending' && !drawTool)
@@ -6173,7 +6178,7 @@ area.addEventListener('pointermove', e => {
     scheduleRender(); return;
   }
   if (gest.mode === 'cross') { cross = pt; scheduleRender(); }
-  else if (gest.mode === 'trmove') { if (!gest.moved) return; trDrag = {id: gest.tr.id, kind: gest.tr.kind, p: clamp(PRICE(pt.y - gest.tr.dy), 1e-12, 1e15)}; scheduleRender(); }
+  else if (gest.mode === 'trmove') { if (!gest.moved) return; trDrag = {id: gest.tr.id, kind: gest.tr.kind, sim: gest.tr.sim, p: clamp(PRICE(pt.y - gest.tr.dy), 1e-12, 1e15)}; scheduleRender(); }
   else if (gest.mode === 'almove') { if (!gest.moved) return; alDrag = {id: gest.al.id, p: clamp(PRICE(pt.y - (gest.snapY || 0)), 1e-12, 1e15)}; gest.al.p = alDrag.p; scheduleRender(); }
   else if (gest.mode === 'dmove') {
     if (!gest.moved) return; const d = getDrawings().find(x => x.id === gest.dm.id); if (!d) return;
@@ -6218,8 +6223,9 @@ function endPointer(e, cancelled) {
   if (gs.mode === 'brush') { const live = brushLive, pk = brushPK; brushLive = null; brushPK = null; if (!cancelled) commitBrush(live, pk); scheduleRender(); return; }
   if (cancelled) { cross = null; preview = null; scheduleRender(); return; }
   if (gs.mode === 'cross') { cross = null; scheduleRender(); return; }
+  if (gs.mode === 'trbtn' && gs.tr.sim) { const q = gs.tr; if (!gs.moved) { const k = 'gz|' + q.id + '|' + q.kind; if (q.act === 'more') trOpen = trOpen === k ? '' : k; else { trOpen = ''; CCTSim.act(q.id, q.kind, q.act); } scheduleRender(); } return; } // simulador
   if (gs.mode === 'trbtn') { const q = gs.tr; if (!gs.moved && window.CCTTrade) { if (q.act === 'more') { const k = q.id + '|' + q.kind; trOpen = trOpen === k ? '' : k; scheduleRender(); return; } trOpen = ''; if (q.act === 'x') CCTTrade.xLine(q.id, q.kind); else if (q.act === 'addtp') CCTTrade.addTpSl(q.id, 'tp'); else if (q.act === 'addsl') CCTTrade.addTpSl(q.id, 'sl'); } return; }
-  if (gs.mode === 'trmove') { const d = trDrag; trDrag = null; if (gs.moved && d && d.p != null && window.CCTTrade) CCTTrade.moveLine(d.id, d.kind, d.p); else scheduleRender(); return; }
+  if (gs.mode === 'trmove') { const d = trDrag; trDrag = null; if (d && d.sim) { if (gs.moved && d.p != null) CCTSim.move(d.id, d.kind, d.p); scheduleRender(); return; } if (gs.moved && d && d.p != null && window.CCTTrade) CCTTrade.moveLine(d.id, d.kind, d.p); else scheduleRender(); return; }
   if (gs.mode === 'almove') { if (gs.moved && gs.al.p != null) askMoveAlert(gs.al.id, gs.al.p); else { alDrag = null; scheduleRender(); } return; }
   if (gs.mode === 'handle') { save(); render(); return; }
   if (gs.mode === 'dmove') { if (gs.moved) { save(); updateDrawUI(); render(); return; } selectedId = gs.picked ? gs.dm.id : ((x => x ? inPaneCtx(x, () => distToDrawing(x, local(e))) ?? 1e9 : 1e9)(getDrawings().find(x => x.id === gs.dm.id)) < 13 ? selectedId : null); updateDrawUI(); render(); return; }
@@ -6344,7 +6350,7 @@ function doPinch() {
 area.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || !geo) return;
   if (ptrs.has(e.pointerId)) { if (cross && gest && gest.mode !== 'cross') { cross = null; scheduleRender(); } return; }
-  cross = local(e); { const ah = !drawTool && alertHit(cross, e), cu = ah ? (ah.id === selAlertId ? 'ns-resize' : 'pointer') : ''; if (area.style.cursor !== cu) area.style.cursor = cu; }
+  cross = local(e); { const ah = !drawTool && alertHit(cross, e), th = !drawTool && window.CCTSim && CCTSim.on() && trHit.filter(q => q.sim), tb = th && th.find(q => !q.line && cross.x >= q.x && cross.x <= q.x + q.w && cross.y >= q.y && cross.y <= q.y + q.h), tl = th && !tb && th.find(q => q.line && Math.abs(q.yy - cross.y) <= 6 && cross.x < geo.w - geo.right), cu = tb ? (tb.act === 'drag' ? 'ns-resize' : tb.act === 'sel' ? '' : 'pointer') : tl ? 'ns-resize' : ah ? (ah.id === selAlertId ? 'ns-resize' : 'pointer') : ''; if (area.style.cursor !== cu) area.style.cursor = cu; }
   scheduleRender();
 });
 area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size && cross) { cross = null; scheduleRender(); } });
@@ -6461,13 +6467,13 @@ area.addEventListener('contextmenu', e => {
   e.preventDefault(); document.querySelectorAll('.chart-ctx').forEach(x => x.remove());
   let ctxPrice = NaN; try { const q = local(e); if (geo && q.y >= 0) ctxPrice = +PRICE(q.y).toPrecision(8); } catch {}
   const m = document.createElement('div'); m.className = 'pop-menu chart-ctx';
-  window.__ctxPrice = ctxPrice;
+  window.__ctxPrice = ctxPrice; const simCtx = !PANE && !!(window.CCTSim && CCTSim.on()); // con el simulador encendido, comprar/vender desde aquí es simulado
   m.innerHTML = `<button data-a="reset">${SV('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4.5h4.5"/>', 16)}<span>Restablecer gráfico</span></button><button data-a="copyp">${SV('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', 16)}<span>Copiar precio ${fmt(ctxPrice)}</span></button>${PANE ? '' : `<button data-a="alertp">${SV('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', 16)}<span>Añadir alerta en ${fmt(ctxPrice)}</span></button>`}<i class="ctx-sep"></i>` // lo que más se usa, arriba
-    + (window.CCTTrade && ctxPrice > 0 ? `<button data-a="trbuy" class="ctx-buy">${SV('<path d="M12 19V5M6 11l6-6 6 6"/>', 16)}<span>Comprar en ${fmt(ctxPrice)}</span></button><button data-a="trsell" class="ctx-sell">${SV('<path d="M12 5v14M6 13l6 6 6-6"/>', 16)}<span>Vender en ${fmt(ctxPrice)}</span></button>` : '') + `<button data-a="auto">${SV('<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>', 16)}<span>Escala de precio automática</span></button><i class="ctx-sep"></i><button data-a="risk">${SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 14h2M12 14h2M8 17h2M12 17h2"/>', 16)}<span>Calculadora de riesgo</span></button><button data-a="style">${SV('<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M12 21c-1.5 0-2-1.2-1.4-2.3.6-1.1.3-2.2-1-2.2H8"/>', 16)}<span>Aspecto del gráfico…</span></button>${!PANE ? `<button data-a="favbar">${I('star', 16)}<span>${FB.show ? 'Ocultar' : 'Mostrar'} barra de favoritos</span></button>` : ''}`;
+    + (window.CCTTrade && ctxPrice > 0 && !(RP.on() && !(window.CCTSim && CCTSim.on())) ? `<button data-a="trbuy" class="ctx-buy">${SV('<path d="M12 19V5M6 11l6-6 6 6"/>', 16)}<span>Comprar en ${fmt(ctxPrice)}${simCtx ? '<small class="ctx-sim">simulado</small>' : ''}</span></button><button data-a="trsell" class="ctx-sell">${SV('<path d="M12 5v14M6 13l6 6 6-6"/>', 16)}<span>Vender en ${fmt(ctxPrice)}${simCtx ? '<small class="ctx-sim">simulado</small>' : ''}</span></button>` : '') + `<button data-a="auto">${SV('<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>', 16)}<span>Escala de precio automática</span></button><i class="ctx-sep"></i><button data-a="risk">${SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 14h2M12 14h2M8 17h2M12 17h2"/>', 16)}<span>Calculadora de riesgo</span></button><button data-a="style">${SV('<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M12 21c-1.5 0-2-1.2-1.4-2.3.6-1.1.3-2.2-1-2.2H8"/>', 16)}<span>Aspecto del gráfico…</span></button>${!PANE ? `<button data-a="favbar">${I('star', 16)}<span>${FB.show ? 'Ocultar' : 'Mostrar'} barra de favoritos</span></button>` : ''}`;
   document.body.appendChild(m); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, e.clientX)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, e.clientY)) + 'px';
   const close = () => { uxOut(m); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); }, away = ev => { if (!m.contains(ev.target)) close(); }, esc = ev => { if (ev.key === 'Escape') close(); };
   setTimeout(() => { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc, true); });
-  m.onclick = ev => { const b = ev.target.closest('[data-a]'); if (!b) return; close(); if (b.dataset.a === 'trbuy' || b.dataset.a === 'trsell') { CCTTrade.at(b.dataset.a === 'trbuy' ? 1 : -1, window.__ctxPrice); return; } if (b.dataset.a === 'risk') { const sel = curDraw(); openRisk(isPos(sel) ? sel : null, window.__ctxPrice); } else if (b.dataset.a === 'reset') resetChart(); else if (b.dataset.a === 'style') openChartStyle(); else if (b.dataset.a === 'copyp') copyText(String(ctxPrice), 'Precio copiado: ' + fmt(ctxPrice)); else if (b.dataset.a === 'alertp') alertAtPrice(ctxPrice); else if (b.dataset.a === 'favbar') setFavBar(!FB.show); else { priceMan = null; updateAutoBtn(); scheduleRender(); } };
+  m.onclick = ev => { const b = ev.target.closest('[data-a]'); if (!b) return; close(); if (b.dataset.a === 'trbuy' || b.dataset.a === 'trsell') { (simCtx ? CCTSim : CCTTrade).at(b.dataset.a === 'trbuy' ? 1 : -1, window.__ctxPrice); return; } if (b.dataset.a === 'risk') { const sel = curDraw(); openRisk(isPos(sel) ? sel : null, window.__ctxPrice); } else if (b.dataset.a === 'reset') resetChart(); else if (b.dataset.a === 'style') openChartStyle(); else if (b.dataset.a === 'copyp') copyText(String(ctxPrice), 'Precio copiado: ' + fmt(ctxPrice)); else if (b.dataset.a === 'alertp') alertAtPrice(ctxPrice); else if (b.dataset.a === 'favbar') setFavBar(!FB.show); else { priceMan = null; updateAutoBtn(); scheduleRender(); } };
 });
 function syncFullscreenLabel() {} // los botones Expandir y Ajustar ya no existen (se hace con el doble toque y el botón A)
 const setPaneScale = v => { paneScale = Math.max(.6, Math.min(3, Math.round(v * 100) / 100)); savePaneH(); scheduleRender(); toast(`Altura de paneles ${Math.round(paneScale * 100)}%`); };
@@ -7539,9 +7545,20 @@ if (window.CCTBook) {
   CCTBook.bind({sym: () => state.symbol, src: () => srcOf(state.symbol), split: s => splitSym(s), fmt, render: scheduleRender, toast, base: s => base(s)});
   const bb = $('#bookBtn'); if (bb) bb.addEventListener('click', () => CCTBook.toggle());
 }
+/* Gravedad Cero · simulador de trading (sim.js + sim-engine.js): aquí solo se conecta con el gráfico y los precios */
+if (window.CCTSim) CCTSim.bind({
+  pane: PANE, sym: () => state.symbol, tf: () => state.interval, iv: () => IV_MS[state.interval] || 36e5, desk: isDesktop, trad: isTrad, base: s => base(s), badge: coinBadge, fmt: (v, s) => fmt(v, s), toast, ask: vxAsk, render: scheduleRender,
+  price: s => { if (s === state.symbol && candles.length && !RP.on()) return candles[candles.length - 1].c; return +curPrice(s); },
+  klines: async (s, tf, n) => (await fetchKlinesAny(s, tf, undefined, n)).cs,
+  tradable: s => { if (srcOf(s) === 'dom' || /\.D$/.test(baseOnly(s))) return 'Este índice no se puede operar'; if (isTrad(s)) { const x = CCTTrad.info(symOf(s)); return (x.cat === 'forex' && !/\/USD$/.test(x.label)) || (x.cat === 'stock' && /\.[A-Z]{1,3}$/.test(symOf(s))) ? 'No cotiza en dólares' : ''; } return /^(USDT|USDC|FDUSD|USD)$/.test(quoteOf(s) || 'USDT') ? '' : 'Solo pares en dólares'; },
+  when: t => CCTPrefs.full(t, PR), gut: () => (geo ? geo.right : 0), opened: () => trOpen, view: () => { if (currentView !== 'chartView') switchView('chartView'); },
+  colors: () => { const c = cstyle(), u = String(c.up || '#089981').slice(0, 7), d = String(c.down || '#f23645').slice(0, 7); return {up: u, down: d, upT: txtOn(u), downT: txtOn(d)}; },
+  other: () => { if (window.CCTTrade && CCTTrade.isOpen()) CCTTrade.toggle(false); }, go: s => { if (s !== state.symbol) selectSymbol(s); else if (currentView !== 'chartView') switchView('chartView'); },
+  jump: (s, a, b) => { const see = n => { if (state.symbol !== s || !candles.length) { if (n > 0) setTimeout(() => see(n - 1), 300); return; } if (a < candles[0].t) { toast('Esa operación es más vieja que las velas cargadas. Prueba una temporalidad mayor'); return; } const i = (idxOfTime(a) + idxOfTime(Math.min(b, Date.now()))) / 2, w = Math.max(visible, (idxOfTime(b) - idxOfTime(a)) * 1.6); visible = clamp(w, 15, VIS_MAX); RP.fly(Math.max(0, candles.length - i - visible * .55), 620); }; if (s !== state.symbol) selectSymbol(s); else if (currentView !== 'chartView') switchView('chartView'); see(20); }
+});
 if (window.CCTTrade) {
   CCTTrade.bind({sym: () => state.symbol, price: s => { const v = s === state.symbol && candles.length && !RP.on() ? candles[candles.length - 1].c : curPrice(s); return +v; }, fmt, render: scheduleRender, toast, base: s => base(s), go: s => { if (s !== state.symbol) selectSymbol(s); }});
-  const tb = $('#tradeBtn'); if (tb) tb.addEventListener('click', () => CCTTrade.toggle());
+  const tb = $('#tradeBtn'); if (tb) tb.addEventListener('click', () => { if (window.CCTSim) CCTSim.close(); CCTTrade.toggle(); });
   window.CCT_trHit = () => { const r = $('#priceCanvas').getBoundingClientRect(); return trHit.map(q => Object.assign({}, q, {px: r.left, py: r.top})); }; // para pruebas
 }
 /* Puente para exchange.js: documentos privados de tu cuenta (Firestore) y separador de pares */
