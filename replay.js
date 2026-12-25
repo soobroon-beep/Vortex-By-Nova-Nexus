@@ -64,7 +64,7 @@
       }
       const nw = k !== R.k, gap = R.cost < 2.5 ? 0 : Math.max(33, R.cost * 6); R.k = k; R.f = f; R.dirty = true;
       if (nw || f === 1 || t - R.at >= gap) calc();
-      if (nw || t - R.hAt > 60) { R.hAt = t; H.header(); }
+      if (H.sim) H.sim.feed(q, k, f); if (nw || t - R.hAt > 60) { R.hAt = t; H.header(); }
     }
     function calc() { const a = now(); H.recalc(); const d = now() - a; R.cost = R.cost ? R.cost * .7 + d * .3 : d; R.at = now(); R.dirty = false; }
     function settle() { if (R && R.dirty) { calc(); H.schedule(); } H.header(); paint(now(), true); }
@@ -87,7 +87,7 @@
       const all = H.candles.slice(); if (all.length < MIN + 2) { build(); return; }
       idx = clamp(Math.round(idx), MIN, all.length - 2); const end0 = Math.min(all.length - H.pan, idx + 1 + H.visible * .94), t = now(), gh = RED ? null : all.slice(idx + 1, Math.min(all.length, Math.ceil(end0) + 2)); fadeIn = null;
       R = {all, pos: idx + 1, start: keep ? keep.start : idx, k: idx, f: 1, playing: false, rate: 0, goal: null, vel: 0, follow: true, off: 0, offV: 0, m: 0, cost: 0, at: 0, hAt: 0, hold: 0, dirty: false, end: false, ghosts: gh && gh.length ? gh : null, g0: t, intro: true, fast: false, ah: aheadLast, ahAt: t};
-      H.candles = all.slice(0, idx + 1); H.purge(0); R.m = margin(); R.off = RED ? 0 : end0 - R.pos - R.m; calc(); H.header();
+      H.candles = all.slice(0, idx + 1); H.purge(0); R.m = margin(); R.off = RED ? 0 : end0 - R.pos - R.m; calc(); H.header(); if (H.sim) H.sim.start(all, idx);
       if (cut && !RED) { const c = cut; cut = null; gone = {c, idx}; place(c, idx); c.classList.add('go'); setTimeout(() => { c.remove(); if (gone && gone.c === c) gone = null; }, 700); } else dropCut();
       build(); wake();
     }
@@ -101,7 +101,7 @@
     function speed(v) { if (!SPEEDS.includes(v)) return; sp = v; try { localStorage.setItem('vx_replay_speed', String(v)); } catch {} paint(now(), true); }
     function nudge(d) { speed(SPEEDS[clamp(SPEEDS.indexOf(sp) + d, 0, SPEEDS.length - 1)]); }
     function live(k) { if (!R) return; const a = R.all, z = a[a.length - 1]; if (k.t === z.t) a[a.length - 1] = k; else if (k.t > z.t) a.push(k); paint(now()); } // el vivo se sigue guardando para cuando salgas
-    function restore() { const end = H.candles.length - H.pan, all = R.all, st = {idx: R.k, start: R.start}; cancelAnimationFrame(raf); raf = 0; R = null; H.candles = all; H.recalc(); H.header(); H.pan = all.length - end; return st; }
+    function restore() { const end = H.candles.length - H.pan, all = R.all, st = {idx: R.k, start: R.start}; cancelAnimationFrame(raf); raf = 0; R = null; H.candles = all; H.recalc(); H.header(); H.pan = all.length - end; if (H.sim) H.sim.end(); return st; }
     function repick() { if (!R) return; back = restore(); picking = true; hoverX = null; H.pickMode(true); build(); H.schedule(); }
     function exit(fly = true) { // vuelve al presente recorriendo el tramo que faltaba
       if (picking) { picking = false; H.pickMode(false); dropCut(); if (back) back = null; build(); if (!fly) return; H.schedule(); H.reload(); return; }
@@ -184,7 +184,7 @@
       area.addEventListener('pointermove', e => { if (picking && e.pointerType === 'mouse') hover(e.target.closest('#rpBar,.chart-symhead') ? null : e.clientX - area.getBoundingClientRect().left); });
       area.addEventListener('pointerleave', () => { if (picking) hover(null); });
     }
-    return {start, exit, cancel, pickAt, live, follow, camera, draw, fade, ahead, onRender, wake, play, step, go, speed,
+    return {start, exit, cancel, fly: (to, ms) => H.fly(to, ms), pickAt, live, follow, camera, draw, fade, ahead, onRender, wake, play, step, go, speed,
       on: () => !!R, picking: () => picking, moving: () => !!(R && (R.playing || R.goal != null || R.rate > 0 || R.off)), playing: () => !!(R && (R.playing || R.goal != null)),
       left: iv => R && R.f < 1 && sp <= 3 && R.goal == null && iv > 0 ? iv * (1 - R.f) : null, state: () => R && {pos: R.pos, k: R.k, f: R.f, n: R.all.length, playing: R.playing, follow: R.follow, off: R.off, start: R.start, cost: R.cost, speed: sp}};
   }
