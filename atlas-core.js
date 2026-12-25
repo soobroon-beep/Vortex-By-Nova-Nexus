@@ -177,7 +177,7 @@
     else if (T && T.k === 'mixto') P.push([['Ahora ', ''], ['no hay rango ni tendencia clara', 'g'], [' en las velas.', '']]);
     else if (T) P.push([['El ', ''], [`canal ${T.dir > 0 ? 'azul' : 'rojo'}`, T.dir > 0 ? 's' : 'r'], [` marca la tendencia ${T.dir > 0 ? 'alcista' : 'bajista'} que lleva ${T.n} velas.`, '']]);
     else if (d.reg === 0) P.push([['El ', ''], ['recuadro gris', 'g'], [` aparece porque la IA ve rango con ${pc(d.pR)} de seguridad: el precio va y viene sin dirección.`, '']]);
-    else P.push([['El ', ''], [`canal ${d.reg > 0 ? 'verde' : 'rojo'}`, d.reg > 0 ? 's' : 'r'], [` marca la tendencia ${d.reg > 0 ? 'alcista' : 'bajista'} que la IA ve con ${pc(d.reg > 0 ? d.pU : d.pD)} de seguridad.`, '']]);
+    else P.push([['El ', ''], [`canal ${d.reg > 0 ? 'azul' : 'rojo'}`, d.reg > 0 ? 's' : 'r'], [` marca la tendencia ${d.reg > 0 ? 'alcista' : 'bajista'} que la IA ve con ${pc(d.reg > 0 ? d.pU : d.pD)} de seguridad.`, '']]);
     return P;
   }
   const plain = P => P.map(x => x.map(y => y[0]).join('')).join(' ');
