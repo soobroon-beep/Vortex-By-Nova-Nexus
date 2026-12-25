@@ -1,0 +1,64 @@
+/* VORTEX · Novedad «Gravedad Cero»: ventana con una demostración que se puede tocar. Sale una sola vez por cuenta, cuando no hay otra ventana abierta
+   (ni el recorrido de bienvenida, ni el inicio de sesión). Se vuelve a ver en Configuración › Acerca de › Novedades («Ver la demostración»).
+   Las velas son de ejemplo y el resultado puede salir a favor o en contra: aquí no se promete nada. Quitarla: borrar este archivo y su línea en index.html y sw.js. */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || /[?&]pane=/.test(location.search)) return;
+  const KEY = 'cct_nov_gz', RED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const seen = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return true; } }, mark = () => { try { localStorage.setItem(KEY, '1'); } catch {} };
+  const usd = v => (v < 0 ? '−' : v > 0 ? '+' : '') + '$' + Math.abs(v).toFixed(2), px = v => v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const ic = p => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  let box = null, raf = 0;
+
+  function show() {
+    if (box || !window.CCTSim) return; const D = document, c = CCTSim.colors(), light = D.body.classList.contains('light');
+    box = D.createElement('div'); box.className = 'gz-back gz-novb'; box.innerHTML = `<div class="gz-dlg gz-nov" role="dialog" aria-modal="true" aria-labelledby="gzNovT"><button type="button" class="gz-i gz-nx" data-no aria-label="Cerrar">${ic('<path d="M6 6l12 12M18 6 6 18"/>')}</button>
+      <div class="gz-stage"><canvas aria-hidden="true"></canvas><div class="gz-ncap" role="status"></div><div class="gz-npl"></div><div class="gz-nbar"><button type="button" class="s" data-s="-1"><small>Vender</small><b></b></button><button type="button" class="b" data-s="1"><small>Comprar</small><b></b></button></div><i class="gz-hand" aria-hidden="true"></i><small class="gz-nex">Precios de ejemplo</small></div>
+      <div class="gz-ntx"><span class="gz-nw">Novedad</span><h2 id="gzNovT">Ya puedes practicar tu trading aquí</h2><p>Gravedad Cero es el simulador de VORTEX: precio real, dinero simulado y todas las órdenes de un exchange. Gratis.</p>
+      <ul><li>${ic('<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.200"/><circle cx="15" cy="17" r="2.200"/>')}<span>Mueve tu stop y tu objetivo en el gráfico</span></li><li>${ic('<path d="M3 12a9 9 0 1 0 3-6.700"/><path d="M3 4v4h4"/><path d="M10 9v6l5-3z" fill="currentColor"/>')}<span>Opera en el pasado con la Repetición</span></li><li>${ic('<path d="M4 19V5M4 19h16"/><path d="m7 14 4-4 3 3 5-6"/>')}<span>Mide tus resultados y tu disciplina</span></li></ul>
+      <div class="gz-nact"><button type="button" class="gz-main" data-go>Abrir el simulador</button><button type="button" class="gz-later" data-no>Ahora no</button></div></div></div>`;
+    for (const [k, v] of [['--gu', c.up], ['--gd', c.down], ['--gut', c.upT], ['--gdt', c.downT]]) box.style.setProperty(k, v); D.body.appendChild(box); mark();
+    const q = s => box.querySelector(s), cv = q('canvas'), g = cv.getContext('2d'), cap = q('.gz-ncap'), pl = q('.gz-npl'), hand = q('.gz-hand'), bars = [...box.querySelectorAll('.gz-nbar button')];
+    /* ── mercado de ejemplo ── */
+    const N = 30, SEC = .62; let P = 87000, vel = 0, cs = [], tr = null, last = 0, T = 0, fx = [], lo = 0, hi = 0, done = 0, auto = !RED, touched = false, drag = false, W = 0, Hh = 0, dpr = 1, mood = 0, over = 0;
+    const step = dt => { vel += ((Math.random() - .5) * 900 + mood * 260 - vel * 2.4) * dt; P += vel * dt * 2.1; };
+    { let v = 86700; for (let i = 0; i < N; i++) { const o = v; v += Math.sin(i / 3.2) * 46 + (Math.random() - .45) * 95; cs.push({o, c: v, h: Math.max(o, v) + Math.random() * 45, l: Math.min(o, v) - Math.random() * 45}); } P = v; cs.push({o: v, c: v, h: v, l: v}); }
+    const size = () => { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; Hh = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }, say = (t, k) => { if (cap._t === t) return; cap._t = t; cap.className = 'gz-ncap ' + (k || ''); cap.textContent = t; };
+    const Y = v => 76 + (hi - v) / Math.max(1, hi - lo) * (Hh - 146), VAL = y => hi - (y - 76) / (Hh - 146) * (hi - lo);
+    const pnl = () => (tr ? (P - tr.e) * tr.s / tr.d * 100 : 0);
+    function enter(s, win) { if (tr || done) return; const d = 300; tr = {s, e: P, d, sl: P - s * d, tp: P + s * d * 2, t: T}; mood = win == null ? (Math.random() < .5 ? 1 : -1) : win ? s : -s; fx.push({k: 'in', t: T, p: P, c: s > 0 ? c.up : c.down}); say(touched ? 'Arrastra tu objetivo para moverlo' : 'Entra con su stop y su objetivo'); pl.hidden = false; bars.forEach(b => { b.disabled = true; b.classList.toggle('hit', +b.dataset.s === s); }); }
+    function finish(win) { const v = (win ? (tr.tp - tr.e) : (tr.sl - tr.e)) * tr.s / tr.d * 100; pl.textContent = usd(v); pl.className = 'gz-npl end ' + (win ? 'up' : 'dn'); say(win ? 'Tocó tu objetivo' : 'El stop limitó tu pérdida', win ? 'up' : 'dn'); if (win) fx.push({k: 'win', t: T, p: tr.tp, r: Math.random() * 9}); tr = null; mood = 0; vel *= .2; done = T; }
+    function reset() { done = 0; pl.hidden = true; pl.className = 'gz-npl'; bars.forEach(b => { b.disabled = false; b.classList.remove('hit'); }); auto = false; over = T; say('Ahora tú: compra o vende'); }
+    /* ── dibujo ── */
+    const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 8; i++) { const m = i % 2 ? r * .28 : r, a = i * Math.PI / 4; g[i ? 'lineTo' : 'moveTo'](x + Math.sin(a) * m, y - Math.cos(a) * m); } g.fill(); };
+    const line = (v, col, tx, k) => { const y = Math.round(Y(v)) + .5; g.globalAlpha = .9; g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash(k ? [] : [5, 4]); g.beginPath(); g.moveTo(W - (W * clamp((T - tr.t) / .45, 0, 1)), y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); g.font = '650 11px system-ui'; const w = g.measureText(tx).width + 16; g.fillStyle = col; g.beginPath(); g.roundRect ? g.roundRect(W - w - 10, y - 10, w, 20, 10) : g.rect(W - w - 10, y - 10, w, 20); g.fill(); g.fillStyle = col === c.up ? c.upT : col === c.down ? c.downT : '#fff'; g.textBaseline = 'middle'; g.fillText(tx, W - w - 2, y + .5); g.globalAlpha = 1; };
+    function draw() {
+      const f = clamp((T % SEC) / SEC, 0, 1), st = (W - 84) / N, all = cs.slice(-N - 1); let a = Math.min(...all.map(x => x.l)), b = Math.max(...all.map(x => x.h)); if (tr) { a = Math.min(a, tr.sl, tr.tp) - 25; b = Math.max(b, tr.sl, tr.tp) + 25; } if (!lo) { lo = a; hi = b; } lo += (a - lo) * .09; hi += (b - hi) * .09;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh); g.strokeStyle = light ? 'rgba(20,40,80,.07)' : 'rgba(255,255,255,.05)'; g.lineWidth = 1; for (let i = 1; i < 5; i++) { const y = Math.round(Hh * i / 5) + .5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      if (tr) { const x0 = W - 84 - (T - tr.t) / SEC * st, z = (v, col) => { g.globalAlpha = .11 * clamp((T - tr.t) / .5, 0, 1); g.fillStyle = col; g.fillRect(Math.max(0, x0), Math.min(Y(tr.e), Y(v)), W, Math.abs(Y(v) - Y(tr.e))); }; z(tr.tp, c.up); z(tr.sl, c.down); g.globalAlpha = 1; }
+      all.forEach((k, i) => { const x = (i + 1 - f) * st - st / 2, u = k.c >= k.o, w = Math.max(3, st * .62); g.globalAlpha = clamp(x / 70, 0, 1); g.fillStyle = u ? c.up : c.down; g.fillRect(x - .6, Y(k.h), 1.2, Math.max(1, Y(k.l) - Y(k.h))); const y = Y(Math.max(k.o, k.c)), h = Math.max(1.5, Math.abs(Y(k.o) - Y(k.c))); g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y, w, h, 1.5) : g.rect(x - w / 2, y, w, h); g.fill(); }); g.globalAlpha = 1;
+      const X = (N + 1 - f) * st - st / 2, y = Y(P), col = P >= cs[cs.length - 1].o ? c.up : c.down; if (tr) { const v = pnl(); line(tr.tp, c.up, `Objetivo ${usd((tr.tp - tr.e) * tr.s / tr.d * 100)}`); line(tr.sl, c.down, `Stop ${usd(-100)}`); line(tr.e, tr.s > 0 ? c.up : c.down, tr.s > 0 ? 'Tu compra' : 'Tu venta', 1); pl.textContent = usd(v); pl.className = 'gz-npl ' + (v >= 0 ? 'up' : 'dn'); }
+      g.globalAlpha = .22; g.fillStyle = col; g.beginPath(); g.arc(X, y, 6 + 3 * Math.sin(T * 5), 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(X, y, 3, 0, 7); g.fill();
+      for (let i = fx.length - 1; i >= 0; i--) { const e = fx[i], k = (T - e.t) / (e.k === 'win' ? 1.7 : .9); if (k >= 1) { fx.splice(i, 1); continue; } const z = 1 - Math.pow(1 - k, 3), yy = Y(e.p); if (e.k === 'in') { g.strokeStyle = e.c; g.globalAlpha = 1 - k; g.lineWidth = 2; g.beginPath(); g.ellipse(X, yy, 8 + 52 * z, 3 + 17 * z, -.28, 0, 6.3); g.stroke(); } else for (let j = 0; j < 22; j++) { const an = e.r + j * 2.399, r = (34 + j % 5 * 20) * z; g.globalAlpha = 1 - k * k; g.fillStyle = j % 3 ? c.up : '#f1d27a'; star(X + Math.cos(an) * r, yy + Math.sin(an) * r * .75 - 40 * k * k, (7 - j % 3 * 1.6) * (1 - k * .5)); } } g.globalAlpha = 1;
+      bars.forEach(b => { const t = px(P * (1 + b.dataset.s * .0001)), e = b.lastElementChild; if (e.textContent !== t) e.textContent = t; });
+    }
+    function tick(t) {
+      raf = 0; if (!box) return; if (document.hidden) { last = 0; raf = requestAnimationFrame(tick); return; } const dt = last ? Math.min(.05, (t - last) / 1000) : .016, k0 = Math.floor(T / SEC); last = t; T += dt; step(dt); if (tr && T - tr.t > 1) mood += Math.sign(mood) * dt * 1.6; const k = cs[cs.length - 1]; k.c = P; k.h = Math.max(k.h, P); k.l = Math.min(k.l, P); if (Math.floor(T / SEC) > k0) { cs.push({o: P, c: P, h: P, l: P}); if (cs.length > N + 4) cs.shift(); }
+      if (tr) { if ((P - tr.tp) * tr.s >= 0) finish(true); else if ((P - tr.sl) * tr.s <= 0) finish(false); } else if (done && T - done > 2.6) reset();
+      if (auto && !tr && !done) { hand.classList.toggle('go', T > .9); if (T > 1.9) { hand.classList.add('tap'); if (T > 2.15) { auto = false; enter(1, true); setTimeout(() => hand.classList.remove('go', 'tap'), 260); } } }
+      draw(); raf = requestAnimationFrame(tick);
+    }
+    const close = go => { if (!box) return; const b = box; box = null; cancelAnimationFrame(raf); removeEventListener('resize', size); D.removeEventListener('keydown', key, true); b.classList.add('bye'); setTimeout(() => { b.remove(); if (go) CCTSim.open(); }, 200); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-no]')) return close(); if (e.target.closest('[data-go]')) return close(true); const b = e.target.closest('[data-s]'); if (b) { touched = true; auto = false; hand.classList.remove('go', 'tap'); enter(+b.dataset.s); } });
+    cv.addEventListener('pointerdown', e => { if (!tr) return; const y = e.clientY - cv.getBoundingClientRect().top; if (Math.abs(y - Y(tr.tp)) < 26) { drag = true; touched = true; cv.setPointerCapture(e.pointerId); } }); cv.addEventListener('pointermove', e => { const y = e.clientY - cv.getBoundingClientRect().top; if (drag && tr) { const v = VAL(clamp(y, 20, Hh - 70)), m = tr.e + tr.s * tr.d * .4, far = P + tr.s * 25; tr.tp = tr.s > 0 ? Math.max(v, m, far) : Math.min(v, m, far); } cv.style.cursor = tr && Math.abs(y - Y(tr.tp)) < 14 ? 'ns-resize' : ''; }); for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { drag = false; });
+    pl.hidden = true; size(); addEventListener('resize', size); D.addEventListener('keydown', key, true); say(RED ? 'Compra o vende con dinero simulado' : 'Mira cómo funciona'); if (RED) { lo = 0; draw(); } raf = requestAnimationFrame(tick); setTimeout(() => { if (box) q('[data-go]').focus({preventScroll: true}); }, 60);
+    window.CCTNov._t = {state: () => ({tr: tr && {...tr}, done: !!done, touched, auto}), box};
+  }
+
+  /* Cuándo sale: ya cargó el gráfico, no hay otra ventana y no se acaba de ver el recorrido de bienvenida */
+  const BUSY = '#vxSplash,.vw-ov,.cfg-overlay,.sheet.open,.sym-backdrop.open,.vxa-back,.gz-back,.acct-pop,iframe[src^="tour.html"],[role=dialog][aria-modal=true]:not([hidden]):not(.pl-ov):not(.sheet):not(.sym-modal)';
+  let tour = false; try { tour = localStorage.getItem('vortex_tour_done') !== '1'; } catch {} // primera visita: ese día manda el recorrido
+  function wait(n) { if (seen() || tour || n > 90) return; const pl = document.querySelector('.pl-ov'), busy = document.hidden || document.querySelector(BUSY) || (pl && !pl.hidden) || document.body.classList.contains('rp-picking') || (window.__cctReplay && __cctReplay.rp.on()); if (busy) { setTimeout(() => wait(n + 1), 2500); return; } show(); }
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-nov="gz"]')) show(); });
+  window.CCTNov = {show, seen}; setTimeout(() => wait(0), 7000);
+})();

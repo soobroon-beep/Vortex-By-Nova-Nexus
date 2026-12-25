@@ -1,5 +1,5 @@
 /* VORTEX · Trades a Discord (solo el desarrollador).
-   Cada vez que entras en un trade (tu exchange conectado y/o la cuenta demo), VORTEX publica sola en el canal de Discord que elijas:
+   Cada vez que entras en un trade (tu exchange conectado y/o el simulador), VORTEX publica sola en el canal de Discord que elijas:
    la captura del gráfico (velas, indicadores y tus dibujos) con las líneas de entrada, stop loss y take profit, la moneda, la
    temporalidad, el apalancamiento, el R:R y una explicación breve con TUS indicadores: nube de 100, perfil de volumen, Fibonacci, soportes/resistencias, oscilador y money flow.
    · Espera unos segundos después de abrir (por defecto 20 s) para incluir el TP/SL que pongas justo después.
@@ -98,7 +98,7 @@
       embeds: [Object.assign({
         title: `${long ? '🟢 LONG' : '🔴 SHORT'} · ${info.pair}`, color: long ? 0x20bf9f : 0xf06b79,
         description: desc.slice(0, 1800) || undefined, fields,
-        footer: {text: `VORTEX · ${tr.src === 'demo' ? 'cuenta demo' : 'trade real'} · no es asesoría financiera`}, timestamp: new Date(tr.t || Date.now()).toISOString()
+        footer: {text: `VORTEX · ${tr.src === 'demo' ? 'simulador' : 'trade real'} · no es asesoría financiera`}, timestamp: new Date(tr.t || Date.now()).toISOString()
       }, info.img ? {image: {url: 'attachment://trade.png'}} : {})],
       attachments: info.img ? [{id: 0, filename: 'trade.png'}] : undefined
     };
@@ -186,7 +186,7 @@
   const realList = trades => (trades || []).map(t => ({id: 'r:' + t.id, key: t.k, side: t.side, entry: +t.entry, lev: +t.lev || 0, tp: +t.tp || 0, sl: +t.sl || 0, t: Date.now()}));
   function hookReal() { if (W.CCTTradeWatch && CCTTradeWatch.onChange) { CCTTradeWatch.onChange(tr => observe('real', realList(tr))); observe('real', realList(CCTTradeWatch.list ? CCTTradeWatch.list() : [])); } }
   function pollDemo() {
-    try { const A = W.CCTTrade && CCTTrade.acct ? CCTTrade.acct() : null; if (!A || !Array.isArray(A.pos)) return;
+    try { const A = W.CCTSim && CCTSim.positions ? {pos: CCTSim.positions()} : null; if (!A || !Array.isArray(A.pos)) return;
       observe('demo', A.pos.map(p => ({id: 'd:' + p.id, key: p.sym, side: p.side > 0 ? 1 : -1, entry: +p.entry, lev: +p.lev || 0, tp: +(p.tp && (p.tp.price || p.tp)) || 0, sl: +(p.sl && (p.sl.price || p.sl)) || 0, t: +p.t || Date.now()})));
     } catch (e) {}
   }
@@ -205,7 +205,7 @@
       ${H() && H().discordUrl() && !C.url ? '<button type="button" class="tc-link" data-tc="usedc">Usar el webhook que ya tengo en Discord</button>' : ''}
       <small class="tc-note">En Discord: Ajustes del canal › Integraciones › Webhooks › Nuevo webhook › Copiar URL.</small>
       ${row('Trades reales', 'Tu exchange conectado', sw('real', C.real !== false, 'Trades reales'))}
-      ${row('Cuenta demo', 'Operar desde el gráfico en demo', sw('demo', !!C.demo, 'Cuenta demo'))}
+      ${row('Simulador', 'Tus operaciones de Gravedad Cero', sw('demo', !!C.demo, 'Simulador'))}
       ${row('Captura del gráfico', 'Con tus indicadores, dibujos y las líneas de entrada, SL y TP', sw('shot', C.shot !== false, 'Captura'))}
       ${row('Avisar al cerrar', 'Un mensaje corto cuando el trade se cierra', sw('close', !!C.close, 'Avisar al cerrar'))}
       <label class="tc-lbl">Esperar antes de publicar</label>

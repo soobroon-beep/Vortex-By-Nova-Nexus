@@ -2,6 +2,14 @@
    SOLO hitos grandes: lanzamiento, IA, Nova Bot Lab, publicación con planes y un resumen de mejoras.
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
 window.CCT_CHANGELOG = [
+  {v: '3.54', d: '25 dic 2026', t: 'Gravedad Cero: simulador de trading', demo: 'gz', items: [
+    'Opera con el precio real y dinero simulado, gratis en todos los planes. En PC está en la barra de abajo del gráfico; en celular y tablet, en el menú del gráfico.',
+    'Órdenes a mercado, límite, stop y stop límite, con tamaño por riesgo, hasta 3 objetivos, stop a la entrada y stop dinámico. Todo se mueve arrastrando las líneas.',
+    'Practica dentro de la Repetición en una sesión aparte: si retrocedes se deshace lo que pasó después, y al salir ves tu resumen.',
+    'Rendimiento: curva de capital, aciertos, costos y una calificación de disciplina según tu riesgo y tu uso del stop.',
+    'Cobra comisión, deslizamiento y financiación. Si una vela toca el stop y el objetivo, cuenta el stop.',
+    'Sustituye a la cuenta demo de Operar: si la usabas, tu saldo y tu historial aparecen como la cuenta «Demo anterior».'
+  ]},
   {v: '3.53', d: '23 dic 2026', t: 'Crea tu propio screener', items: [
     'Arma tu screener con tus reglas o con un indicador que ya marque señales, y las monedas salen en el panel derecho.',
     'Con Infinity puedes decirle a la IA qué quieres encontrar y ella prepara las reglas.',

@@ -222,7 +222,7 @@ Los niveles los calcula la app con las velas reales: no inventes precios. Si no 
   function posSrc() {
     const o = {real: [], demo: [], draws: []};
     try { const x = window.CCTExchange && CCTExchange.connected() && CCTExchange.snap(); if (x && Array.isArray(x.positions)) o.real = x.positions; } catch {}
-    try { const a = window.CCTTrade && CCTTrade.acct(); if (a && Array.isArray(a.pos)) o.demo = a.pos; } catch {}
+    try { if (window.CCTSim) o.demo = CCTSim.positions(); } catch {}
     try { o.draws = H().list(); } catch {}
     return o;
   }
