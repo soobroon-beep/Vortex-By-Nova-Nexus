@@ -92,6 +92,24 @@
   /* Deshacer/Rehacer: aplica solo lo que cambió ese paso (de «from» a «to») sobre lo que hay ahora, sin tocar lo que llegó de otro aparato */
   const KEYS = {...TOP, ...CFG, ...WL}, key3 = (k, from, to, now) => { const kd = Object.prototype.hasOwnProperty.call(KEYS, k) ? KEYS[k] : LEAF; return m3(kd, sig(kd, from), to, now, 'L'); };
   const SCR = list(byId), scripts = {sig: a => sig(SCR, a), merge: (b, L, R) => m3(SCR, b || undefined, L, R, 'L')};
-  const api = {base, merge, eq, key3, scripts, LIVE};
+  /* El «Oscilador 2» (cat:nova-osc2) pasó a ser el único Oscilador (cat:nova-osc). Se convierte al cargar, esté donde esté (gráfica, pestañas, plantillas, alertas, alturas):
+     conserva los ajustes del 2 y, si en una misma gráfica estaban los dos, queda uno. Los dos ajustes de la banda cambiaron de lugar (22 y 23 → 49 y 50). */
+  const O1 = 'cat:nova-osc', O2 = 'cat:nova-osc2', oKey = k => /^\d+$/.test(k) ? String(+k < 22 ? +k : +k < 24 ? +k + 27 : +k - 2) : k, oStr = t => t.split(O2).join(O1);
+  function oneOsc(s) {
+    if (!s || typeof s !== 'object' || !JSON.stringify(s).includes(O2)) return s;
+    const go = (v, name) => {
+      if (typeof v === 'string') return oStr(v);
+      if (Array.isArray(v)) {
+        const two = name === 'pine' && v.some(x => x && x.sid === O2), a = (two ? v.filter(x => !(x && x.sid === O1)) : v).map(x => go(x, ''));
+        return v.some(x => typeof x === 'string' && x.includes(O2)) ? [...new Set(a)] : a;
+      }
+      if (!v || typeof v !== 'object') return v;
+      const o = {}, ks = Object.keys(v); for (const k of ks) { const n = oStr(k); if (n === k && ks.some(q => q !== k && oStr(q) === k)) continue; o[n] = go(v[k], k); }
+      if (v.sid === O2 && v.inputs && typeof v.inputs === 'object') o.inputs = Object.fromEntries(Object.entries(v.inputs).map(([k, x]) => [oKey(k), x]));
+      return o;
+    };
+    return go(s, '');
+  }
+  const api = {base, merge, eq, key3, scripts, LIVE, oneOsc};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; root.CCTSync = api;
 })(typeof window !== 'undefined' ? window : globalThis);

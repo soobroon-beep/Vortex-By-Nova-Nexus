@@ -9,7 +9,7 @@ test('interés abierto y funding: se piden con su clave y llegan a cada vela', (
   assert.ok(r.ok); assert.equal(r.plots[0].values[59], 590); assert.equal(r.plots[0].values[30], 300); assert.ok(Math.abs(r.plots[1].values[59] - .059) < 1e-9);
 });
 test('moneda sin futuros: na y sin aviso', () => { const r = run({'ETHUSDT_OI@dv|1h': [], 'ETHUSDT_FR@dv|1h': []}); assert.ok(r.ok); assert.equal(r.plots[0].values[59], null); assert.equal(r.warnings.length, 0); });
-for (const id of ['nova-orbita', 'nova-quasar', 'nova-atlas', 'nova-osc2']) test(id + ': tarjeta PRO, sin código en la página, y el código solo está cifrado', () => {
+for (const id of ['nova-orbita', 'nova-quasar', 'nova-atlas', 'nova-osc']) test(id + ': tarjeta PRO, sin código en la página, y el código solo está cifrado', () => {
   const w = {}; require('vm').runInNewContext(fs.readFileSync(path.join(root, 'catalog.js'), 'utf8'), w); const c = w.CCTCatalog.find(x => x.id === id);
   assert.equal(c.tier, 'pro'); assert.equal(c.code, ''); assert.ok(!fs.existsSync(path.join(root, 'catalog', id + '.pine')));
   const e = JSON.parse(fs.readFileSync(path.join(root, 'catalog', id + '.pine.enc'), 'utf8')); for (const k of ['k', 'iv', 'tag', 'ct']) assert.ok(e[k]);
