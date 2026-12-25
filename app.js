@@ -4812,7 +4812,7 @@ function renderCore() {
   }
   if (on('m:psar') && stdOn('psar') && ind.psar) { const P = ind.psar, cu = sp('psar', 'up'), cd = sp('psar', 'down'), rr = clamp(step * .22, 1.3, 3); for (let i = lo; i < hi; i++) { if (P.v[i] == null) continue; g.fillStyle = P.dir[i] > 0 ? cu : cd; g.beginPath(); g.arc(X(i), Y(P.v[i]), rr, 0, 7); g.fill(); } }
   for (const {p: p0, r} of pOver) if (on('m:p:' + p0.sid)) CCTPineDraw.draw(g, window.CCTOrbita && CCTOrbita.is(p0) ? Object.assign({}, r, {tables: []}) : r, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, zoneBack: true});
-  if (window.CCTOrbita) for (const x of pOver) if (on('m:p:' + x.p.sid)) CCTOrbita.draw(g, x, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, light: document.body.classList.contains('light')}); // mapa de Atlas (atlas.js)
+  if (window.CCTOrbita) for (const x of pOver) if (on('m:p:' + x.p.sid)) CCTOrbita.draw(g, x, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, key: state.symbol, tf: state.interval, light: document.body.classList.contains('light')}); // mapa de Atlas (atlas.js)
   if (front) for (const {r, stale} of pSub.concat(pTop)) if (r.strategy && !stale) CCTPineDraw.drawTrades(g, r.strategy, {X, Y, lo, hi, candles}); // estrategias con panel propio: las operaciones se marcan igual sobre el precio
   if (on('m:nova') && state.indicators.nnTrail && ind.trail) drawNovaTrailLine(ind.trail, lo, hi);
   if (front !== (czLock() === 'top' || (state.candleZ || {})['m:liqmap'] === -1) && stdOn('liqmap') && ind.lm) drawLiqOver(ind.lm, lo, hi); // imanes y liquidaciones reales encima de las velas
@@ -6995,8 +6995,9 @@ window.CCT_atlasHost = {inputs: () => (state.pine.find(x => x.sid === 'cat:nova-
   async doc(id) { if (PANE || !db || !fbUser) return null; const sn = await db.collection('pro').doc(id).get(); return sn.exists ? sn.data() : null; },
   async candles(key, tf) { const ms = {'1h': 36e5, '4h': 144e5}[tf]; return (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); }, // solo velas cerradas
   redraw: () => scheduleRender(),
-  openCfg(group) { openPineDialog('cat:nova-atlas'); const h = [...document.querySelectorAll('.cfg-dlg .cfg-sec h4')].find(e => e.textContent.trim() === group), b = h && h.closest('.cfg-body'); if (b) b.scrollTop += h.getBoundingClientRect().top - b.getBoundingClientRect().top - 12; }, // Ajustes de Atlas, ya en esa sección
-  setInputs(o) { const p = state.pine.find(x => x.sid === 'cat:nova-atlas'); if (!p) return; const n = Object.assign({}, p.inputs); for (const k of Object.keys(o)) if (/^vx_/.test(k)) n[k] = o[k]; p.inputs = n; save(); scheduleRender(); }, // SL y TP desde la tarjeta: solo ajustes del dibujo, no se recalcula el indicador
+  openCfg(group) { openPineDialog('cat:nova-atlas'); if (group && window.CCTAtlasCfg) CCTAtlasCfg.go(group); }, // Ajustes de Atlas, ya en esa sección
+  setInputs(o, quiet) { const p = state.pine.find(x => x.sid === 'cat:nova-atlas'); if (!p) return; const n = Object.assign({}, p.inputs); let calc = false; for (const k of Object.keys(o)) { if (o[k] === undefined) delete n[k]; else n[k] = o[k]; if (!/^vx_/.test(k)) calc = true; } p.inputs = n; clearTimeout(this._st); if (quiet) this._st = setTimeout(save, 400); else save(); if (calc) { pineKey = ''; schedulePine(); } scheduleRender(); }, // vx_*: solo dibujo, no se recalcula el indicador. quiet: mientras arrastras, se guarda al soltar
+  visDialog: () => openPineDialog('cat:nova-atlas', ['vi']),
   risk: () => Object.assign(sanRisk(state.risk), {cap: riskCap()}), openRisk: pl => CCT_aiHost.risk(pl), toast: m => toast(m),
   async plan(key) { // zonas del plan A+ (siempre 4h) y velas de 1h para confirmarlas; el código es privado y se lee con la cuenta
     const u = this.uid(); if (!u || !this.can()) return null; if (this._pu !== u) { this._pu = u; this._pc = this.doc('nova-plan').then(x => (x && x.code) || '').catch(() => { this._pu = ''; return ''; }); } const code = await this._pc; if (!code) return null;
@@ -7053,16 +7054,16 @@ function pineDialogData(p, r) {
   const objects = [['labels', 'Etiquetas'], ['lines', 'Líneas'], ['boxes', 'Cajas'], ['polylines', 'Polilíneas'], ['linefills', 'Rellenos entre líneas'], ['tables', 'Tablas'], ['bgcolors', 'Fondo coloreado (bgcolor)'], ['barcolors', 'Velas coloreadas (barcolor)']].map(([key, label]) => ({key, label, count: key === 'bgcolors' || key === 'barcolors' ? (r[key] || []).filter(e => e.pts && e.pts.length).length : (r[key] || []).length}));
   return {title: pineName(p.sid), inputs: window.CCTAtlas && String(p.sid).startsWith('cat:nova-atlas') ? CCTAtlas.mix(r.inputs) : r.inputs, values: p.inputs || {}, plots, hlines: r.hlines.map((h, i) => ({key: i, title: h.title, price: h.price, color: toHex(colorOf(h.ci)), lw: h.lw || 1, dash: h.style || 'dashed'})), fills: r.fills.map((f, i) => ({key: i, title: 'Relleno ' + (i + 1), color: toHex(colorOf(f.cc !== undefined ? f.cc : (f.ci || []).find(x => x !== null && x !== undefined))), dynamic: f.cc === undefined})), objects, shapes: r.shapes.map((s2, i) => ({key: i, title: s2.title, kind: s2.kind, color: toHex(colorOf((s2.pts[0] || [])[2])), tcolor: toHex(colorOf((s2.pts[0] || [])[3])), size: s2.size || 'auto'})), style: p.style || {}, vis: p.vis || {}};
 }
-function openPineDialog(sid) {
-  const p = state.pine.find(x => x.sid === sid), r = pineRes[sid];
-  if (!p) return; if (!r || !r.ok) { toast(r ? 'Error del script: ' + ((r.error && r.error.msg) || 'desconocido') + (r.error && r.error.line ? ' (línea ' + r.error.line + ')' : '') : 'Espera a que termine de calcularse'); return; }
-  CCTSettings.open(liveCfg(Object.assign(pineDialogData(p, r), {onApply: res => {
-    const inChanged = JSON.stringify(res.inputs) !== JSON.stringify(p.inputs || {});
+function openPineDialog(sid, tabs) {
+  const cur = () => state.pine.find(x => x.sid === sid), p0 = cur(), r = pineRes[sid]; // cur: siempre el de ahora. La sincronización y Deshacer reemplazan la lista; con el de cuando se abrió, los cambios se perdían
+  if (!p0) return; if (sid === 'cat:nova-atlas' && !tabs && window.CCTAtlasCfg && r && r.ok) { CCTAtlasCfg.open(r.inputs); return; }
+  if (!r || !r.ok) { toast(r ? 'Error del script: ' + ((r.error && r.error.msg) || 'desconocido') + (r.error && r.error.line ? ' (línea ' + r.error.line + ')' : '') : 'Espera a que termine de calcularse'); return; }
+  CCTSettings.open(liveCfg(Object.assign(pineDialogData(p0, r), tabs ? {tabs} : {}, {onApply: res => {
+    const p = cur(); if (!p) return; const inChanged = JSON.stringify(res.inputs) !== JSON.stringify(p.inputs || {});
     p.inputs = res.inputs; p.style = res.style; p.vis = res.vis; if (!Object.keys(p.style).length) delete p.style; if (!Object.keys(p.vis).length) delete p.vis;
     save(); if (inChanged) { pineKey = ''; schedulePine(); } renderIndicators(); scheduleRender(); toast('Configuración aplicada');
-  }}), () => ({inputs: jcopy(p.inputs), style: jcopy(p.style), vis: jcopy(p.vis)}),
-  s0 => { const inCh = JSON.stringify(s0.inputs || {}) !== JSON.stringify(p.inputs || {}); for (const k of ['inputs', 'style', 'vis']) { if (s0[k] === undefined) delete p[k]; else p[k] = s0[k]; } if (inCh) { pineKey = ''; schedulePine(); } renderIndicators(); scheduleRender(); }));
-  if (sid === 'cat:nova-atlas') document.querySelector('.cfg-overlay.cfg-live')?.classList.add('cfg-nitido'); // Atlas se personaliza viendo el gráfico: sin difuminar
+  }}), () => ({inputs: jcopy(p0.inputs), style: jcopy(p0.style), vis: jcopy(p0.vis)}),
+  s0 => { const p = cur(); if (!p) return; const inCh = JSON.stringify(s0.inputs || {}) !== JSON.stringify(p.inputs || {}); for (const k of ['inputs', 'style', 'vis']) { if (s0[k] === undefined) delete p[k]; else p[k] = s0[k]; } if (inCh) { pineKey = ''; schedulePine(); } renderIndicators(); scheduleRender(); }));
 }
 /* ───────── Imagen de referencia de cada script que subes (se genera sola, en este dispositivo) ───────── */
 const PREV_KEY = 'cct_prev_v1', prevBusy = new Set();
@@ -7398,6 +7399,7 @@ function applyState(data, soft = false) {
   if (sameChart) updateDrawUI(); else clearTransient(); // mismo gráfico: se conserva la escala manual, la retícula y lo que se esté dibujando
   if (typeof applyLayout === 'function') applyLayout(); syncCtypeBtn(); theme(); renderIndicators(); countIndicators(); renderFrames(); renderWatch(); paintWlBtn(); updateChartHeader(); renderAcct(); renderMoveAlerts();
   if (!sameChart || prevSource !== state.source) { closeWS(); candles = []; ind = {}; loadCandles(); }
+  if (window.CCTSettings && CCTSettings.sync) CCTSettings.sync(); // la vista previa abierta se vuelve a poner sobre lo que llegó
   if (window.CCTPlans && state.plan) CCTPlans.importSaved(state.plan); if (window.CCTPlans && CCTPlans.fitSoon) CCTPlans.fitSoon(); // lo que llegue de otro dispositivo también se ajusta a tu plan
 }
 

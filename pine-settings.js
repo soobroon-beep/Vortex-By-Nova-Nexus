@@ -133,7 +133,7 @@
       return JSON.parse(JSON.stringify({inputs: changed, style: clean(st), vis: visClean}));
     };
     // vista previa en vivo: cada cambio se ve en el gráfico detrás de la ventana; «Aceptar» lo guarda y «Cancelar» lo regresa
-    const preview = () => { if (!cfg.onPreview || !dlg) return; clearTimeout(dlg.pvT); dlg.pvT = setTimeout(() => { if (dlg && dlg.el === el) try { cfg.onPreview(result()); } catch (e) {} }, 140); };
+    const preview = () => { if (!cfg.onPreview || !dlg) return; dlg.touched = true; clearTimeout(dlg.pvT); dlg.pvT = setTimeout(() => { if (dlg && dlg.el === el) try { cfg.onPreview(result()); } catch (e) {} }, 140); };
     el.addEventListener('input', e => { onEdit(e); preview(); }); el.addEventListener('change', e => { onEdit(e); preview(); });
     el.addEventListener('click', e => {
       const t = e.target;
@@ -144,7 +144,7 @@
       if (t.dataset.act === 'ok') { const r = result(); close(false); cfg.onApply(r); }
     });
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-    document.addEventListener('keydown', onKey, true); dlg = {el, onKey, cfg, pvT: 0}; draw();
+    document.addEventListener('keydown', onKey, true); dlg = {el, onKey, cfg, pvT: 0, result}; draw();
     if (cfg.onPreview) movable(el);
   }
   /* La ventana se mueve arrastrando su título (ratón o dedo); recuerda dónde la dejaste para la próxima */
@@ -163,6 +163,8 @@
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
     head.addEventListener('dblclick', e => { if (e.target.closest('button')) return; off = {x: 0, y: 0}; box.style.transform = ''; try { localStorage.removeItem(POS); } catch (er) {} }); // doble clic: vuelve al centro
   }
-  const api = {open, close, UNITS, hexOf, joinHex};
+  /* Llegó un cambio de la cuenta con la ventana abierta: lo que estás probando se vuelve a aplicar encima */
+  const sync = () => { if (dlg && dlg.touched && dlg.result) try { dlg.cfg.onPreview(dlg.result()); } catch (e) {} };
+  const api = {open, close, sync, UNITS, hexOf, joinHex};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CCTSettings = api;
 })(typeof self !== 'undefined' ? self : this);
