@@ -1,7 +1,7 @@
-Fecha: Thu Dec 24 23:59:30 UTC 2026
+Fecha: Fri Dec 25 01:00:30 UTC 2026
 nova-atlas: subido desde cifrado (250 líneas)
 nova-orbita: subido desde cifrado (405 líneas)
-nova-osc2: subido desde cifrado (878 líneas)
+nova-osc: subido desde cifrado (879 líneas)
 nova-plan: subido desde cifrado (188 líneas)
 nova-quasar: subido desde cifrado (157 líneas)
 nova-sig: subido desde cifrado (349 líneas)
