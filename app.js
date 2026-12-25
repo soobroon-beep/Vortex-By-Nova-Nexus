@@ -7000,6 +7000,7 @@ window.CCT_atlasHost = {inputs: () => (state.pine.find(x => x.sid === 'cat:nova-
   async doc(id) { if (PANE || !db || !fbUser) return null; const sn = await db.collection('pro').doc(id).get(); return sn.exists ? sn.data() : null; },
   async candles(key, tf) { const ms = {'1h': 36e5, '4h': 144e5}[tf]; return (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); }, // solo velas cerradas
   redraw: () => scheduleRender(),
+  openCfg(group) { openPineDialog('cat:nova-atlas'); const h = [...document.querySelectorAll('.cfg-dlg .cfg-sec h4')].find(e => e.textContent.trim() === group), b = h && h.closest('.cfg-body'); if (b) b.scrollTop += h.getBoundingClientRect().top - b.getBoundingClientRect().top - 12; }, // Ajustes de Atlas, ya en esa sección
   setInputs(o) { const p = state.pine.find(x => x.sid === 'cat:nova-atlas'); if (!p) return; const n = Object.assign({}, p.inputs); for (const k of Object.keys(o)) if (/^vx_/.test(k)) n[k] = o[k]; p.inputs = n; save(); scheduleRender(); }, // SL y TP desde la tarjeta: solo ajustes del dibujo, no se recalcula el indicador
   risk: () => Object.assign(sanRisk(state.risk), {cap: riskCap()}), openRisk: pl => CCT_aiHost.risk(pl), toast: m => toast(m),
   async plan(key) { // zonas del plan A+ (siempre 4h) y velas de 1h para confirmarlas; el código es privado y se lee con la cuenta
@@ -7066,6 +7067,7 @@ function openPineDialog(sid) {
     save(); if (inChanged) { pineKey = ''; schedulePine(); } renderIndicators(); scheduleRender(); toast('Configuración aplicada');
   }}), () => ({inputs: jcopy(p.inputs), style: jcopy(p.style), vis: jcopy(p.vis)}),
   s0 => { const inCh = JSON.stringify(s0.inputs || {}) !== JSON.stringify(p.inputs || {}); for (const k of ['inputs', 'style', 'vis']) { if (s0[k] === undefined) delete p[k]; else p[k] = s0[k]; } if (inCh) { pineKey = ''; schedulePine(); } renderIndicators(); scheduleRender(); }));
+  if (sid === 'cat:nova-atlas') document.querySelector('.cfg-overlay.cfg-live')?.classList.add('cfg-nitido'); // Atlas se personaliza viendo el gráfico: sin difuminar
 }
 /* ───────── Imagen de referencia de cada script que subes (se genera sola, en este dispositivo) ───────── */
 const PREV_KEY = 'cct_prev_v1', prevBusy = new Set();
