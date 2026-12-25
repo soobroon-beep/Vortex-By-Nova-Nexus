@@ -46,9 +46,9 @@ html.vx-tab .topbar{padding-left:max(18px,calc((100% - 1100px)/2));padding-right
 /* ── Tablet en horizontal: pantalla dividida. El gráfico siempre a la vista y la pestaña elegida en una columna a la derecha ── */
 html.vx-tab body.tab-split main{display:grid!important;grid-template-columns:minmax(0,1fr) min(380px,34vw);grid-template-rows:minmax(0,1fr);min-height:0}
 html.vx-tab body.tab-split #chartView{display:flex!important;flex-direction:column;grid-column:1;grid-row:1;height:100%;min-height:0}
-html.vx-tab body.tab-split main>.view.active:not(#chartView){display:block!important;grid-column:2;grid-row:1;overflow-y:auto;min-height:0;border-left:1px solid rgba(255,255,255,.07);
+html.vx-tab body.tab-split main>.view:is(.active,.tab-bye):not(#chartView){display:block!important;grid-column:2;grid-row:1;overflow-y:auto;min-height:0;border-left:1px solid rgba(255,255,255,.07);
   background:color-mix(in srgb,var(--bg) 94%,#fff 6%);animation:vxTabCol .3s cubic-bezier(.2,.8,.2,1)}
-html.vx-tab body.tab-split main>#mapView.active{display:flex!important;flex-direction:column}
+html.vx-tab body.tab-split main>#mapView:is(.active,.tab-bye){display:flex!important;flex-direction:column}
 html.vx-tab body.tab-split .topbar{display:none!important}
 @keyframes vxTabCol{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html.vx-tab body.tab-split main>.view.active{animation:none}}

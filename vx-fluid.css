@@ -35,6 +35,7 @@ html:not(.vx-min):not(.vx-space) body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-
   .sheet.open{transition:transform .34s var(--vxm-ease),opacity .18s ease,visibility 0s!important}
   .sheet:not(.open){transform:translate(-50%,-48%) scale(.97)!important}
   /* paneles de la derecha: entran con un deslizamiento corto al cambiar de icono */
+  #splitR{transition:opacity .2s}body.side-mo #splitR:not(.drag){opacity:0;transition:none}
   main>:is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#mapView,#discordView,#botLabView,#codeView,#devView){animation:vxPanelIn .24s var(--vxm-ease)}
 }
 @media(max-width:1023px){ /* la hoja sube sin rebotar: el rebote la despegaba del borde de abajo y se veía cortada */
