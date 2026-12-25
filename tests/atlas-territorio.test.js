@@ -11,7 +11,7 @@ test('una tendencia no se marca como rango, y con pocas velas no inventa nada', 
 test('cambiar el territorio no toca la acción ni las señales; los ajustes nuevos salen en la ventana', () => {
   const w = {}; require('vm').runInNewContext('var window=this,localStorage={getItem(){return null}};' + fs.readFileSync(path.join(__dirname, '../atlas-core.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '../atlas.js'), 'utf8'), w); const {plan, view} = w.CCTAtlas._, cs = mk([...baja, ...rango(150)]);
   for (const o of [{reg: 0}, {reg: 1, pU: .7}, {reg: -1, pD: .4}, {est: 1, ent: 90, stp: 95, velas: 30}, {est: -1, ent: 102, stp: 110, velas: 0}]) { const d = Object.assign({reg: 0, pU: .2, pR: .7, pD: .1, est: 0, R1: 110, S1: 90, mayor: .5, btc: .4, conf: .5, minCtx: .4, atr: 2, cierre: 102, velas: 9, motivo: 'x', ter: 1}, o), a = plan(d), b = view(d, {tf: '15m', key: 'X', candles: cs}); assert.deepEqual([b.k, b.dir, b.t, b.risk], [a.k, a.dir, a.t, a.risk]); }
-  assert.equal(w.CCTAtlas.extra().length, 23); });
+  assert.equal(w.CCTAtlas.extra().length, 25); });
 test('el Radar y los avisos dicen lo mismo que el gráfico: ruptura confirmada y ruptura fallida', () => {
   const base = [...baja, ...rango(150)], d = {reg: 0, pU: .2, pR: .7, pD: .1, est: 0, R1: 110, S1: 90, mayor: .5, btc: .4, conf: .5, minCtx: .4, atr: 1.4, cierre: 102, velas: 9, pa: .5}, row = (ps, t) => A.row('BTCUSDT', '4h', d, null, t, A.territory(mk(ps)));
   const a = row(base, 1), una = row([...base, 104, 108], 2), b = row([...base, 104, 108, 111], 3), c = row([...base, 104, 108, 111, 103, 101], 5); assert.match(a.m, /^rango /);

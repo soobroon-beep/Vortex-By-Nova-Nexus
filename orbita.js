@@ -67,7 +67,7 @@
     for (const k of ['orb', 'qs', 'at']) if (V[k].el && V[k].el.parentNode !== box) box.prepend(V[k].el);
     const key = `${geo.right}|${geo.top}|${geo.bottom}|${pos}|${leg}`; if (box.dataset.g !== key) { box.dataset.g = key; box.className = 'vxi' + (pos.includes('left') ? ' izq' : '') + (pos.includes('bottom') ? ' abajo' : '') + (leg ? ' leg' : ''); box.style.setProperty('--orb-r', geo.right + 'px'); box.style.setProperty('--orb-t', geo.top + 'px'); box.style.setProperty('--orb-bt', geo.bottom + 'px'); }
   }
-  window.CCTOrbita = {sync, ctx: () => ctx, draw: (g, x, o) => { if (kind(x.p) === 'at' && window.CCTAtlas && x.r.tables && x.r.tables.length) try { CCTAtlas.draw(g, x.r, Object.assign({cfg: x.p.inputs}, o)); } catch (e) { console.warn('Atlas', e); } }, is: p => !!kind(p),
+  window.CCTOrbita = {sync, ctx: () => ctx, back: (g, x, o) => { if (kind(x.p) === 'at' && window.CCTAtlas && CCTAtlas.back && x.r.tables && x.r.tables.length) try { CCTAtlas.back(g, x.r, Object.assign({cfg: x.p.inputs}, o)); } catch (e) { console.warn('Atlas', e); } }, draw: (g, x, o) => { if (kind(x.p) === 'at' && window.CCTAtlas && x.r.tables && x.r.tables.length) try { CCTAtlas.draw(g, x.r, Object.assign({cfg: x.p.inputs}, o)); } catch (e) { console.warn('Atlas', e); } }, is: p => !!kind(p),
     fit: (l, min, max) => { for (const x of l) if (kind(x.p) === 'at' && window.CCTAtlas && x.r.tables && x.r.tables.length) try { [min, max] = CCTAtlas.fit(x.r, min, max); } catch {} return [min, max]; },
     ahead: (p, r, w) => kind(p) === 'at' && window.CCTAtlas && r.tables && r.tables.length ? CCTAtlas.ahead(r, w) : null};
 })();

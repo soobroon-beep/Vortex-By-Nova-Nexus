@@ -4789,6 +4789,7 @@ function renderCore() {
     const none = {plots: [], shapes: [], lines: [], labels: [], polylines: [], hlines: [], fills: [], bgcolors: [], barcolors: [], candles: [], linefills: [], tables: [], strategy: null};
     for (const {r} of pOver) CCTPineDraw.draw(g, Object.assign({}, r, none), {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, overlay: true, pass: 'back'});
   }
+  if (window.CCTOrbita && CCTOrbita.back) for (const x of pOver) CCTOrbita.back(g, x, {X, Y, lo, hi, left, right: left + plotW + (vpOn ? 0 : pineG), top: plotTop, bottom: plotTop + plotH, step, candles, tf: state.interval, light: document.body.classList.contains('light')}); // estela doble y bandas de reversión de Atlas, detrás de las velas
   function overLayers(front) { // capas que van sobre las velas; las que el usuario mandó detrás (árbol de objetos) se pintan en la primera pasada
   const on = id => czFront(id) === front;
   // medias y bandas
