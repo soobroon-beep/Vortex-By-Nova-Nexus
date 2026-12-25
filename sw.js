@@ -1,6 +1,6 @@
 'use strict';
 // Bump this version when changing cached application files. No API responses or account data are cached.
-const CACHE = 'cct-shell-v400';
+const CACHE = 'cct-shell-v401';
 const ROOT = new URL('./', self.location.href);
 const SHELL = ['index.html', 'vendor/firebase/firebase-app-compat.js', 'vendor/firebase/firebase-auth-compat.js', 'vendor/firebase/firebase-firestore-compat.js', 'splash.css', 'splash.js', 'tour-boot.js', 'style.css', 'glass.css', 'pwa.css', 'pwa-icons.js', 'pwa.js', 'icons.js',
   'star-cursor.js', 'data-src.js', 'replay.js', 'replay.css', 'sim-engine.js', 'sim.js', 'sim.css', 'sim-intro.js', 'app.js', 'colorpick.js', 'scr-core.js', 'scr-maker.js', 'screener.js', 'firebase-config.js', 'vault.js', 'security.js', 'prefs-sync.js', 'sync-core.js', 'tradfi.js', 'markets.js', 'wl-live.js', 'ex-logos.js', 'indicators.js', 'patterns.js', 'channels.js', 'discord-format.js', 'discord.js', 'vigia-panel.js', 'nova-nexus.js', 'catalog.js', 'free-ind.js', 'free-ind-oss.js', 'free-ind-lib.js', 'pine-convert.js', 'risk.js', 'draw-cfg.js', 'pine.js',
