@@ -1,13 +1,13 @@
 /* VORTEX · Ajustes en tu cuenta (los que antes se quedaban solo en el dispositivo).
    Gráfico, indicadores, dibujos, bots, scripts, alertas, Tu IA, diario y exchange ya se guardan en tu cuenta por su lado;
-   esto suma el resto: Nexus Pixel (reglas y personalización), cuenta demo de Operar, avisos de tus trades, libro de órdenes,
+   esto suma el resto: Nexus Pixel (reglas y personalización), Gravedad Cero (simulador), copia de la demo anterior, avisos de tus trades, libro de órdenes,
    filtros de Noticias, última herramienta de cada grupo, leyenda abierta/cerrada, posición de la cápsula del celular, Claudio local
    la configuración de la IA y el estilo de la app (Clásico, Minimal o Espacial). Cada cambio sube solo (users/<tú>/data/prefs) y en tus otros dispositivos se aplica al abrir VORTEX.
    Gana siempre el cambio más reciente de cada ajuste. */
 (function () {
   'use strict';
   if (typeof window === 'undefined' || !window.localStorage || /[?&]pane=/.test(location.search)) return;
-  const KEYS = ['cct_pixel_v1', 'cct_trade_v1', 'cct_trade_ui_v1', 'cct_tw_v1', 'cct_book_ui_v1', 'cct_news_filter', 'cct_news_tab', 'cct_railLast_v1', 'cct_legOpen_v1', 'cct_pill_pos_v1', 'cct_claudio_local_v1', 'cct_llm_v1', 'vx-style', 'vx-perf', 'cct_app_icon_v1', 'cct_bot_up_seen_v1', 'cct_sim_v1']; // el ícono de la app también es de tu cuenta (antes era del dispositivo y otra cuenta en el mismo navegador veía el tuyo)
+  const KEYS = ['cct_pixel_v1', 'cct_trade_v1', 'cct_trade_ui_v1', 'cct_tw_v1', 'cct_book_ui_v1', 'cct_news_filter', 'cct_news_tab', 'cct_railLast_v1', 'cct_legOpen_v1', 'cct_pill_pos_v1', 'cct_claudio_local_v1', 'cct_llm_v1', 'vx-style', 'vx-perf', 'cct_app_icon_v1', 'cct_bot_up_seen_v1', 'cct_sim_v1', 'cct_nov_gz']; // el ícono de la app también es de tu cuenta (antes era del dispositivo y otra cuenta en el mismo navegador veía el tuyo)
   const SEAL = ['cct_llm_v1'], remBox = {}; // llevan claves de IA: viajan cifrados con la llave de tu cuenta (vault.js)
   const RELOAD = ['cct_pixel_v1', 'cct_trade_v1', 'cct_tw_v1', 'cct_claudio_local_v1', 'cct_llm_v1']; // los únicos que necesitan recargar para aplicarse
   const MERGE = {cct_sim_v1: (l, r) => (window.CCTSimEngine ? CCTSimEngine.mergeStr(l, r) : r)}; // Gravedad Cero: dos aparatos pueden operar a la vez; se mezclan, ninguno pisa al otro

@@ -1105,8 +1105,8 @@ $('#popRows').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key
 
 /* ───────── Alertas de precio ───────── */
 const alertPrice = {}; // último precio conocido por símbolo (para alertas fuera del seguimiento)
-let trHit = [], trDrag = null, trOpen = ''; // trOpen: en el celular, la operación cuyos botones (+TP, +SL, ✕) están desplegados
- // operaciones demo: zonas tocables y arrastre en curso
+let gzAt = -1e9, gzCalm = -1e9, trHit = [], trDrag = null, trOpen = ''; // trOpen: en el celular, la operación cuyos botones (+TP, +SL, ✕) están desplegados
+ // operaciones (reales y del simulador): zonas tocables y arrastre en curso
 let selAlertId = null, alDrag = null, alConfirm = null; // alerta seleccionada en el gráfico, arrastre en curso y confirmación pendiente
 const alDiscordReady = () => { try { return !!(window.CCT_discordStore && CCT_discordStore.get().url) && planOk('discord'); } catch { return false; } }; // tu canal propio: plan Plus
 const TONE_SEQ = {beep: [[880, 0, .6, 'sine']], chime: [[988, 0, .35, 'sine'], [1319, .16, .55, 'sine']], pulse: [[440, 0, .14, 'triangle'], [440, .22, .14, 'triangle'], [440, .44, .14, 'triangle']], alarm: [[780, 0, .18, 'square'], [620, .2, .18, 'square'], [780, .4, .18, 'square']]};
@@ -1970,7 +1970,7 @@ function recalcSoon(force) {
    En modo Ligero (o con «reducir movimiento») el precio salta directo como siempre. Las alertas usan siempre el dato real. */
 function liveGlideStop() { if (!liveGlide) return; cancelAnimationFrame(liveGlide.raf); const n = candles.length, L = liveGlide; liveGlide = null; if (n && candles[n - 1].t === L.t) candles[n - 1] = L.k; }
 function liveGlideStart(k, last) {
-  if (REDUCED || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
+  if (REDUCED || performance.now() - gzAt < 420 || performance.now() - gzCalm < 520 || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
   const from = last.c; if (liveGlide) cancelAnimationFrame(liveGlide.raf);
   const L = liveGlide = {t: k.t, k, from, to: k.c, t0: performance.now(), raf: 0}, D = 170;
   candles[candles.length - 1] = {...k, c: from};
@@ -1988,7 +1988,7 @@ function applyKline(k) {
   if (k.t === last.t) { if (!liveGlideStart(k, last)) candles[n - 1] = k; }
   else if (k.t > last.t) { liveGlideStop(); candles.push(k); if (pan > 0) pan += 1; isNew = true; }
   else return;
-  recalcSoon(isNew); updateChartHeader(); if (wlLive && !wsAlt && (dataSrc || 'binance') === srcOf(state.symbol)) wlLive.tick(state.symbol, k.c); checkAlerts(state.symbol, k.c); if (window.CCTTrade) CCTTrade.tick(state.symbol, k.c); if (window.CCTSim) CCTSim.tick(state.symbol, k.c); smartTick(isNew);
+  recalcSoon(isNew); updateChartHeader(); if (wlLive && !wsAlt && (dataSrc || 'binance') === srcOf(state.symbol)) wlLive.tick(state.symbol, k.c); checkAlerts(state.symbol, k.c); if (window.CCTSim) CCTSim.tick(state.symbol, k.c); smartTick(isNew);
   if (chartOn()) scheduleRender();
 }
 /* Celular: al mandar la app a segundo plano el sistema congela o corta el socket. Antes, el aviso «Sin conexión · reintentando» se armaba
@@ -5031,7 +5031,7 @@ function renderCore() {
     for (const b of DL.bins) { if (!b.v) continue; const yy = Y(b.p), bw = Math.max(1, b.v / DL.max * maxW); g.globalAlpha = b.wall ? .55 : .22; g.fillStyle = b.side > 0 ? up : down; g.fillRect(x1 - bw, yy - bh / 2, bw, bh);
       if (b.wall) { g.globalAlpha = .9; g.font = '600 10px system-ui'; g.textAlign = 'right'; g.fillStyle = b.side > 0 ? up : down; g.fillText('★ ' + dvBig(b.v), x1 - bw - 4, yy + 3.5); } }
     g.restore(); } }
-  // operaciones de la cuenta demo: entrada, TP, SL, órdenes y liquidación (se arrastran para moverlas; × las cierra o quita)
+  // tu posición real del exchange: entrada, TP, SL y liquidación (se arrastran para moverlas; × las cierra o quita)
   trHit = [];
   if (window.CCTTrade && !RP.on()) { const TL = CCTTrade.lines(state.symbol); if (TL.length) {
     g.save(); g.font = '600 11px system-ui'; const COL = {pos: null, tp: '#20bf9f', sl: '#f06b79', liq: '#f0b90b', ord: '#548fff'}, uFmt = v => (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toFixed(2);
@@ -5082,7 +5082,7 @@ function renderCore() {
     }
   }
   // Gravedad Cero (sim.js): entradas, stops, objetivos, órdenes y marcas de la cuenta simulada; en la repetición, las de esa sesión
-  if (window.CCTSim && CCTSim.on() && candles.length) trHit.push(...CCTSim.draw(g, {X, Y, idx: idxOfTime, n, t0: candles[0].t, left, right: w - right, w, top: plotTop, h: plotH, up, down, text, bg, step: geo.step, sty: tlSty, ink: txtOn, drag: trDrag, cross: ptrs.size && cross && !trDrag ? null : cross, desk: isDesktop(), rr: roundRect, last: lastC.c, light: document.body.classList.contains('light')}));
+  if (window.CCTSim && CCTSim.on() && candles.length) trHit.push(...CCTSim.draw({X, Y, idx: idxOfTime, n, t0: candles[0].t, left, right: w - right, w, top: plotTop, h: plotH, up, down, text, bg, step: geo.step, sty: tlSty, ink: txtOn, drag: trDrag, cross: ptrs.size && cross && !trDrag ? null : cross, desk: isDesktop(), last: lastC.c, light: document.body.classList.contains('light')}));
   if (vpvr) drawVPVRTags(vpvr); // etiquetas de POC / VAH / VAL en la escala de precios
   try { drawSelTags(drawCol); } catch {} // niveles del dibujo seleccionado en la escala de precios
   // leyenda de indicadores
@@ -6113,7 +6113,7 @@ area.addEventListener('pointerdown', e => { stopMotion();
     if (hnd) { gest.mode = 'handle'; gest.handle = hnd.key; gest.dpk = d.pane || null; }
     else if (d && !d.lock && !DOPT.lock && !DOPT.hide && !d.hide && (inPaneCtx(d, () => distToDrawing(d, pt)) ?? 1e9) < 18) { gest.dpk = d.pane || null; inPaneCtx(d, () => startDMove(d, pt)); }
   }
-  if (gest.mode === 'pending' && !drawTool && !PANE && trHit.length) { // botones y líneas de las operaciones demo
+  if (gest.mode === 'pending' && !drawTool && !PANE && trHit.length) { // botones y líneas de las operaciones
     const b = trHit.find(q => !q.line && pt.x >= q.x && pt.x <= q.x + q.w && pt.y >= q.y && pt.y <= q.y + q.h);
     if (b && b.act !== 'drag' && b.act !== 'sel') { gest.mode = 'trbtn'; gest.tr = b; clearTimeout(gest.timer); }
     else { const tol = e.pointerType === 'mouse' ? 6 : 14, ln = b ? trHit.find(q => q.line && q.id === b.id && q.kind === b.kind) : trHit.filter(q => q.line).sort((u, v) => Math.abs(u.yy - pt.y) - Math.abs(v.yy - pt.y)).find(q => Math.abs(q.yy - pt.y) <= tol);
@@ -6478,7 +6478,7 @@ area.addEventListener('contextmenu', e => {
 function syncFullscreenLabel() {} // los botones Expandir y Ajustar ya no existen (se hace con el doble toque y el botón A)
 const setPaneScale = v => { paneScale = Math.max(.6, Math.min(3, Math.round(v * 100) / 100)); savePaneH(); scheduleRender(); toast(`Altura de paneles ${Math.round(paneScale * 100)}%`); };
 
-if (window.ResizeObserver) new ResizeObserver(() => { scheduleRender(); if (!deskMQ.matches && typeof placeFab === 'function') placeFab(); }).observe(area);
+if (window.ResizeObserver) new ResizeObserver(() => { if (performance.now() - gzAt > 160) scheduleRender(); /* al abrir el simulador ya se dibujó con su tamaño nuevo */ if (!deskMQ.matches && typeof placeFab === 'function') placeFab(); }).observe(area);
 window.addEventListener('resize', scheduleRender);
 
 /* ───────── Barra de progreso de la cuenta ─────────
@@ -6610,7 +6610,7 @@ function renderPrefs() {
   ab.innerHTML = `<div class="about-card"><img data-app-icon class="about-ic" width="52" height="52" alt=""><div class="about-t"><svg class="brand-word wm-sm" viewBox="0 -1 160 45" role="img" aria-label="VORTEX"><g transform="rotate(-7 80 22)" fill="none" stroke-linecap="round"><path class="ring-back" d="M8 22A72 9 0 0 1 152 22"/></g><text x="80" y="29" text-anchor="middle">VORTEX</text><g transform="rotate(-7 80 22)" fill="none" stroke-linecap="round"><path class="ring-gap" d="M152 22A72 9 0 0 1 8 22"/><path class="ring-front" d="M152 22A72 9 0 0 1 8 22"/></g><path class="ring-star" d="M80 .6l1.55 3.75 3.75 1.55-3.75 1.55L80 11.2l-1.55-3.75-3.75-1.55 3.75-1.55z"/></svg><small>Powered by Nova Nexus</small><span class="about-v">Versión ${esc(cur.v)} <span id="buildNo"></span></span></div></div>`
     + instBtnHtml()
     + `<button type="button" class="about-inst" id="aboutTour" data-vx-tour><span class="ai-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke="none"/></svg></span><span class="ai-t"><b>Ver recorrido</b><small>La guía interactiva de todas las funciones de VORTEX</small></span></button>`
-    + `<div class="sg-label">Novedades</div><div class="cl-list">${cl.map((r, i) => `<details class="cl-ver"${i === 0 ? ' open' : ''}><summary><span class="cl-v">${esc(r.v)}</span><span class="cl-h"><b>${esc(r.t || 'Versión ' + r.v)}</b><small>${esc(r.d)}</small></span>${i === 0 ? '<span class="cl-new">Nuevo</span>' : ''}<svg class="cl-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul>${r.items.map(it => `<li>${esc(it)}</li>`).join('')}</ul></details>`).join('')}</div>`;
+    + `<div class="sg-label">Novedades</div><div class="cl-list">${cl.map((r, i) => `<details class="cl-ver"${i === 0 ? ' open' : ''}><summary><span class="cl-v">${esc(r.v)}</span><span class="cl-h"><b>${esc(r.t || 'Versión ' + r.v)}</b><small>${esc(r.d)}</small></span>${i === 0 ? '<span class="cl-new">Nuevo</span>' : ''}<svg class="cl-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul>${r.items.map(it => `<li>${esc(it)}</li>`).join('')}</ul>${r.demo ? `<button type="button" class="pref-btn cl-demo" data-nov="${esc(r.demo)}">Ver la demostración</button>` : ''}</details>`).join('')}</div>`;
   if (window.CCTAppIcons) try { CCTAppIcons.apply(CCTAppIcons.selected); } catch {}
   if (window.caches && caches.keys) caches.keys().then(k => { const m = k.map(x => /^cct-shell-v(\d+)$/.exec(x)).filter(Boolean).map(x => +x[1]).sort((a, b) => b - a)[0]; const e = $('#buildNo'); if (e && m) e.textContent = '· compilación ' + m; }).catch(() => {});
 }
@@ -7548,17 +7548,19 @@ if (window.CCTBook) {
 /* Gravedad Cero · simulador de trading (sim.js + sim-engine.js): aquí solo se conecta con el gráfico y los precios */
 if (window.CCTSim) CCTSim.bind({
   pane: PANE, sym: () => state.symbol, tf: () => state.interval, iv: () => IV_MS[state.interval] || 36e5, desk: isDesktop, trad: isTrad, base: s => base(s), badge: coinBadge, fmt: (v, s) => fmt(v, s), toast, ask: vxAsk, render: scheduleRender,
+  now: () => { gzAt = performance.now(); render(); gzAt = performance.now(); }, calm: () => { gzCalm = performance.now(); }, ready: () => !!geo && candles.length > 0 && chartOn(), hits: q => { trHit = trHit.filter(x => !x.sim).concat(q); },
   price: s => { if (s === state.symbol && candles.length && !RP.on()) return candles[candles.length - 1].c; return +curPrice(s); },
   klines: async (s, tf, n) => (await fetchKlinesAny(s, tf, undefined, n)).cs,
   tradable: s => { if (srcOf(s) === 'dom' || /\.D$/.test(baseOnly(s))) return 'Este índice no se puede operar'; if (isTrad(s)) { const x = CCTTrad.info(symOf(s)); return (x.cat === 'forex' && !/\/USD$/.test(x.label)) || (x.cat === 'stock' && /\.[A-Z]{1,3}$/.test(symOf(s))) ? 'No cotiza en dólares' : ''; } return /^(USDT|USDC|FDUSD|USD)$/.test(quoteOf(s) || 'USDT') ? '' : 'Solo pares en dólares'; },
   when: t => CCTPrefs.full(t, PR), gut: () => (geo ? geo.right : 0), opened: () => trOpen, view: () => { if (currentView !== 'chartView') switchView('chartView'); },
   colors: () => { const c = cstyle(), u = String(c.up || '#089981').slice(0, 7), d = String(c.down || '#f23645').slice(0, 7); return {up: u, down: d, upT: txtOn(u), downT: txtOn(d)}; },
-  other: () => { if (window.CCTTrade && CCTTrade.isOpen()) CCTTrade.toggle(false); }, go: s => { if (s !== state.symbol) selectSymbol(s); else if (currentView !== 'chartView') switchView('chartView'); },
+  other: () => { if (window.CCTTrade && CCTTrade.isOpen()) CCTTrade.toggle(false); }, live: () => !!(window.CCTTrade && CCTTrade.live()), goLive: () => { CCTSim.close(); CCTTrade.toggle(true); }, go: s => { if (s !== state.symbol) selectSymbol(s); else if (currentView !== 'chartView') switchView('chartView'); },
   jump: (s, a, b) => { const see = n => { if (state.symbol !== s || !candles.length) { if (n > 0) setTimeout(() => see(n - 1), 300); return; } if (a < candles[0].t) { toast('Esa operación es más vieja que las velas cargadas. Prueba una temporalidad mayor'); return; } const i = (idxOfTime(a) + idxOfTime(Math.min(b, Date.now()))) / 2, w = Math.max(visible, (idxOfTime(b) - idxOfTime(a)) * 1.6); visible = clamp(w, 15, VIS_MAX); RP.fly(Math.max(0, candles.length - i - visible * .55), 620); }; if (s !== state.symbol) selectSymbol(s); else if (currentView !== 'chartView') switchView('chartView'); see(20); }
 });
 if (window.CCTTrade) {
   CCTTrade.bind({sym: () => state.symbol, price: s => { const v = s === state.symbol && candles.length && !RP.on() ? candles[candles.length - 1].c : curPrice(s); return +v; }, fmt, render: scheduleRender, toast, base: s => base(s), go: s => { if (s !== state.symbol) selectSymbol(s); }});
-  const tb = $('#tradeBtn'); if (tb) tb.addEventListener('click', () => { if (window.CCTSim) CCTSim.close(); CCTTrade.toggle(); });
+  const tb = $('#tradeBtn'); if (tb) tb.addEventListener('click', () => { if (CCTTrade.live()) { if (window.CCTSim) CCTSim.close(); CCTTrade.toggle(); } else if (window.CCTSim) CCTSim.open(); }); // con tu exchange y «Permitir operar en vivo»: orden real; si no, el simulador
+  { const mb = $('#moreBtn'); if (tb && mb) mb.addEventListener('click', () => { tb.hidden = !isDesktop() && !CCTTrade.live(); }, true); } // celular y tablet: sin exchange basta con «Simulador"
   window.CCT_trHit = () => { const r = $('#priceCanvas').getBoundingClientRect(); return trHit.map(q => Object.assign({}, q, {px: r.left, py: r.top})); }; // para pruebas
 }
 /* Puente para exchange.js: documentos privados de tu cuenta (Firestore) y separador de pares */
@@ -8189,7 +8191,7 @@ window.CCT_tradeHost = {
       currentView = 'chartView'; renderCore();
       const cssW = cv.getBoundingClientRect().width; if (!cv.width || !cssW) return null;
       const k = Math.min(1, (maxW || 1280) / cv.width), w = Math.round(cv.width * k), h = Math.round(cv.height * k), dpr = cv.width / cssW, o = document.createElement('canvas'); o.width = w; o.height = h;
-      const g2 = o.getContext('2d'), bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0b0e11'; g2.fillStyle = bg; g2.fillRect(0, 0, w, h); g2.drawImage(cv, 0, 0, w, h);
+      const g2 = o.getContext('2d'), bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0b0e11'; g2.fillStyle = bg; g2.fillRect(0, 0, w, h); g2.drawImage(cv, 0, 0, w, h); { const gl = $('#gzLayer'); if (gl && gl.width) g2.drawImage(gl, 0, 0, w, h); }
       for (const m of marks || []) { if (!(m.p > 0)) continue; const out = m.p > geo.max ? '▲ ' : m.p < geo.min ? '▼ ' : '', y = (out ? (m.p > geo.max ? geo.plotTop + 14 : geo.plotTop + geo.plotH - 14) : Y(m.p)) * dpr * k; // fuera de la vista: etiqueta en el borde con flecha
         g2.save(); g2.strokeStyle = m.c; g2.lineWidth = Math.max(1.5, 2 * k * dpr / 2); g2.setLineDash(m.dash ? [8, 6] : []); if (!out) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(w, y); g2.stroke(); } g2.setLineDash([]);
         const tx = `${out}${m.t} ${fmt(m.p)}`, fs = Math.round(Math.max(12, 13 * dpr * k)); g2.font = `700 ${fs}px Inter, system-ui, sans-serif`; const tw = g2.measureText(tx).width + 14; g2.fillStyle = m.c; g2.beginPath(); g2.roundRect ? g2.roundRect(10, y - fs * .85, tw, fs * 1.7, 6) : g2.rect(10, y - fs * .85, tw, fs * 1.7); g2.fill(); g2.fillStyle = '#fff'; g2.textBaseline = 'middle'; g2.fillText(tx, 17, y + 1); g2.restore(); }
@@ -8252,7 +8254,7 @@ window.CCT_ai = {
       currentView = 'chartView'; renderCore();
       if (!cv.width || !cv.height || !cv.getBoundingClientRect().width) return null;
       const k = Math.min(1, (maxW || 1100) / cv.width, (maxW || 1100) * 1.1 / cv.height), w = Math.round(cv.width * k), h = Math.round(cv.height * k), o = document.createElement('canvas'); o.width = w; o.height = h;
-      const g2 = o.getContext('2d'), bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0b0e11'; g2.fillStyle = bg; g2.fillRect(0, 0, w, h); g2.drawImage(cv, 0, 0, w, h);
+      const g2 = o.getContext('2d'), bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0b0e11'; g2.fillStyle = bg; g2.fillRect(0, 0, w, h); g2.drawImage(cv, 0, 0, w, h); { const gl = $('#gzLayer'); if (gl && gl.width) g2.drawImage(gl, 0, 0, w, h); }
       return {url: o.toDataURL('image/jpeg', .82), w, h, symbol: symOf(state.symbol), interval: state.interval, at: Date.now()};
     } catch { return null; }
     finally { currentView = prev; if (hidden) { view.style.cssText = css; if (!wasActive) view.classList.remove('active'); } }

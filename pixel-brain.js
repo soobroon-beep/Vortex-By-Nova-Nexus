@@ -6,7 +6,7 @@
    · estructura de mercado: puntos de giro P1…Pn (máximos/mínimos con HH/HL/LH/LL), sesgo y último quiebre (BOS)
    · niveles clave con su distancia en %, últimas velas y lo que se ve en pantalla
    · TUS indicadores tal como están en el gráfico (Nova Nexus: nube, oscilador, flujo, ADX, señal; tus scripts Pine y los comunes)
-   · TU posición: la real del exchange, la de la cuenta demo y tus dibujos Long/Short
+   · TU posición: la real del exchange, las del simulador (Gravedad Cero) y tus dibujos Long/Short
    Además: entiende si le PREGUNTAS algo («¿cierro mi long?») o le pides DIBUJAR, y convierte los dibujos libres que propone
    la IA (rectángulos, flechas, texto, Fibonacci entre dos puntos, canales, Long/Short con entrada, stop y objetivo, patrones…)
    en dibujos reales del gráfico. No es asesoría financiera. */
@@ -108,7 +108,7 @@
     return out.join('\n');
   }
 
-  /* ───────── Tu posición: real (exchange), demo (Operar) y tus dibujos Long/Short ───────── */
+  /* ───────── Tu posición: real (exchange), simulada (Gravedad Cero) y tus dibujos Long/Short ───────── */
   const baseOf = s => String(s || '').toUpperCase().replace(/[:/].*$/, '').replace(/[-_ ]/g, '').replace(/(USDT|USDC|FDUSD|BUSD|USD|PERP)$/, '');
   function positions(src, sym, px) {
     src = src || {}; const want = baseOf(sym), out = [];
@@ -119,7 +119,7 @@
     }
     for (const p of src.demo || []) {
       if (!p || baseOf(p.sym) !== want) continue; const side = p.side > 0 ? 'LONG' : 'SHORT', move = pct(px, p.entry) * (p.side > 0 ? 1 : -1);
-      out.push({src: 'DEMO (Operar)', side, entry: p.entry, mark: px, lev: p.lev, size: p.qty, move, roe: fin(move) ? move * (p.lev || 1) : null, sl: p.sl || null, tp: p.tp || null});
+      out.push({src: 'SIMULADA (Gravedad Cero)', side, entry: p.entry, mark: px, lev: p.lev, size: p.qty, move, roe: fin(move) ? move * (p.lev || 1) : null, sl: p.sl || null, tp: p.tp || null});
     }
     for (const d of src.draws || []) {
       if (!d || (d.type !== 'long' && d.type !== 'short') || d.hide || !d.p || d.p.length < 2) continue; const side = d.type === 'long' ? 'LONG' : 'SHORT', entry = d.p[0], tp = d.p[1], sl = d.stop;
@@ -128,7 +128,7 @@
     return out.slice(0, 5);
   }
   function posText(list, px) {
-    if (!list || !list.length) return 'No tiene posición abierta en este activo (ni real, ni demo, ni dibujo Long/Short).';
+    if (!list || !list.length) return 'No tiene posición abierta en este activo (ni real, ni simulada, ni dibujo Long/Short).';
     return list.map(p => {
       const b = [`${p.src}: ${p.side} desde ${fmt(p.entry)}`];
       if (fin(p.lev)) b.push(`apalancamiento ${p.lev}x`); if (fin(p.move)) b.push(`va ${sgn(p.move)} a su favor${fin(p.roe) ? ` (${sgn(p.roe)} con apalancamiento)` : ''}`); if (fin(p.pnl)) b.push(`PnL ${p.pnl >= 0 ? '+' : ''}${p.pnl.toFixed(2)} USDT`);

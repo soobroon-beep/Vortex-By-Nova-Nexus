@@ -154,6 +154,13 @@
   }
   function csv(a, fmt) { const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v, d = t => new Date(t).toISOString().slice(0, 19).replace('T', ' '), N = v => (v == null ? '' : v); return '\ufeff' + [['Activo', 'Lado', 'Cantidad', 'Entrada', 'Salida', 'Apalancamiento', 'Abierta (UTC)', 'Cerrada (UTC)', 'Resultado', 'Comisiones', 'Financiación', 'R', 'Riesgo %', 'Motivo', 'Nota']].concat(a.hist.map(h => [fmt ? fmt(h.sym) : h.sym, h.side > 0 ? 'Long' : 'Short', h.q, h.e, h.x, h.lev, d(h.t0), d(h.t1), h.net, h.fee, h.fd || 0, N(h.r), h.rk || '', h.why, h.note || ''])).map(r => r.map(q).join(',')).join('\r\n'); }
 
+  /* La cuenta demo que vivía en «Operar» (trade-engine.js) → una cuenta de aquí. null si no se usó nunca */
+  function fromDemo(o) { if (!o || !(o.start > 0) || !fin(o.bal)) return null; const P = Array.isArray(o.pos) ? o.pos : [], Q = Array.isArray(o.ord) ? o.ord : [], Hs = Array.isArray(o.hist) ? o.hist : []; if (!P.length && !Q.length && !Hs.length) return null; const t = Date.now(), a = newAcct('Demo anterior', +o.start, null, 'demo0'), tp = v => (v > 0 ? [{p: +v, f: 1}] : []); a.t0 = Math.min(t, ...Hs.map(h => +h.open || +h.t || t)); a.b0 = +o.bal;
+    for (const p of P) if (p && p.sym && p.qty > 0 && p.entry > 0 && p.lev >= 1 && !a.pos.some(x => x.sym === p.sym)) a.pos.push({id: 'pd' + p.id, sym: p.sym, side: p.side > 0 ? 1 : -1, qty: +p.qty, q0: +p.qty, entry: +p.entry, lev: +p.lev, liq: liqOf(p.side, +p.entry, +p.lev), t: +p.t || t, u: t, ft: t, fee: +p.fees || 0, fd: 0, g: 0, seq: 0, ex: [], in: [[+p.t || t, +p.qty, +p.entry]], tp: tp(p.tp), sl: pos(p.sl), sl0: pos(p.sl) || 0, tr: null, be: false, mfe: 0, mae: 0, rk: 0});
+    for (const q of Q) if (q && q.sym && q.qty > 0 && q.price > 0) a.ord.push({id: 'od' + q.id, sym: q.sym, side: q.side > 0 ? 1 : -1, type: q.type === 'stop' ? 'stop' : 'limit', qty: +q.qty, price: +q.price, lev: +q.lev || 1, tp: tp(q.tp), sl: pos(q.sl), t: +q.t || t, u: t});
+    for (const h of Hs) if (h && h.sym && fin(h.pnl) && h.entry > 0) { const net = h.pnl - (+h.fees || 0); a.hist.push({id: 'hd' + h.id, sym: h.sym, side: h.side > 0 ? 1 : -1, q: +h.qty || 0, e: +h.entry, x: +h.exit || +h.entry, net: m2(net), g: m2(h.pnl), fee: m2(+h.fees || 0), fd: 0, lev: +h.lev || 1, t0: +h.open || +h.t || t, t1: +h.t || t, why: String(h.why || 'Cierre'), sl: 0, r: null, rk: 0, mfe: 0, mae: 0, ex: [[+h.t || t, +h.qty || 0, +h.exit || +h.entry, m2(net), String(h.why || 'Cierre')]]}); }
+    return sanAcct(a); }
+
   /* ───────── Dos aparatos ───────── */
   const uni = (x, y, key, pick) => { const m = new Map(); for (const v of x) m.set(key(v), v); for (const v of y) { const k = key(v), w = m.get(k); m.set(k, w === undefined ? v : pick(w, v)); } return [...m.values()]; };
   const newer = (l, r) => ((+l.u || 0) > (+r.u || 0) ? l : r);
@@ -167,6 +174,6 @@
   const mergeStr = (l, r) => JSON.stringify(merge(parse(l), parse(r)));
   function str(S, max = 210000) { let s = JSON.stringify(S); while (s.length > max) { const a = S.acc.slice().sort((x, y) => y.hist.length - x.hist.length)[0]; if (a.hist.length < 20) break; a.hist.length = Math.floor(a.hist.length * .85); s = JSON.stringify(S); } return s; }
 
-  const api = {MMR, CFG, H8, MAX_ACC, uid, newAcct, fresh, san, parse, cfgOf, bal, equity, avail, used, usedPos, margin, upnl, liqOf, stopOf, riskOf, posOf, tick, bar, seg, funding, check, place, closePos, reverse, cancel, edit, setLev, sizeOf, stats, csv, merge, mergeStr, str};
+  const api = {MMR, CFG, H8, MAX_ACC, uid, newAcct, fresh, san, parse, cfgOf, bal, equity, avail, used, usedPos, margin, upnl, liqOf, stopOf, riskOf, posOf, tick, bar, seg, funding, check, place, closePos, reverse, cancel, edit, setLev, sizeOf, stats, csv, fromDemo, merge, mergeStr, str};
   if (typeof module === 'object' && module.exports) module.exports = api; root.CCTSimEngine = api;
 })(typeof self !== 'undefined' ? self : this);
