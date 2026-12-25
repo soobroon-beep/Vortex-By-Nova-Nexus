@@ -393,18 +393,20 @@
   /* ───────── Entrada principal ───────── */
   async function chat(messages, o) {
     o = o || {}; const own = o.noOwn ? null : ownLoad();
-    if (own && own.on && Date.now() > ownPauseUntil) {
+    if (own && own.on && (o.ownOnly || Date.now() > ownPauseUntil)) {
       try { const r = await chatOwn(messages, o, own); ownFails = 0; return r; }
       catch (e) {
         if (o.signal && o.signal.aborted) throw e;
         /* Tu IA falló: se responde con la IA de VORTEX. Si es por saldo/tokens, clave o límite (o falla 2 veces seguidas), se deja de intentar
            un rato para que todo siga rápido; después se vuelve a probar sola. Nada de la app ni de los bots depende de tu IA. */
         const msg = String(e.message || e), noCredit = /credit|billing|balance|quota|insufficient|payment|saldo|exceeded/i.test(msg) || e.status === 402, auth = e.kind === 'auth', rate = e.kind === 'rate';
+        if (o.ownOnly) throw Object.assign(new LLMError(msg, e.kind || 'own', e.status), {own: noCredit ? 'saldo' : auth ? 'auth' : rate ? 'rate' : 'red'}); // quien la pide así no quiere que conteste otra (Atlas: lo que pasa de la lectura incluida va con tu llave)
         ownFails++; const pause = noCredit || auth ? 60 : rate ? 10 : ownFails >= 2 ? 15 : 0;
         if (pause) { ownPauseUntil = Date.now() + pause * 6e4; ownFails = 0; try { root.dispatchEvent && root.dispatchEvent(new CustomEvent('vx-ownai-paused', {detail: {why: noCredit ? 'sin saldo o tokens' : auth ? 'la clave no es válida' : rate ? 'límite de uso' : 'no responde', min: pause}})); } catch {} }
         try { o.onProgress && o.onProgress({text: 'Tu IA no respondió (' + msg.slice(0, 80) + '); uso la IA de VORTEX…'}); } catch {}
       }
     }
+    if (o.ownOnly) throw Object.assign(new LLMError('No hay una IA propia conectada', 'own'), {own: 'falta'});
     const cfg = o.cfg || load();
     let prov = o.purpose === 'code' ? cfg.lab : cfg.provider; // el Laboratorio (código) puede usar otro proveedor que el resto
     if (prov === 'webllm' && !(root.navigator && root.navigator.gpu)) prov = cfg.provider === 'webllm' ? 'free' : cfg.provider; // sin WebGPU no puede correr en el navegador
