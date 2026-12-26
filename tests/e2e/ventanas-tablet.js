@@ -1,0 +1,14 @@
+// Tablet y celular: la ventana de Indicadores sale centrada y la hoja del simulador no la tapa (ni al menú de herramientas); al cerrarlas, la hoja regresa. Uso: node tests/e2e/ventanas-tablet.js [estilo]
+const go = require('./_vx.js'), style = process.argv[2] || 'clasico'; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok   ' : 'FALLA', n, x); };
+(async () => {
+  for (const [kind, vp, n] of [['tab', {width: 1180, height: 820}, 'tablet acostada'], ['tab', {width: 820, height: 1180}, 'tablet parada'], ['movil', {width: 390, height: 844}, 'celular']]) {
+    const a = await go({vp, kind, style}), p = a.page, W = ms => p.waitForTimeout(ms), click = s => p.evaluate(s => document.querySelector(s).click(), s);
+    const sim = () => p.evaluate(() => { const e = document.querySelector('.gz-dock.gz-sheet'); return !!e && !e.hidden && e.getBoundingClientRect().top < innerHeight - 40; });
+    await p.evaluate(() => CCT_switchView('chartView')); await W(900); await p.evaluate(() => CCTSim.open()); await W(900); await p.evaluate(() => [...document.querySelectorAll('.gz-dlg button')].find(x => /Despegar/.test(x.textContent)).click()); await W(2200); ok(n + ': simulador abierto', await sim());
+    await click('[data-panel="indicators"]'); await W(900); const r = await p.evaluate(() => { const q = document.querySelector('#sheet').getBoundingClientRect(); return [Math.round(q.left), Math.round(innerWidth - q.right)]; }); ok(n + ': Indicadores centrada', Math.abs(r[0] - r[1]) <= 1, r.join(' / ')); ok(n + ': el simulador no la tapa', !(await sim()));
+    await click('#sheetBackdrop'); await W(900); ok(n + ': al cerrarla regresa', await sim());
+    await click('#moreBtn'); await W(800); ok(n + ': tampoco tapa las herramientas', !(await sim())); await click('#moreBtn'); await W(800); ok(n + ': y regresa', await sim());
+    ok(n + ': sin errores', !a.errs.length, a.errs.join(' | ')); await a.close();
+  }
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FALLA', e.message.slice(0, 400)); process.exit(1); });
