@@ -58,15 +58,16 @@
   const onChart = () => !!(H() && (H().desktop() || H().view() === 'chartView'));
   const section = () => { const h = H(); if (!h) return 'chartView'; return h.desktop() ? h.side() : h.view(); }; // lo que tienes abierto (en PC: el panel derecho; el gráfico siempre se ve)
   const navH = () => { const n = document.querySelector('.bottom-nav'); return n && n.offsetParent ? n.getBoundingClientRect().height : 0; };
+  const railW = () => { const n = document.getElementById('tabDock'); return n ? n.offsetWidth : 0; }, tabChart = () => railW() > 0 && area.offsetWidth > 0; // tablet: barra de secciones a la derecha y gráfico a la vista (también con la pantalla dividida)
   function home() {
     const s = AV(), h = ls.home2; if (h && Number.isFinite(h.rx) && Number.isFinite(h.by)) return {x: clamp(AW() - h.rx - s.w, 0, AW() - s.w), y: clamp(AH() - h.by - s.h, 0, AH() - s.h)};
-    if (onChart() && area.offsetWidth) { const o = ao(), p = H() && H().plot(), right = p ? p.right + o.x : o.x + o.w - 60, bottom = p ? p.top + p.h + o.y : o.y + o.h - 40; return {x: clamp(right - s.w - 6, 0, AW() - s.w), y: clamp(bottom - s.h - (mobile() ? 10 : 18), 0, AH() - s.h)}; }
-    return {x: AW() - s.w - 8, y: clamp(AH() - navH() - s.h - 10, 0, AH() - s.h)}; // otras secciones del celular: abajo a la derecha, sobre el dock
+    if ((onChart() || tabChart()) && area.offsetWidth) { const o = ao(), p = H() && H().plot(), right = p ? p.right + o.x : o.x + o.w - 60, bottom = p ? p.top + p.h + o.y : o.y + o.h - 40; return {x: clamp(right - s.w - 6, 0, AW() - s.w), y: clamp(bottom - s.h - (mobile() ? 10 : 18), 0, AH() - s.h)}; }
+    return {x: AW() - railW() - s.w - 8, y: clamp(AH() - navH() - s.h - 10, 0, AH() - s.h)}; // otras secciones del celular: abajo a la derecha, sobre el dock
   }
-  function placePeek() { // escondido: en el gráfico (PC) o sobre el dock (celular)
+  function placePeek() { // escondido: en el gráfico (PC y tablet) o sobre el dock (celular)
     const w = fab.offsetWidth || 54, hgt = fab.offsetHeight || 40;
-    if (H() && H().desktop() && area.offsetWidth) { const o = ao(); fab.style.left = (o.x + o.w - 132 - w) + 'px'; fab.style.top = (o.y + o.h - hgt) + 'px'; }
-    else { fab.style.left = (AW() - 70 - w) + 'px'; fab.style.top = (AH() - navH() - hgt) + 'px'; }
+    if (((H() && H().desktop()) || tabChart()) && area.offsetWidth) { const o = ao(); fab.style.left = (o.x + o.w - 132 - w) + 'px'; fab.style.top = (o.y + o.h - hgt) + 'px'; }
+    else { fab.style.left = (AW() - railW() - 70 - w) + 'px'; fab.style.top = (AH() - navH() - hgt) + 'px'; }
   }
   function peekSpot() { const r = fab.getBoundingClientRect(), l = layer.getBoundingClientRect(); return r.width ? {x: r.left - l.left + r.width / 2, y: r.top - l.top} : {x: AW() - 90, y: AH() - 40}; }
   function place(x, y) { const s = AV(); pos = {x, y}; av.style.width = s.w + 'px'; av.style.height = s.h + 'px'; av.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; if (!bub.hidden) placeBubble(); }

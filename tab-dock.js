@@ -1,6 +1,6 @@
-/* VORTEX · Dock de la tablet (solo con html.vx-tab).
+/* VORTEX · Barra de secciones de la tablet (solo con html.vx-tab): vertical, a la derecha.
    Mismo orden que la barra derecha de la PC: Gráfico | Seguimiento, Noticias, Alertas, Radar, Screener, Bots, Lens, IA, Desarrollador |
-   Cuenta, Tema, Ajustes. La sección abierta se marca con una burbuja de cristal que se desliza hasta ella y muestra su icono y su nombre.
+   Cuenta, Tema, Ajustes. La sección abierta se marca con una burbuja de cristal que se desliza hasta ella.
    Tocar otra vez la sección abierta regresa al gráfico (como en la PC). */
 (function () {
   const root = document.documentElement, DUR = 420, EASE = 'cubic-bezier(.3,1.18,.5,1)', reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,7 +29,7 @@
         if (!shown()) return; // la barra está oculta (inicio, pantalla completa…): se coloca sola al volver a verse
         const btns = btnsOf(), act = btns.find(x => x.dataset.view === curV), prev = btns.find(x => x.classList.contains('on'));
         const anim = !instant && act && prev && prev !== act && b.style.opacity === '1' && typeof b.animate === 'function' && !reduce();
-        glide(anim, b, null, btns, act, x => x.querySelector('small'), () => { btns.forEach(x => x.classList.toggle('on', x === act)); placeBub(nav, b, btns, act, x => x.querySelector('span'), x => x.querySelector('small'), true); });
+        glide(anim, b, btns, act, x => x.querySelector('small'), () => { btns.forEach(x => x.classList.toggle('on', x === act)); placeBub(nav, b, btns, act, x => x.querySelector('span'), x => x.querySelector('small'), true); });
         clearTimeout(fixT); fixT = setTimeout(settle, DUR + 100); // después de la animación se revisa que la burbuja quedó exacta
       };
       document.addEventListener('vx:view', e => markP(e.detail, false));
@@ -65,7 +65,6 @@
     {v: 'lensView', t: 'Lens', prem: 1, ic: () => svgOf('.right-rail [data-side="lensView"]')},
     {v: 'aiView', t: 'IA', prem: 1, ic: () => svgOf('.right-rail [data-side="aiView"]')},
     {v: 'devView', t: 'Dev', dev: true, ic: () => svgOf('#rrDev')},
-    'sep',
     {a: 'acct', t: 'Cuenta', ic: () => { const r = $('#rrAccount'); return r ? r.innerHTML : ''; }},
     {a: 'theme', t: 'Tema', ic: () => svgOf('#rrTheme')},
     {v: 'settingsView', t: 'Ajustes', ic: () => svgOf('.right-rail [data-side="settingsView"]')}
@@ -76,8 +75,8 @@
   function build() {
     const nav = $('.bottom-nav'); if (!nav || $('#tabDock')) return;
     dock = document.createElement('nav'); dock.id = 'tabDock'; dock.setAttribute('aria-label', 'Secciones');
-    dock.innerHTML = '<i class="td-bg" aria-hidden="true"></i><i class="td-bub" aria-hidden="true"></i>' + ITEMS.map(it => it === 'sep' ? '<span class="td-sep" aria-hidden="true"></span>'
-      : `<button type="button" class="td-btn${it.dev ? ' td-dev' : ''}"${it.prem ? ' data-prem' : ''} ${it.v ? `data-v="${it.v}"` : `data-a="${it.a}"`} aria-label="${it.t}"><span class="td-ic">${it.ic()}</span><span class="td-lb">${it.t}</span></button>`).join('');
+    dock.innerHTML = '<i class="td-bub" aria-hidden="true"></i>' + ITEMS.map(it => it === 'sep' ? '<span class="td-sep" aria-hidden="true"></span>'
+      : `<button type="button" class="td-btn${it.dev ? ' td-dev' : ''}${it.a === 'acct' ? ' td-end' : ''}"${it.prem ? ' data-prem' : ''} ${it.v ? `data-v="${it.v}"` : `data-a="${it.a}"`} aria-label="${it.t}"><span class="td-ic">${it.ic()}</span></button>`).join('');
     nav.after(dock); bub = dock.querySelector('.td-bub');
     dock.addEventListener('click', e => {
       const b = e.target.closest('.td-btn'); if (!b) return;
@@ -102,22 +101,22 @@
     if (!dock) return;
     const a = dock.querySelector('[data-a="acct"] .td-ic'), r = $('#rrAccount'); if (a && r && a.innerHTML !== r.innerHTML) a.innerHTML = r.innerHTML;
     const t = dock.querySelector('[data-a="theme"] .td-ic'), ts = svgOf('#rrTheme'); if (t && ts && t.innerHTML !== ts) t.innerHTML = ts;
-    const al = dock.querySelector('[data-a="acct"] .td-lb'); if (al && r) al.textContent = r.dataset.tip === 'Iniciar sesión' ? 'Entrar' : 'Cuenta';
+    const al = dock.querySelector('[data-a="acct"]'); if (al && r) al.setAttribute('aria-label', r.dataset.tip === 'Iniciar sesión' ? 'Entrar' : 'Cuenta');
   }
-  /* La burbuja va a la sección abierta. El ancho final de cada botón se calcula antes de animar (icono + nombre solo en el activo),
-     así la burbuja y el nombre crecen juntos, en el mismo tiempo, sin saltos. */
+  /* La burbuja va a la sección abierta: se coloca en su lugar final y solo se anima `transform` desde donde estaba (si iba a medias, sigue desde ahí). */
   function mark(view, instant) {
-    if (!dock) return; cur = view; const key = SUB[view] || view;
-    const btns = [...dock.querySelectorAll('.td-btn')], act = btns.find(b => b.dataset.v === key) || null;
-    const prev = btns.find(b => b.classList.contains('on')), bg = dock.querySelector('.td-bg'), lb = el => el.querySelector('.td-lb'), anim = !instant && act && prev && prev !== act && bub.style.opacity === '1' && typeof bub.animate === 'function' && !reduce();
-    glide(anim, bub, bg, [...btns, ...dock.querySelectorAll('.td-sep')], act, lb, () => { btns.forEach(b => b.classList.toggle('on', b === act)); if (act) placeBub(dock, bub, btns, act, el => el.querySelector('.td-ic'), lb, true); else bub.style.opacity = '0'; });
+    if (!dock) return; cur = view; const key = SUB[view] || view, btns = [...dock.querySelectorAll('.td-btn')], act = btns.find(b => b.dataset.v === key) || null, y = act && act.offsetTop;
+    const anim = !instant && act && bub.style.opacity === '1' && typeof bub.animate === 'function' && !reduce(), y0 = anim ? new DOMMatrix(getComputedStyle(bub).transform).m42 : 0;
+    btns.forEach(b => { b.classList.toggle('on', b === act); if (b === act) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (!act) { bub.style.opacity = '0'; return; }
+    if (instant && bub.style.transform === `translateY(${y}px)`) return; bub.getAnimations && bub.getAnimations().forEach(a => a.cancel());
+    bub.style.opacity = '1'; bub.style.transform = `translateY(${y}px)`; if (anim && Math.abs(y0 - y) > .5) bub.animate([{transform: `translateY(${y0}px)`}, {transform: `translateY(${y}px)`}], {duration: DUR, easing: EASE});
   }
   document.addEventListener('vx:view', e => mark(e.detail, false));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(build, 0)); else setTimeout(build, 0);
-  /* Celular y tablet: `set` deja todo en su lugar final al instante y aquí solo se anima transform/opacity desde donde estaba (si iba a medias, sigue desde ahí).
-     `bg`: el cristal del dock de la tablet, que cambia de ancho con el nombre de la sección. */
-  function glide(anim, bub, bg, items, act, lbOf, set) {
-    let first = null; const wide = [bub, bg].filter(Boolean);
+  /* Celular: `set` deja todo en su lugar final al instante y aquí solo se anima transform/opacity desde donde estaba (si iba a medias, sigue desde ahí). */
+  function glide(anim, bub, items, act, lbOf, set) {
+    let first = null; const wide = [bub];
     if (anim) { first = new Map(items.map(x => [x, x.getBoundingClientRect().left])); wide.forEach(x => first.set(x, x.getBoundingClientRect())); [...wide, ...items, ...items.map(lbOf)].forEach(el => { if (el && el.getAnimations) el.getAnimations().forEach(an => an.cancel()); }); }
     set(); if (!anim) return;
     const o = {duration: DUR, easing: EASE}, mv = items.map(x => [x, first.get(x) - x.getBoundingClientRect().left]), wd = wide.map(x => [x, first.get(x), x.getBoundingClientRect()]); // primero se mide todo y luego se anima
