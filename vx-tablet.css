@@ -1,5 +1,5 @@
 /* VORTEX · Tablet (html.vx-tab, lo marca un script en index.html)
-   Estructura del celular (gráfico primero, barra de navegación abajo) a TAMAÑO REAL, con medidas pensadas para pantalla grande,
+   Estructura del celular (gráfico primero) a TAMAÑO REAL, con la barra de secciones a la derecha, con medidas pensadas para pantalla grande,
    y con opciones que en el celular no salen (Nova Bot Lab y Radar). */
 .bottom-nav .tab-only{display:none}
 html.vx-tab .bottom-nav .tab-only{display:flex}
@@ -7,36 +7,42 @@ html.vx-tab #app{max-width:none!important;margin:0!important;border-left:0!impor
 html.vx-tab #botLabView.active,html.vx-tab #mapView.active{display:block!important;grid-area:auto}
 html.vx-tab #blSettingRow{display:flex!important}
 
-/* ── Dock de la tablet (tab-dock.js): mismo orden que la barra derecha de la PC, con divisiones y una burbuja de cristal que se desliza
-      hasta la sección abierta mostrando su icono y su nombre ── */
-html.vx-tab .bottom-nav{display:none!important}
+/* ── Barra de secciones de la tablet (tab-dock.js): vertical a la derecha, como en la PC, con botones del tamaño del dedo. Antes era un dock abajo y
+      dejaba una franja negra de lado a lado; así el gráfico y las secciones usan todo el alto. La burbuja se desliza hasta la sección abierta ── */
+html.vx-tab{--rail-w:calc(56px + env(safe-area-inset-right,0px))}
+html.vx-tab body:is(.pane,:not(.pane)) #app>.bottom-nav{display:none!important}
 #tabDock{display:none}
-html.vx-tab #tabDock{position:relative;display:flex;align-items:center;gap:2px;flex:none;align-self:center;max-width:calc(100% - 20px);margin:0 auto calc(8px + env(safe-area-inset-bottom));
-  padding:6px;z-index:6}
-/* el cristal va en su propia pieza para poder estirarla con la tarjeta gráfica; sin desenfoque: detrás del dock no hay nada, solo el fondo liso */
-html.vx-tab #tabDock .td-bg{position:absolute;inset:0;border-radius:22px;border:1px solid rgba(255,255,255,.09);background:rgba(10,13,22,.7);box-shadow:0 18px 44px -14px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.05);pointer-events:none}
-html.vx-tab #tabDock .td-bub{position:absolute;left:0;top:6px;height:calc(100% - 12px);width:0;border-radius:17px;pointer-events:none;opacity:0;
+html.vx-tab body:not(.pane) #app{display:flex!important;flex-direction:column;padding-right:var(--rail-w);padding-bottom:calc(env(safe-area-inset-bottom,0px)*.5)}
+html.vx-tab body:not(.pane) #tabDock{--tb:44px;position:absolute;top:0;right:0;bottom:0;z-index:6;width:var(--rail-w);display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:calc(8px + env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) calc(8px + env(safe-area-inset-bottom,0px)) 0;border-left:1px solid var(--line);background:var(--bg);overflow:hidden auto;scrollbar-width:none}
+html.vx-tab #tabDock::-webkit-scrollbar{display:none}
+@media(max-height:710px){html.vx-tab body:not(.pane) #tabDock{--tb:38px;gap:2px}}
+@media(max-height:600px){html.vx-tab body:not(.pane) #tabDock{--tb:33px;gap:1px;padding-top:4px;padding-bottom:4px}}
+html.vx-tab #tabDock .td-bub{position:absolute;left:calc((56px - var(--tb))/2 - 1px);top:0;width:var(--tb);height:var(--tb);border-radius:14px;pointer-events:none;opacity:0;
   background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,#8b6bff 26%,transparent));
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent),0 6px 22px -6px color-mix(in srgb,var(--accent) 70%,transparent);
-  transform-origin:0 50%;transition:opacity .2s} /* se mueve con transform, no animando el ancho: ver glide en tab-dock.js */
-html.vx-tab #tabDock .td-bg{transform-origin:0 50%}
-html.vx-tab #tabDock .td-btn{position:relative;z-index:1;display:flex;align-items:center;height:44px;padding:0 11px;border:0;border-radius:16px;background:transparent;color:var(--muted);cursor:pointer;
-  -webkit-tap-highlight-color:transparent;transition:color .3s}
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent);transition:opacity .2s} /* se mueve con transform: ver mark en tab-dock.js */
+html.vx-tab #tabDock .td-btn{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:var(--tb);height:var(--tb);padding:0;border:0;border-radius:14px;background:transparent;color:var(--muted);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:color .3s}
 html.vx-tab #tabDock .td-btn[hidden]{display:none}
-html.vx-tab #tabDock .td-ic{display:grid;place-items:center;width:20px;height:20px;flex:none;transition:transform .35s cubic-bezier(.34,1.5,.5,1)}
-html.vx-tab #tabDock .td-ic svg{width:20px;height:20px}
-html.vx-tab #tabDock .td-ic img{width:22px;height:22px;border-radius:50%;object-fit:cover}
-html.vx-tab #tabDock .td-lb{display:block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:12.5px;font-weight:650;letter-spacing:.1px}
+html.vx-tab #tabDock .td-ic{display:grid;place-items:center;width:22px;height:22px}
+html.vx-tab #tabDock .td-ic svg{width:22px;height:22px}
+html.vx-tab #tabDock .td-ic img{width:25px;height:25px;border-radius:50%;object-fit:cover}
 html.vx-tab #tabDock .td-btn.on{color:#fff}
-html.vx-tab #tabDock .td-btn.on .td-lb{max-width:120px;margin-left:6px;opacity:1}
-html.vx-tab #tabDock .td-btn.on .td-ic{transform:scale(1.06)}
 html.vx-tab #tabDock .td-btn.td-tap .td-ic{animation:tdTap .38s cubic-bezier(.34,1.5,.5,1)}
 @keyframes tdTap{40%{transform:scale(.82)}100%{transform:scale(1)}}
-html.vx-tab #tabDock .td-sep{flex:none;width:1px;height:24px;margin:0 6px;background:linear-gradient(transparent,rgba(255,255,255,.2),transparent)}
+html.vx-tab #tabDock .td-sep{flex:none;width:24px;height:1px;margin:4px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent)}
+html.vx-tab #tabDock .td-end{margin-top:auto}
 html.vx-tab #tabDock .td-dev .td-ic{color:#c9b8ff}
-html.vx-tab.light #tabDock .td-bg,html.vx-tab body.light #tabDock .td-bg{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.08)}
 html.vx-tab body.light #tabDock .td-btn.on{color:#0d1424}
-html.vx-tab body.light #tabDock .td-sep{background:linear-gradient(transparent,rgba(0,0,0,.18),transparent)}
+html.vx-tab body.light #tabDock .td-sep{background:linear-gradient(90deg,transparent,rgba(0,0,0,.18),transparent)}
+:root.vx-tab.vx-space body:not(.pane) #tabDock{background:transparent;border-left-color:var(--s-line)}
+:root.vx-tab.vx-min body:not(.pane) #tabDock .td-bub{background:var(--m-fill);box-shadow:none}
+:root.vx-tab.vx-min body:not(.pane) #tabDock .td-btn.on{color:var(--m-text)}
+/* lo que flotaba arriba del dock de abajo baja a la orilla y respeta la barra */
+html.vx-tab body:not(.pane) #toast{bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+html.vx-tab body .gz-dock.gz-sheet{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:16px;right:calc(var(--rail-w) + 16px)}
+html.vx-tab body .tr-panel{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:12px;right:calc(var(--rail-w) + 12px)}
+html.vx-tab body .pv-banner{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 html.vx-tab #devView.active{display:block!important}
 @media (prefers-reduced-motion:reduce){html.vx-tab #tabDock *{transition:none!important;animation:none!important}}
 
@@ -58,14 +64,14 @@ html.vx-tab #splitT:is(.sel,.drag)::after{opacity:1}
 html.vx-tab body.side-mo #splitT:not(.drag){visibility:hidden}
 @keyframes vxTabCol{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html.vx-tab body.tab-split main>.view.active{animation:none}}
-html.vx-tab #tabDock .td-ic svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html.vx-tab #tabDock .td-ic svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 html.vx-tab #tabDock .td-dev .td-ic svg{stroke:#d9ccff}
 html.vx-tab main{flex:1 1 0!important;height:auto!important;min-height:0!important}
-/* el dock no tapa nada: el contenido termina justo arriba de él (en el celular la barra flota encima del contenido) */
+/* la barra va a un lado: el contenido llega hasta abajo (en el celular la barra flota encima del contenido) */
 html.vx-tab body main{margin-bottom:0!important}
 html.vx-tab body:not(.pane) main>.view{height:100%!important}
 html.vx-tab body :is(#watchView,#newsView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView){padding-bottom:24px!important}
-/* arriba solo queda el logo y la campana: cuenta, tema y ajustes ya están en el dock */
+/* arriba solo queda el logo y la campana: cuenta, tema y ajustes ya están en la barra */
 html.vx-tab .topbar :is(#accountBtn,#settingsBtn,#themeBtn){display:none!important}
 html.vx-tab .topbar{min-height:54px}
 
