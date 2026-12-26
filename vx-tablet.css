@@ -46,6 +46,9 @@ html.vx-tab body .pv-banner{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 html.vx-tab #devView.active{display:block!important}
 @media (prefers-reduced-motion:reduce){html.vx-tab #tabDock *{transition:none!important;animation:none!important}}
 
+/* ventanas que suben (Indicadores, Pine, Dibujar): centradas; las que tienen un ancho propio quedaban pegadas a la izquierda */
+html.vx-tab .sheet{margin-left:auto;margin-right:auto}
+
 /* ── Contenido de las pestañas: ancho cómodo y centrado (no estirado a toda la pantalla) ── */
 html.vx-tab body:not(.tab-split) :is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#discordView,#botLabView,#devView).active>*{max-width:760px;margin-left:auto;margin-right:auto}
 html.vx-tab .topbar{padding-left:max(18px,calc((100% - 1100px)/2));padding-right:max(18px,calc((100% - 1100px)/2))}
