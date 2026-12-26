@@ -12,28 +12,29 @@ html.vx-tab #blSettingRow{display:flex!important}
 html.vx-tab .bottom-nav{display:none!important}
 #tabDock{display:none}
 html.vx-tab #tabDock{position:relative;display:flex;align-items:center;gap:2px;flex:none;align-self:center;max-width:calc(100% - 20px);margin:0 auto calc(8px + env(safe-area-inset-bottom));
-  padding:5px;border-radius:22px;border:1px solid rgba(255,255,255,.09);background:rgba(10,13,22,.7);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);
-  box-shadow:0 18px 44px -14px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.05);z-index:6}
-html.vx-tab #tabDock .td-bub{position:absolute;left:0;top:5px;height:calc(100% - 10px);width:0;border-radius:17px;pointer-events:none;opacity:0;
+  padding:6px;z-index:6}
+/* el cristal va en su propia pieza para poder estirarla con la tarjeta gráfica; sin desenfoque: detrás del dock no hay nada, solo el fondo liso */
+html.vx-tab #tabDock .td-bg{position:absolute;inset:0;border-radius:22px;border:1px solid rgba(255,255,255,.09);background:rgba(10,13,22,.7);box-shadow:0 18px 44px -14px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.05);pointer-events:none}
+html.vx-tab #tabDock .td-bub{position:absolute;left:0;top:6px;height:calc(100% - 12px);width:0;border-radius:17px;pointer-events:none;opacity:0;
   background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,#8b6bff 26%,transparent));
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent),0 6px 22px -6px color-mix(in srgb,var(--accent) 70%,transparent);
-  transition:transform .46s cubic-bezier(.32,1.25,.5,1),width .46s cubic-bezier(.32,1.25,.5,1),opacity .2s}
+  transform-origin:0 50%;transition:opacity .2s} /* se mueve con transform, no animando el ancho: ver glide en tab-dock.js */
+html.vx-tab #tabDock .td-bg{transform-origin:0 50%}
 html.vx-tab #tabDock .td-btn{position:relative;z-index:1;display:flex;align-items:center;height:44px;padding:0 11px;border:0;border-radius:16px;background:transparent;color:var(--muted);cursor:pointer;
   -webkit-tap-highlight-color:transparent;transition:color .3s}
 html.vx-tab #tabDock .td-btn[hidden]{display:none}
 html.vx-tab #tabDock .td-ic{display:grid;place-items:center;width:20px;height:20px;flex:none;transition:transform .35s cubic-bezier(.34,1.5,.5,1)}
 html.vx-tab #tabDock .td-ic svg{width:20px;height:20px}
 html.vx-tab #tabDock .td-ic img{width:22px;height:22px;border-radius:50%;object-fit:cover}
-html.vx-tab #tabDock .td-lb{display:block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:12.5px;font-weight:650;letter-spacing:.1px;
-  transition:max-width .46s cubic-bezier(.32,1.25,.5,1),margin-left .46s cubic-bezier(.32,1.25,.5,1),opacity .28s}
+html.vx-tab #tabDock .td-lb{display:block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:12.5px;font-weight:650;letter-spacing:.1px}
 html.vx-tab #tabDock .td-btn.on{color:#fff}
-html.vx-tab #tabDock .td-btn.on .td-lb{max-width:120px;margin-left:6px;opacity:1;transition-delay:0s,0s,.08s}
+html.vx-tab #tabDock .td-btn.on .td-lb{max-width:120px;margin-left:6px;opacity:1}
 html.vx-tab #tabDock .td-btn.on .td-ic{transform:scale(1.06)}
 html.vx-tab #tabDock .td-btn.td-tap .td-ic{animation:tdTap .38s cubic-bezier(.34,1.5,.5,1)}
 @keyframes tdTap{40%{transform:scale(.82)}100%{transform:scale(1)}}
 html.vx-tab #tabDock .td-sep{flex:none;width:1px;height:24px;margin:0 6px;background:linear-gradient(transparent,rgba(255,255,255,.2),transparent)}
 html.vx-tab #tabDock .td-dev .td-ic{color:#c9b8ff}
-html.vx-tab.light #tabDock,html.vx-tab body.light #tabDock{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.08)}
+html.vx-tab.light #tabDock .td-bg,html.vx-tab body.light #tabDock .td-bg{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.08)}
 html.vx-tab body.light #tabDock .td-btn.on{color:#0d1424}
 html.vx-tab body.light #tabDock .td-sep{background:linear-gradient(transparent,rgba(0,0,0,.18),transparent)}
 html.vx-tab #devView.active{display:block!important}
@@ -44,12 +45,17 @@ html.vx-tab body:not(.tab-split) :is(#watchView,#newsView,#aiView,#settingsView,
 html.vx-tab .topbar{padding-left:max(18px,calc((100% - 1100px)/2));padding-right:max(18px,calc((100% - 1100px)/2))}
 
 /* ── Tablet en horizontal: pantalla dividida. El gráfico siempre a la vista y la pestaña elegida en una columna a la derecha ── */
-html.vx-tab body.tab-split main{display:grid!important;grid-template-columns:minmax(0,1fr) min(380px,34vw);grid-template-rows:minmax(0,1fr);min-height:0}
+html.vx-tab body.tab-split main{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(280px,var(--tab-w,min(380px,34vw)),55vw);grid-template-rows:minmax(0,1fr);min-height:0}
 html.vx-tab body.tab-split #chartView{display:flex!important;flex-direction:column;grid-column:1;grid-row:1;height:100%;min-height:0}
 html.vx-tab body.tab-split main>.view:is(.active,.tab-bye):not(#chartView){display:block!important;grid-column:2;grid-row:1;overflow-y:auto;min-height:0;border-left:1px solid rgba(255,255,255,.07);
   background:color-mix(in srgb,var(--bg) 94%,#fff 6%);animation:vxTabCol .3s cubic-bezier(.2,.8,.2,1)}
 html.vx-tab body.tab-split main>#mapView:is(.active,.tab-bye){display:flex!important;flex-direction:column}
 html.vx-tab body.tab-split .topbar{display:none!important}
+/* borde de la columna: se toca para seleccionarlo y se arrastra (sideScrub en app.js). No lleva marca: solo una línea azul cuando está seleccionado */
+html.vx-tab body.tab-split #splitT{display:block;position:absolute;top:0;bottom:0;right:calc(clamp(280px,var(--tab-w,min(380px,34vw)),55vw) - 15px);width:22px;z-index:6;cursor:col-resize;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html.vx-tab #splitT::after{content:'';position:absolute;left:6px;top:0;bottom:0;width:2px;background:var(--accent);opacity:0;transition:opacity .18s}
+html.vx-tab #splitT:is(.sel,.drag)::after{opacity:1}
+html.vx-tab body.side-mo #splitT:not(.drag){visibility:hidden}
 @keyframes vxTabCol{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html.vx-tab body.tab-split main>.view.active{animation:none}}
 html.vx-tab #tabDock .td-ic svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -89,3 +95,6 @@ html.vx-tab .topbar{min-height:54px}
   html:not(.vx-tab) body.light .bottom-nav.vx-dock button.on{color:#0d1424!important}
 }
 @media (prefers-reduced-motion:reduce){.bottom-nav.vx-dock *{transition:none!important}}
+
+/* Fluidez en tablet: estos botones van sobre un fondo liso (el panel o la propia cápsula), ahí el desenfoque no se ve y sí cuesta en cada cuadro del gráfico */
+:root:root.vx-tab body :is(.pill-bar .chart-toolbar button,#wlListsBtn,#addSection,#addAsset){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
