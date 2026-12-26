@@ -26,12 +26,13 @@
   async function poll() {
     if (busy || document.hidden || !(ui.open || ui.overlay)) return; const T = target();
     if (!T) { book = null; err = 'Este activo no tiene libro de órdenes en Binance.'; renderPanel(); return; }
-    busy = true;
+    busy = true; const S0 = H.sym();
     try {
-      const d = await get(T.url); const bids = (d.bids || []).map(x => [+x[0], +x[1]]), asks = (d.asks || []).map(x => [+x[0], +x[1]]);
+      const d = await get(T.url); if (H.sym() !== S0) { busy = false; poll(); return; } // cambió la moneda mientras llegaba: esto es de la anterior
+      const bids = (d.bids || []).map(x => [+x[0], +x[1]]), asks = (d.asks || []).map(x => [+x[0], +x[1]]);
       if (!bids.length || !asks.length) throw new Error('vacío');
       book = {bids, asks, sym: T.s, label: T.label, at: Date.now()}; bookSym = H.sym(); err = ''; lastOk = Date.now();
-    } catch (e) { err = /HTTP 400/.test(e.message) ? 'Este activo no tiene libro de órdenes en Binance.' : 'No se pudo leer el libro ahora; reintentando…'; if (/HTTP 400/.test(e.message)) book = null; }
+    } catch (e) { if (H.sym() !== S0) { busy = false; poll(); return; } err = /HTTP 400/.test(e.message) ? 'Este activo no tiene libro de órdenes en Binance.' : 'No se pudo leer el libro ahora; reintentando…'; if (/HTTP 400/.test(e.message)) book = null; }
     busy = false; if (overlayOn()) H.render(); renderPanel();
   }
   function schedule() { clearInterval(timer); timer = setInterval(poll, 2500); poll(); }
