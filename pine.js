@@ -7,8 +7,13 @@
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api; else root.CCTPine = api;
   if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && self instanceof WorkerGlobalScope) {
+    const fed = new Map(); // velas que ya llegaron: la app manda solo lo que cambió (pineFeed en app.js)
     self.onmessage = e => { // protocolo del Worker: {id, code, candles, opts} → {id, result}
       const m = e.data || {};
+      if (m.feed) { // las mismas altas y bajas que hace la app, en el mismo orden
+        const got = m.feed.map(f => { const a = f.from ? fed.get(f.k) || [] : []; a.length = f.from; for (const c of f.tail) a.push(c); fed.delete(f.k); fed.set(f.k, a); while (fed.size > m.max) fed.delete(fed.keys().next().value); return a; });
+        m.candles = got[0]; if (m.sec) { m.opts.sec = {}; m.sec.forEach((k, i) => { m.opts.sec[k] = got[i + 1]; }); }
+      }
       if (/^\/\/@vlib\s/.test(m.code || '')) { // indicador de la librería abierta (oss/lib): su módulo se descarga y corre aquí mismo, con el mismo formato de resultado
         import(new URL('oss/lib/run.js', self.location.href).href).then(R => R.run(m.code, m.candles, m.opts || {})).catch(err => ({ok: false, error: {msg: String(err && err.message || err), line: 0}})).then(result => self.postMessage({id: m.id, result}));
         return;

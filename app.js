@@ -1685,13 +1685,12 @@ function updateChartHeader() {
   { const ci = $('#coinIcon'), sb = baseOnly(state.symbol), key = state.symbol; if (ci.dataset.k !== key) { ci.dataset.k = key; ci.classList.remove('has-img'); ci.className = ci.className.replace(/ ?\btrad(-\w+)?\b/g, '') + (isTrad(key) ? ' trad trad-' + CCTTrad.info(symOf(key)).cat : ''); ci.innerHTML = esc(meta(state.symbol)[1]) + (sb.endsWith('.D') || srcOf(state.symbol) === 'dom' || isTrad(key) ? '' : coinImg(sb)); } }
   paintWlFab();
   paintChartEx();
-  $('#coinTitle').textContent = pairLbl(state.symbol).replace('/', ' / '); { const sl = $('#srcLabel'); if (sl) sl.textContent = (SOURCES[dataSrc || srcOf(state.symbol)] || 'Binance Spot').toUpperCase() + ' ▾'; }
-  $('#chartLabel').textContent = isTrad(state.symbol) ? base(state.symbol) : symOf(state.symbol);
-  $('#intervalLabel').textContent = state.interval;
-  $('#lastPrice').textContent = fmt(last);
-  $('#dayChange').textContent = pct(ch);
-  $('#dayChange').className = ch >= 0 ? 'positive' : 'negative';
-  if (typeof scheduleRender === 'function') scheduleRender();
+  setTxt($('#coinTitle'), pairLbl(state.symbol).replace('/', ' / ')); { const sl = $('#srcLabel'); if (sl) setTxt(sl, (SOURCES[dataSrc || srcOf(state.symbol)] || 'Binance Spot').toUpperCase() + ' ▾'); } // setTxt: solo toca la página si el texto cambió
+  setTxt($('#chartLabel'), isTrad(state.symbol) ? base(state.symbol) : symOf(state.symbol));
+  setTxt($('#intervalLabel'), state.interval);
+  setTxt($('#lastPrice'), fmt(last));
+  { const e = $('#dayChange'), c = ch >= 0 ? 'positive' : 'negative'; setTxt(e, pct(ch)); if (e.className !== c) e.className = c; }
+  if (typeof scheduleRender === 'function') { const k = state.symbol + '|' + state.interval + '|' + dataSrc, same = updateChartHeader.k === k; updateChartHeader.k = k; scheduleRender(same); } // mismo gráfico: solo cambió el precio
 }
 /* Velas desde Binance o Bybit Spot (para que el perfil de volumen y el POC coincidan con TradingView/Bybit). Si Bybit falla o no lista el par, se usa Binance. */
 const BYBIT = 'https://api.bybit.com/v5/market', BY_IV = {'1m':'1','5m':'5','15m':'15','30m':'30','1h':'60','4h':'240','1d':'D','1w':'W','1M':'M'};
@@ -1978,7 +1977,7 @@ function liveGlideStart(k, last) {
   const step = () => { if (liveGlide !== L) return; const now = L.at = performance.now(), n = candles.length; if (!n || candles[n - 1].t !== L.t) { liveGlide = null; return; }
     const p = Math.max(0, Math.min(1, (now - L.t0) / D)), e = 1 - Math.pow(1 - p, 3); // nunca negativo: en equipos lentos «now» puede ser anterior a t0 y el precio se disparaba
     if (p >= 1) { candles[n - 1] = L.k; liveGlide = null; recalcSoon(); try { updateChartHeader(); } catch {} } else { candles[n - 1] = {...L.k, c: L.from + (L.to - L.from) * e}; L.raf = requestAnimationFrame(step); }
-    if (uiBusy()) scheduleRender(); else render(); };
+    if (uiBusy()) scheduleRender(true); else render(true); };
   L.raf = requestAnimationFrame(step); return true;
 }
 function applyKline(k) {
@@ -1990,7 +1989,7 @@ function applyKline(k) {
   else if (k.t > last.t) { liveGlideStop(); candles.push(k); if (pan > 0) pan += 1; isNew = true; }
   else return;
   recalcSoon(isNew); updateChartHeader(); if (wlLive && !wsAlt && (dataSrc || 'binance') === srcOf(state.symbol)) wlLive.tick(state.symbol, k.c); checkAlerts(state.symbol, k.c); if (window.CCTSim) CCTSim.tick(state.symbol, k.c); smartTick(isNew);
-  if (chartOn()) scheduleRender();
+  if (chartOn()) scheduleRender(true);
 }
 /* Celular: al mandar la app a segundo plano el sistema congela o corta el socket. Antes, el aviso «Sin conexión · reintentando» se armaba
    mientras la app estaba escondida y aparecía de golpe al volver, y la reconexión esperaba a que bajaran las velas. Ahora: en segundo plano
@@ -2135,6 +2134,7 @@ function rsi(xs, n = 14) {
   return out;
 }
 function recalc() {
+  indVer++;
   const c = candles.map(x => x.c), n = c.length, bl = sp('bollinger', 'len'), bm = sp('bollinger', 'mult'), m = sma(c, bl);
   const up = Array(n).fill(null), lo = Array(n).fill(null);
   for (let i = bl - 1; i < n; i++) { let s = 0; for (let j = i - bl + 1; j <= i; j++) { const d = c[j] - m[i]; s += d * d; } const sd = Math.sqrt(s / bl); up[i] = m[i] + bm * sd; lo[i] = m[i] - bm * sd; }
@@ -2159,6 +2159,7 @@ function liqCalc(T, iv) {
 }
 const PANELS = ['macd', 'stoch', 'atr', 'obv', 'adx', 'cci', 'willr', 'mfi', 'roc', 'stochrsi', 'ao', 'cmf', 'oi', 'funding', 'lsr', 'taker'];
 function calcExtra() { // indicadores de la fase 2: solo se calculan los activados
+  indVer++;
   const I = state.indicators, T = window.CCTIndicators, n = candles.length;
   if (!T || !n) return;
   const c = candles.map(x => x.c), iv = IV_MS[state.interval];
@@ -2277,6 +2278,7 @@ function openNovaDialog() {
   s0 => { state.indicators = s0.ind; state.novaParams = s0.np; state.novaSaved = s0.ns; renderIndicators(); countIndicators(); calcNova(); calcExtra(); scheduleRender(); }));
 }
 function calcNova() {
+  indVer++;
   const I = state.indicators;
   if (!window.NovaNexus || !candles.length || !(I.nnIa || I.nnEma || I.nnTp || I.nnRules || I.nnSmc || I.nnOb)) { ind.nn = null; return; }
   const NP = novaP;
@@ -4265,9 +4267,29 @@ function inertia(v) { // v en velas/ms; se frena con fricción
 let uiBusyTo = 0, uiDrawT = 0;
 const uiBusy = () => performance.now() < uiBusyTo && !gest && !pinch, uiHold = ms => { uiBusyTo = Math.max(uiBusyTo, performance.now() + ms); };
 document.addEventListener('scroll', e => { const t = e.target; if (t && t.nodeType === 1 && !(t.closest && t.closest('#chartArea'))) uiHold(160); }, {capture: true, passive: true});
-function scheduleRender() {
-  if (uiBusy()) { if (!uiDrawT && !raf) uiDrawT = setTimeout(() => { uiDrawT = 0; if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }, 200); return; }
-  if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); });
+function scheduleRender(lt) { // lt === true: solo se movió el cursor o el precio en vivo (basta con el cuadro ligero, ver LY)
+  if (lt !== true) rafFull = true;
+  if (uiBusy()) { if (!uiDrawT && !raf) uiDrawT = setTimeout(() => { uiDrawT = 0; if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); }); }, 200); return; }
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); });
+}
+/* Capas del gráfico (LY): con 20 indicadores, volver a trazarlos todos en cada cuadro trababa la app entera. Con el gráfico quieto, el dibujo completo
+   se guarda en 3 lienzos: 0 = fondo e indicadores detrás de las velas · 1 = lo que va encima · 2 = leyenda y paneles. Mientras solo se mueven el precio
+   o el cursor se pegan esos lienzos y se trazan nada más las velas, la etiqueta del precio y la cruz (f1, f2 y f3): cuesta lo mismo con 1 que con 40 indicadores.
+   Cualquier otro cambio (datos nuevos, ajustes, mover, zoom…) llama a render() y se dibuja completo. Una pieza que cambie con cada precio o con el cursor va en f1, f2 o f3. */
+let rafFull = false, indVer = 0;
+const LY = {ok: false, light: false, cv: []}, LY_P = ['font', 'textAlign', 'textBaseline', 'lineWidth', 'lineJoin', 'lineCap', 'fillStyle', 'strokeStyle', 'globalAlpha'];
+const lyState = c => { const o = {d: c.getLineDash()}; for (const k of LY_P) o[k] = c[k]; return o; }, lyPut = (c, o) => { for (const k of LY_P) c[k] = o[k]; c.setLineDash(o.d); };
+function lyCtx(i, main) { let c = LY.cv[i]; if (!c) c = LY.cv[i] = document.createElement('canvas'); const x = c.getContext('2d'), m = main.canvas; if (c.width !== m.width || c.height !== m.height) { c.width = m.width; c.height = m.height; } else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); } x.setTransform(DPX, 0, 0, DPY, 0, 0); return x; }
+function lyBlit(i) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(LY.cv[i], 0, 0); g.restore(); }
+const lyIdle = () => !(gest && gest.mode !== 'cross') && !pinch && !glideRaf && !inertiaRaf && !SG.on && !RP.on() && !histFx && !drawTool && !pending && !pending2 && !preview && !multi.length && !brushLive && !GHOST.length && !trDrag && !alDrag;
+const lyFree = () => { LY.ok = false; for (const c of LY.cv) c.width = c.height = 0; LY.cv = []; };
+document.addEventListener('visibilitychange', () => { if (document.hidden) lyFree(); }); // en segundo plano no se guarda memoria de imagen
+function lyDraw() { // cuadro ligero; false = hace falta el dibujo completo
+  const L = LY, n = candles.length, c = candles[n - 1]; if (!L.ok || L.geo !== geo || !n || L.n !== n || L.cs !== candles || L.t !== c.t || L.h !== c.h || L.l !== c.l || L.st !== state || L.iv !== indVer || L.pan !== pan || L.vis !== visible || L.pm !== priceMan || !chartOn() || !lyIdle() || L.css !== cssVars()) return false;
+  const el = L.main.canvas; if (Math.round(el.clientWidth * L.dpr) !== el.width || Math.round(el.clientHeight * L.dpr) !== el.height || Math.min(devicePixelRatio || 1, 3) !== L.dpr) return false;
+  g = L.main; L.light = true; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, el.width, el.height); g.setTransform(DPX, 0, 0, DPY, 0, 0);
+  try { lyBlit(0); lyPut(g, L.s1); L.f1(); lyBlit(1); lyPut(g, L.s2); L.f2(); lyBlit(2); lyPut(g, L.s3); L.f3(); } finally { L.light = false; }
+  return true;
 }
 let g = null, DPX = 1, DPY = 1;
 /* Autoescala suave: al hacer zoom o desplazar, el rango de precios entra y sale de golpe con cada vela y la escala «brincaba» en cada cuadro
@@ -4280,7 +4302,7 @@ function smoothRange(name, mn, mx) {
   const dt = Math.max(1, Math.min(40, now - s.t)); s.t = now; const a = 1 - Math.exp(-dt / (RP.playing() ? 190 : 85)); // en repetición la escala acompaña con más calma
   s.min += (mn - s.min) * a; s.max += (mx - s.max) * a;
   const tol = r0 * .0006;
-  if (Math.abs(s.min - mn) < tol && Math.abs(s.max - mx) < tol) { s.min = mn; s.max = mx; } else scheduleRender();
+  if (Math.abs(s.min - mn) < tol && Math.abs(s.max - mx) < tol) { s.min = mn; s.max = mx; } else { SMR.mov = performance.now(); scheduleRender(LY.light); }
   return [s.min, s.max];
 }
 const autoSmooth = (mn, mx) => smoothRange('price', mn, mx);
@@ -4463,9 +4485,10 @@ function legAt(text, x, y, act, dim) {
 }
 /* Leyenda de indicadores plegable: cerrada solo se ve «N indicadores»; abierta muestra nombres, valores y botones (ocultar, ajustes, eliminar) */
 let legOpen = lsGet('cct_legOpen_v1') === '1', legN = 0;
+let legC = {k: ''}; const legCol = () => { const k = cssVars().k; if (legC.k !== k) { const c = getComputedStyle(document.documentElement); legC = {k, muted: c.getPropertyValue('--muted').trim().toLowerCase(), fg: c.getPropertyValue('--text').trim()}; } return legC; };
 function legLabel(text, x, y, act, dim) {
-  legN++; treeInds.push({text: String(text), act, dim: !!dim}); if (!legOpen || y < 0 || y > g.canvas.clientHeight + 8) return; /* fuera de la vista (p. ej. con un panel expandido): sin fila */ const f = g.font; g.font = LEG_FONT;
-  const css = getComputedStyle(document.documentElement), muted = css.getPropertyValue('--muted').trim().toLowerCase(), fg = css.getPropertyValue('--text').trim();
+  legN++; treeInds.push({text: String(text), act, dim: !!dim}); if (!legOpen || y < 0 || y > CVH + 8) return; /* fuera de la vista (p. ej. con un panel expandido): sin fila */ const f = g.font; g.font = LEG_FONT;
+  const {muted, fg} = legCol();
   if (fg) { // nombres más legibles: activos casi blancos (los que traen su propio color no se tocan) y ocultos atenuados pero claros
     if (dim) { g.fillStyle = muted; g.globalAlpha = .5; }
     else if (String(g.fillStyle).toLowerCase() === muted) g.fillStyle = fg;
@@ -4475,11 +4498,18 @@ function legLabel(text, x, y, act, dim) {
 /* Cristal oscuro (liquid glass) detrás de cada fila de la leyenda abierta: cubre el nombre y sus botones para que no se pierdan con las velas.
    Se hace en el mismo lienzo: se desenfoca lo que hay detrás del recuadro y encima va un velo oscuro con borde fino y brillo arriba. */
 const legW = new Map(), legKey = act => (act.t || '') + ':' + (act.sid || act.key || act.mid || '');
+/* Lo desenfocado se prepara UNA vez por dibujo, a un cuarto de tamaño, y cada fila recorta su pedazo. Antes cada fila desenfocaba el gráfico otra vez:
+   con la lista abierta y 20 indicadores eran 20 desenfoques por cuadro, y eso era lo que más trababa. */
+let legB = null, legBk = 0, legBt = 0;
+function legBlur() {
+  if (legBk) return legBk === 1 ? legB : null; const m = $('#priceCanvas'); if (legB && !lyIdle() && performance.now() - legBt < 140 && legB.width === Math.ceil(m.width / 4)) { legBk = 1; return legB; } /* al mover el gráfico se rehace unas 7 veces por segundo: tan borroso, no se nota */ if (!('filter' in g) || !m || !m.width) { legBk = 2; return null; }
+  try { if (!legB) legB = document.createElement('canvas'); const W = Math.ceil(m.width / 4), H = Math.ceil(m.height / 4); if (legB.width !== W || legB.height !== H) { legB.width = W; legB.height = H; } const x = legB.getContext('2d'); x.clearRect(0, 0, W, H); x.filter = `blur(3px) saturate(1.2)`; x.drawImage(m, 0, 0, m.width / 4, m.height / 4); x.filter = 'none'; legBk = 1; legBt = performance.now(); return legB; } catch (e) { legBk = 2; return null; }
+}
 function legGlass(text, x, y, act) {
   const tw = g.measureText(text).width, bw = legW.get(legKey(act)) || 3 * (legBtnH() + 7), H = legBtnH() + 2, x0 = x - 7, w = tw + 8 + bw + 9, y0 = y - 5 - H / 2, r = H / 2;
-  const cv = g.canvas, k = cv.width / (cv.clientWidth || cv.width) || 1, prev = g.fillStyle, pa = g.globalAlpha;
+  const prev = g.fillStyle, pa = g.globalAlpha;
   g.save(); g.globalAlpha = 1; g.beginPath(); g.roundRect ? g.roundRect(x0, y0, w, H, r) : g.rect(x0, y0, w, H); g.clip();
-  try { if ('filter' in g) { g.filter = 'blur(12px) saturate(1.2)'; const m = 14; g.drawImage(cv, Math.max(0, (x0 - m) * k), Math.max(0, (y0 - m) * k), (w + 2 * m) * k, (H + 2 * m) * k, x0 - m, y0 - m, w + 2 * m, H + 2 * m); g.filter = 'none'; } } catch (e) {}
+  { const b = legBlur(); if (b) g.drawImage(b, 0, 0, b.width * 4 / DPX, b.height * 4 / DPY); }
   g.fillStyle = document.body.classList.contains('light') || document.documentElement.classList.contains('light') ? 'rgba(255,255,255,.62)' : 'rgba(14,18,28,.34)'; g.fillRect(x0, y0, w, H); // velo plano y translúcido (sin reflejo): estilo liquid glass minimalista
   g.restore(); g.save(); g.beginPath(); g.roundRect ? g.roundRect(x0 + .5, y0 + .5, w - 1, H - 1, r) : g.rect(x0 + .5, y0 + .5, w - 1, H - 1); g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 1; g.stroke(); g.restore();
   g.fillStyle = prev; g.globalAlpha = pa;
@@ -4535,7 +4565,7 @@ document.addEventListener('click', e => {
   if (act === 'code') { openCode(t, id); return; }
   if (t === 'pine') {
     const p = state.pine.find(x => x.sid === id); if (!p) return;
-    if (act === 'eye') { if (p.hide) delete p.hide; else p.hide = true; save(); scheduleRender(); }
+    if (act === 'eye') { if (p.hide) { delete p.hide; pineKey = ''; schedulePine(); } else p.hide = true; save(); scheduleRender(); }
     else if (act === 'set') { pineSetSid = id; openPineDialog(id); }
     else if (act === 'del') { state.pine = state.pine.filter(x => x !== p); delete pineRes[p.sid]; save(); renderIndicators(); countIndicators(); scheduleRender(); toast('Quitado del gráfico (sigue en Mis indicadores)'); }
     else if (act === 'move') {
@@ -4563,7 +4593,7 @@ function cssVars() {
   const c = getComputedStyle(document.body), v = n => c.getPropertyValue(n).trim();
   return (cssCache = {k, text: v('--muted'), line: v('--line'), bg: v('--bg'), draw: v('--draw') || '#e9c36e', fg: v('--text'), getPropertyValue: n => c.getPropertyValue(n)});
 }
-function render() { if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo dibujo por cuadro */ let mv = !!(glideRaf || inertiaRaf || RP.moving()); try { mv = mv || !!(gest || pinch); } catch {} if (mv && window.VXTheme && VXTheme.busy) VXTheme.busy(); /* mientras mueves el gráfico, el fondo animado espera */ syncUpDown(); renderCore(); syncLegend(); syncLegToggle(); pmPlace(); RP.onRender(); if (objTreeOn) objTreeSync(); if (candles.length && window.CCT_splashDone) CCT_splashDone(); } // ya hay velas: termina la animación de apertura
+function render(lt) { if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo dibujo por cuadro */ if (lt === true && !rafFull && lyDraw()) return; rafFull = false; let mv = !!(glideRaf || inertiaRaf || RP.moving()); try { mv = mv || !!(gest || pinch); } catch {} if (mv && window.VXTheme && VXTheme.busy) VXTheme.busy(); /* mientras mueves el gráfico, el fondo animado espera */ syncUpDown(); renderCore(); syncLegend(); syncLegToggle(); pmPlace(); RP.onRender(); if (objTreeOn) objTreeSync(); if (candles.length && window.CCT_splashDone) CCT_splashDone(); } // ya hay velas: termina la animación de apertura
 /* Reordenar paneles: mantén pulsado el NOMBRE de un indicador (RSI, MACD, un script en panel…) y arrástralo hacia arriba o abajo; al soltar queda guardado.
    Solo se mueve el nombre/panel elegido; los botones y el resto de la leyenda no cambian. */
 (() => {
@@ -4672,10 +4702,11 @@ function haSeries() { // Heikin Ashi: velas suavizadas; se recalcula solo si cam
   for (let i = 0; i < n; i++) { const d = candles[i], c = (d.o + d.h + d.l + d.c) / 4, o = i ? (po + pc) / 2 : (d.o + d.c) / 2; a[i] = {t: d.t, o, c, h: Math.max(d.h, o, c), l: Math.min(d.l, o, c), v: d.v}; po = o; pc = c; }
   haCache = {n, t: candles[0].t, c: l.c, h: l.h, l: l.l, arr: a}; return a;
 }
+let CVH = 0, aheadMem = null; const aheadC = new WeakMap();
 function renderCore() {
   if (!chartOn()) return; RP.camera();
   const el = $('#priceCanvas'); if (!el.getBoundingClientRect().width) return;
-  const {w, h} = setupCanvas();
+  const {w, h} = setupCanvas(), gM = g; LY.ok = false; CVH = h;
   const css = cssVars(); // colores del tema (en caché: leerlos en cada cuadro forzaba a recalcular los estilos de toda la página)
   const text = css.text, line = css.line, bg = css.bg, drawCol = css.draw, fg = css.fg;
   syncNovaCols(); const CS = cstyle(), up = CS.up, down = CS.down;
@@ -4684,7 +4715,7 @@ function renderCore() {
   const n = candles.length; if (!n) { geo = null; return; }
 
   const pineKeyNow = `${state.symbol}|${state.interval}|${candles[0].t}`;
-  legRows = []; legN = 0; treeInds = [];
+  legRows = []; legN = 0; treeInds = []; legBk = 0;
   const prAll = activePine().filter(p => pineVisibleOn(p, state.interval)).map(p => ({p, r: pineStyled(pineRes[p.sid], p)})).filter(x => x.r && x.r.ok && x.r._key === pineKeyNow), pr = prAll.filter(x => !x.p.hide), pHid = prAll.filter(x => x.p.hide);
   const paneOf = x => x.p.pane || (x.r.meta.overlay ? 'main' : 'bottom'); // dónde se dibuja cada script: sobre el precio, en un panel arriba o en un panel abajo
   /* Al cambiar de moneda/temporalidad el script se recalcula (tarda un poco). Antes su panel (p. ej. el oscilador) desaparecía mientras tanto y volvía a aparecer:
@@ -4737,17 +4768,18 @@ function renderCore() {
   const extraH = hBot.reduce((a, b) => a + b, 0), topH = hTop.reduce((a, b) => a + b, 0); let plotTop = top0 + topH;
   // Espacio a la derecha de la última vela para lo que un script Pine dibuja en barras «futuras» (p. ej. el perfil de volumen del Nova Nexus,
   // que se coloca varias decenas de barras después de la última vela). Se mide con lo que el script realmente genera, así que no se reserva nada si no hay nada ahí.
+  // Cuántas dibuja cada script se mide una vez por resultado, y la memoria se lee del dispositivo una sola vez.
+  const aheadOf = r => { const N = n - 1; let c = aheadC.get(r); if (!c || c.N !== N) { let a = 0, a2 = 0; const f = (v, s2) => { if (Number.isFinite(v) && v > N && v < N + 400) { if (v - N > a) a = v - N; if (s2 && v - N > a2) a2 = v - N; } }; for (const b of r.boxes || []) { f(b.l, 1); f(b.r, 1); } for (const l of r.lines || []) { f(l.x1, 1); f(l.x2, 1); } for (const l of r.labels || []) f(l.x, 1); for (const pl of r.polylines || []) for (const q of pl.pts || []) f(q && q[0]); aheadC.set(r, c = {N, a, a2: Math.round(a2)}); } return c; };
   const aheadBars = (() => {
-    let m = 0; const N = n - 1, f = v => { if (Number.isFinite(v) && v > N && v < N + 400 && v - N > m) m = v - N; };
-    for (const {p, r} of pOver) { const q = window.CCTOrbita ? CCTOrbita.ahead(p, r, w - left - right) : null; if (q != null) { f(N + q); continue; } for (const b of r.boxes || []) { f(b.l); f(b.r); } for (const l of r.lines || []) { f(l.x1); f(l.x2); } for (const l of r.labels || []) f(l.x); for (const pl of r.polylines || []) for (const q of pl.pts || []) f(q && q[0]); }
+    let m = 0; for (const {p, r} of pOver) { const q = window.CCTOrbita ? CCTOrbita.ahead(p, r, w - left - right) : null; m = Math.max(m, q != null ? (q > 0 && q < 400 ? q : 0) : aheadOf(r).a); }
     return m;
   })();
   // Margen estable: guarda cuántas barras «futuras» dibuja cada script y, mientras el script aún se calcula (tarda unos segundos), reserva ese mismo margen
   // para que el gráfico no se encoja de golpe cuando llegue el resultado.
   const aheadEff = RP.on() ? RP.ahead(aheadBars) : (() => {
-    let mem = {}; try { mem = JSON.parse(localStorage.getItem('cct_ahead') || '{}') || {}; } catch {}
-    let m = aheadBars, dirty = false;
-    for (const {p, r} of pOver) { let a = 0; const N = n - 1, f = v => { if (Number.isFinite(v) && v > N && v < N + 400 && v - N > a) a = v - N; }; for (const b of r.boxes || []) { f(b.l); f(b.r); } for (const l of r.lines || []) { f(l.x1); f(l.x2); } for (const l of r.labels || []) f(l.x); a = Math.round(a); if (mem[p.sid] !== a) { mem[p.sid] = a; dirty = true; } }
+    if (!aheadMem) { try { aheadMem = JSON.parse(localStorage.getItem('cct_ahead') || '{}') || {}; } catch { aheadMem = {}; } }
+    const mem = aheadMem; let m = aheadBars, dirty = false;
+    for (const {p, r} of pOver) { const a = aheadOf(r).a2; if (mem[p.sid] !== a) { mem[p.sid] = a; dirty = true; } }
     for (const p of activePine()) if (pineVisibleOn(p, state.interval) && !p.hide && !prAll.some(x => x.p === p) && mem[p.sid] > m) m = mem[p.sid];
     if (dirty) { try { localStorage.setItem('cct_ahead', JSON.stringify(mem)); } catch {} }
     return RP.ahead(m);
@@ -4812,6 +4844,9 @@ function renderCore() {
   panelKeys.forEach((k, i) => grips.push({key: k, y: botY[k], dir: 'up', h: hBot[i]}));
   pTop.forEach((x, i) => grips.push({key: 'pine:' + x.p.sid, y: topY['pine:' + x.p.sid] + hTop[i], dir: 'down', h: hTop[i]}));
   if (PMX) grips.length = 0; // con un panel expandido no se cambian alturas
+  /* Se guardan las capas solo con el gráfico quieto y la escala ya asentada: mientras se mueve, todo va directo al lienzo */
+  const keep = lyIdle() && !(performance.now() - SMR.mov < 30) && (legOpen || activePine().length > 0 || Object.values(state.indicators).filter(Boolean).length > 3), toL = i => { if (!keep) return; const o = lyState(g); g = lyCtx(i, gM); lyPut(g, o); }, toM = i => { if (!keep) return; const o = lyState(g); g = gM; if (!i) g.clearRect(0, 0, w, h); lyBlit(i); lyPut(g, o); };
+  toL(0); if (keep && CS.bg) { g.fillStyle = CS.bg; g.fillRect(0, 0, w, h); }
   // cuadrícula y escala de precios
   g.font = '10px system-ui'; g.textAlign = 'left'; g.lineWidth = 1 / DPY;
   const crispY = v => (Math.round(v * DPY) + .5) / DPY, crispX = v => (Math.round(v * DPX) + .5) / DPX;
@@ -4834,7 +4869,7 @@ function renderCore() {
   }
   g.globalAlpha = 1; g.textAlign = 'left';
 
-  g.save(); g.beginPath(); { const ex = topH ? 0 : CBH; g.rect(left, plotTop - ex, plotW + 2 + (vpOn ? 0 : pineG), plotH + ex); } g.clip(); // sin paneles arriba, las velas también se ven bajo la franja de cristal
+  const clipP = () => { g.save(); g.beginPath(); const ex = topH ? 0 : CBH; g.rect(left, plotTop - ex, plotW + 2 + (vpOn ? 0 : pineG), plotH + ex); g.clip(); }; clipP(); // sin paneles arriba, las velas también se ven bajo la franja de cristal
   // Nova Nexus · EMA Cloud (detrás de las velas)
   if (nn && state.indicators.nnEma) drawNovaCloud(nn, lo, hi, css);
   if (nn && nn.smc && state.indicators.nnOb) drawNovaOB(nn.smc);
@@ -4859,7 +4894,7 @@ function renderCore() {
   if (on('m:keltner') && stdOn('keltner') && ind.keltner && sp('keltner', 'fill') !== '#f5c56800') fillBetween(ind.keltner.up, ind.keltner.lo, lo, hi, sp('keltner', 'fill'), 1);
   if (on('m:ichimoku') && stdOn('ichimoku') && ind.ichimoku) { // nube: verde cuando Senkou A > Senkou B, roja cuando no
     const A = ind.ichimoku.spanA, B = ind.ichimoku.spanB, tU = [], bU = [], tD = [], bD = [];
-    for (let i = 0; i < A.length; i++) { const a = A[i], b = B[i]; if (a == null || b == null) { tU[i] = bU[i] = tD[i] = bD[i] = null; continue; } if (a >= b) { tU[i] = a; bU[i] = b; tD[i] = bD[i] = null; } else { tD[i] = b; bD[i] = a; tU[i] = bU[i] = null; } }
+    for (let i = Math.max(0, lo - 2), e = Math.min(A.length, hi + 2); i < e; i++) { const a = A[i], b = B[i]; if (a == null || b == null) { tU[i] = bU[i] = tD[i] = bD[i] = null; continue; } if (a >= b) { tU[i] = a; bU[i] = b; tD[i] = bD[i] = null; } else { tD[i] = b; bD[i] = a; tU[i] = bU[i] = null; } }
     fillBetween(tU, bU, lo, hi, sp('ichimoku', 'cUp'), 1); fillBetween(tD, bD, lo, hi, sp('ichimoku', 'cDn'), 1);
   }
   let ovK = '';
@@ -4905,10 +4940,10 @@ function renderCore() {
     maxV = smoothRange('vol', 0, maxV)[1]; // la altura de las barras ya no salta cuando entra o sale una vela de mucho volumen
     for (let i = lo; i < hi; i++) { const d = candles[i]; if (!d) continue; g.fillStyle = d.c >= d.o ? (sp('volume', 'up') === '#089981aa' ? up + '55' : sp('volume', 'up')) : (sp('volume', 'down') === '#f23645aa' ? down + '55' : sp('volume', 'down')); const bh = Math.max(1, Math.min(vH * 1.2, d.v / maxV * vH)), x0 = Math.round(X(i) * DPX - CB.bw / 2) / DPX, yb = Math.round(vBot * DPY) / DPY, yt = Math.round((vBot - bh) * DPY) / DPY; g.fillRect(x0, Math.min(yt, yb - 1 / DPY), CB.bw / DPX, Math.max(1 / DPY, yb - yt)); }
   };
-  if (!czFront('m:volume')) zVol();
-  const pineBar = {};
-  for (const {r} of pr) for (const e of r.barcolors) for (const [bar, ci] of e.pts) pineBar[bar + (e.offset || 0)] = r.palette[ci];
-  const ct = state.ctype || 'candles';
+  const pineBar = pineBars(pr), ct = state.ctype || 'candles';
+  g.restore(); toM(0);
+  const f1 = () => { // velas y volumen: se mueven con cada precio
+  clipP(); if (!czFront('m:volume')) zVol();
   if (ct === 'line' || ct === 'area' || ct === 'step') { // líneas de cierre
     const lc = up; g.save(); g.lineWidth = 2; g.lineJoin = 'round'; g.strokeStyle = lc; g.beginPath(); let st0 = false, lx = 0, ly = 0;
     for (let i = lo; i < hi; i++) { const xx = X(i), yy = Y(candles[i].c); if (!st0) { g.moveTo(xx, yy); st0 = true; } else if (ct === 'step') { g.lineTo(xx, ly); g.lineTo(xx, yy); } else g.lineTo(xx, yy); lx = xx; ly = yy; }
@@ -4945,7 +4980,9 @@ function renderCore() {
     g.restore();
     }
   }
-  RP.draw(g, {X, Y, w: barW, up, down});
+  RP.draw(g, {X, Y, w: barW, up, down}); g.restore();
+  }; const s1 = lyState(g); f1();
+  toL(1); clipP();
   if (window.CCTOrbita) CCTOrbita.sync(pOver.filter(x => CCTOrbita.is(x.p)), {right: Math.round(w - left - plotW - (vpOn ? 0 : pineG)), top: Math.round(plotTop), bottom: Math.round(h - plotTop - plotH), ctx: n ? {key: state.symbol, sym: symOf(state.symbol), tf: state.interval, t: candles[n - 1].t, candles} : null, leg: legOpen, unleg: () => { const b = $('#legToggle') || document.querySelector('.leg-toggle'); if (b && legOpen) b.click(); }}); // Órbita y Quásar: su lectura va en un panel aparte, no sobre las velas (orbita.js)
   if (czFront('m:liqmap')) zLiq(); if (czFront('m:vpvr')) zVp(); if (czFront('m:volume')) zVol();
   overLayers(true);
@@ -5069,6 +5106,8 @@ function renderCore() {
     }
     g.restore();
   } }
+  toM(1); const nHit = trHit.length;
+  const f2 = () => { trHit.length = nHit;
   // etiqueta de último precio
   const lastC = candles[n - 1], ly = Y(lastC.c);
   if (ly > plotTop && ly < plotTop + plotH) {
@@ -5087,6 +5126,8 @@ function renderCore() {
   }
   // Gravedad Cero (sim.js): entradas, stops, objetivos, órdenes y marcas de la cuenta simulada; en la repetición, las de esa sesión
   if (window.CCTSim && CCTSim.on() && candles.length) trHit.push(...CCTSim.draw({X, Y, idx: idxOfTime, n, t0: candles[0].t, left, right: w - right, w, top: plotTop, h: plotH, up, down, text, bg, step: geo.step, sty: tlSty, ink: txtOn, drag: trDrag, cross: ptrs.size && cross && !trDrag ? null : cross, desk: isDesktop(), last: lastC.c, light: document.body.classList.contains('light')}));
+  }; const s2 = lyState(g); f2();
+  toL(2);
   if (vpvr) drawVPVRTags(vpvr); // etiquetas de POC / VAH / VAL en la escala de precios
   try { drawSelTags(drawCol); } catch {} // niveles del dibujo seleccionado en la escala de precios
   // leyenda de indicadores
@@ -5165,6 +5206,8 @@ function renderCore() {
   if (state.indicators.nnLiq && ind.liq) drawNovaLiqTable(fg);
   if (nn && state.indicators.nnRules) drawNovaRules();
   if (nn && state.indicators.nnIa && nn.last) drawNovaScore(nn.last);
+  toM(2);
+  const f3 = () => {
   // retícula (mantener pulsado)
   let shown = candles[hi - 1];
   syncCursorMode(CS.cursor);
@@ -5188,6 +5231,15 @@ function renderCore() {
     g.save(); g.font = '11px system-ui, sans-serif'; const tx = 'Cargando historial…', tw = g.measureText(tx).width, x0 = clamp(X(0) - tw - 16, left + 6, Math.max(left + 6, w - right - tw - 20)), y0 = plotTop + plotH / 2;
     g.globalAlpha = .55; g.fillStyle = text; g.fillText(tx, x0, y0); g.restore();
   }
+  }; const s3 = lyState(g); f3();
+  if (keep) { const c = candles[n - 1]; Object.assign(LY, {ok: true, main: gM, geo, n, cs: candles, t: c.t, h: c.h, l: c.l, st: state, iv: indVer, pan, vis: visible, pm: priceMan, css, dpr: Math.min(devicePixelRatio || 1, 3), f1, f2, f3, s1, s2, s3}); }
+}
+/* Color de vela que pone cada script (barcolor): se arma una vez por resultado, no en cada cuadro */
+let pbC = {rs: [], bar: {}};
+function pineBars(pr) {
+  const rs = pr.map(x => x.r).filter(r => r.barcolors.length); if (rs.length === pbC.rs.length && rs.every((r, i) => r === pbC.rs[i])) return pbC.bar;
+  const bar = {}; for (const r of rs) for (const e of r.barcolors) for (const [b, ci] of e.pts) bar[b + (e.offset || 0)] = r.palette[ci];
+  pbC = {rs, bar}; return bar;
 }
 /* ───────── Paneles inferiores: MACD · Estocástico · ATR · OBV ───────── */
 const PANEL_DEF = { // paneles adicionales: etiqueta, series [valores, color], rango fijo, niveles de referencia y si es histograma
@@ -6181,7 +6233,7 @@ area.addEventListener('pointermove', e => {
     if (brushPK) { if (dPaneOf(brushPK)) withPane(brushPK, addPts); } else addPts(); // en un panel: con la escala del panel
     scheduleRender(); return;
   }
-  if (gest.mode === 'cross') { cross = pt; scheduleRender(); }
+  if (gest.mode === 'cross') { cross = pt; scheduleRender(true); }
   else if (gest.mode === 'trmove') { if (!gest.moved) return; trDrag = {id: gest.tr.id, kind: gest.tr.kind, sim: gest.tr.sim, p: clamp(PRICE(pt.y - gest.tr.dy), 1e-12, 1e15)}; scheduleRender(); }
   else if (gest.mode === 'almove') { if (!gest.moved) return; alDrag = {id: gest.al.id, p: clamp(PRICE(pt.y - (gest.snapY || 0)), 1e-12, 1e15)}; gest.al.p = alDrag.p; scheduleRender(); }
   else if (gest.mode === 'dmove') {
@@ -6226,7 +6278,7 @@ function endPointer(e, cancelled) {
   if (!cancelled && e.pointerType !== 'mouse' && gs.mode === 'pending' && !gs.moved && !drawTool && gripTap(local(e))) return; // toque en el borde de un panel: lo selecciona
   if (gs.mode === 'brush') { const live = brushLive, pk = brushPK; brushLive = null; brushPK = null; if (!cancelled) commitBrush(live, pk); scheduleRender(); return; }
   if (cancelled) { cross = null; preview = null; scheduleRender(); return; }
-  if (gs.mode === 'cross') { cross = null; scheduleRender(); return; }
+  if (gs.mode === 'cross') { cross = null; scheduleRender(true); return; }
   if (gs.mode === 'trbtn' && gs.tr.sim) { const q = gs.tr; if (!gs.moved) { const k = 'gz|' + q.id + '|' + q.kind; if (q.act === 'more') trOpen = trOpen === k ? '' : k; else { trOpen = ''; CCTSim.act(q.id, q.kind, q.act); } scheduleRender(); } return; } // simulador
   if (gs.mode === 'trbtn') { const q = gs.tr; if (!gs.moved && window.CCTTrade) { if (q.act === 'more') { const k = q.id + '|' + q.kind; trOpen = trOpen === k ? '' : k; scheduleRender(); return; } trOpen = ''; if (q.act === 'x') CCTTrade.xLine(q.id, q.kind); else if (q.act === 'addtp') CCTTrade.addTpSl(q.id, 'tp'); else if (q.act === 'addsl') CCTTrade.addTpSl(q.id, 'sl'); } return; }
   if (gs.mode === 'trmove') { const d = trDrag; trDrag = null; if (d && d.sim) { if (gs.moved && d.p != null) CCTSim.move(d.id, d.kind, d.p); scheduleRender(); return; } if (gs.moved && d && d.p != null && window.CCTTrade) CCTTrade.moveLine(d.id, d.kind, d.p); else scheduleRender(); return; }
@@ -6353,11 +6405,11 @@ function doPinch() {
 }
 area.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || !geo) return;
-  if (ptrs.has(e.pointerId)) { if (cross && gest && gest.mode !== 'cross') { cross = null; scheduleRender(); } return; }
+  if (ptrs.has(e.pointerId)) { if (cross && gest && gest.mode !== 'cross') { cross = null; scheduleRender(true); } return; }
   cross = local(e); { const ah = !drawTool && alertHit(cross, e), th = !drawTool && window.CCTSim && CCTSim.on() && trHit.filter(q => q.sim), tb = th && th.find(q => !q.line && cross.x >= q.x && cross.x <= q.x + q.w && cross.y >= q.y && cross.y <= q.y + q.h), tl = th && !tb && th.find(q => q.line && Math.abs(q.yy - cross.y) <= 6 && cross.x < geo.w - geo.right), cu = tb ? (tb.act === 'drag' ? 'ns-resize' : tb.act === 'sel' ? '' : 'pointer') : tl ? 'ns-resize' : ah ? (ah.id === selAlertId ? 'ns-resize' : 'pointer') : ''; if (area.style.cursor !== cu) area.style.cursor = cu; }
-  scheduleRender();
+  scheduleRender(true);
 });
-area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size && cross) { cross = null; scheduleRender(); } });
+area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size && cross) { cross = null; scheduleRender(true); } });
 area.addEventListener('wheel', e => { // zoom proporcional al giro: la rueda del ratón da el mismo paso de siempre y el trackpad (muchos pasos pequeños) ya no salta ni se acelera
   e.preventDefault(); cancelAnimationFrame(inertiaRaf); const base = glideT && glideT.visible != null ? glideT.visible : visible;
   const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), f = Math.exp(clamp(px, -240, 240) * (e.ctrlKey ? .01 : .00113)); // ctrlKey = pellizco en el trackpad
@@ -6970,7 +7022,8 @@ document.addEventListener('click', e => {
   if (t.dataset.novaAll !== undefined) { if (t.dataset.novaAll === '1') { for (const k of NN_KEYS) state.indicators[k] = k !== 'nnLiqBars'; } else for (const k of NN_KEYS) state.indicators[k] = false; state.novaSaved = null; novaAfter(); }
 });
 /* ───────── Scripts de Pine en el gráfico (intérprete propio: pine.js; dibujo: pine-draw.js) ───────── */
-const activePine = () => state.pine.filter(p => p.on && scripts.some(s => s.id === p.sid) && !(proSid(p.sid) && !planOk('novaNexus')) && !(PLUS_FREE.some(id => p.sid === 'free:' + id) && !planOk('proInd'))); // los Nova Nexus PRO solo se calculan con el plan que los incluye (no se borran de tu configuración)
+let scrIds = {a: null, n: -1, s: null}; const scrHas = id => { const L = scripts; if (scrIds.a !== L || scrIds.n !== L.length) scrIds = {a: L, n: L.length, s: new Set(L.map(x => x.id))}; return scrIds.s.has(id); };
+const activePine = () => state.pine.filter(p => p.on && scrHas(p.sid) && !(proSid(p.sid) && !planOk('novaNexus')) && !(PLUS_FREE.some(id => p.sid === 'free:' + id) && !planOk('proInd'))); // los Nova Nexus PRO solo se calculan con el plan que los incluye (no se borran de tu configuración)
 /* Nombres de tus indicadores Nova: siempre «Nova Nexus© - Nombre» (Personal, IA Signals, Oscilador, Señales, Screener, LITE…) */
 function nnName(t) {
   t = String(t || '').trim().replace(/^cr[iy]pto\s*-?\s*cham[aá]n\s*[·:\-–—|]*\s*(?=nova|nexus)/i, ''); // «CriptoChaman - Nova Nexus©» → «Nova Nexus©»
@@ -6991,6 +7044,16 @@ function pineInline(code, opts) { // (los de la librería abierta devuelven una 
   try { return window.CCTPine ? CCTPine.run(code, opts.cs || candles, opts) : {ok: false, error: {msg: 'El motor de Pine no está disponible', line: 0}}; }
   catch (e) { return {ok: false, error: {msg: String(e && e.message || e), line: 0}}; }
 }
+/* Con 20 indicadores se mandaban 20 copias de todas las velas cada par de segundos (y otras tantas de las temporalidades mayores): el gráfico daba tironcitos.
+   Cada Worker guarda las que ya recibió y solo viaja lo que cambió, casi siempre la última vela. Las dos partes llevan la misma lista (máx. FEED_MAX, sale la más vieja). */
+const FEED_MAX = 24;
+function pineFeed(w, m) {
+  const M = w.fed || (w.fed = new Map()), feed = [], put = (k, cs) => { const old = M.get(k), n = old ? Math.min(old.length, cs.length) : 0; let i = 0; while (i < n && old[i] === cs[i]) i++; M.delete(k); M.set(k, cs.slice()); while (M.size > FEED_MAX) M.delete(M.keys().next().value); feed.push({k, from: i, tail: cs.slice(i)}); };
+  const o = m.opts, sec = o.sec ? Object.keys(o.sec) : []; if (!m.candles.length || sec.length > FEED_MAX - 4) return m;
+  put('c|' + (o.symKey || (o.exch || '') + ':' + (o.symbol || '')) + '|' + o.interval + '|' + m.candles[0].t, m.candles); m.candles = null;
+  if (sec.length) { for (const k of sec) put('s|' + k, o.sec[k]); m.opts = Object.assign({}, o, {sec: null}); m.sec = sec; }
+  m.feed = feed; m.max = FEED_MAX; return m;
+}
 const pineWorkers = [], pineQueue = [], PINE_POOL = Math.max(2, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
 function pineDispatch() {
   while (pineQueue.length) {
@@ -7000,13 +7063,13 @@ function pineDispatch() {
     const j = pineQueue.shift();
     try {
       if (!w.wk) {
-        w.wk = new Worker('pine.js');
+        w.wk = new Worker('pine.js'); w.fed = null;
         w.wk.onmessage = e => { const cur = w.job; if (cur && cur.id === e.data.id) { clearTimeout(cur.t); w.job = null; cur.ok(e.data.result); pineDispatch(); } };
         w.wk.onerror = () => { pineNoWorker = true; try { w.wk.terminate(); } catch {} w.wk = null; const cur = w.job; w.job = null; if (cur) { clearTimeout(cur.t); cur.ok(pineInline(cur.code, cur.opts)); } pineDispatch(); };
       }
       j.id = ++pineSeq; w.job = j;
       j.t = setTimeout(() => { try { w.wk.terminate(); } catch {} w.wk = null; w.job = null; j.ok({ok: false, error: {msg: 'El script tardó demasiado y se detuvo (límite de tiempo en este dispositivo)', line: 0}}); pineDispatch(); }, 45000);
-      const o2 = Object.assign({}, j.opts); delete o2.cs; w.wk.postMessage({id: j.id, code: j.code, candles: j.opts.cs || candles, opts: o2});
+      const o2 = Object.assign({}, j.opts); delete o2.cs; w.wk.postMessage(pineFeed(w, {id: j.id, code: j.code, candles: j.opts.cs || candles, opts: o2}));
     } catch { pineNoWorker = true; w.job = null; j.ok(pineInline(j.code, j.opts)); }
   }
 }
@@ -7041,13 +7104,17 @@ async function pineSecCandles(sym, itv) {
   } catch {}
   pineSecCache.set(key, {at: Date.now(), data}); return data;
 }
+const pineNeeds = new Map(); // qué otras temporalidades o monedas pidió cada script: la próxima vez ya van desde el principio y corre una sola vez, no dos
 async function pineRunFull(code, opts) {
-  let res = await pineRunRaw(code, opts);
-  if (res && res.ok && res.needs && res.needs.length) {
-    const sec = Object.assign({}, opts.sec);
-    const need = res.needs.slice(0, 40);
-    for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(async n => { const x = await pineSecCandles(n.symbol, n.interval), k = x.length; sec[n.symbol + '|' + n.interval] = opts.soloCerradas && k > 1 && 2 * x[k - 1].t - x[k - 2].t > Date.now() ? x.slice(0, -1) : x; })); // soloCerradas: sin la vela mayor que sigue abierta
-    res = await pineRunRaw(code, Object.assign({}, opts, {sec, timeLimitMs: need.length > 6 ? 26000 : opts.timeLimitMs}));
+  const nk = [opts.symbol, opts.exch || '', opts.interval, JSON.stringify(opts.inputs || {})].join('|'), nm = pineNeeds.get(code) || new Map(), known = nm.get(nk);
+  const sec = Object.assign({}, opts.sec), lim = k => ({sec, timeLimitMs: k > 6 ? 26000 : opts.timeLimitMs}), traer = async need => {
+    for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(async n => { const x = await pineSecCandles(n.symbol, n.interval), k = x.length; sec[n.symbol + '|' + n.interval] = opts.soloCerradas && k > 1 && 2 * x[k - 1].t - x[k - 2].t > Date.now() ? x.slice(0, -1) : x; })); }; // soloCerradas: sin la vela mayor que sigue abierta
+  if (known) await traer(known);
+  let res = await pineRunRaw(code, known ? Object.assign({}, opts, lim(known.length)) : opts);
+  if (res && res.ok && res.needs && res.needs.length && !(known && known.length >= 40)) {
+    const need = res.needs.slice(0, 40 - (known ? known.length : 0)), all = (known || []).concat(need); await traer(need);
+    res = await pineRunRaw(code, Object.assign({}, opts, lim(all.length)));
+    if (pineNeeds.size > 60) pineNeeds.clear(); if (nm.size > 40) nm.clear(); nm.set(nk, all); pineNeeds.set(code, nm);
   }
   return res;
 }
@@ -7084,12 +7151,13 @@ async function pineRunOne(p) {
   { const t0 = +key.split('|').pop(); if (res && res.ok && candles.length && candles[0].t !== t0 && key === `${state.symbol}|${state.interval}|${t0}`) { const j = Math.round(idxOfTime(t0)); if (j > 0 && candles[j] && candles[j].t === t0) { res = pineShift(res, j); res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; } else res._key = key; } else res._key = key; } // llegaron velas viejas mientras corría: se acomoda igual
   if ((codeDraft.get(p.sid) || (sc0 || {}).code) !== code) { pineDirty[p.sid] = false; pineKey = ''; schedulePine(); return; } // el código cambió mientras corría
   if (res) { res._n = N0; if (RP.on() && N0 > candles.length) { res._key = ''; pineDirty[p.sid] = true; } } // se calculó con velas que en la repetición aún no existen
-  const sg0 = pineSig(p.sid); pineRes[p.sid] = res;
+  const sg0 = pineSig(p.sid), was = pineRes[p.sid], again = !!(was && was.ok && was._key === res._key && res.ok && !RP.on()); pineRes[p.sid] = res; // again: el mismo gráfico con la vela en vivo
   if (!res.ok && /tard/.test((res.error && res.error.msg) || '') && !pineRetried.has(p.sid)) { pineRetried.add(p.sid); pineHeavy.add(p.sid); setTimeout(() => { pineKey = ''; schedulePine(); }, 3000); } else if (res.ok) pineRetried.delete(p.sid); if (res.stats) pineLastMs = Math.max(pineLastMs * .5, res.stats.ms); // los scripts pesados se recalculan con menos frecuencia
   if (pineDirty[p.sid]) { pineDirty[p.sid] = false; pineKey = ''; schedulePine(); }
   if (sg0 !== pineSig(p.sid)) { renderIndicators(); ibRefresh(); } // la lista solo cambia si el indicador pasó de «calculando» a funcionando, o a error (no con cada precio)
-  scheduleRender();
+  if (!again) scheduleRender(); else if (!Object.values(pineBusy).some(Boolean)) { clearTimeout(pineDrawT); pineDrawT = 0; scheduleRender(); } else if (!pineDrawT) pineDrawT = setTimeout(() => { pineDrawT = 0; scheduleRender(); }, 400); // con la vela en vivo, los resultados de todos los scripts entran juntos en un solo dibujo
 }
+let pineDrawT = 0;
 // Estilo y visibilidad elegidos en la ventana de configuración (no obligan a recalcular el script)
 function pineVisibleOn(p, iv) {
   const v = p.vis; if (!v) return true; const m = /^(\d+)([mhdwM])$/.exec(iv); if (!m) return true;
@@ -7151,10 +7219,15 @@ window.__cctHist = {state: () => ({n: candles.length, first: candles.length ? ca
 const pineRetried = new Set(), pineHeavy = new Set(); // scripts que necesitan más de 12 s
 function schedulePine() {
   if (!candles.length || !activePine().length) return;
-  const key = `${state.symbol}|${state.interval}|${candles[0].t}|${candles.length}`, wait = RP.on() ? Math.max(0, Math.max(key !== pineKey ? 220 : 1500, 3 * pineLastMs) - (Date.now() - pineLast)) : key !== pineKey ? 0 : Math.max(0, Math.max(1500, 6 * pineLastMs) - (Date.now() - pineLast));
+  const key = `${state.symbol}|${state.interval}|${candles[0].t}|${candles.length}`, wait = RP.on() ? Math.max(0, Math.max(key !== pineKey ? 220 : 1500, 3 * pineLastMs) - (Date.now() - pineLast)) : key !== pineKey ? 0 : Math.max(0, Math.max(1500, 6 * pineLastMs, 4 * pineCyc) - (Date.now() - pineLast)); // pineCyc: lo que tardan TODOS juntos; con muchos scripts se espacian para no tener el procesador siempre ocupado
   clearTimeout(pineTimer);
-  pineTimer = setTimeout(() => { pineKey = key; pineLast = Date.now(); activePine().forEach(pineRunOne); }, wait);
+  pineTimer = setTimeout(() => {
+    const c = candles[candles.length - 1], sig = c ? [c.t, c.o, c.h, c.l, c.c, c.v].join('|') : '', live = key === pineKey && !RP.on(); if (live && sig === pineSigC) return; // el precio no se ha movido: el resultado sería el mismo
+    pineKey = key; pineSigC = sig; const t0 = pineLast = Date.now(), now = p => { const r = pineRes[p.sid]; return !(live && p.hide && r && r.ok && r._n === candles.length); }; // los ocultos con el ojito se ponen al día con cada vela nueva y al volver a mostrarlos
+    Promise.all(activePine().filter(now).map(pineRunOne)).then(() => { if (pineLast === t0) pineCyc = Math.max(pineCyc * .5, Date.now() - t0); }).catch(() => {});
+  }, wait);
 }
+let pineCyc = 0, pineSigC = '';
 
 /* ───────── Catálogo: indicadores Pine listos para añadir ───────── */
 const CAT_SYMS = 'BTC ETH BNB SOL XRP DOGE ADA AVAX LINK DOT TRX LTC BCH ATOM UNI NEAR APT ARB OP FIL INJ SUI SEI TIA RUNE AAVE MKR ALGO XLM HBAR ETC SAND MANA GALA IMX PEPE SHIB WLD FET RNDR'.split(' ').map(x => 'BINANCE:' + x + 'USDT');
