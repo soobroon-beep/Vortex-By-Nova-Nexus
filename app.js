@@ -1680,7 +1680,7 @@ function replayDay() { // cambio de 24 h (o contra la vela anterior en diario y 
 }
 function updateChartHeader() {
   const b = base(state.symbol), t = tickers[state.symbol];
-  const last = candles.length ? candles[candles.length - 1].c : Number(t?.lastPrice);
+  const last = liveGlide && candles.length ? liveGlide.to : candles.length ? candles[candles.length - 1].c : Number(t?.lastPrice); // el precio grande es siempre el dato real, aunque la vela todavía se esté deslizando
   const ch = RP.on() ? replayDay() : Number(t?.priceChangePercent);
   { const ci = $('#coinIcon'), sb = baseOnly(state.symbol), key = state.symbol; if (ci.dataset.k !== key) { ci.dataset.k = key; ci.classList.remove('has-img'); ci.className = ci.className.replace(/ ?\btrad(-\w+)?\b/g, '') + (isTrad(key) ? ' trad trad-' + CCTTrad.info(symOf(key)).cat : ''); ci.innerHTML = esc(meta(state.symbol)[1]) + (sb.endsWith('.D') || srcOf(state.symbol) === 'dom' || isTrad(key) ? '' : coinImg(sb)); } }
   paintWlFab();
@@ -1971,10 +1971,11 @@ function recalcSoon(force) {
 function liveGlideStop() { if (!liveGlide) return; cancelAnimationFrame(liveGlide.raf); const n = candles.length, L = liveGlide; liveGlide = null; if (n && candles[n - 1].t === L.t) candles[n - 1] = L.k; }
 function liveGlideStart(k, last) {
   if (REDUCED || performance.now() - gzAt < 420 || performance.now() - gzCalm < 520 || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
-  const from = last.c; if (liveGlide) cancelAnimationFrame(liveGlide.raf);
-  const L = liveGlide = {t: k.t, k, from, to: k.c, t0: performance.now(), raf: 0}, D = 170;
+  if (liveGlide && performance.now() - liveGlide.at > 400) { liveGlideStop(); return false; } // el navegador no está pintando cuadros: el precio va directo
+  const from = last.c, at = liveGlide ? liveGlide.at : performance.now(); if (liveGlide) cancelAnimationFrame(liveGlide.raf);
+  const L = liveGlide = {t: k.t, k, from, to: k.c, t0: performance.now(), at, raf: 0}, D = 170; // at: último cuadro pintado
   candles[candles.length - 1] = {...k, c: from};
-  const step = now => { if (liveGlide !== L) return; const n = candles.length; if (!n || candles[n - 1].t !== L.t) { liveGlide = null; return; }
+  const step = () => { if (liveGlide !== L) return; const now = L.at = performance.now(), n = candles.length; if (!n || candles[n - 1].t !== L.t) { liveGlide = null; return; }
     const p = Math.max(0, Math.min(1, (now - L.t0) / D)), e = 1 - Math.pow(1 - p, 3); // nunca negativo: en equipos lentos «now» puede ser anterior a t0 y el precio se disparaba
     if (p >= 1) { candles[n - 1] = L.k; liveGlide = null; recalcSoon(); try { updateChartHeader(); } catch {} } else { candles[n - 1] = {...L.k, c: L.from + (L.to - L.from) * e}; L.raf = requestAnimationFrame(step); }
     if (uiBusy()) scheduleRender(); else render(); };
@@ -2851,8 +2852,11 @@ $$('[data-panel]').forEach(b => b.onclick = () => openSheet(b.dataset.panel === 
 $('#goChart').onclick = () => switchView('chartView');
 function selectSymbol(s) {
   state.symbol = s; save(); closeSheet(); clearTransient(); closeWS(); candles = []; ind = {};
-  updateChartHeader(); if (!document.body.classList.contains('tab-split')) switchView('chartView'); loadCandles(); // tablet dividida: la lista se queda abierta y el gráfico cambia al lado if (window.CCTTrade) CCTTrade.symChanged(); if (window.CCTBook) CCTBook.symChanged(); dvClose(); dvFs = ''; setTimeout(() => dvRefresh(true), 50);
+  updateChartHeader(); if (!document.body.classList.contains('tab-split')) switchView('chartView'); loadCandles(); // tablet dividida: la lista se queda abierta y el gráfico cambia al lado
+  symNotice();
 }
+/* Cambió la moneda (de la lista, del buscador o de pestaña): Operar limpia su precio, el Libro pide el de la nueva y se cierran los derivados de la anterior */
+function symNotice() { liveGlideStop(); if (window.CCTTrade) CCTTrade.symChanged(); if (window.CCTBook) CCTBook.symChanged(); dvClose(); dvFs = ''; setTimeout(() => dvRefresh(true), 50); }
 
 /* ───────── Pestañas de gráficos: varios gráficos abiertos, cada uno con su moneda, temporalidad y tipo de vela ───────── */
 const MAX_TABS = 8; let tabPrevEl = null;
@@ -2881,7 +2885,7 @@ function renderTabs() {
     + (state.tabs.length < MAX_TABS ? `<button type="button" class="ct-add" id="tabAdd" aria-label="Nueva pestaña" title="Nueva pestaña">${I('plus', 16)}</button>` : '');
   const on = bar.querySelector('.ctab.on'); if (on && bar.scrollWidth > bar.clientWidth) on.scrollIntoView({inline: 'nearest', block: 'nearest'});
 }
-function loadTabChart() { clearTransient(); closeWS(); candles = []; ind = {}; updateChartHeader(); renderFrames(); syncCtypeBtn(); render(); loadCandles(); }
+function loadTabChart() { clearTransient(); closeWS(); candles = []; ind = {}; updateChartHeader(); renderFrames(); syncCtypeBtn(); render(); loadCandles(); symNotice(); }
 const tabSnap = previous => { const sn = designSnap(previous); delete sn.ctype; delete sn.chartStyle; return structuredClone(sn); }; // el aspecto (fondo, colores de velas, cursor…) es de tu cuenta, igual en todas las pestañas y dispositivos
 function tabStore() { const o = state.tabs.find(x => x.id === state.tab); if (o && !PANE) o.cfg = tabSnap(o.cfg?.pn); } // guarda en la pestaña activa sus indicadores y ajustes actuales
 function tabApply(t) { if (t && t.cfg) { const sn = Object.assign({}, t.cfg); delete sn.chartStyle; applyDesign({snap: sn}, true); } else { renderIndicators(); countIndicators(); } }
@@ -8097,7 +8101,7 @@ if (isDesktop()) onLayoutChange();
 fetchTicker(); loadCandles(); initCloud(); if (!PANE) refreshPop();
 
 /* Solo para pruebas automáticas: se activa añadiendo ?cct_debug=1 a la dirección */
-if (/[?&]cct_debug=1/.test(location.search)) window.CCT_DEBUG = {addScript, userScripts, selectSymbol, syncNorm, applyState, save, setDrawings, pickTool, get FB() { return FB; }, get FAVS() { return FAVS; }, get state() { return state; }, get drawTool() { return drawTool; }, get geo() { return geo; }, toggleFav, handlesOf, cancelTool, select: id => { selectedId = id; updateDrawUI(); render(); }, get view() { return {pan, visible}; }, getDrawings, hitTest, groupOf, TOOL_GROUPS, ONEPT, THREEPT, MULTI, DOPT, addCopy, isCopy, stdName, sp, calcExtra, scheduleRender, sanStdParams, newTab, switchTab, closeSheet, get ind() { return ind; }, setState: o => { state = o; }, setIbCat: c => { ibCat = c; }};
+if (/[?&]cct_debug=1/.test(location.search)) window.CCT_DEBUG = {addScript, userScripts, selectSymbol, applyKline, syncNorm, applyState, save, setDrawings, pickTool, get FB() { return FB; }, get FAVS() { return FAVS; }, get state() { return state; }, get drawTool() { return drawTool; }, get geo() { return geo; }, toggleFav, handlesOf, cancelTool, select: id => { selectedId = id; updateDrawUI(); render(); }, get view() { return {pan, visible}; }, getDrawings, hitTest, groupOf, TOOL_GROUPS, ONEPT, THREEPT, MULTI, DOPT, addCopy, isCopy, stdName, sp, calcExtra, scheduleRender, sanStdParams, newTab, switchTab, closeSheet, get ind() { return ind; }, setState: o => { state = o; }, setIbCat: c => { ibCat = c; }};
 
 /* ───────── Puente para el Screener (screener.js) ───────── */
 window.CCT_switchView = id => switchView(id);
