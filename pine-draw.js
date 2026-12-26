@@ -2,7 +2,14 @@
    Puro (sin globales de la app): recibe el contexto g, el resultado de CCTPine.run y las funciones de escala. */
 (function (root) {
   'use strict';
-  const stripE = t => (typeof CCTI !== 'undefined' && CCTI.strip) ? CCTI.strip(t) : t; // texto del lienzo sin emojis
+  /* Fluidez con muchos indicadores: solo se dibuja lo que cae dentro de la vista, los tramos seguidos del mismo color van en un solo trazo
+     y el ancho de cada texto se mide una vez (medirlo en cada cuadro era de lo más caro). */
+  const TXT = new Map(), TW = new Map(), memo = (M, k, f) => { let v = M.get(k); if (v === undefined) { if (M.size > 6000) M.clear(); M.set(k, v = f()); } return v; };
+  const stripE = t => (typeof CCTI !== 'undefined' && CCTI.strip) ? memo(TXT, t, () => CCTI.strip(t)) : t; // texto del lienzo sin emojis
+  const wid = (g, font, t) => memo(TW, font + '|' + t, () => g.measureText(t).width); // g ya trae esa letra puesta
+  const SORTED = new WeakMap(), sorted = a => { let v = SORTED.get(a); if (v === undefined) { v = true; for (let i = 1; i < a.length; i++) if (!(a[i][0] >= a[i - 1][0])) { v = false; break; } SORTED.set(a, v); } return v; };
+  /* Tramo [a, b) de una lista de puntos [vela, …] que cae entre dos velas; si no viene en orden, toda la lista */
+  const span = (pts, i0, i1) => { if (pts.length < 24 || !sorted(pts)) return [0, pts.length]; const f = x => { let a = 0, b = pts.length; while (a < b) { const m = (a + b) >> 1; if (pts[m][0] < x) a = m + 1; else b = m; } return a; }; return [f(i0), f(i1 + 1)]; };
   const isn = v => v === null || v === undefined || v !== v;
   const fmtV = (v, prec) => v == null ? '—' : (typeof prec === 'number' && prec >= 0) ? v.toLocaleString('en-US', {minimumFractionDigits: prec, maximumFractionDigits: prec}) : Math.abs(v) >= 1000 ? v.toLocaleString('en-US', {maximumFractionDigits: 2}) : Math.abs(v) >= 1 ? v.toFixed(2) : Math.abs(v) === 0 ? '0' : v.toFixed(6);
   const SIZE = {tiny: 3.5, small: 5, auto: 7, normal: 7, large: 10, huge: 13};
@@ -27,10 +34,10 @@
     const a = pLo / 3, b = pHi * 3; let mn = Infinity, mx = -Infinity; const off = [];
     for (const p of res.plots) {
       if (p.hidden || p.force === false) continue;
-      const vs = []; for (let i = lo; i < hi; i++) { const v = at(p, i); if (!isn(v)) vs.push(v); }
-      if (!vs.length) continue; vs.sort((x, y) => x - y); const med = vs[vs.length >> 1];
-      if (med < a || med > b) { off.push(p.title); continue; }
-      for (const v of vs) { if (v < mn) mn = v; if (v > mx) mx = v; }
+      let n = 0, lt = 0, le = 0, m0 = Infinity, m1 = -Infinity; for (let i = lo; i < hi; i++) { const v = at(p, i); if (isn(v)) continue; n++; if (v < a) lt++; if (v <= b) le++; if (v < m0) m0 = v; if (v > m1) m1 = v; }
+      if (!n) continue; const h = n >> 1;
+      if (lt > h || le <= h) { off.push(p.title); continue; } // la mediana queda fuera de la escala del precio (contando, sin ordenar en cada cuadro)
+      if (m0 < mn) mn = m0; if (m1 > mx) mx = m1;
     }
     return {min: mn, max: mx, off};
   }
@@ -47,23 +54,29 @@
   /* Dibuja todo el resultado. o = {X, Y, lo, hi, left, right, top, bottom, step, candles, fg, text} */
   const isZone = b => Math.abs(b.r - b.l) > 12; // caja ancha (zona del POC de 200 velas, cajas de liquidez con texto…): va detrás de las velas para no tapar el precio
   function draw(g, res, o) {
-    const {X, Y, lo, hi, left, right, top, bottom, step, candles} = o, P = res.palette, col = i => (i === null || i === undefined || i < 0) ? null : P[i];
+    const {X, Y, lo, hi, left, right, top, bottom, step, candles} = o, out = (x1, x2, y1, y2, m) => (x1 > x2 ? x1 : x2) < left - m || (x1 < x2 ? x1 : x2) > right + m || (y1 > y2 ? y1 : y2) < top - 160 || (y1 < y2 ? y1 : y2) > bottom + 20, P = res.palette, col = i => (i === null || i === undefined || i < 0) ? null : P[i];
     g.save(); g.setLineDash([]); g.textAlign = 'left';
     // fondo por barra (bgcolor)
-    for (const e of res.bgcolors) for (const [bar, ci] of e.pts) { const i = bar + (e.offset || 0); if (i < lo - 1 || i > hi) continue; g.fillStyle = col(ci); g.fillRect(X(i) - step / 2, top, step + .5, bottom - top); }
+    for (const e of res.bgcolors) for (let of = e.offset || 0, [q, qe] = span(e.pts, lo - 1 - of, hi - of); q < qe; q++) { const [bar, ci] = e.pts[q], i = bar + of; if (i < lo - 1 || i > hi) continue; g.fillStyle = col(ci); g.fillRect(X(i) - step / 2, top, step + .5, bottom - top); }
     // rellenos entre plots / hlines
     for (const f of res.fills) {
       if (f.hidden) continue;
       const val = (r, i) => r.kind === 'hline' ? (res.hlines[r.id] ? res.hlines[r.id].price : null) : at(res.plots[r.id], i);
+      let run = -1, rc = null, bx = [], by = []; // las velas seguidas del mismo color se rellenan juntas
+      const flush = () => { if (run < 0) return; for (let k = bx.length - 1; k >= 0; k--) g.lineTo(bx[k], by[k]); g.closePath(); g.fill(); run = -1; bx = []; by = []; };
+      let a0 = null, b0 = null; { const i = Math.max(lo, 1) - 1; a0 = val(f.a, i); b0 = val(f.b, i); }
       for (let i = Math.max(lo, 1); i < hi; i++) {
-        const c = f.cc !== undefined ? f.cc : f.ci[i]; if (c === null || c === undefined) continue;
-        const a0 = val(f.a, i - 1), a1 = val(f.a, i), b0 = val(f.b, i - 1), b1 = val(f.b, i); if ([a0, a1, b0, b1].some(isn)) continue;
-        g.fillStyle = col(c); g.beginPath(); g.moveTo(X(i - 1), Y(a0)); g.lineTo(X(i), Y(a1)); g.lineTo(X(i), Y(b1)); g.lineTo(X(i - 1), Y(b0)); g.closePath(); g.fill();
+        const c = f.cc !== undefined ? f.cc : f.ci[i], a1 = val(f.a, i), b1 = val(f.b, i), pa = a0, pb = b0; a0 = a1; b0 = b1;
+        if (c === null || c === undefined || isn(pa) || isn(a1) || isn(pb) || isn(b1)) { flush(); continue; }
+        if (run >= 0 && rc !== c) flush();
+        if (run < 0) { const cc = col(c); if (!cc) continue; g.fillStyle = cc; g.beginPath(); const x = X(i - 1); g.moveTo(x, Y(pa)); bx.push(x); by.push(Y(pb)); run = i; rc = c; }
+        const x = X(i); g.lineTo(x, Y(a1)); bx.push(x); by.push(Y(b1));
       }
+      flush();
     }
     // relleno entre dos líneas (linefill)
     for (const f of res.linefills || []) {
-      if ([...f.a, ...f.b].some(isn)) continue; g.fillStyle = col(f.ci) || 'rgba(41,98,255,.3)';
+      if ([...f.a, ...f.b].some(isn)) continue; const x1 = X(f.a[0]), x2 = X(f.a[2]), x3 = X(f.b[2]), x4 = X(f.b[0]); if (Math.max(x1, x2, x3, x4) < left - 2 || Math.min(x1, x2, x3, x4) > right + 2) continue; g.fillStyle = col(f.ci) || 'rgba(41,98,255,.3)';
       g.beginPath(); g.moveTo(X(f.a[0]), Y(f.a[1])); g.lineTo(X(f.a[2]), Y(f.a[3])); g.lineTo(X(f.b[2]), Y(f.b[3])); g.lineTo(X(f.b[0]), Y(f.b[1])); g.closePath(); g.fill();
     }
     // velas / barras del script (plotcandle, plotbar)
@@ -120,8 +133,8 @@
     }
     // formas
     for (const s of res.shapes) {
-      for (const pt of s.pts) {
-        const i = pt[0] + (s.offset || 0); if (i < lo - 1 || i > hi) continue; const x = X(i), c = candles[Math.min(candles.length - 1, Math.max(0, i))];
+      for (let of = s.offset || 0, [q, qe] = span(s.pts, lo - 1 - of, hi - of); q < qe; q++) {
+        const pt = s.pts[q], i = pt[0] + of; if (i < lo - 1 || i > hi) continue; const x = X(i), c = candles[Math.min(candles.length - 1, Math.max(0, i))];
         if (s.kind === 'arrow') { const up = pt[1] > 0, y = up ? Y(c.l) + 4 : Y(c.h) - 4, sz = 6; g.fillStyle = col(pt[2]); g.beginPath(); if (up) { g.moveTo(x, y); g.lineTo(x - sz, y + sz * 1.6); g.lineTo(x + sz, y + sz * 1.6); } else { g.moveTo(x, y); g.lineTo(x - sz, y - sz * 1.6); g.lineTo(x + sz, y - sz * 1.6); } g.closePath(); g.fill(); continue; }
         const sz = SIZE[s.size] || 7, loc = s.loc; let y, dir;
         if (loc === 'abovebar') { y = o.overlay ? Y(c.h) - sz - 5 - SIG_GAP : top + sz + 4; dir = -1; } // separadas de la vela (SIG_GAP) para que no estorben
@@ -136,7 +149,7 @@
       if (o.pass === 'back' ? !isZone(b) : (o.zoneBack && isZone(b))) continue; // zonas anchas sin texto (POC, valor, sentimiento): van detrás de las velas
       if (isn(b.l) || isn(b.r) || isn(b.t) || isn(b.b)) continue;
       let x1 = X(b.l), x2 = X(b.r); if (b.extend === 'left' || b.extend === 'both') x1 = left; if (b.extend === 'right' || b.extend === 'both') x2 = right;
-      const y1 = Y(b.t), y2 = Y(b.b); g.fillStyle = profileRowFill(b, col(b.fci)) || 'transparent'; g.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      const y1 = Y(b.t), y2 = Y(b.b); if (out(x1, x2, y1, y2, 4)) continue; g.fillStyle = profileRowFill(b, col(b.fci)) || 'transparent'; g.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
       const bsc = b.bci == null ? '' : col(b.bci); // border_color = na → sin contorno (antes salía una línea azul en las cajas, p. ej. los order blocks de Nova Nexus)
       if (bsc) { g.strokeStyle = bsc; g.lineWidth = Math.min(4, b.bw || 1); g.setLineDash(DASH[b.bstyle] || []); g.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); g.setLineDash([]); }
       if (b.text) { // el texto se alinea (left/center/right), se ajusta al tamaño de la caja y se recorta dentro de ella, como en TradingView (antes se imprimía centrado y sin recortar, y las filas del perfil de volumen se montaban)
@@ -145,7 +158,7 @@
           const FIXED = {tiny: 7, small: 9, normal: 11, large: 14, huge: 18}, auto = !FIXED[b.tz];
           let fs = auto ? Math.max(5, Math.min(12, bh * .72)) : FIXED[b.tz];
           g.save(); g.beginPath(); g.rect(bx, by, bw, bh); g.clip();
-          g.font = fs + 'px system-ui'; const tw = g.measureText(b.text).width;
+          g.font = fs + 'px system-ui'; const tw = auto ? g.measureText(b.text).width : 0;
           if (auto && tw > bw - 6) { fs = Math.max(6, fs * (bw - 6) / tw); g.font = fs + 'px system-ui'; }
           const al = b.th === 'left' ? 'left' : b.th === 'right' ? 'right' : 'center', tx = al === 'left' ? bx + 3 : al === 'right' ? bx + bw - 3 : bx + bw / 2;
           const va = b.tv === 'top' ? 'top' : b.tv === 'bottom' ? 'bottom' : 'middle';
@@ -163,16 +176,16 @@
         if (R) { const xe = Math.max(xa, xb) < right ? right : Math.max(xa, xb); const ref = xb >= xa ? [xb, yb] : [xa, ya]; yb = ref[1] + m * (xe - ref[0]); xb = xe; if (xa > xb) { xa = xb; } }
         if (L) { ya = ya + m * (left - xa); xa = left; }
       }
-      g.strokeStyle = col(l.ci) || '#2962FF'; g.lineWidth = Math.min(4, l.w || 1); g.setLineDash(DASH[l.style] || []); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); g.setLineDash([]);
+      if (out(xa, xb, ya, yb, 4)) continue; g.strokeStyle = col(l.ci) || '#2962FF'; g.lineWidth = Math.min(4, l.w || 1); g.setLineDash(DASH[l.style] || []); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); g.setLineDash([]);
     }
     for (const lb of res.labels) {
-      if (isn(lb.x)) continue; const i = Math.round(lb.x), c = candles[Math.min(candles.length - 1, Math.max(0, i))]; let y;
+      if (isn(lb.x)) continue; { const x = X(lb.x), m = 40 + 9 * String(lb.text || '').length * ((FONT[lb.size] || 11) / 11); if (x < left - m || x > right + m) continue; } const i = Math.round(lb.x), c = candles[Math.min(candles.length - 1, Math.max(0, i))]; let y;
       if (lb.yloc === 'abovebar') y = Y(c.h); else if (lb.yloc === 'belowbar') y = Y(c.l); else if (isn(lb.y)) continue; else y = Y(lb.y);
       { const f = lb.yloc === 'abovebar' ? 'down' : lb.yloc === 'belowbar' ? 'up' : null, st = f || String(lb.style || 'label_down').replace(/^label_/, ''); if (st === 'down') y -= SIG_GAP; else if (st === 'up') y += SIG_GAP; // señales (long/short/rango…) con margen respecto a la vela
       drawLabel(g, lb, X(lb.x), y, col(lb.ci), col(lb.tci), f); }
     }
     for (const pl of res.polylines || []) {
-      const pts = pl.pts.filter(q => !isn(q[0]) && !isn(q[1])); if (pts.length < 2) continue;
+      const pts = pl.pts.filter(q => !isn(q[0]) && !isn(q[1])); if (pts.length < 2) continue; { let a = Infinity, b = -Infinity; for (const q of pts) { if (q[0] < a) a = q[0]; if (q[0] > b) b = q[0]; } if (X(b) < left - 4 || X(a) > right + 4) continue; }
       g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); if (pl.closed) g.closePath();
       if (pl.fci !== null && pl.fci !== undefined && P[pl.fci]) { g.fillStyle = P[pl.fci]; g.fill(); }
       g.strokeStyle = col(pl.lci) || '#2962FF'; g.lineWidth = Math.min(4, pl.w || 1); g.setLineDash(DASH[pl.style] || []); g.stroke(); g.setLineDash([]);
@@ -198,7 +211,7 @@
     for (const t of res.tables || []) {
       if (!t.cells.length) continue;
       const colW = [], rowH = [];
-      for (const c of t.cells) { const fs = SZ[(c.size || 'small').replace(/^size\./, '')] || 9; g.font = fs + 'px system-ui'; const w = c.text ? g.measureText(c.text).width + 10 : 6; colW[c.c] = Math.max(colW[c.c] || 0, Math.min(w, 190)); rowH[c.r] = Math.max(rowH[c.r] || 0, fs + 7); }
+      for (const c of t.cells) { const fs = SZ[(c.size || 'small').replace(/^size\./, '')] || 9; const ft = fs + 'px system-ui'; g.font = ft; const w = c.text ? wid(g, ft, c.text) + 10 : 6; colW[c.c] = Math.max(colW[c.c] || 0, Math.min(w, 190)); rowH[c.r] = Math.max(rowH[c.r] || 0, fs + 7); }
       const cw = i => colW[i] || 0, rh = i => rowH[i] || 0; let W = 0, H = 0; for (let i = 0; i < t.cols; i++) W += cw(i); for (let i = 0; i < t.rows; i++) H += rh(i);
       if (!W || !H) continue;
       const k = Math.max(.4, Math.min(1, (bottom - top - 12) / H, (right - left - 12) / W)), pos = t.pos, Ws = W * k, Hs = H * k;
@@ -221,17 +234,19 @@
     g.restore();
   }
   function strokePlot(g, p, lo, hi, X, Y, colAt, P, lw, step) {
-    g.lineWidth = lw; g.lineJoin = 'round'; let prev = null;
+    g.lineWidth = lw; g.lineJoin = 'round'; let pv = null, px = 0, py = 0, rc = null; // los tramos seguidos del mismo color van en un solo trazo (con guiones, cada tramo por separado, como siempre)
+    const solo = !!(p.dash && p.dash !== 'solid');
     for (let i = lo; i < hi; i++) {
       const v = at(p, i), c = colAt(i);
-      if (isn(v) || c === null || c < 0) { prev = null; continue; }
-      if (prev && prev.v !== null) {
-        g.strokeStyle = P[c]; g.beginPath(); g.moveTo(X(prev.i), Y(prev.v));
-        if (step) g.lineTo(X(i), Y(prev.v)); g.lineTo(X(i), Y(v)); g.stroke();
+      if (isn(v) || c === null || c < 0) { if (rc !== null) { g.stroke(); rc = null; } pv = null; continue; }
+      const x = X(i), y = Y(v);
+      if (pv !== null) {
+        if (rc !== c || solo) { if (rc !== null) g.stroke(); g.strokeStyle = P[c]; g.beginPath(); g.moveTo(px, py); rc = c; }
+        if (step) g.lineTo(x, py); g.lineTo(x, y);
       }
-      prev = {i, v};
+      pv = v; px = x; py = y;
     }
-    if (lo > 0) { /* el tramo que entra desde la izquierda */ }
+    if (rc !== null) g.stroke();
   }
   function drawGlyph(g, s, x, y, sz, color, tcolor, text, dir) {
     g.fillStyle = g.strokeStyle = color || '#2962FF'; g.lineWidth = 1.5; const st = s.style;
@@ -257,7 +272,7 @@
   }
   const SIG_GAP = 14; // px de separación entre la vela y las etiquetas/figuras de señal
   function drawLabel(g, lb, x, y, bg, fg, force) {
-    const fs = FONT[lb.size] || 11; g.font = `${fs}px system-ui`; const text = lb.text || '', lines = text.split('\n'), tw = Math.max(0, ...lines.map(t => g.measureText(t).width)), pad = 5, w = tw + pad * 2, h = lines.length * (fs + 2) + pad * 2 - 2;
+    const fs = FONT[lb.size] || 11; const ft = `${fs}px system-ui`; g.font = ft; const text = lb.text || '', lines = text.split('\n'); let tw = 0; for (const t of lines) tw = Math.max(tw, wid(g, ft, t)); const pad = 5, w = tw + pad * 2, h = lines.length * (fs + 2) + pad * 2 - 2;
     let st = String(lb.style || 'label_down').replace(/^label_/, ''); if (force === 'up') st = 'up'; if (force === 'down') st = 'down';
     if (st === 'none' || st === 'text_outline') { g.fillStyle = fg || '#fff'; g.textAlign = 'center'; lines.forEach((t, k) => g.fillText(stripE(t), x, y + fs + k * (fs + 2) - fs / 2)); g.textAlign = 'left'; return; }
     let bx = x - w / 2, by = y - h - 5; // "down": la etiqueta queda encima del punto

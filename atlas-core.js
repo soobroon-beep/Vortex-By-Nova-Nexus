@@ -3,7 +3,8 @@
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.CCTAtlasCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const fin = Number.isFinite, COST = .0014, MS = {'1h': 36e5, '4h': 144e5};
-  const px = v => { if (!fin(v)) return '–'; const a = Math.abs(v); return a >= 1000 ? v.toLocaleString('en-US', {maximumFractionDigits: a >= 10000 ? 0 : 1}) : a >= 1 ? v.toFixed(a >= 10 ? 2 : 3) : v.toPrecision(4); };
+  const NF0 = new Intl.NumberFormat('en-US', {maximumFractionDigits: 0}), NF1 = new Intl.NumberFormat('en-US', {maximumFractionDigits: 1}); // reutilizados: crear uno por número era caro en cada cuadro
+  const px = v => { if (!fin(v)) return '–'; const a = Math.abs(v); return a >= 1000 ? (a >= 10000 ? NF0 : NF1).format(v) : a >= 1 ? v.toFixed(a >= 10 ? 2 : 3) : v.toPrecision(4); };
   const pc = v => Math.round(v * 100) + ' %', sg = (v, d = 1) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d) + ' %', base = s => String(s).split('@')[0].replace(/[-_/]/g, '').replace(/(USDT|USDC|FDUSD|USD)$/, '');
   /* Resultado del motor → datos con nombre */
   function read(res) {
