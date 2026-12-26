@@ -112,7 +112,6 @@
   :root.vx-space body .right-rail .rr-btn::after{background:var(--s-pop);color:var(--s-text);border:1px solid var(--s-line2);border-radius:999px;font-weight:500}
   :root.vx-space body:not(.pane) #splitR{right:calc(var(--side-w) + var(--rail-w) + var(--vx-gap) * 2 - 2px)}
   :root.vx-space body.side-off:not(.pane) #splitR{right:calc(var(--rail-w) + var(--vx-gap) * 2 - 2px)}
-  :root.vx-space body #splitRBtn{background:var(--s-pop)!important;border:1px solid var(--s-line)!important}
   :root.vx-space body :is(#chartTabs,.chart-bar){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
   :root.vx-space body #chartTabs{padding-left:12px;padding-top:4px}
   :root.vx-space body .chart-bar{border-bottom:1px solid var(--s-line)!important}

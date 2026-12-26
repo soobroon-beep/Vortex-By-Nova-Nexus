@@ -3,7 +3,7 @@
    Cuenta, Tema, Ajustes. La sección abierta se marca con una burbuja de cristal que se desliza hasta ella y muestra su icono y su nombre.
    Tocar otra vez la sección abierta regresa al gráfico (como en la PC). */
 (function () {
-  const root = document.documentElement;
+  const root = document.documentElement, DUR = 420, EASE = 'cubic-bezier(.3,1.18,.5,1)', reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = s => document.querySelector(s);
   /* Celular: la misma burbuja deslizante en su barra de abajo (mismos botones de siempre, solo cambia el estilo) */
   if (!root.classList.contains('vx-tab')) {
@@ -21,28 +21,15 @@
         const left = ar.left - nr.left - bl, w = ar.width, cur = b.getBoundingClientRect();
         if (Math.abs(cur.width - w) > 1 || Math.abs(cur.left - ar.left) > 1 || b.style.opacity !== '1') { b.style.opacity = '1'; b.style.width = w + 'px'; b.style.transform = `translateX(${left}px)`; }
       };
-      /* Fluidez: antes la burbuja animaba su ancho y el nombre su max-width. Eso recalcula el acomodo de toda la barra en cada cuadro y,
+      /* Fluidez (ver glide): antes la burbuja animaba su ancho y el nombre su max-width. Eso recalcula el acomodo de toda la barra en cada cuadro y,
          como al mismo tiempo se dibuja la sección nueva, en el celular la animación se trababa. Ahora (técnica FLIP) se coloca todo en su
          lugar final al instante y se anima solo con transform/opacity, que corre en la tarjeta gráfica aunque la app esté ocupada. */
-      const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const DUR = 420, EASE = 'cubic-bezier(.3,1.18,.5,1)';
       const markP = (view, instant) => {
         if (view) curV = view;
         if (!shown()) return; // la barra está oculta (inicio, pantalla completa…): se coloca sola al volver a verse
         const btns = btnsOf(), act = btns.find(x => x.dataset.view === curV), prev = btns.find(x => x.classList.contains('on'));
         const anim = !instant && act && prev && prev !== act && b.style.opacity === '1' && typeof b.animate === 'function' && !reduce();
-        let first = null;
-        if (anim) { // dónde está cada cosa AHORA (si una animación iba a medias, se sigue desde ahí, sin brincos)
-          first = new Map(btns.map(x => [x, x.getBoundingClientRect().left])); first.set(b, b.getBoundingClientRect());
-          [b, ...btns, ...btns.map(x => x.querySelector('small'))].forEach(el => { if (el && el.getAnimations) el.getAnimations().forEach(an => an.cancel()); });
-        }
-        btns.forEach(x => x.classList.toggle('on', x === act)); placeBub(nav, b, btns, act, x => x.querySelector('span'), x => x.querySelector('small'), true);
-        if (anim) {
-          for (const x of btns) { const dx = first.get(x) - x.getBoundingClientRect().left; if (Math.abs(dx) > .5) x.animate([{transform: `translateX(${dx}px)`}, {transform: 'translateX(0)'}], {duration: DUR, easing: EASE}); }
-          const f = first.get(b), l = b.getBoundingClientRect(), T = b.style.transform || 'translateX(0px)', x0 = (parseFloat(T.replace(/[^\d.-]+/, '')) || 0) + (f.left - l.left);
-          if (l.width > 0 && f.width > 0) b.animate([{transform: `translateX(${x0}px) scaleX(${(f.width / l.width).toFixed(4)})`}, {transform: T + ' scaleX(1)'}], {duration: DUR, easing: EASE});
-          const lb = act.querySelector('small'); if (lb) lb.animate([{opacity: 0, transform: 'translateX(-6px)'}, {opacity: 1, transform: 'translateX(0)'}], {duration: 260, delay: 90, easing: 'ease-out', fill: 'backwards'});
-        }
+        glide(anim, b, null, btns, act, x => x.querySelector('small'), () => { btns.forEach(x => x.classList.toggle('on', x === act)); placeBub(nav, b, btns, act, x => x.querySelector('span'), x => x.querySelector('small'), true); });
         clearTimeout(fixT); fixT = setTimeout(settle, DUR + 100); // después de la animación se revisa que la burbuja quedó exacta
       };
       document.addEventListener('vx:view', e => markP(e.detail, false));
@@ -89,7 +76,7 @@
   function build() {
     const nav = $('.bottom-nav'); if (!nav || $('#tabDock')) return;
     dock = document.createElement('nav'); dock.id = 'tabDock'; dock.setAttribute('aria-label', 'Secciones');
-    dock.innerHTML = '<i class="td-bub" aria-hidden="true"></i>' + ITEMS.map(it => it === 'sep' ? '<span class="td-sep" aria-hidden="true"></span>'
+    dock.innerHTML = '<i class="td-bg" aria-hidden="true"></i><i class="td-bub" aria-hidden="true"></i>' + ITEMS.map(it => it === 'sep' ? '<span class="td-sep" aria-hidden="true"></span>'
       : `<button type="button" class="td-btn${it.dev ? ' td-dev' : ''}"${it.prem ? ' data-prem' : ''} ${it.v ? `data-v="${it.v}"` : `data-a="${it.a}"`} aria-label="${it.t}"><span class="td-ic">${it.ic()}</span><span class="td-lb">${it.t}</span></button>`).join('');
     nav.after(dock); bub = dock.querySelector('.td-bub');
     dock.addEventListener('click', e => {
@@ -122,12 +109,22 @@
   function mark(view, instant) {
     if (!dock) return; cur = view; const key = SUB[view] || view;
     const btns = [...dock.querySelectorAll('.td-btn')], act = btns.find(b => b.dataset.v === key) || null;
-    btns.forEach(b => b.classList.toggle('on', b === act));
-    if (!act) { bub.style.opacity = '0'; return; }
-    placeBub(dock, bub, btns, act, el => el.querySelector('.td-ic'), el => el.querySelector('.td-lb'), instant);
+    const prev = btns.find(b => b.classList.contains('on')), bg = dock.querySelector('.td-bg'), lb = el => el.querySelector('.td-lb'), anim = !instant && act && prev && prev !== act && bub.style.opacity === '1' && typeof bub.animate === 'function' && !reduce();
+    glide(anim, bub, bg, [...btns, ...dock.querySelectorAll('.td-sep')], act, lb, () => { btns.forEach(b => b.classList.toggle('on', b === act)); if (act) placeBub(dock, bub, btns, act, el => el.querySelector('.td-ic'), lb, true); else bub.style.opacity = '0'; });
   }
   document.addEventListener('vx:view', e => mark(e.detail, false));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(build, 0)); else setTimeout(build, 0);
+  /* Celular y tablet: `set` deja todo en su lugar final al instante y aquí solo se anima transform/opacity desde donde estaba (si iba a medias, sigue desde ahí).
+     `bg`: el cristal del dock de la tablet, que cambia de ancho con el nombre de la sección. */
+  function glide(anim, bub, bg, items, act, lbOf, set) {
+    let first = null; const wide = [bub, bg].filter(Boolean);
+    if (anim) { first = new Map(items.map(x => [x, x.getBoundingClientRect().left])); wide.forEach(x => first.set(x, x.getBoundingClientRect())); [...wide, ...items, ...items.map(lbOf)].forEach(el => { if (el && el.getAnimations) el.getAnimations().forEach(an => an.cancel()); }); }
+    set(); if (!anim) return;
+    const o = {duration: DUR, easing: EASE}, mv = items.map(x => [x, first.get(x) - x.getBoundingClientRect().left]), wd = wide.map(x => [x, first.get(x), x.getBoundingClientRect()]); // primero se mide todo y luego se anima
+    for (const [x, dx] of mv) if (Math.abs(dx) > .5) x.animate([{transform: `translateX(${dx}px)`}, {transform: 'translateX(0)'}], o);
+    for (const [x, f, l] of wd) { const T = x.style.transform || 'translateX(0px)', x0 = (parseFloat(T.replace(/[^\d.-]+/, '')) || 0) + (f.left - l.left); if (l.width > 0 && f.width > 0) x.animate([{transform: `translateX(${x0}px) scaleX(${(f.width / l.width).toFixed(4)})`}, {transform: T + ' scaleX(1)'}], o); }
+    const lb = lbOf(act); if (lb) lb.animate([{opacity: 0, transform: 'translateX(-6px)'}, {opacity: 1, transform: 'translateX(0)'}], {duration: 260, delay: 90, easing: 'ease-out', fill: 'backwards'});
+  }
   /* Coloca la burbuja en el botón activo. El ancho final de cada botón se calcula antes de animar (icono + nombre solo en el activo),
      así la burbuja y el nombre crecen juntos, en el mismo tiempo, sin saltos. Los botones van centrados en la barra. */
   function placeBub(box, bub, btns, act, icOf, lbOf, instant) {

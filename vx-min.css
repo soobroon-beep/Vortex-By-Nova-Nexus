@@ -153,7 +153,6 @@
   :root.vx-min body.expanded:not(.pane) main{padding-right:8px}
   :root.vx-min body:not(.pane) #splitR{right:calc(var(--side-w) + var(--rail-w) + 14px)}
   :root.vx-min body.side-off:not(.pane) #splitR{right:calc(var(--rail-w) + 14px)}
-  :root.vx-min body #splitRBtn{background:var(--m-fill)!important;border:0!important}
 
   :root.vx-min body #toolRail{background:var(--m-card)!important;border:0!important;border-radius:14px;box-shadow:var(--m-shadow)!important;padding-top:6px;padding-bottom:6px}
   :root.vx-min body #toolRail .rail-btn{color:var(--m-sub)!important;background:none!important;border-radius:9px!important}

@@ -554,56 +554,97 @@ function kickPremium() { // al cerrar sesión o bajar de plan: si estás dentro 
   if (isDesktop()) { const sd = document.body.dataset.side; if (sd && !viewAllowed(sd)) setSide('watchView'); }
   else if (!viewAllowed(currentView)) switchView('chartView');
 }
-/* ───────── Panel derecho con movimiento (como el de Gravedad Cero) ─────────
-   Al abrir, cerrar o cambiar de ancho, el panel sale de la barra de iconos y el gráfico se acomoda con él cuadro por cuadro. El contenido del panel no se vuelve a acomodar
-   mientras se mueve (va con su ancho final y solo se recorta) y el gráfico se dibuja en el mismo cuadro en que cambia de tamaño, así nunca se ve estirado.
-   Se puede tocar a media animación: sigue desde donde iba. `change` aplica el estado y dice si el panel queda abierto. Prueba: node tests/e2e/panel-derecho.js */
-const SG = {on: false, an: [], el: null, w: 0, raf: 0, end: null, fl: false}, SG_EASE = 'cubic-bezier(.32,.72,0,1)';
+/* ───────── Panel derecho con movimiento (la misma idea que Gravedad Cero: se acomoda UNA vez y después solo se mueven capas) ─────────
+   Mientras dura, la pantalla queda acomodada con el gráfico en su tamaño más ancho; el gráfico, lo que va pegado a su derecha y el panel se deslizan juntos como una sola pieza.
+   Solo se anima `transform` (lo mueve la tarjeta gráfica): nunca se dibuja el gráfico ni se acomoda la página cuadro por cuadro. Las velas conservan su grosor: al cerrar se ven más
+   velas a la izquierda, al abrir menos (`sideDraw`), así el primer y el último cuadro son idénticos a lo que ya se veía. `change` aplica el estado y dice si el panel queda abierto.
+   Se puede tocar a media animación: regresa desde donde iba. Prueba: node tests/e2e/panel-derecho.js */
+const SG = {on: false, sc: null, an: [], el: null, W: 0, L: 0, P: 0, mv: [], fb: 0, end: null, fl: false, at: -1e9, t: null, dr: false};
 const sideShown = () => [...document.querySelectorAll('main>.view:not(#chartView)')].find(e => e.offsetWidth) || null;
-function sideUnpin(el) { if (el) for (const k of ['display', 'width', 'min-width', 'max-width', 'justify-self', 'will-change', 'pointer-events']) el.style.removeProperty(k); }
+function sideUnpin(el) { if (el) for (const k of ['display', 'width', 'min-width', 'max-width', 'justify-self', 'position', 'z-index', 'background', 'will-change', 'pointer-events']) el.style.removeProperty(k); }
+function sideDraw() { // dibuja con el tamaño nuevo sin cambiar el grosor de las velas
+  barsH();
+  const el = $('#priceCanvas'), w = el ? el.clientWidth : 0; if (!w || !geo) { scheduleRender(); return; }
+  if (Math.abs(w - geo.w) > 1 && geo.plotW > 40) { stopMotion(); visible = clamp(clamp(visible, 15, VIS_MAX) * Math.max(40, geo.plotW + w - geo.w) / geo.plotW, 15, VIS_MAX); }
+  SG.at = performance.now(); SG.dr = true; try { render(); } finally { SG.dr = false; } SG.at = performance.now();
+}
 function sideStop() {
-  if (!SG.on) return; SG.on = false; cancelAnimationFrame(SG.raf); const an = SG.an, end = SG.end, el = SG.el; SG.an = []; SG.end = SG.el = null;
-  if (end) end(); sideUnpin(el); an.forEach(a => a.cancel()); document.body.classList.remove('side-mo'); uiBusyTo = 0; scheduleRender();
+  if (!SG.on) return; const {an, end, el, fl} = SG; Object.assign(SG, {on: false, sc: null, an: [], el: null, end: null, mv: []});
+  if (end) end(); sideUnpin(el); $('main').style.removeProperty('grid-template-columns'); an.forEach(a => a.cancel()); document.body.classList.remove('side-mo'); if (fl) scheduleRender(); else sideDraw();
+}
+function sideParts() { // piezas del gráfico que pueden cambiar de lugar cuando cambia su ancho
+  const o = new Map();
+  o.bars = barsH(); const q = s => [...document.querySelectorAll(s)], L = [...q('#chartView .chart-bar>*'), ...q('#chartStatus>*'), ...q('#chartArea>:not(canvas):not(.legend-box)'), ...q('#chartView>:not(.chart-bar):not(#chartStatus):not(#chartArea):not(#chartTabs):not(.gz-dock)'), ...q('main>.pane-fr')];
+  for (const e of L) { const ref = e.classList.contains('chart-toolbar') ? [...e.children].filter(x => x.offsetWidth).pop() || e : e, r = ref.getBoundingClientRect(); if (r.width > 1 && r.height > 1) o.set(e, r); }
+  o.chart = $('#chartView').getBoundingClientRect(); o.area = $('#chartArea').getBoundingClientRect(); return o;
 }
 function sideCascade(el) { // lo de adentro entra en cascada, de arriba abajo (solo lo que se alcanza a ver)
   const R = el.getBoundingClientRect(); let L = [...el.children];
-  for (let d = 0; d < 3; d++) L = L.flatMap(x => x.children.length > 1 && x.getBoundingClientRect().height > R.height * .4 ? [...x.children] : [x]);
-  L = L.filter(x => { const q = x.getBoundingClientRect(); return q.height > 4 && q.width > 4 && q.top < R.bottom && q.bottom > R.top; }).slice(0, 14);
-  return L.map((x, i) => x.animate({opacity: [0, 1], translate: ['22px 0', '0 0']}, {duration: 360, delay: 40 + i * 20, easing: SG_EASE, fill: 'backwards'}));
+  for (let d = 0; d < 2; d++) L = L.flatMap(x => x.children.length > 1 && x.getBoundingClientRect().height > R.height * .4 ? [...x.children] : [x]);
+  L = L.filter(x => { const q = x.getBoundingClientRect(); return q.height > 4 && q.width > 4 && q.top < R.bottom && q.bottom > R.top; }).slice(0, 10);
+  return L.map((x, i) => x.animate({opacity: [0, 1], translate: ['16px 0', '0 0']}, {duration: 340, delay: 50 + i * 24, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards'}));
 }
 function sideGlide(change, o = {}) {
-  const main = $('main'); if (REDUCED || PANE || document.hidden || !main.animate) { sideStop(); change(); if (o.end && !o.open) o.end(); scheduleRender(); return; }
-  const cols = () => { const t = getComputedStyle(main).gridTemplateColumns.split(' ').map(parseFloat); return t.length > 1 && t.every(Number.isFinite) ? t : null; }, shut = t => { const q = [...t], n = q.length - 1; q[n - 1] += q[n]; q[n] = 0; return q; };
-  const live = SG.on, el0 = live ? SG.el : sideShown(), w0 = live ? SG.w : el0 ? el0.offsetWidth : 0, x0 = live && SG.fl && el0 ? new DOMMatrix(getComputedStyle(el0).transform).m41 : el0 ? 0 : null; let from = cols();
-  const disp = el0 && getComputedStyle(el0).display, op0 = live && el0 ? +getComputedStyle(el0).opacity : 1; if (el0) el0.style.setProperty('display', disp, 'important'); // que no desaparezca entre un estado y otro
-  if (live) { const e = SG.end; SG.end = null; SG.on = false; cancelAnimationFrame(SG.raf); if (e && o.open) e(); SG.an.forEach(a => a.cancel()); SG.an = []; sideUnpin(SG.el); if (el0) el0.style.setProperty('display', disp, 'important'); }
-  const open = change(); let to = cols(); if (open) sideUnpin(el0);
-  const el = open ? sideShown() : el0, quit = () => { sideUnpin(el0); sideUnpin(el); document.body.classList.remove('side-mo'); if (o.end && !open) o.end(); uiBusyTo = 0; scheduleRender(); };
-  if (!el || !to) return quit();
-  const ms = document.documentElement.classList.contains('vx-lite') ? 260 : 460, opt = {duration: ms, easing: SG_EASE, fill: 'both'}, clip = x => `inset(-40px ${Math.max(0, x).toFixed(2)}px -40px -60px)`, an = []; let first = false;
-  if (o.float) { // PC con la ventana angosta: el panel va encima del gráfico; solo se desliza
-    const w = el.offsetWidth, a = x0 == null ? w : x0, b = open ? 0 : w; if (Math.abs(a - b) < 2) return quit(); first = x0 == null;
-    an.push(el.animate({transform: [`translateX(${a}px)`, `translateX(${b}px)`], clipPath: [clip(a), clip(b)]}, opt)); SG.w = w;
-  } else {
-    if (!from || from.length !== to.length) from = shut(to); if (!open && o.end) to = shut(from);
-    const n = to.length - 1, a = from[n], b = to[n], W = open ? b : Math.max(w0, a); if (from.every((v, i) => Math.abs(v - to[i]) < 1.5)) return quit();
-    const px = t => t.map(v => v.toFixed(2) + 'px').join(' '); first = open && a < 40 && !live;
-    for (const [k, v] of [['width', W + 'px'], ['min-width', '0'], ['max-width', 'none'], ['justify-self', open && a > b ? 'end' : 'start'], ['will-change', 'transform']]) el.style.setProperty(k, v, 'important');
-    an.push(main.animate({gridTemplateColumns: [px(from), px(to)]}, opt), el.animate({clipPath: [clip(W - a), clip(W - b)]}, opt)); SG.w = W;
+  if (SG.sc) sideStop(); // se estaba arrastrando el borde (tablet)
+  const main = $('main'), D = document.documentElement.classList; if (REDUCED || PANE || document.hidden || !main.animate) { sideStop(); const op = change(); if (o.end && !op) o.end(); scheduleRender(); return; }
+  const cols = () => { const t = getComputedStyle(main).gridTemplateColumns.split(' ').map(parseFloat); return t.length > 1 && t.every(Number.isFinite) ? t : null; };
+  const lay = (t, w) => { const q = [...t], n = q.length - 1; q[n - 1] += q[n] - w; q[n] = w; return q; }, setLay = t => main.style.setProperty('grid-template-columns', t.map(v => v + 'px').join(' '), 'important');
+  let f0 = SG.on ? SG.fa + (SG.fb - SG.fa) * (SG.an[0].effect.getComputedTiming().progress || 0) : null, el0 = SG.on ? SG.el : o.fresh ? null : sideShown();
+  const disp = el0 && getComputedStyle(el0).display; if (el0) el0.style.setProperty('display', disp, 'important'); // que no desaparezca entre un estado y otro
+  let live = SG.on; const wasL = SG.L, wasP = SG.P, wasMv = SG.mv, oldEnd = SG.end, A = !live && !o.float ? sideParts() : null, pa0 = el0 ? el0.offsetWidth : 0, t0 = live ? null : cols();
+  if (live) { SG.on = false; SG.an.forEach(a => a.cancel()); if (oldEnd && o.open) oldEnd(); main.style.removeProperty('grid-template-columns'); sideUnpin(SG.el); if (el0) el0.style.setProperty('display', disp, 'important'); }
+  const open = change(); if (open) sideUnpin(el0); const el = open ? sideShown() : el0, t = cols();
+  const quit = () => { SG.on = false; sideUnpin(el0); sideUnpin(el); main.style.removeProperty('grid-template-columns'); document.body.classList.remove('side-mo'); if (o.end && !open) o.end(); sideDraw(); };
+  if (!el || (!t && !o.float)) return quit();
+  const slow = D.contains('vx-lite'), opt = {duration: slow ? 260 : open ? 440 : 380, easing: open ? 'cubic-bezier(.25,.75,.15,1)' : 'cubic-bezier(.4,.05,.15,1)', fill: 'both'}, card = D.contains('vx-min') || D.contains('vx-space');
+  let pb = o.float ? (open ? el.offsetWidth : 0) : open ? t[t.length - 1] : 0, L, P, fa, fb, W, mv = [];
+  if (o.float) { W = pb || SG.W || pa0; L = 0; P = W; fa = live ? f0 : el0 && !open ? 1 : 0; fb = open ? 1 : 0; }
+  else {
+    if (live && !(Math.abs(pb - wasL) < 1.5 || Math.abs(pb - wasP) < 1.5)) { live = false; f0 = null; } // cambió a otro ancho a media animación: arranca de nuevo
+    if (live) { L = wasL; P = wasP; fa = f0; fb = Math.abs(pb - wasP) < 1.5 ? 1 : 0; mv = wasMv; W = open ? pb : SG.W; setLay(SG.t); }
+    else {
+      const pa = A ? pa0 : pb; L = Math.min(pa, pb); P = Math.max(pa, pb); if (P - L < 1.5) return quit(); fa = pa === P ? 1 : 0; fb = 1 - fa; W = open ? pb : pa; const tL = !fb ? (t[t.length - 1] === L ? t : lay(t, L)) : t0 && A && A.chart.width > 1 && t0.length === t.length ? t0 : lay(t, L); SG.t = tL; if (!fb) { setLay(tL); SG.on = true; SG.fl = false; sideDraw(); }
+      const B = sideParts(); if (fb) { setLay(tL); barsH(); } const rL = fb ? (A.chart.width > 1 ? A : sideParts()) : B, rP = fb ? B : A; // al abrir, el gráfico sigue ancho hasta el final
+      const S = rP.chart.right - rL.chart.right, dt = rP.area.top + rP.bars - rL.area.top - rL.bars, sy = geo && geo.plotH > dt + 40 ? 1 - dt / geo.plotH : 1, cy = dt + (geo ? geo.plotTop * (1 - sy) : 0); // si la barra de arriba cambia de renglón, el gráfico se ajusta esos pixeles
+      for (const c of document.querySelectorAll('#chartArea>canvas')) mv.push({e: c, x: S, y: cy, s: sy});
+      for (const [e, a] of rL) { const b = rP.get(e); if (!b) { if (!/^(connPill|toast)$/.test(e.id)) mv.push({e, gone: 1}); continue; } const dl = b.left - a.left, dr = b.right - a.right; let x = Math.abs(b.width - a.width) < 1.5 || e.classList.contains('chart-toolbar') ? dl : Math.abs(dl) < .6 ? 0 : Math.abs(dr) < .6 ? dr : Math.min(dl, dr), y = b.top - a.top; if (e.classList.contains('gz-cap')) { x = rL.chart.right - a.right < 160 || rP.chart.right - b.right < 160 ? S : 0; y = 0; } if (e.id === 'forceSync') x = y = 0; if (Math.abs(x) > .5 || Math.abs(y) > .5) mv.push({e, x, y, s: 1, b: getComputedStyle(e).transform.replace('none', '')}); }
+      mv.S = S;
+    }
   }
-  if (!open) { el.style.setProperty('pointer-events', 'none', 'important'); an.push(el.animate({opacity: [op0, op0, 0], offset: [0, .5, 1]}, opt)); } else if (op0 < .98 && el === el0) an.push(el.animate({opacity: [op0, 1]}, opt));
-  const casc = first ? sideCascade(el) : []; [...an, ...casc].forEach(x => { x.pause(); x.currentTime = 0; }); // el reloj arranca cuando el primer cuadro ya se pintó: mostrar un panel pesado no se come la animación
-  const go = () => { if (SG.an !== an) { casc.forEach(x => x.cancel()); return; } const t = document.timeline.currentTime; [...an, ...casc].forEach(x => { x.startTime = t; }); }; requestAnimationFrame(() => requestAnimationFrame(go));
-  document.body.classList.add('side-mo'); Object.assign(SG, {on: true, an, el, end: open ? null : o.end || null, fl: !!o.float}); an[0].onfinish = () => { if (SG.an === an) sideStop(); };
-  /* Cada cuadro: el gráfico se dibuja ya con su tamaño nuevo. Si el aparato se tarda en un cuadro, la animación espera un poco en vez de saltarse el pedazo (hasta 0.3 s en total) */
-  let last = 0, wait = 0;
-  const tick = () => { if (SG.an !== an) return; const now = document.timeline.currentTime, d = last && an[0].startTime != null ? now - last : 0; last = now; if (d > 45 && wait < 300) { const q = Math.min(d - 30, 300 - wait); wait += q; [...an, ...casc].forEach(x => { if (x.startTime != null) x.startTime += q; }); } if (!o.float) { uiHold(60); render(); } SG.raf = requestAnimationFrame(tick); }; SG.raf = requestAnimationFrame(tick);
+  Object.assign(SG, {on: true, el, W, L, P, mv, fa, fb, end: open ? null : o.end || null, fl: !!o.float}); document.body.classList.add('side-mo');
+  if (!o.float && geo && Math.abs($('#priceCanvas').clientWidth - geo.w) > 1) sideDraw();
+  const ps = {'justify-self': 'end', width: W + 'px', 'min-width': '0', 'max-width': 'none', 'z-index': '5', 'will-change': 'transform'}; if (o.float) { delete ps['justify-self']; delete ps['z-index']; } else ps.position = 'relative'; if (!open) ps['pointer-events'] = 'none';
+  if (!card && !o.float && !/^(rgb\(|color\([^/]*$)/.test(getComputedStyle(el).backgroundColor)) ps.background = 'var(--bg)'; for (const k in ps) el.style.setProperty(k, ps[k], 'important');
+  [...el.getAnimations(), ...(o.float ? [] : $('#chartView').getAnimations({subtree: true}))].forEach(a => { if (/^(vxPanelIn|vxTabCol|viewIn|swapIn|chartIn)$/.test(a.animationName || '')) a.finish(); }); // sus entradas de siempre no se suman a esta (en tablet oscurecían el gráfico un instante)
+  const at = f => Math.max(0, W - (L + (P - L) * f)), px = v => v.toFixed(2) + 'px', rd = card ? ' round ' + (getComputedStyle(el).borderRadius || '0px') : '', an = [el.animate({transform: [`translate3d(${px(at(fa))},0,0)`, `translate3d(${px(at(fb))},0,0)`]}, opt)];
+  for (const m of mv) { if (m.gone) { an.push(m.e.animate({opacity: [1 - fa, 1 - fb]}, opt)); continue; } const k = f => `translate3d(${px(m.x * f)},${px(m.y * f)},0)${m.s !== 1 ? ` scaleY(${(1 + (m.s - 1) * f).toFixed(5)})` : ''} ${m.b || ''}`; an.push(m.e.animate({transform: [k(fa), k(fb)], ...(m.s !== 1 ? {transformOrigin: ['0 0', '0 0']} : {})}, opt)); }
+  if (card) { // tarjetas sueltas (Minimal y Espacial): lo que queda detrás no debe asomarse por los huecos
+    an.push(el.animate({clipPath: [fa, fb].map(f => `inset(0 ${px(at(f))} 0 0${rd})`)}, opt)); if (!open) an.push(el.animate({opacity: [1, 1, 0], offset: [0, .55, 1]}, opt));
+    if (mv.S) an.push($('#chartView').animate({clipPath: [fa, fb].map(f => `inset(0 ${px(Math.max(0, -mv.S * f))} 0 0 round ${getComputedStyle($('#chartView')).borderRadius || '0px'})`)}, opt));
+  }
+  const casc = open && fa < .05 && !slow ? sideCascade(el) : [], all = [...an, ...casc]; SG.an = an;
+  all.forEach(x => { x.pause(); x.currentTime = 0; }); // arranca cuando el primer cuadro ya se pintó: lo que tarde en prepararse el panel no se come la animación
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (SG.an !== an) { casc.forEach(x => x.cancel()); return; } const n = document.timeline.currentTime; all.forEach(x => { x.startTime = n; }); }));
+  an[0].onfinish = () => { if (SG.an === an) sideStop(); };
+}
+/* Tablet: cambiar el ancho de la columna arrastrando su borde. Misma regla: el gráfico se acomoda y se dibuja UNA vez (en su tamaño más ancho) y luego solo se desliza;
+   en cada cuadro lo único que cambia de tamaño es el panel. Al soltar se dibuja con el ancho final. */
+function sideScrub(min, max) {
+  sideStop(); const main = $('main'), el = sideShown(), t = getComputedStyle(main).gridTemplateColumns.split(' ').map(parseFloat), n = t.length - 1; if (!el || PANE || n < 1 || !t.every(Number.isFinite)) return null;
+  const set = w => main.style.setProperty('grid-template-columns', t.map((v, i) => (i === n ? w : i === n - 1 ? t[n - 1] + t[n] - w : v) + 'px').join(' '), 'important');
+  set(max); const B = sideParts(); set(min); SG.on = true; SG.fl = false; sideDraw(); const R = sideParts(), S = B.chart.right - R.chart.right, an = [];
+  const add = (e, x) => { if (Math.abs(x) < .5) return; const a = e.animate({translate: ['0 0', x + 'px 0']}, {duration: 1000, fill: 'both'}); a.pause(); an.push(a); };
+  for (const c of document.querySelectorAll('#chartArea>canvas')) add(c, S);
+  for (const [e, a] of R) { const b = B.get(e); if (!b || e === el || e.id === 'forceSync') continue; const dl = b.left - a.left, dr = b.right - a.right; add(e, e.classList.contains('gz-cap') ? (R.chart.right - a.right < 160 || B.chart.right - b.right < 160 ? S : 0) : Math.abs(b.width - a.width) < 1.5 || e.classList.contains('chart-toolbar') ? dl : Math.abs(dl) < .6 ? 0 : Math.abs(dr) < .6 ? dr : Math.min(dl, dr)); }
+  const q = {w: t[n], move(w) { if (SG.sc !== q) return; q.w = clamp(w, min, max); el.style.setProperty('width', q.w + 'px', 'important'); const c = (q.w - min) / (max - min) * 1000; for (const a of an) a.currentTime = c; }, end() { if (SG.sc !== q) return false; main.style.setProperty('--tab-w', Math.round(q.w) + 'px'); sideStop(); return true; }};
+  Object.assign(SG, {sc: q, el, an, mv: [], end: null}); for (const [k, v] of Object.entries({'justify-self': 'end', 'min-width': '0', 'max-width': 'none', position: 'relative', 'z-index': '5'})) el.style.setProperty(k, v, 'important');
+  q.move(q.w); document.body.classList.add('side-mo'); return q;
 }
 /* Tablet acostada: la columna de la derecha entra y sale igual. Al cerrar, la pantalla sigue dividida hasta que el panel termina de salir. */
 let splitWant = false;
 function splitTo(sp, old) {
   if (splitWant === sp && document.body.classList.contains('tab-split') === sp) return; splitWant = sp; const cl = document.body.classList, fin = () => { cl.remove('tab-split'); if (old) old.classList.remove('tab-bye'); };
-  if (sp) sideGlide(() => { document.querySelectorAll('.tab-bye').forEach(x => x.classList.remove('tab-bye')); cl.add('tab-split'); return true; }, {open: true});
+  if (sp) sideGlide(() => { document.querySelectorAll('.tab-bye').forEach(x => x.classList.remove('tab-bye')); cl.add('tab-split'); return true; }, {open: true, fresh: true}); // fresh: la vista ya se marcó como activa, pero todavía no había columna
   else if (!old || !cl.contains('tab-split')) { sideStop(); fin(); requestAnimationFrame(() => render()); }
   else { old.classList.add('tab-bye'); sideGlide(() => false, {end: fin}); }
 }
@@ -1969,7 +2010,7 @@ function recalcSoon(force) {
    En modo Ligero (o con «reducir movimiento») el precio salta directo como siempre. Las alertas usan siempre el dato real. */
 function liveGlideStop() { if (!liveGlide) return; cancelAnimationFrame(liveGlide.raf); const n = candles.length, L = liveGlide; liveGlide = null; if (n && candles[n - 1].t === L.t) candles[n - 1] = L.k; }
 function liveGlideStart(k, last) {
-  if (REDUCED || performance.now() - gzAt < 420 || performance.now() - gzCalm < 520 || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
+  if (REDUCED || SG.on || performance.now() - gzAt < 420 || performance.now() - gzCalm < 520 || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
   if (liveGlide && performance.now() - liveGlide.at > 400) { liveGlideStop(); return false; } // el navegador no está pintando cuadros: el precio va directo
   const from = last.c, at = liveGlide ? liveGlide.at : performance.now(); if (liveGlide) cancelAnimationFrame(liveGlide.raf);
   const L = liveGlide = {t: k.t, k, from, to: k.c, t0: performance.now(), at, raf: 0}, D = 170; // at: último cuadro pintado
@@ -4268,6 +4309,7 @@ let uiBusyTo = 0, uiDrawT = 0;
 const uiBusy = () => performance.now() < uiBusyTo && !gest && !pinch, uiHold = ms => { uiBusyTo = Math.max(uiBusyTo, performance.now() + ms); };
 document.addEventListener('scroll', e => { const t = e.target; if (t && t.nodeType === 1 && !(t.closest && t.closest('#chartArea'))) uiHold(160); }, {capture: true, passive: true});
 function scheduleRender(lt) { // lt === true: solo se movió el cursor o el precio en vivo (basta con el cuadro ligero, ver LY)
+  if (SG.on && !SG.fl) return; // el panel derecho se está moviendo: al terminar se dibuja una vez
   if (lt !== true) rafFull = true;
   if (uiBusy()) { if (!uiDrawT && !raf) uiDrawT = setTimeout(() => { uiDrawT = 0; if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); }); }, 200); return; }
   if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); });
@@ -4297,9 +4339,10 @@ let g = null, DPX = 1, DPY = 1;
 const SMR = new Map(); // rangos suavizados por nombre: precio, volumen y cada panel (RSI, MACD, osciladores de Pine…)
 function smoothRange(name, mn, mx) {
   const k = state.symbol + '|' + state.interval + '|' + (state.ctype || ''), now = performance.now(); let s = SMR.get(name);
+  if (SG.on && s && s.k === k) return [s.min, s.max]; // la escala no cambia mientras el panel derecho se mueve
   if (REDUCED || !s || s.k !== k || !(s.max > s.min) || !(mx > mn)) { SMR.set(name, {k, min: mn, max: mx, t: now}); return [mn, mx]; }
   const r0 = mx - mn; if (Math.abs(s.max - s.min - r0) > r0 * 8 || s.max < mn - r0 * 4 || s.min > mx + r0 * 4) { SMR.set(name, {k, min: mn, max: mx, t: now}); return [mn, mx]; } // salto enorme (otra fuente, recarga): sin animación
-  const dt = Math.max(1, Math.min(40, now - s.t)); s.t = now; const a = 1 - Math.exp(-dt / (RP.playing() ? 190 : 85)); // en repetición la escala acompaña con más calma
+  const dt = Math.max(1, Math.min(40, now - s.t)); s.t = now; const a = 1 - Math.exp(-dt / (RP.playing() ? 190 : now - SG.at < 700 ? 150 : 85)); // en repetición la escala acompaña con más calma
   s.min += (mn - s.min) * a; s.max += (mx - s.max) * a;
   const tol = r0 * .0006;
   if (Math.abs(s.min - mn) < tol && Math.abs(s.max - mx) < tol) { s.min = mn; s.max = mx; } else { SMR.mov = performance.now(); scheduleRender(LY.light); }
@@ -4593,7 +4636,7 @@ function cssVars() {
   const c = getComputedStyle(document.body), v = n => c.getPropertyValue(n).trim();
   return (cssCache = {k, text: v('--muted'), line: v('--line'), bg: v('--bg'), draw: v('--draw') || '#e9c36e', fg: v('--text'), getPropertyValue: n => c.getPropertyValue(n)});
 }
-function render(lt) { if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo dibujo por cuadro */ if (lt === true && !rafFull && lyDraw()) return; rafFull = false; let mv = !!(glideRaf || inertiaRaf || RP.moving()); try { mv = mv || !!(gest || pinch); } catch {} if (mv && window.VXTheme && VXTheme.busy) VXTheme.busy(); /* mientras mueves el gráfico, el fondo animado espera */ syncUpDown(); renderCore(); syncLegend(); syncLegToggle(); pmPlace(); RP.onRender(); if (objTreeOn) objTreeSync(); if (candles.length && window.CCT_splashDone) CCT_splashDone(); } // ya hay velas: termina la animación de apertura
+function render(lt) { if (SG.on && !SG.fl && !SG.dr) return; /* el panel derecho se está moviendo */ if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo dibujo por cuadro */ if (lt === true && !rafFull && lyDraw()) return; rafFull = false; let mv = !!(glideRaf || inertiaRaf || RP.moving()); try { mv = mv || !!(gest || pinch); } catch {} if (mv && window.VXTheme && VXTheme.busy) VXTheme.busy(); /* mientras mueves el gráfico, el fondo animado espera */ syncUpDown(); renderCore(); syncLegend(); syncLegToggle(); pmPlace(); RP.onRender(); if (objTreeOn) objTreeSync(); if (candles.length && window.CCT_splashDone) CCT_splashDone(); } // ya hay velas: termina la animación de apertura
 /* Reordenar paneles: mantén pulsado el NOMBRE de un indicador (RSI, MACD, un script en panel…) y arrástralo hacia arriba o abajo; al soltar queda guardado.
    Solo se mueve el nombre/panel elegido; los botones y el resto de la leyenda no cambian. */
 (() => {
@@ -4702,6 +4745,9 @@ function haSeries() { // Heikin Ashi: velas suavizadas; se recalcula solo si cam
   for (let i = 0; i < n; i++) { const d = candles[i], c = (d.o + d.h + d.l + d.c) / 4, o = i ? (po + pc) / 2 : (d.o + d.c) / 2; a[i] = {t: d.t, o, c, h: Math.max(d.h, o, c), l: Math.min(d.l, o, c), v: d.v}; po = o; pc = c; }
   haCache = {n, t: candles[0].t, c: l.c, h: l.h, l: l.l, arr: a}; return a;
 }
+function barsH() { // PC: la franja de temporalidades y botones va encima del gráfico (cristal translúcido); el precio empieza debajo de ella
+    const v = $('#chartView'), b = v && v.querySelector('.chart-bar'), tb = $('#chartTabs'), on = deskMQ.matches && !document.body.classList.contains('pane') && b && b.offsetParent !== null, hh = on ? b.offsetHeight + (tb && tb.offsetParent !== null ? tb.offsetHeight : 0) : 0; // también la franja de pestañas (cristal translúcido)
+    if (v && v.style.getPropertyValue('--cbh') !== hh + 'px') v.style.setProperty('--cbh', hh + 'px'); return hh; }
 let CVH = 0, aheadMem = null; const aheadC = new WeakMap();
 function renderCore() {
   if (!chartOn()) return; RP.camera();
@@ -4729,9 +4775,7 @@ function renderCore() {
   const PMXsub = !!PMX && PMX !== 'price';
   if (PMX) { pSub = pSub.filter(x => 'pine:' + x.p.sid === PMX); pTop = pTop.filter(x => 'pine:' + x.p.sid === PMX); }
   const SH = symHeadH(); { const ca = document.getElementById('chartArea'); if (ca._sh !== SH) { ca._sh = SH; ca.style.setProperty('--sh', SH + 'px'); } } // la franja con el nombre y el precio de la moneda va arriba del gráfico
-  const CBH = (() => { // PC: la franja de temporalidades y botones va encima del gráfico (cristal translúcido); el precio empieza debajo de ella
-    const v = $('#chartView'), b = v && v.querySelector('.chart-bar'), tb = $('#chartTabs'), on = deskMQ.matches && !document.body.classList.contains('pane') && b && b.offsetParent !== null, hh = on ? b.offsetHeight + (tb && tb.offsetParent !== null ? tb.offsetHeight : 0) : 0; // también la franja de pestañas (cristal translúcido)
-    if (v && v.style.getPropertyValue('--cbh') !== hh + 'px') v.style.setProperty('--cbh', hh + 'px'); return hh; })();
+  const CBH = barsH();
   const left = 6, axisH = 22, top0 = 6 + CBH; let right = 64;
   if (!deskMQ.matches && candles.length) { // celular: la columna de precios solo tan ancha como sus números (poco margen)
     g.font = '10px system-ui'; const lc = candles[candles.length - 1].c; let mw = 0;
@@ -5005,9 +5049,7 @@ function renderCore() {
   }; if (!paneDraw) drawPreview();
   g.restore();
 
-  // asas de agarre: barra derecha (escala de precio) e inferior (escala de tiempo)
-  g.fillStyle = priceMan ? '#548fff' : text; g.globalAlpha = priceMan ? .95 : .55;
-  roundRect(w - 7, plotTop + plotH / 2 - 22, 4, 44, 2); g.fill();
+  // asa de la escala de tiempo (abajo). La de la derecha se quitó: él no la quiere, ni en la PC ni en el celular; la escala de precio se sigue arrastrando igual
   g.fillStyle = text; g.globalAlpha = .55; roundRect(left + plotW / 2 - 22, h - 6, 44, 4, 2); g.fill(); g.globalAlpha = 1;
   // Nova Bot Lab: operaciones del bot sobre el gráfico (flechas, entrada/salida, stop, take profit). Solo dibuja; no toca nada del gráfico.
   if (botMarks && botMarks.trades && botMarks.symbol === symOf(state.symbol) && botMarks.interval === state.interval) {
@@ -6534,7 +6576,7 @@ area.addEventListener('contextmenu', e => {
 function syncFullscreenLabel() {} // los botones Expandir y Ajustar ya no existen (se hace con el doble toque y el botón A)
 const setPaneScale = v => { paneScale = Math.max(.6, Math.min(3, Math.round(v * 100) / 100)); savePaneH(); scheduleRender(); toast(`Altura de paneles ${Math.round(paneScale * 100)}%`); };
 
-if (window.ResizeObserver) new ResizeObserver(() => { if (performance.now() - gzAt > 160) scheduleRender(); /* al abrir el simulador ya se dibujó con su tamaño nuevo */ if (!deskMQ.matches && typeof placeFab === 'function') placeFab(); }).observe(area);
+if (window.ResizeObserver) new ResizeObserver(() => { if (performance.now() - Math.max(gzAt, SG.at) > 160) scheduleRender(); /* al abrir el simulador ya se dibujó con su tamaño nuevo */ if (!deskMQ.matches && typeof placeFab === 'function') placeFab(); }).observe(area);
 window.addEventListener('resize', scheduleRender);
 
 /* ───────── Barra de progreso de la cuenta ─────────
@@ -8118,8 +8160,9 @@ async function initCloud() {
   const main = document.querySelector('main'), KEY = 'cct_layout_v1', LIM = {wl: [230, 520, 270], side: [260, 680, 310], code: [340, 980, 520]}; // wl (columna izquierda) ya no se redimensiona: ahora es la barra de dibujo
   let L = {}; try { L = JSON.parse(lsGet(KEY) || '{}') || {}; } catch {}
   const wide = () => window.innerWidth, K = () => document.body.dataset.side === 'codeView' ? 'code' : 'side'; // K: qué ancho se usa (el editor de código guarda el suyo)
-  const nar = () => document.documentElement.classList.contains('vx-nar'); let ov = false; // PC con la ventana angosta: el panel se abre encima del gráfico al tocar su icono (no cambia lo que tienes guardado)
+  const TAB = document.documentElement.classList.contains('vx-tab'), nar = () => document.documentElement.classList.contains('vx-nar'); let ov = false; // PC con la ventana angosta: el panel se abre encima del gráfico al tocar su icono (no cambia lo que tienes guardado)
   const apply = () => {
+    if (TAB) { if (L.side) main.style.setProperty('--tab-w', L.side + 'px'); else main.style.removeProperty('--tab-w'); sideStop(); scheduleRender(); return; } // tablet: solo el ancho de su columna
     sideStop(); const N = nar(); document.body.classList.toggle('side-float', N);
     const mx = k => Math.min(LIM[k][1], Math.max(LIM[k][0], wide() * (k === 'wl' ? .4 : k === 'code' ? .62 : .45)));
     main.style.removeProperty('--wl-w'); document.body.classList.remove('wl-off');
@@ -8130,7 +8173,6 @@ async function initCloud() {
     }
     const sl = document.getElementById('splitL'), sr = document.getElementById('splitR');
     sl.classList.toggle('collapsed', !!L.wlOff); sr.classList.toggle('collapsed', !!L.sideOff);
-    document.getElementById('splitLBtn').textContent = L.wlOff ? '›' : '‹'; document.getElementById('splitRBtn').textContent = L.sideOff ? '‹' : '›';
     scheduleRender();
   };
   const glide = () => { const N = nar(), op = N ? ov : !L.sideOff; if (N && !op) sideGlide(() => false, {float: true, end: () => apply()}); else sideGlide(() => { apply(); return op; }, {float: N, open: op}); }; // con movimiento
@@ -8142,17 +8184,35 @@ async function initCloud() {
   const bind = (id, k) => {
     const el = document.getElementById(id);
     el.addEventListener('pointerdown', e => {
-      if (e.target.closest('.split-btn') || !isDesktop()) return; e.preventDefault();
+      if (!isDesktop()) return; e.preventDefault();
       const x0 = e.clientX, w0 = L[k + 'Off'] ? 0 : curW(k); el.setPointerCapture(e.pointerId); el.classList.add('drag');
-      const mv = ev => { const d = ev.clientX - x0, w = k === 'wl' ? w0 + d : w0 - d, was = !!L[k + 'Off']; if (w < 90) { L[k + 'Off'] = true; } else { const q = k === 'side' ? K() : k; L[k + 'Off'] = false; L[q] = Math.round(Math.min(LIM[q][1], Math.max(LIM[q][0], w))); } if (SG.on || was !== L[k + 'Off']) glide(); else apply(); };
-      const up = () => { el.classList.remove('drag'); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); store(); };
+      const mv = ev => { const d = ev.clientX - x0, w = k === 'wl' ? w0 + d : w0 - d, was = !!L[k + 'Off']; if (w < 90) { L[k + 'Off'] = true; } else { const q = k === 'side' ? K() : k; L[k + 'Off'] = false; L[q] = Math.round(Math.min(LIM[q][1], Math.max(LIM[q][0], w))); } if (was !== L[k + 'Off']) glide(); else if (!SG.on) apply(); };
+      const up = () => { el.classList.remove('drag'); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); store(); if (SG.on) { const f = () => SG.on ? setTimeout(f, 60) : apply(); f(); } };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     });
     const toggle = () => { L[k + 'Off'] = !L[k + 'Off']; store(); glide(); };
-    el.addEventListener('dblclick', e => { if (!e.target.closest('.split-btn')) toggle(); });
-    el.querySelector('.split-btn').addEventListener('click', toggle);
+    el.addEventListener('dblclick', toggle);
   };
   bind('splitR', 'side');
+  /* Tablet acostada: igual que el borde de los paneles de abajo, primero se SELECCIONA (un toque o dejarlo presionado) y luego se arrastra. Se suelta solo a los 5 s o al tocar otra cosa. */
+  if (TAB) {
+    const el = document.getElementById('splitT'); let sel = false, tm = 0;
+    const pick = on => { clearTimeout(tm); if (on) tm = setTimeout(() => pick(false), 5000); if (on === sel) return; sel = on; el.classList.toggle('sel', on); if (on) { try { navigator.vibrate && navigator.vibrate(8); } catch {} toast('Barra seleccionada · arrastra para cambiar su ancho'); } };
+    document.addEventListener('pointerdown', e => { if (sel && e.target !== el) pick(false); }, true);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button > 0 || !document.body.classList.contains('tab-split')) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
+      const x0 = e.clientX, y0 = e.clientY; let S = null, w0 = 0, x = x0, r = 0, far = false; const hold = setTimeout(() => { if (!far) pick(true); }, 220); if (e.pointerType === 'mouse' || sel) pick(true);
+      const step = () => { r = 0; if (S) { S.move(w0 + x0 - x); el.style.transform = `translateX(${w0 - S.w}px)`; } };
+      const mv = ev => { x = ev.clientX; if (Math.hypot(x - x0, ev.clientY - y0) > 10) far = true; if (!sel) return; if (!S) { if (Math.abs(x - x0) < 3) return; const lim = [280, Math.round(Math.min(680, innerWidth * .55))]; S = sideScrub(...lim); if (!S) return; w0 = S.w; clearTimeout(tm); $('#toast').style.display = 'none'; el.classList.add('drag'); } if (!r) r = requestAnimationFrame(step); };
+      const up = ev => {
+        clearTimeout(hold); if (r) cancelAnimationFrame(r); for (const [k, f] of [['pointermove', mv], ['pointerup', up], ['pointercancel', up]]) el.removeEventListener(k, f);
+        if (S) { step(); el.classList.remove('drag'); el.style.transform = ''; if (S.end()) { L.side = Math.round(S.w); store(); savePaneH(); } pick(true); }
+        else if (ev.type === 'pointerup' && (!far || Math.abs(ev.clientX - x0) > Math.abs(ev.clientY - y0))) pick(true);
+      };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  }
   let lastK = 'side'; window.CCT_sideApply = () => { if (K() !== lastK) { lastK = K(); if (nar()) apply(); else glide(); } };
   window.CCT_sideShow = () => { if (nar()) { ov = true; glide(); return; } if (L.sideOff) { L.sideOff = false; store(); glide(); } }; // botones fuera de la barra derecha (Discord, abajo) también muestran el panel
   // al cambiar de panel derecho (indicadores / alertas / ajustes) se mantiene el ancho; si estaba oculto, se muestra al elegir una pestaña
