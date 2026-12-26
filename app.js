@@ -5073,8 +5073,8 @@ function renderCore() {
   }; if (!paneDraw) drawPreview();
   g.restore();
 
-  // asa de la escala de tiempo (abajo). La de la derecha se quitó: él no la quiere, ni en la PC ni en el celular; la escala de precio se sigue arrastrando igual
-  g.fillStyle = text; g.globalAlpha = .55; roundRect(left + plotW / 2 - 22, h - 6, 44, 4, 2); g.fill(); g.globalAlpha = 1;
+  // Las escalas de precio (derecha) y de tiempo (abajo) se arrastran sin ninguna marca: él pidió quitar las pestañitas grises en PC, tablet y celular
+  g.globalAlpha = 1;
   // Nova Bot Lab: operaciones del bot sobre el gráfico (flechas, entrada/salida, stop, take profit). Solo dibuja; no toca nada del gráfico.
   if (botMarks && botMarks.trades && botMarks.symbol === symOf(state.symbol) && botMarks.interval === state.interval) {
     const M = botMarks, lim = M.limitT == null ? Infinity : M.limitT, shw = M.show || {};
@@ -6291,7 +6291,12 @@ area.addEventListener('pointermove', e => {
   if (pinch && ptrs.size >= 2) { doPinch(); return; }
   if (!gest || e.pointerId !== gest.id || !geo) return;
   const pt = local(e);
-  if (!gest.moved && Math.hypot(e.clientX - gest.x0, e.clientY - gest.y0) > 8) { gest.moved = true; clearTimeout(gest.timer); if (gest.mode === 'pending' && !drawTool) { gest.mode = 'pan'; if (RP.on()) { gest.pan0 = pan; gest.x0 = e.clientX; } } }
+  if (!gest.moved && Math.hypot(e.clientX - gest.x0, e.clientY - gest.y0) > 8) { gest.moved = true; clearTimeout(gest.timer);
+    if (e.pointerType !== 'mouse' && (gest.mode === 'trmove' || (gest.mode === 'trbtn' && gest.tr.act === 'more'))) { // con el dedo: hacia los lados se mueve el gráfico (antes cambiaba el stop sin querer); hacia arriba o abajo, la línea, también si la tomas de su etiqueta
+      const side = Math.abs(e.clientX - gest.x0) > Math.abs(e.clientY - gest.y0), ln = gest.mode === 'trbtn' && trHit.find(q => q.line && q.id === gest.tr.id && q.kind === gest.tr.kind);
+      if (side) gest.mode = 'pending'; else if (ln) { gest.mode = 'trmove'; gest.tr = {id: ln.id, kind: ln.kind, dy: pt.y - (e.clientY - gest.y0) - ln.yy, sim: ln.sim}; }
+    }
+    if (gest.mode === 'pending' && !drawTool) { gest.mode = 'pan'; if (RP.on()) { gest.pan0 = pan; gest.x0 = e.clientX; } } }
   if (gest.mode === 'ignore') return;
   if (gest.mode === 'brush') { // los eventos agrupados del navegador dan trazos más suaves en pantallas táctiles de alta frecuencia
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
@@ -6345,7 +6350,7 @@ function endPointer(e, cancelled) {
   if (gs.mode === 'brush') { const live = brushLive, pk = brushPK; brushLive = null; brushPK = null; if (!cancelled) commitBrush(live, pk); scheduleRender(); return; }
   if (cancelled) { cross = null; preview = null; scheduleRender(); return; }
   if (gs.mode === 'cross') { cross = null; scheduleRender(true); return; }
-  if (gs.mode === 'trbtn' && gs.tr.sim) { const q = gs.tr; if (!gs.moved) { const k = 'gz|' + q.id + '|' + q.kind; if (q.act === 'more') trOpen = trOpen === k ? '' : k; else { trOpen = ''; CCTSim.act(q.id, q.kind, q.act); } scheduleRender(); } return; } // simulador
+  if (gs.mode === 'trbtn' && gs.tr.sim) { const q = gs.tr; if (!gs.moved) { if (q.act === 'see') { seePrice(q.p); return; } const k = 'gz|' + q.id + '|' + q.kind; if (q.act === 'more') trOpen = trOpen === k ? '' : k; else { trOpen = ''; CCTSim.act(q.id, q.kind, q.act); } scheduleRender(); } return; } // simulador
   if (gs.mode === 'trbtn') { const q = gs.tr; if (!gs.moved && window.CCTTrade) { if (q.act === 'more') { const k = q.id + '|' + q.kind; trOpen = trOpen === k ? '' : k; scheduleRender(); return; } trOpen = ''; if (q.act === 'x') CCTTrade.xLine(q.id, q.kind); else if (q.act === 'addtp') CCTTrade.addTpSl(q.id, 'tp'); else if (q.act === 'addsl') CCTTrade.addTpSl(q.id, 'sl'); } return; }
   if (gs.mode === 'trmove') { const d = trDrag; trDrag = null; if (d && d.sim) { if (gs.moved && d.p != null) CCTSim.move(d.id, d.kind, d.p); scheduleRender(); return; } if (gs.moved && d && d.p != null && window.CCTTrade) CCTTrade.moveLine(d.id, d.kind, d.p); else scheduleRender(); return; }
   if (gs.mode === 'almove') { if (gs.moved && gs.al.p != null) askMoveAlert(gs.al.id, gs.al.p); else { alDrag = null; scheduleRender(); } return; }
@@ -6480,6 +6485,10 @@ area.addEventListener('wheel', e => { // zoom proporcional al giro: la rueda del
   e.preventDefault(); cancelAnimationFrame(inertiaRaf); const base = glideT && glideT.visible != null ? glideT.visible : visible;
   const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), f = Math.exp(clamp(px, -240, 240) * (e.ctrlKey ? .01 : .00113)); // ctrlKey = pellizco en el trackpad
   glide({visible: clamp(base * f, 15, VIS_MAX)}); }, {passive: false});
+function seePrice(p) { // estira la escala de precio hasta que se vea ese nivel (solo cuando él toca su aviso); doble toque en los precios regresa a la automática
+  if (!geo || !(p > 0)) return; const a = {min: geo.min, max: geo.max}, up = p > a.max, to = up ? {min: a.min, max: a.min + (p - a.min) / .8} : p < a.min ? {min: a.max - (a.max - p) / .86, max: a.max} : null; if (!to) return;
+  const t0 = performance.now(), step = () => { const k = REDUCED ? 1 : clamp((performance.now() - t0) / 280, 0, 1), q = 1 - Math.pow(1 - k, 3); if (gest) return; priceMan = {min: a.min + (to.min - a.min) * q, max: a.max + (to.max - a.max) * q}; updateAutoBtn(); render(); if (k < 1) requestAnimationFrame(step); }; step();
+}
 function fit() { priceMan = null; updateAutoBtn(); glide({visible: defaultVisible(), pan: 0}); }
 function updateAutoBtn() { const b = $('#autoScale'); if (b) b.hidden = !priceMan; }
 $('#autoScale').onclick = () => { priceMan = null; updateAutoBtn(); render(); };
