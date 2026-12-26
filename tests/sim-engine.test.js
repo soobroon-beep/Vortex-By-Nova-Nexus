@@ -88,3 +88,25 @@ test('la cuenta demo anterior pasa completa: saldo, posiciones, órdenes e histo
   const a = E.fromDemo(JSON.parse(JSON.stringify(d))); near(E.bal(a), d.bal); assert.equal(a.pos.length, 1); assert.equal(a.ord.length, 1); assert.equal(a.hist.length, 1); assert.equal(a.pos[0].sl, 105); E.tick(a, 'ETHUSDT', 100, 106, Date.now()); assert.equal(a.pos.length, 0); assert.ok(E.bal(a) < d.bal); assert.equal(E.fromDemo(D.newAcct(5000)), null); assert.equal(E.fromDemo(null), null);
   const S = E.fresh(); S.acc.push(a); assert.equal(E.merge(S, E.parse(JSON.stringify(S))).acc.length, 2);
 });
+test('sincronizar: dos aparatos y la nube terminan iguales, sin pelearse ni perder operaciones', () => {
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let q = 0; q < 60; q++) {
+    let cloud = null; const D = [E.fresh(), E.fresh()].map(S => ({S, s: null})), all = new Set(); let gen = 0;
+    const act = d => { const S = d.S; let a = S.acc.find(x => x.id === S.cur); const t = Date.now(), z = rnd();
+      if (!(a.t0 > 0) || z < .05) { gen = a.gen + 1; Object.assign(a, E.newAcct(a.name, 1000 + Math.floor(rnd() * 9) * 1000, a.cfg, a.id), {gen}); }
+      else if (z < .12 && S.acc.length < 4) { const n = E.newAcct('X' + q, 500); S.acc.push(n); S.cur = n.id; S.ct = t + Math.floor(rnd() * 1e4); }
+      else if (z < .6) E.place(a, {sym: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'][Math.floor(rnd() * 3)], side: rnd() < .5 ? 1 : -1, qty: 1, lev: 5, type: 'market'}, 100, t);
+      else if (a.pos.length) { const p = a.pos[0]; E.closePos(a, p.id, 90 + rnd() * 20, 1, t); }
+      d.s = E.str(S); };
+    const pull = d => { if (!cloud) return false; const m = d.s ? E.mergeStr(d.s, cloud) : cloud; d.s = m; d.S = E.parse(m); return m !== cloud; }, push = d => { cloud = cloud ? E.mergeStr(d.s, cloud) : d.s; d.s = cloud; d.S = E.parse(cloud); };
+    for (let i = 0; i < 14; i++) { const d = D[Math.floor(rnd() * 2)]; act(d); if (rnd() < .5) push(d); if (rnd() < .3) pull(D[0]); }
+    let r = 0, more = true; while (more && r < 8) { more = false; for (const d of D) if (d.s && pull(d)) { push(d); more = true; } r++; }
+    assert.ok(r <= 4, 'vueltas: ' + r); for (const d of D) if (d.s) { pull(d); assert.equal(d.s, cloud); }
+  }
+});
+test('el reinicio y la cuenta elegida mandan en todos los aparatos', () => {
+  const pc = E.fresh(), a = pc.acc[0]; Object.assign(a, E.newAcct('Principal', 5000, null, 'a1'), {gen: 1}); E.place(a, {sym: 'BTCUSDT', side: 1, qty: 1, lev: 5, type: 'market'}, 100, Date.now()); E.closePos(a, a.pos[0].id, 110, 1, Date.now());
+  let cel = E.parse(E.mergeStr(E.str(E.fresh()), E.str(pc))); near(E.bal(cel.acc[0]), E.bal(a)); assert.equal(cel.acc[0].start, 5000); assert.deepEqual(E.news(cel, E.seenOf(E.fresh())).map(x => x.k), ['new']);
+  let seen = E.seenOf(cel); E.place(a, {sym: 'ETHUSDT', side: 1, qty: 1, lev: 5, type: 'market'}, 100, Date.now()); E.closePos(a, a.pos[0].id, 95, 1, Date.now()); cel = E.parse(E.mergeStr(E.str(cel), E.str(pc))); const n = E.news(cel, seen); assert.equal(n.length, 1); assert.equal(n[0].k, 'done'); assert.ok(n[0].net < 0); assert.equal(E.news(cel, E.seenOf(cel)).length, 0);
+  seen = E.seenOf(cel); Object.assign(a, E.newAcct('Principal', 2000, null, 'a1'), {gen: a.gen + 1}); const b = E.newAcct('Swing', 800); pc.acc.push(b); pc.cur = b.id; pc.ct = Date.now(); cel = E.parse(E.mergeStr(E.str(cel), E.str(pc))); near(E.bal(cel.acc[0]), 2000); assert.equal(cel.cur, b.id); assert.deepEqual(E.news(cel, seen).map(x => x.k).sort(), ['new', 'reset']);
+});

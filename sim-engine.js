@@ -15,7 +15,7 @@
   /* ───────── Cuentas ───────── */
   const cfgOf = c => { c = c || {}; return {mk: clamp(num(c.mk, CFG.mk), 0, 2), tk: clamp(num(c.tk, CFG.tk), 0, 2), slip: clamp(num(c.slip, CFG.slip), 0, 2), fund: clamp(num(c.fund, CFG.fund), -1, 1), lev: clamp(Math.round(num(c.lev, CFG.lev)), 1, 125), risk: clamp(num(c.risk, CFG.risk), .05, 100)}; };
   function newAcct(name, start, cfg, id) { start = start > 0 ? +start : 10000; return {id: id || 'a' + uid(), name: String(name || 'Principal').slice(0, 28), start, gen: 0, t0: Date.now(), cu: 0, b0: start, tt: 0, led: [], pos: [], ord: [], hist: [], dead: [], cfg: cfgOf(cfg)}; }
-  const fresh = () => { const a = newAcct('Principal', 10000, null, 'a1'); a.t0 = 0; return {v: 1, cur: 'a1', acc: [a], del: [], ses: []}; };
+  const fresh = () => { const a = newAcct('Principal', 10000, null, 'a1'); a.t0 = 0; return {v: 1, cur: 'a1', ct: 0, acc: [a], del: [], ses: []}; }; // ct: cuándo se eligió la cuenta activa (vale la última elección, en todos tus aparatos)
   const okTp = q => (Array.isArray(q) ? q : []).filter(x => x && x.p > 0 && x.f > 0).slice(0, 4).map(x => ({p: +x.p, f: clamp(+x.f, .01, 1)}));
   const okTr = t => t && t.d > 0 ? {d: clamp(+t.d, .05, 50), best: pos(t.best) || 0} : null;
   function sanAcct(a) {
@@ -23,7 +23,7 @@
     const P = p => p && p.id && typeof p.sym === 'string' && Math.abs(p.side) === 1 && p.qty > 0 && p.entry > 0 && p.lev >= 1, O = o => o && o.id && typeof o.sym === 'string' && Math.abs(o.side) === 1 && o.qty > 0 && o.price > 0 && /^(limit|stop|slim)$/.test(o.type);
     return Object.assign({}, a, {name: String(a.name || 'Cuenta').slice(0, 28), gen: +a.gen || 0, cu: +a.cu || 0, tt: +a.tt || 0, cfg: cfgOf(a.cfg), led: (a.led || []).filter(x => Array.isArray(x) && fin(x[3])), pos: (a.pos || []).filter(P).map(p => Object.assign(p, {tp: okTp(p.tp), tr: okTr(p.tr), ex: Array.isArray(p.ex) ? p.ex : []})), ord: (a.ord || []).filter(O).map(o => Object.assign(o, {tp: okTp(o.tp), tr: okTr(o.tr)})), hist: (a.hist || []).filter(h => h && h.id && h.sym && fin(h.net)), dead: (a.dead || []).filter(x => typeof x === 'string')});
   }
-  function san(s) { if (!s || typeof s !== 'object') return fresh(); const acc = (s.acc || []).map(sanAcct).filter(Boolean).slice(0, MAX_ACC); if (!acc.length) return fresh(); return {v: 1, cur: acc.some(a => a.id === s.cur) ? s.cur : acc[0].id, acc, del: (s.del || []).filter(x => typeof x === 'string').slice(-40), ses: (s.ses || []).filter(x => x && x.id).slice(0, 40)}; }
+  function san(s) { if (!s || typeof s !== 'object') return fresh(); const acc = (s.acc || []).map(sanAcct).filter(Boolean).slice(0, MAX_ACC); if (!acc.length) return fresh(); return {v: 1, cur: acc.some(a => a.id === s.cur) ? s.cur : acc[0].id, ct: +s.ct || 0, acc, del: (s.del || []).filter(x => typeof x === 'string').slice(-40), ses: (s.ses || []).filter(x => x && x.id).slice(0, 40)}; }
   const parse = str => { try { return san(JSON.parse(str || 'null')); } catch { return fresh(); } };
 
   /* ───────── Dinero ───────── */
@@ -170,10 +170,13 @@
     return Object.assign({}, R, {name: o.name, cfg: o.cfg, cu: o.cu, b0: tb.b0, tt: tb.tt, dead, hist, led: uni(L.led, R.led, x => x[0], (l, r) => r).filter(x => x[1] > tb.tt || !tb.tt).sort(by), pos: onePer(uni(L.pos, R.pos, p => p.id, newer).filter(p => !D.has(p.id))), ord: uni(L.ord, R.ord, x => x.id, newer).filter(x => !D.has(x.id)).sort((a, b) => a.t - b.t)});
   }
   const onePer = ps => { const m = new Map(); for (const p of ps.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1))) if (!m.has(p.sym)) m.set(p.sym, p); return [...m.values()]; }; // dos posiciones del mismo activo abiertas a la vez en dos aparatos: queda la primera
-  function merge(L, R) { L = san(L); R = san(R); const del = [...new Set([...R.del, ...L.del])].slice(-40), acc = []; for (const r of R.acc) { const l = L.acc.find(x => x.id === r.id); acc.push(l ? mergeAcct(l, r) : r); } for (const l of L.acc) if (!R.acc.some(x => x.id === l.id)) acc.push(l); const A = acc.filter(a => !del.includes(a.id)); if (!A.length) A.push(acc[0]); return {v: 1, cur: A.some(a => a.id === L.cur) ? L.cur : A[0].id, acc: A.slice(0, MAX_ACC), del, ses: uni(L.ses, R.ses, x => x.id, (l, r) => r).sort((a, b) => b.t - a.t).slice(0, 40)}; }
-  const mergeStr = (l, r) => JSON.stringify(merge(parse(l), parse(r)));
+  function merge(L, R) { L = san(L); R = san(R); const del = [...new Set([...R.del, ...L.del])].slice(-40), acc = []; for (const r of R.acc) { const l = L.acc.find(x => x.id === r.id); acc.push(l ? mergeAcct(l, r) : r); } for (const l of L.acc) if (!R.acc.some(x => x.id === l.id)) acc.push(l); const A = acc.filter(a => !del.includes(a.id)); if (!A.length) A.push(acc[0]); const N = L.ct > R.ct ? L : R; return {v: 1, cur: A.some(a => a.id === N.cur) ? N.cur : A[0].id, ct: N.ct, acc: A.slice(0, MAX_ACC), del, ses: uni(L.ses, R.ses, x => x.id, (l, r) => r).sort((a, b) => b.t - a.t).slice(0, 40)}; }
+  const mergeStr = (l, r) => str(merge(parse(l), parse(r)));
+  /* Qué cambió desde lo último que este aparato te enseñó: cuentas nuevas aquí, reinicios y operaciones cerradas en otro lado */
+  const seenOf = S => { const o = {}; for (const a of S.acc) o[a.id] = {g: a.gen, s: a.t0 > 0 ? 1 : 0, h: a.hist.slice(0, 80).map(h => h.id)}; return o; };
+  function news(S, seen) { const out = []; for (const a of S.acc) { if (!(a.t0 > 0)) continue; const w = seen[a.id]; if (!w || !w.s) { out.push({k: 'new', a}); continue; } if (w.g !== a.gen) { out.push({k: 'reset', a}); continue; } const K = new Set(w.h), hs = a.hist.slice(0, 60).filter(h => !K.has(h.id)); if (hs.length) out.push({k: 'done', a, hs, net: m2(hs.reduce((s, h) => s + h.net, 0))}); } return out; }
   function str(S, max = 210000) { let s = JSON.stringify(S); while (s.length > max) { const a = S.acc.slice().sort((x, y) => y.hist.length - x.hist.length)[0]; if (a.hist.length < 20) break; a.hist.length = Math.floor(a.hist.length * .85); s = JSON.stringify(S); } return s; }
 
-  const api = {MMR, CFG, H8, MAX_ACC, uid, newAcct, fresh, san, parse, cfgOf, bal, equity, avail, used, usedPos, margin, upnl, liqOf, stopOf, riskOf, posOf, tick, bar, seg, funding, check, place, closePos, reverse, cancel, edit, setLev, sizeOf, stats, csv, fromDemo, merge, mergeStr, str};
+  const api = {MMR, CFG, H8, MAX_ACC, uid, newAcct, fresh, san, parse, cfgOf, bal, equity, avail, used, usedPos, margin, upnl, liqOf, stopOf, riskOf, posOf, tick, bar, seg, funding, check, place, closePos, reverse, cancel, edit, setLev, sizeOf, stats, csv, fromDemo, merge, mergeStr, str, seenOf, news};
   if (typeof module === 'object' && module.exports) module.exports = api; root.CCTSimEngine = api;
 })(typeof self !== 'undefined' ? self : this);

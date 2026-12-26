@@ -2,7 +2,7 @@
    Gráfico, indicadores, dibujos, bots, scripts, alertas, Tu IA, diario y exchange ya se guardan en tu cuenta por su lado;
    esto suma el resto: Nexus Pixel (reglas y personalización), Gravedad Cero (simulador), copia de la demo anterior, avisos de tus trades, libro de órdenes,
    filtros de Noticias, última herramienta de cada grupo, leyenda abierta/cerrada, posición de la cápsula del celular, Claudio local
-   la configuración de la IA y el estilo de la app (Clásico, Minimal o Espacial). Cada cambio sube solo (users/<tú>/data/prefs) y en tus otros dispositivos se aplica al abrir VORTEX.
+   la configuración de la IA y el estilo de la app (Clásico, Minimal o Espacial). Cada cambio sube solo (users/<tú>/data/prefs) y en tus otros dispositivos se aplica al abrir VORTEX; Gravedad Cero, además, en vivo.
    Gana siempre el cambio más reciente de cada ajuste. */
 (function () {
   'use strict';
@@ -17,9 +17,23 @@
   const tellApp = ks => { try { window.dispatchEvent(new CustomEvent('cct-prefs', {detail: ks})); } catch {} };
   let applying = false, busy = false, pulled = false, timer = 0, uidSeen = '';
   const set0 = Storage.prototype.setItem, rem0 = Storage.prototype.removeItem;
-  const mark = k => { at[k] = Date.now(); try { set0.call(LS, META, JSON.stringify(at)); } catch {} clearTimeout(timer); timer = setTimeout(push, 2000); };
+  const mark = k => { at[k] = Date.now(); try { set0.call(LS, META, JSON.stringify(at)); } catch {} clearTimeout(timer); timer = setTimeout(push, MERGE[k] ? 400 : 2000); };
   Storage.prototype.setItem = function (k, v) { set0.call(this, k, v); if (this === LS && !applying && KEYS.includes(k)) mark(k); };
   Storage.prototype.removeItem = function (k) { rem0.call(this, k); if (this === LS && !applying && KEYS.includes(k)) mark(k); };
+
+  /* En vivo: lo que haces en Gravedad Cero en un aparato llega a los demás sin recargar. Solo las claves de MERGE; el resto se aplica al abrir. */
+  let off = null, offUid = '', offAt = 0;
+  function listen() {
+    const c = C(); if (!c || !c.ready() || !c.watch) return; const uid = c.uid(); if (off && offUid === uid) return; if (off) { try { off(); } catch {} off = null; }
+    if (Date.now() - offAt < 20000 && offUid === uid) return; offUid = uid; offAt = Date.now();
+    try { off = c.watch('prefs', d => { if (pulled && c.uid() === uid && !window.__vxAcctSwitch) live(d); }, () => { off = null; }); } catch { off = null; }
+  }
+  function live(d) {
+    const ra = (d && d.at) || {}, rv = (d && d.v) || {}, ch = []; let up = false;
+    for (const k of Object.keys(MERGE)) { const r = rv[k], l = LS.getItem(k); if (!r || r === l) continue; const m = l ? MERGE[k](l, r) : r;
+      if (m !== l) { set0.call(LS, k, m); ch.push(k); } if (m === r) at[k] = +ra[k] || Date.now(); else { at[k] = Math.max(Date.now(), (+ra[k] || 0) + 1); up = true; } }
+    try { set0.call(LS, META, JSON.stringify(at)); } catch {} if (ch.length) tellApp(ch); if (up) { clearTimeout(timer); timer = setTimeout(push, 700 + Math.random() * 900); } // aquí había algo que allá falta
+  }
 
   async function push() {
     clearTimeout(timer); const c = C(); if (!pulled || !c || !c.ready() || window.__vxAcctSwitch) return;
@@ -28,8 +42,8 @@
       if (x && SEAL.includes(k)) { const V = window.CCTVault, b = V ? await V.seal(x) : null; if (!b) { const r = remBox[k]; if (r) { v[k] = r.box; a[k] = r.at; } continue; } x = b; } // ajustes con claves: solo CIFRADOS (si la bóveda no está lista, se suben después)
       v[k] = x; a[k] = at[k]; }
     try { const d = await c.get('prefs'), ra = (d && d.at) || {}, rv = (d && d.v) || {}; for (const k of Object.keys(MERGE)) if (v[k] && rv[k] && v[k] !== rv[k]) { const m = MERGE[k](v[k], rv[k]); a[k] = Math.max(+a[k] || 0, (+ra[k] || 0) + 1); v[k] = m; if (m !== LS.getItem(k)) { set0.call(LS, k, m); tellApp([k]); } at[k] = a[k]; }
-      for (const k of Object.keys(ra)) if ((+ra[k] || 0) > (+a[k] || 0)) { a[k] = ra[k]; if (k in rv) v[k] = rv[k]; else delete v[k]; } } catch { return; } // lo que otro aparato cambió después no se pisa con la copia vieja de este
-    try { await c.set('prefs', {v, at: a, upd: Date.now()}); } catch (e) { /* sin conexión: se reintenta en el siguiente cambio o al ocultar la app */ }
+      for (const k of Object.keys(ra)) if ((+ra[k] || 0) > (+a[k] || 0)) { a[k] = ra[k]; if (k in rv) v[k] = rv[k]; else delete v[k]; } } catch { timer = setTimeout(push, 15000); return; } // lo que otro aparato cambió después no se pisa con la copia vieja de este
+    try { await c.set('prefs', {v, at: a, upd: Date.now()}); } catch (e) { clearTimeout(timer); timer = setTimeout(push, 15000); } // sin conexión: se reintenta
   }
   async function pull() {
     const c = C(); if (!c || !c.ready()) return;
@@ -45,6 +59,7 @@
     try { for (const k of KEYS) { if (skip.has(k)) continue; const t = +ra[k] || 0; if (MERGE[k] && !other && rv[k] && LS.getItem(k) && LS.getItem(k) !== rv[k]) { const m = MERGE[k](LS.getItem(k), rv[k]); if (m !== LS.getItem(k)) { LS.setItem(k, m); changed.push(k); } at[k] = m === rv[k] ? t : Math.max(t, at[k] || 0) + 1; continue; } if (t > (at[k] || 0)) { if (rv[k] == null) LS.removeItem(k); else LS.setItem(k, rv[k]); at[k] = t; changed.push(k); } } }
     finally { applying = false; }
     try { set0.call(LS, META, JSON.stringify(at)); } catch {}
+    listen();
     if (KEYS.some(k => !skip.has(k) && (at[k] || 0) > (+ra[k] || 0))) push(); // lo de este dispositivo que es más nuevo, a tu cuenta
     if (changed.length) tellApp(changed);
     if (changed.includes('vx-style') && window.VXTheme && window.VXTheme.refresh) window.VXTheme.refresh(); // el estilo se aplica al momento
@@ -63,8 +78,8 @@
   }
   // Al abrir se revisa seguido (en cuanto la sesión esté lista) para que, si hay que recargar, sea durante la animación de apertura y no después.
   const early = setInterval(() => { if (pulled || Date.now() - t0 > 15000) { clearInterval(early); return; } pull(); }, 250);
-  setInterval(pull, 3000);
+  setInterval(() => { pull(); if (pulled) listen(); }, 3000); window.addEventListener('online', () => push());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') push(); else if (pulled) { pulled = false; uidSeen = ''; pull(); } });
   window.addEventListener('pagehide', () => push());
-  window.CCTPrefsSync = {push, pull, KEYS};
+  window.CCTPrefsSync = {push, pull, KEYS, waiting: () => !pulled && !!C() && (C().ready() || (!!LS.getItem('cct_last_uid') && Date.now() - t0 < 12000))}; // waiting: hay cuenta y todavía no llega lo suyo
 })();
