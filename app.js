@@ -1546,14 +1546,49 @@ function renderFrames() {
 /* Móvil/tablet: la temporalidad y las opciones secundarias van en menús desplegables para dejar más sitio al gráfico (en escritorio siguen en la barra) */
 (() => {
   const view = $('#chartView'), tb = view.querySelector('.chart-toolbar'), tf = $('#tfBtn'), more = $('#moreBtn');
-  const close = () => { view.classList.remove('tf-open', 'more-open'); tf.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-expanded', 'false'); };
-  const toggle = (cls, btn, panel) => {
-    const was = view.classList.contains(cls); close(); if (was) return;
-    // la píldora del celular está abajo: los menús se abren hacia arriba
-    const r = tb.getBoundingClientRect(), vr = view.getBoundingClientRect();
-    if (r.top - vr.top > vr.height / 2) { panel.style.top = 'auto'; panel.style.bottom = (vr.bottom - r.top + 8) + 'px'; } else { panel.style.bottom = 'auto'; panel.style.top = (r.bottom - vr.top + 8) + 'px'; }
-    view.classList.add(cls); btn.setAttribute('aria-expanded', 'true');
+  let bye = 0; // cierre en curso: el menú se despide en 0.15 s
+  const drop = () => { clearTimeout(bye); bye = 0; view.classList.remove('tf-open', 'more-open', 'pp-bye'); };
+  const close = () => {
+    tf.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-expanded', 'false');
+    if (bye || !(view.classList.contains('tf-open') || view.classList.contains('more-open'))) return;
+    if (isDesktop()) { drop(); return; } view.classList.add('pp-bye'); bye = setTimeout(drop, 150);
   };
+  const toggle = (cls, btn, panel) => {
+    const was = !bye && view.classList.contains(cls); if (was) { close(); return; }
+    close(); drop(); if (fbOpen) setFbOpen(false); // un solo menú a la vez
+    view.classList.add(cls); panelPlace(panel, btn); btn.setAttribute('aria-expanded', 'true');
+  };
+  /* Celular y tablet: coloca lo que despliega la cápsula (favoritas, temporalidades, menú) SIEMPRE completo dentro del gráfico.
+     Fija: a un lado de la cápsula vertical, a la altura del botón que tocaste. Flotante: arriba o abajo de la cápsula, donde quepa; si no cabe, a un lado, y si tampoco, encima.
+     Las favoritas se acomodan en renglones (var --pp-c = columnas). Solo si de verdad no hay sitio se desliza por dentro (--pp-h). */
+  function panelPlace(el, btn) {
+    const ar = $('#chartArea'); if (!el || !btn || !ar || isDesktop()) return;
+    const a = ar.getBoundingClientRect(), v = view.getBoundingClientRect(), h = el.parentNode.getBoundingClientRect(), M = 8, G = 8, fav = el.id === 'favBar', st = (k, x) => el.style.setProperty(k, x);
+    const L = a.left + M, R = a.right - M, T = a.top + M, B = a.bottom - M;
+    const pl = v.left + (parseFloat(tb.style.left) || 0), pt = v.top + (parseFloat(tb.style.top) || 0), pr = pl + tb.offsetWidth, pb = pt + tb.offsetHeight; // lugar final de la cápsula (aunque se esté moviendo)
+    const bx = pl + btn.offsetLeft + btn.offsetWidth / 2, by = pt + btn.offsetTop + btn.offsetHeight / 2;
+    const size = (w, hh) => { // acomoda el contenido al ancho libre y dice cuánto mide
+      st('--pp-h', 'none');
+      if (fav) {
+        const n = Math.max(1, el.children.length), max = clamp(Math.floor((w - 14) / 44), 1, 9); let c = Math.ceil(n / Math.ceil(n / max));
+        for (; c < max && Math.ceil(n / c) * 44 + 14 > hh; c++); st('--pp-c', c);
+      } else { const w0 = Math.min(el.id === 'moreGroup' ? 344 : 330, w); st('--pp-w', w0 + 'px'); if (el.offsetHeight > hh) st('--pp-w', Math.min(600, w) + 'px'); }
+      return el.offsetHeight;
+    };
+    let x, y, room, H;
+    const beside = (right, w) => { room = B - T; H = Math.min(size(w, room), room); x = right ? pr + G : pl - G - el.offsetWidth; y = clamp(by - H / 2, pt, Math.max(pt, pb - H)); if (H > pb - pt) y = pb - H; };
+    if (pillFixed()) { const right = R - pr >= pl - L; beside(right, (right ? R - pr : pl - L) - G); }
+    else {
+      const up = pt - G - T, dn = B - pb - G, low = pt - a.top > a.height / 2; H = size(R - L, Math.max(up, dn));
+      const side = Math.max(R - pr, pl - L) - G, best = Math.max(up, dn), above = low ? H <= up || up >= dn : !(H <= dn || dn >= up);
+      if (H > best && side >= 200 && size(side, B - T) <= B - T) beside(R - pr >= pl - L, side);
+      else { H = size(R - L, best); room = H > best && !fav ? B - T : Math.max(60, above ? up : dn); H = Math.min(H, room); x = bx - el.offsetWidth / 2; y = above ? pt - G - H : pb + G; } // pantalla muy chica con la cápsula en medio: el menú sale completo aunque la tape un momento
+    }
+    x = clamp(x, L, Math.max(L, R - el.offsetWidth)); y = clamp(y, T, Math.max(T, B - H));
+    st('--pp-h', Math.floor(room) + 'px'); st('--pp-x', Math.round(x - h.left) + 'px'); st('--pp-y', Math.round(y - h.top) + 'px');
+    st('--pp-o', `${Math.round(clamp(bx - x, 0, el.offsetWidth))}px ${Math.round(clamp(by - y, 0, H))}px`); // crece desde el botón que tocaste
+  }
+  window.CCT_panelPlace = panelPlace;
   /* celular: desliza el dedo hacia arriba o hacia abajo sobre la temporalidad para cambiarla sin abrir el menú (arriba = más grande) */
   let sw = null, swHint = null, swAt = 0;
   const swShow = i => {
@@ -1601,10 +1636,12 @@ function renderFrames() {
   const pillFixed = () => !isDesktop() && (window.__favMode || ((state.ui || {}).favBar || {}).mode || 'fija') !== 'flotante';
   function pillPos() {
     if (isDesktop()) { tb.style.left = tb.style.top = ''; view.classList.remove('pill-fixed'); return; }
-    const fixed = pillFixed(); view.classList.toggle('pill-fixed', fixed);
-    const W = view.clientWidth, Hh = view.clientHeight, w = tb.offsetWidth || 150, h = tb.offsetHeight || 40; if (!W || !Hh) return;
+    const fixed = pillFixed(); view.classList.toggle('pill-fixed', fixed); view.classList.remove('pill-tight');
+    const W = view.clientWidth, Hh = view.clientHeight; let w = tb.offsetWidth || 150, h = tb.offsetHeight || 40; if (!W || !Hh) return;
     if (fixed) { // centrada sobre el logo VORTEX (el logo sube o baja según los paneles de abajo)
       const bf = document.querySelector('#chartArea .brand-fab'), vr = view.getBoundingClientRect(), br = bf && bf.getClientRects().length ? bf.getBoundingClientRect() : null;
+      const free = br ? br.top - vr.top - 12 : Hh - 74; if (h > free) { view.classList.add('pill-tight'); w = tb.offsetWidth; h = tb.offsetHeight; } // poco sitio (paneles abajo o celular acostado): botones más juntos
+      if (br && h > free) { tb.style.left = clamp(br.right - vr.left + 6, 2, Math.max(2, W - w)) + 'px'; tb.style.top = clamp(br.bottom - vr.top - h, 4, Math.max(4, Hh - h - 4)) + 'px'; return; } // ni así cabe: va a un lado del logo, sin taparlo
       const cx = br ? br.left - vr.left + br.width / 2 : 22, top = br ? br.top - vr.top - h - 8 : Hh - h - 70;
       tb.style.left = clamp(cx - w / 2, 2, Math.max(2, W - w)) + 'px'; tb.style.top = clamp(top, 4, Math.max(4, Hh - h)) + 'px'; return;
     }
@@ -1623,7 +1660,7 @@ function renderFrames() {
   if (window.ResizeObserver) new ResizeObserver(() => pillPos()).observe(view);
   more.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
   window.CCT_pillPos = pillPos;
-  const fp = $('#favPillBtn'); if (fp) fp.addEventListener('click', e => { e.stopPropagation(); if (!FB.show) { FB.show = true; syncUi(); renderFavBar(); } setFbOpen(!fbOpen); placeFab(); });
+  const fp = $('#favPillBtn'); if (fp) fp.addEventListener('click', e => { e.stopPropagation(); if (!FB.show) { FB.show = true; syncUi(); renderFavBar(); } close(); drop(); placeFab(); setFbOpen(!fbOpen); });
   place(); if (deskMQ.addEventListener) deskMQ.addEventListener('change', () => { close(); place(); });
   /* Celular: deja presionado un botón del menú (Indicadores, Liquidaciones, Dibujar, Plantillas, Operar…) para fijarlo como favorito.
      Los favoritos salen junto a la estrella de la píldora: la píldora crece y ya no tienes que abrir el menú. Se guardan en este celular. */
@@ -1633,7 +1670,7 @@ function renderFrames() {
   const btnOf = k => k.startsWith('panel-') ? document.querySelector(`#chartView [data-panel="${k.slice(6)}"]:not(.pf-btn)`) : document.getElementById(k);
   const labelOf = b => { const t = (b.textContent || '').replace(/ƒx/g, '').replace(/\(\d+\)/g, '').replace(/\s+/g, ' ').trim(); return t || (b.getAttribute('title') || '').split(' · ')[0].split(':')[0]; };
   const iconOf = b => { const s = b.querySelector('svg'); return s ? s.outerHTML : `<b class="pf-fx">${(b.textContent.trim().split(/\s+/)[0] || '•').slice(0, 2)}</b>`; };
-  const syncOne = (p, b) => { const on = b.classList.contains('on') || b.getAttribute('aria-pressed') === 'true'; p.classList.toggle('on', on); p.hidden = !!b.hidden; };
+  const syncOne = (p, b) => { const on = b.classList.contains('on') || b.getAttribute('aria-pressed') === 'true'; p.classList.toggle('on', on); if (p.hidden !== !!b.hidden) { p.hidden = !!b.hidden; pillPos(); } }; // al salir u ocultarse uno, la cápsula se reacomoda
   function renderPF() {
     if (!pf) return; const show = favs.filter(k => btnOf(k)); // solo se muestran los que existen (no se borran de tu lista)
     pf.innerHTML = show.map(k => { const b = btnOf(k); return `<button type="button" class="pf-btn" data-pf="${esc(k)}" title="${esc(labelOf(b))}" aria-label="${esc(labelOf(b))}">${iconOf(b)}</button>`; }).join('');
@@ -3769,20 +3806,7 @@ const FAB = 44, FAB_GAP = 8;
 const favStack = () => FB.mode !== 'flotante'; // celular (prueba): favoritos como estrella fija arriba del logo VORTEX que se despliega hacia arriba · false = vuelve a la estrella de la píldora
 function placeFab() { // coloca el botón estrella (fracciones mx,my) y abre la barra al lado donde cabe
   const bar = $('#favBar'), fab = $('#favFab'), ar = $('#chartArea'); if (!bar || !ar) return;
-  if (!fab && favStack()) { // celular · Fija: las favoritas salen en columna arriba de la cápsula vertical
-    const tb = document.querySelector('#chartView .chart-toolbar'), ab = ar.getBoundingClientRect(), r = tb ? tb.getBoundingClientRect() : null, bw = bar.offsetWidth || 46, bh = bar.offsetHeight || 46;
-    const cx = r ? r.left - ab.left + r.width / 2 : 22, top = r ? r.top - ab.top : ar.clientHeight - 80;
-    bar.style.left = clamp(cx - bw / 2, 2, Math.max(2, ar.clientWidth - bw - 2)) + 'px'; bar.style.bottom = 'auto';
-    bar.style.maxHeight = Math.max(80, top - 16) + 'px'; bar.style.top = Math.max(8, top - Math.min(bh, Math.max(80, top - 16)) - 8) + 'px';
-    bar.style.transformOrigin = 'center bottom'; bar.style.setProperty('--fb-from', '0px'); return;
-  }
-  if (!fab) { // celular: la barra sale justo arriba de la píldora
-    const pb = $('#favPillBtn'), ab = ar.getBoundingClientRect(), r = pb ? pb.getBoundingClientRect() : null, bw = bar.offsetWidth, bh = bar.offsetHeight || 44;
-    const cx = r ? r.left + r.width / 2 - ab.left : 20, up = !r || (r.top - ab.top) > ar.clientHeight / 2;
-    bar.style.left = clamp(cx - bw / 2, 8, Math.max(8, ar.clientWidth - bw - 8)) + 'px'; bar.style.bottom = 'auto';
-    bar.style.top = clamp(r ? (up ? r.top - ab.top - bh - 8 : r.bottom - ab.top + 8) : ar.clientHeight - bh - 8, 8, Math.max(8, ar.clientHeight - bh - 8)) + 'px';
-    bar.style.transformOrigin = up ? 'center bottom' : 'center top'; bar.style.setProperty('--fb-from', '0px'); return;
-  }
+  if (!fab) { if (window.CCT_panelPlace) CCT_panelPlace(bar, $('#favPillBtn')); return; } // celular y tablet: junto a la cápsula, siempre completa
   const aw = ar.clientWidth, ah = ar.clientHeight, mw = Math.max(0, aw - FAB), mh = Math.max(0, ah - FAB);
   const fx = FB.mx == null ? 10 : clamp(FB.mx * mw, 0, mw), fy = FB.my == null ? Math.max(0, ah - FAB - 84) : clamp(FB.my * mh, 0, mh);
   fab.style.left = fx + 'px'; fab.style.top = fy + 'px'; fab.style.bottom = 'auto';
@@ -3822,7 +3846,7 @@ function renderFavBar() {
   if (fab && mob) { fab.remove(); fab = null; } // celular: la estrella vive en la cápsula (#favPillBtn)
   if (false) { fab = document.createElement('button'); fab.id = 'favFab'; fab.type = 'button'; fab.className = 'fav-fab'; fab.title = 'Herramientas favoritas'; fab.setAttribute('aria-label', 'Herramientas favoritas'); fab.setAttribute('aria-expanded', 'false'); fab.innerHTML = I('star', 22); ar.appendChild(fab); wireFab(fab); }
   if (!mob && fab) { fab.remove(); fab = null; }
-  bar.classList.toggle('fb-mobile', mob); bar.classList.toggle('fb-stack', mob && favStack()); if (!(mob && favStack())) bar.style.maxHeight = '';
+  bar.classList.toggle('fb-mobile', mob);
   /* Celular y tablet: si aún no tienes favoritas, la barra trae las herramientas básicas (antes salía vacía) y un botón para ver TODAS
      y marcar tus ★; cuando ya tienes favoritas salen ellas. El botón de la cápsula es un lápiz sin favoritas y una estrella con favoritas. */
   const favs0 = favTools(), basic = mob && !favs0.length, tools = basic ? MOB_BASIC.map(toolOf).filter(Boolean) : favs0;
@@ -3831,7 +3855,7 @@ function renderFavBar() {
     + (tools.length ? tools.map(t => `<button type="button" class="fb-btn${drawTool === t[0] ? ' on' : ''}" data-fav-tool="${t[0]}" title="${esc(t[1])}" aria-label="${esc(t[1])}">${SV(t[3], 22)}</button>`).join('') : '<span class="fb-empty">Marca ★ en las herramientas para tenerlas aquí</span>')
     + (mob ? `<button type="button" class="fb-btn fb-all" data-fav-x="tools" title="${basic ? 'Todas las herramientas · marca ★ las que más uses para tenerlas aquí' : 'Todas las herramientas'}" aria-label="Todas las herramientas">${SV('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/>', 20)}</button>` : '')
     ;
-  if (mob) { setFbOpen(fbOpen); if (fab) fab.classList.toggle('active', !!drawTool); const pb = $('#favPillBtn'); if (pb) pb.classList.toggle('active', !!drawTool); placeFab(); } else { bar.classList.remove('open'); bar.inert = false; }
+  if (mob) { [...bar.children].forEach((b, i) => b.style.setProperty('--i', i)); setFbOpen(fbOpen); if (fab) fab.classList.toggle('active', !!drawTool); const pb = $('#favPillBtn'); if (pb) pb.classList.toggle('active', !!drawTool); placeFab(); } else { bar.classList.remove('open'); bar.inert = false; }
   placeFavBar();
 }
 function setFavBar(show) { FB.show = !!show; syncUi(); renderFavBar(); toast(FB.show ? 'Barra de favoritos visible' : 'Barra de favoritos oculta · clic derecho sobre el gráfico para mostrarla'); }
