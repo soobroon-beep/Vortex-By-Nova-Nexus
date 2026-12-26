@@ -2250,16 +2250,6 @@ body.light .cp-pop{background:rgba(255,255,255,.88)}
   #chartView.pill-fixed #moreBtn svg{transition:transform .25s}
   #chartView.pill-fixed.more-open #moreBtn svg{transform:rotate(180deg)}
 }
-#chartArea .favbar.fb-mobile.fb-stack{flex-direction:column;height:auto;width:46px;max-width:none;padding:6px 4px;gap:4px;border-radius:23px;overflow-y:auto;overflow-x:hidden;
-  background:rgba(9,12,20,.34);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:0 10px 26px rgba(0,0,0,.34);
-  transform:translateY(14px) scale(.85)}
-#chartArea .favbar.fb-mobile.fb-stack.open{transform:none}
-#chartArea .favbar.fb-stack .fb-btn{width:36px;height:36px;flex:none}
-#chartArea .favbar.fb-stack .fb-empty{white-space:normal;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;padding:6px 0}
-#chartArea .favbar.fb-stack.open .fb-btn{animation:fbUp .26s cubic-bezier(.3,1.3,.5,1) both}
-@keyframes fbUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.light #chartArea .favbar.fb-mobile.fb-stack{background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.1)}
-@media (prefers-reduced-motion:reduce){#chartArea .favbar.fb-stack.open .fb-btn{animation:none}}
 /* Configuración › Personalización: elegir barra de favoritos fija o flotante (celular) */
 .seg-mini{display:inline-flex;padding:3px;gap:2px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
 .seg-mini button{border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}
@@ -2960,3 +2950,29 @@ body.light .ac-w{background:rgba(255,255,255,.93);border-color:rgba(20,40,80,.12
 .ac-pl{display:flex;gap:11px;padding:12px 0}.ac-pl+.ac-pl{border-top:1px solid rgba(255,255,255,.07)}.ac-pl:first-child{padding-top:2px}.ac-pl>svg{flex:none;width:19px;height:19px;margin-top:1px;color:var(--ac)}.ac-pl>div{flex:1;min-width:0}.ac-w .ac-pl>div>p{margin:3px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45}.ac-pl [data-ist]{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;background:var(--fl);font-size:11.5px;font-weight:600}.ac-pl [data-ist][hidden]{display:none}.ac-w .ac-con{width:100%;margin-top:11px}.ac-use{margin-top:12px}.ac-key>svg{color:#35d39a}
 body.light .ac-pl+.ac-pl{border-color:rgba(20,40,80,.1)}
 .at-lm{color:var(--muted);font-size:11.5px}.at-up[hidden],.at-q[hidden],.at-f[hidden]{display:none}.at-up{margin-top:6px;padding:12px;border-radius:14px;background:rgba(140,157,189,.1)}.at-up b{font-weight:600}.at-up p{margin:4px 0 10px;color:var(--muted);font-size:12.5px;line-height:1.45}.at-panel .at-upb{width:100%;padding:9px 12px!important;border-radius:11px;background:rgba(140,157,189,.2)!important;font-weight:600!important;text-align:center!important;justify-content:center}
+
+/* ───────── Celular y tablet · lo que despliega la cápsula (favoritas, temporalidades, menú) ─────────
+   El lugar y el tamaño los pone panelPlace (app.js) con --pp-*: siempre completo dentro del gráfico, en modo Fija o Flotante. Solo se anima transform y opacity. */
+@media(max-width:1023px){
+  #chartView.pill-bar .timeframes,#chartView.pill-bar.more-open .more-group{left:var(--pp-x,8px)!important;top:var(--pp-y,8px)!important;right:auto!important;bottom:auto!important;width:var(--pp-w,330px)!important;max-height:var(--pp-h,none);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;transform:none;transform-origin:var(--pp-o,50% 100%)}
+  #chartView.pill-bar.tf-open .timeframes,#chartView.pill-bar.more-open .more-group{animation:ppIn .3s cubic-bezier(.2,.95,.3,1.04) both}
+  #chartView.pill-bar.pp-bye .timeframes,#chartView.pill-bar.pp-bye .more-group{animation:ppOut .15s ease-in both!important;pointer-events:none}
+  #chartView .favbar.fb-mobile{display:grid;grid-template-columns:repeat(var(--pp-c,6),40px);grid-auto-rows:40px;gap:4px;height:auto;width:max-content;max-width:none;padding:8px;left:var(--pp-x,8px)!important;top:var(--pp-y,8px)!important;right:auto;bottom:auto!important;max-height:var(--pp-h,none);overflow:hidden auto;overscroll-behavior:contain;
+    transform:scale(.86);transform-origin:var(--pp-o,50% 100%);transition:opacity .15s ease-in,transform .15s ease-in,visibility 0s .15s}
+  #chartView .favbar.fb-mobile.open{transform:none;transition:opacity .16s ease-out,transform .32s cubic-bezier(.2,.95,.3,1.04),visibility 0s}
+  #chartView .favbar.fb-mobile .fb-btn{width:40px;height:40px}
+  #chartView .favbar.fb-mobile.open .fb-btn{animation:ppItem .3s cubic-bezier(.25,1.2,.4,1) both;animation-delay:calc(var(--i,0)*11ms)}
+  #chartView .favbar.fb-mobile .fb-btn:active{transform:scale(.88)}
+  #chartView .favbar.fb-mobile .fb-all{margin-left:0}#chartView .favbar.fb-mobile .fb-all::before{content:none}
+  :root.vx-min #chartView .favbar.fb-mobile{background:rgba(14,17,24,.92)!important} /* el Minimal no difumina: sin fondo, las velas tapaban los iconos */
+  :root .light #chartView.pill-bar :is(.timeframes,.more-group,.favbar.fb-mobile){background:rgba(255,255,255,.9)!important;border-color:rgba(0,0,0,.08)!important}
+  .light #chartView .favbar.fb-mobile .fb-btn{color:#182234}.light #chartView .favbar.fb-mobile .fb-btn.on{background:rgba(84,143,255,.2);color:#1f55c4}
+  #chartView.pill-fixed.pill-tight .chart-toolbar{gap:2px!important;padding:4px 3px!important}
+  #chartView.pill-fixed.pill-tight .chart-toolbar>button{width:34px!important;min-width:34px!important;height:32px!important;min-height:0!important}
+  #chartView.pill-fixed.pill-tight .chart-toolbar .pill-favs{gap:2px}
+  #chartView.pill-fixed.pill-tight .chart-toolbar .pill-favs .pf-btn{width:30px!important;min-width:30px;height:30px!important;min-height:0!important}
+}
+@keyframes ppIn{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+@keyframes ppOut{to{opacity:0;transform:scale(.92)}}
+@keyframes ppItem{from{opacity:0;transform:translateY(8px) scale(.8)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#chartView.pill-bar :is(.timeframes,.more-group,.favbar.fb-mobile,.favbar.fb-mobile .fb-btn){animation:none!important;transition:none!important}}
