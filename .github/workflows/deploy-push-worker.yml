@@ -77,3 +77,19 @@ jobs:
           for P in '/yh?s=AAPL&tf=1h' '/yhq?s=AAPL,%5EGSPC,EURUSD%3DX,GC%3DF' '/yhs?q=tesla'; do
             echo "== $P"; curl -sS -m 20 -H 'Origin: https://vortex-nexus.pages.dev' -w '\nHTTP %{http_code}\n' "$URL$P" | tail -c 600
           done
+      - name: Probar cada IA del selector (solo al lanzarlo a mano; informa y no detiene nada)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: |
+          sleep 30
+          U=https://vortex-push.soobroon.workers.dev/ai
+          for m in gpt-oss qwen gemma mistral llama glm gpt-oss-mini; do
+            curl -s -m 60 $U -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":200,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
+              | jq -r --arg m "$m" 'if .used == $m then "RES ✓ \($m) · \(.model)" else "RES ✗ \($m) (respondió \(.model // .error))" end'
+          done
+          base64 -w0 icons/bots/robot.png > /tmp/i.b64
+          for m in qwen gemma mistral; do
+            jq -n --rawfile i /tmp/i.b64 --arg m "$m" '{pick:$m,task:"vision",max_tokens:200,messages:[{role:"user",content:[{type:"text",text:"¿Qué personaje sale en la imagen? Contesta en 6 palabras."},{type:"image_url",image_url:{url:("data:image/png;base64,"+$i)}}]}]}' > /tmp/v.json
+            curl -s -m 60 $U -H 'content-type: application/json' -d @/tmp/v.json | jq -r --arg m "$m" '"RES imagen \($m) → \(.used // .error) · \(.choices[0].message.content // "" | gsub("\n";" ") | .[0:90])"'
+          done
+          curl -s $U/list -X POST -H 'content-type: application/json' -d '{}' | jq -r '"RES tope \(.use.used|tostring) de \(.use.max|tostring)"'
