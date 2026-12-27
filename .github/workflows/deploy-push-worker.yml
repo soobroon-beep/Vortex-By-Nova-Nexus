@@ -84,12 +84,12 @@ jobs:
           sleep 30
           U=https://vortex-push.soobroon.workers.dev/ai
           for m in gpt-oss qwen gemma mistral llama glm gpt-oss-mini; do
-            curl -s -m 60 $U -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":200,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
+            curl -s -m 60 $U -H 'Origin: https://vortex-nexus.pages.dev' -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":200,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
               | jq -r --arg m "$m" 'if .used == $m then "RES ✓ \($m) · \(.model)" else "RES ✗ \($m) (respondió \(.model // .error))" end'
           done
           base64 -w0 icons/bots/robot.png > /tmp/i.b64
           for m in qwen gemma mistral; do
             jq -n --rawfile i /tmp/i.b64 --arg m "$m" '{pick:$m,task:"vision",max_tokens:200,messages:[{role:"user",content:[{type:"text",text:"¿Qué personaje sale en la imagen? Contesta en 6 palabras."},{type:"image_url",image_url:{url:("data:image/png;base64,"+$i)}}]}]}' > /tmp/v.json
-            curl -s -m 60 $U -H 'content-type: application/json' -d @/tmp/v.json | jq -r --arg m "$m" '"RES imagen \($m) → \(.used // .error) · \(.choices[0].message.content // "" | gsub("\n";" ") | .[0:90])"'
+            curl -s -m 60 $U -H 'Origin: https://vortex-nexus.pages.dev' -H 'content-type: application/json' -d @/tmp/v.json | jq -r --arg m "$m" '"RES imagen \($m) → \(.used // .error) · \(.choices[0].message.content // "" | gsub("\n";" ") | .[0:90])"'
           done
-          curl -s $U/list -X POST -H 'content-type: application/json' -d '{}' | jq -r '"RES tope \(.use.used|tostring) de \(.use.max|tostring)"'
+          curl -s $U/list -X POST -H 'Origin: https://vortex-nexus.pages.dev' -H 'content-type: application/json' -d '{}' | jq -r '"RES tope \(.use.used|tostring) de \(.use.max|tostring)"'
