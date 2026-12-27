@@ -225,6 +225,18 @@ function matchBot(link, bots) {
 }
 function loadLinks() { try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'brain-links.json'), 'utf8')).bots || []; } catch { return []; } }
 
+/* ¿De quién es esta cuenta del cerebro? El correo que está en users/{uid} lo escribe la app: cualquiera podría poner ahí el de otra
+   persona para recibir sus datos. Por eso se usa el de su inicio de sesión, ya verificado por Google. Si esta cuenta de servicio no puede
+   leerlo, solo siguen conectadas las cuentas que ya lo estaban y con el MISMO correo: queda anclado (como huella) en sync/{app}, que solo
+   escribe el servidor. Una cuenta nueva sin verificar no recibe nada. → {email, mail} o null */
+const mailHash = e => crypto.createHash('sha256').update('nb-correo:' + String(e).trim().toLowerCase()).digest('hex');
+async function quienEs(docEmail, getUser, getSync) {
+  try { const au = await getUser(); return au && au.emailVerified && au.email ? { email: au.email, mail: mailHash(au.email), via: 'cuenta' } : null; }
+  catch (e) { if (/not.?found/i.test(String(e && (e.code || e.message)))) return null; }
+  const prev = docEmail ? await getSync() : null; if (!prev) return null;
+  const mail = mailHash(docEmail); return prev.mail && prev.mail !== mail ? null : { email: docEmail, mail, via: 'ancla' };
+}
+
 /* ───────── ejecución con Firebase ───────── */
 async function run() {
   const APP = process.env.BRAIN_APP;
@@ -239,18 +251,15 @@ async function run() {
   const appName = APP === 'novahub' ? 'Nova Hub' : 'VORTEX';
 
   // Las cuentas del cerebro: Neural Brain guarda tu correo en users/{uid} al iniciar sesión.
-  let n = 0;
+  let n = 0, malas = 0, sinVerificar = 0;
   const people = await ndb.collection('users').get();
   for (const d of people.docs) {
-    /* SEGURIDAD: el correo NO se toma del documento (lo escribe la app y alguien podría poner el correo de otra persona para
-       recibir sus datos). Se toma de la cuenta de inicio de sesión de Neural Brain y debe estar VERIFICADO (Google). */
-    let email = '', onlyCreator = false;
-    try { const au = await nb.auth().getUser(d.id); if (au && au.emailVerified && au.email) email = au.email; }
-    catch (e) { if (!/not.?found/i.test(String(e && (e.code || e.message)))) { email = (d.data() && d.data().email) || ''; onlyCreator = true; } } // sin permiso para leer las cuentas de Neural Brain: solo se conecta la cuenta del creador
-    if (!email) continue;
-    try { const r = await syncUser({ uid: d.id, email, onlyCreator }); if (r) n++; } catch (e) { console.warn('Una cuenta falló:', String(e.message || e).slice(0, 200)); }
+    let q = null; try { q = await quienEs((d.data() || {}).email, () => nb.auth().getUser(d.id), async () => (await d.ref.collection('sync').doc(APP).get()).data() || null); } catch (e) { malas++; console.warn('Una cuenta falló:', String(e.message || e).slice(0, 200)); continue; }
+    if (!q) { sinVerificar++; continue; }
+    try { const r = await syncUser({ uid: d.id, email: q.email, mail: q.mail, onlyCreator: q.via !== 'cuenta' }); if (r) n++; } catch (e) { malas++; console.warn('Una cuenta falló:', String(e.message || e).slice(0, 200)); }
   }
-  console.log(`${appName}: ${n} cerebro(s) actualizados.`);
+  console.log(`${appName}: ${n} cerebro(s) actualizados${sinVerificar ? ` · ${sinVerificar} cuenta(s) sin verificar, no reciben nada` : ''}${malas ? ` · ${malas} con falla` : ''}.`);
+  if (malas) process.exitCode = 1; // que la tarea salga en rojo y no parezca que todo llegó
 
   async function syncUser(nbUser) {
     const uref = ndb.collection('users').doc(nbUser.uid);
@@ -319,7 +328,7 @@ async function run() {
       for (const e of all.slice(i, i + 400)) batch.set(uref.collection('events').doc(), e);
       await batch.commit();
     }
-    await sref.set({ h: next, at: now, commit: cm.head || (prevDoc && prevDoc.commit) || '', items: Object.keys(next).length, lastEvents: all.length });
+    await sref.set({ h: next, at: now, mail: nbUser.mail, commit: cm.head || (prevDoc && prevDoc.commit) || '', items: Object.keys(next).length, lastEvents: all.length });
     if (all.length) await uref.collection('settings').doc('status').set({ [APP]: { at: now, events: all.length, items: Object.keys(next).length } }, { merge: true });
     else await uref.collection('settings').doc('status').set({ [APP]: { at: now, events: 0, items: Object.keys(next).length } }, { merge: true });
 
@@ -342,4 +351,4 @@ async function run() {
 }
 
 if (require.main === module) run().catch(e => { console.error('Error del conector:', String(e.message || e).slice(0, 300)); process.exit(1); });
-module.exports = { agentReport, matchBot, botBits, experimentText, diff, novahubItems, vortexItems, vortexState, vortexContext, commitsSince, hash, clip, toMs, dayOf };
+module.exports = { quienEs, mailHash, agentReport, matchBot, botBits, experimentText, diff, novahubItems, vortexItems, vortexState, vortexContext, commitsSince, hash, clip, toMs, dayOf };

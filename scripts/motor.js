@@ -34,11 +34,12 @@ async function vigiaRun() {
   return r.status;
 }
 const RUN_MS = Math.max(1, +(process.env.RUN_MINUTES || 340)) * 60000, sleep = ms => new Promise(r => setTimeout(r, ms));
+const fallas = {}; // tareas que van fallando seguido: viajan en el latido y la revisión de Nova Agents avisa (n = veces seguidas)
 const child = (script, env) => new Promise(res => {
   const t0 = Date.now(), p = spawn(process.execPath, [path.join(__dirname, script)], {env: Object.assign({}, process.env, env), stdio: ['ignore', 'pipe', 'pipe']});
   let out = ''; p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
   const kill = setTimeout(() => p.kill('SIGKILL'), 25 * 60000);
-  p.on('close', code => { clearTimeout(kill); const last = out.trim().split('\n').filter(l => !/DeprecationWarning|trace-deprecation/.test(l)).slice(-3).join(' | '); console.log(`${new Date().toISOString()} · ${script} ${env.MODE || ''} → ${code === 0 ? 'ok' : 'código ' + code} en ${Math.round((Date.now() - t0) / 1000)} s · ${last.slice(0, 300)}`); res(code); });
+  p.on('close', code => { clearTimeout(kill); const last = out.trim().split('\n').filter(l => !/DeprecationWarning|trace-deprecation/.test(l)).slice(-3).join(' | '); console.log(`${new Date().toISOString()} · ${script} ${env.MODE || ''} → ${code === 0 ? 'ok' : 'código ' + code} en ${Math.round((Date.now() - t0) / 1000)} s · ${last.slice(0, 300)}`); const f = fallas[script] = fallas[script] || {n: 0}; if (code === 0) { f.n = 0; f.m = ''; } else { f.n++; f.at = Date.now(); f.m = last.slice(-160); } res(code); });
 });
 (async () => {
   const st = IA.setup(); if (!st) { console.log('FIREBASE_SERVICE_ACCOUNT no está configurado: no hay nada que hacer.'); return; }
@@ -55,7 +56,7 @@ const child = (script, env) => new Promise(res => {
     { const dk = d.toISOString().slice(0, 10); if (vigiaDay !== dk && (d.getUTCHours() > VIGIA_UTC.h || (d.getUTCHours() === VIGIA_UTC.h && d.getUTCMinutes() >= VIGIA_UTC.m))) { vigiaDay = dk; try { if (await vigiaDue(d)) console.log(`${d.toISOString()} · Vigía de la mañana lanzado (${await vigiaRun()})`); } catch (e) { console.log('vigía:', String(e.message || e).slice(0, 120)); } } }
     if (db) { const syms = [...new Set(DS.MAJORS.concat(DS.top().slice(0, 30).map(t => t.symbol)))]; try { await CS.round(db, syms, Date.now(), memC, m => console.log(`${new Date().toISOString()} · ${m}`)); } catch (e) { console.log('velas:', String(e.message || e).slice(0, 160)); } }
     if (Date.now() - retrainAt > 6 * 36e5 && d.getUTCMinutes() >= 40) { retrainAt = Date.now(); await child('botlab-retrain.js', {MODE: 'retrain'}); await child('brain-sync.js', {MODE: 'cerebro', BRAIN_APP: 'vortex', BRAIN_NO_COMMITS: '1'}); } // y el análisis de cada bot sube a Neural Brain enseguida // reentrenamiento (cada bot decide si ya le toca; GitHub se saltaba su horario) · en fila con el paper trading para que no se pisen
-    if (db && Math.floor(t0 / 6e5) !== beatKey) { beatKey = Math.floor(t0 / 6e5); db.doc('server/motor').set({beat: Date.now()}, {merge: true}).catch(() => {}); } // latido cada 10 min: el Vigía revisa que el Motor siga vivo
+    if (db && Math.floor(t0 / 6e5) !== beatKey) { beatKey = Math.floor(t0 / 6e5); db.doc('server/motor').set({beat: Date.now(), fallas}, {merge: true}).catch(() => {}); } // latido cada 10 min: el Vigía revisa que el Motor siga vivo
     await calCheck(Date.now());
     if (Math.floor(t0 / 6e5) !== rescueKey) { rescueKey = Math.floor(t0 / 6e5); await WR.rescueAll(REPO, process.env.GH_TOKEN, Date.now(), process.env.GITHUB_REF_NAME || 'main', m => console.log(`${new Date().toISOString()} · rescate: ${m}`)); }
     const qKey = Math.floor(t0 / 9e5);

@@ -32,3 +32,19 @@ assert.strictEqual(B.matchBot(L, bots.slice(0, 2)), null);
 const bits = B.botBits(bots[2]); assert(bits.some(x => x.type === 'versión del bot') && bits.some(x => x.type === 'paper trading' && /2 operaciones.*aciertos 50/.test(x.text)));
 assert(/GANA: Objetivo 3R/.test(B.experimentText('Bot', {brain: {base: {oos: -10, n: 20}, tried: [{ok: true, title: 'Objetivo 3R', from: 'cerebro (IA)', oos: 30, base: -10, verdict: 'ok'}], best: {title: 'Objetivo 3R'}}})));
 console.log('cerebros de bots: OK');
+
+/* ───────── de quién es cada cuenta del cerebro ───────── */
+{
+  const { quienEs, mailHash } = require('../scripts/brain-sync.js'), sinPermiso = async () => { throw Object.assign(new Error('PERMISSION_DENIED'), { code: 'auth/insufficient-permission' }); }, T = require('node:test'), A = require('node:assert');
+  T('conector: manda el correo del inicio de sesión, no el que diga el documento', async () => {
+    A.strictEqual((await quienEs('victima@x.com', async () => ({ email: 'otro@x.com', emailVerified: true }), async () => null)).email, 'otro@x.com');
+    A.strictEqual(await quienEs('a@x.com', async () => ({ email: 'a@x.com', emailVerified: false }), async () => ({})), null);
+    A.strictEqual(await quienEs('a@x.com', async () => { throw Object.assign(new Error('x'), { code: 'auth/user-not-found' }); }, async () => ({ mail: mailHash('a@x.com') })), null);
+  });
+  T('conector: sin permiso para verificar, una cuenta nueva no recibe nada y una conectada no puede cambiar de correo', async () => {
+    A.strictEqual(await quienEs('victima@x.com', sinPermiso, async () => null), null);
+    A.strictEqual(await quienEs('victima@x.com', sinPermiso, async () => ({ mail: mailHash('atacante@x.com') })), null);
+    A.strictEqual((await quienEs('Yo@x.com', sinPermiso, async () => ({ mail: mailHash('yo@x.com') }))).via, 'ancla');
+    A.strictEqual((await quienEs('yo@x.com', sinPermiso, async () => ({ h: {} }))).mail, mailHash('yo@x.com')); // ya estaba conectada: se ancla ahora
+  });
+}
