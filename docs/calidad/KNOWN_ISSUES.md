@@ -6,7 +6,7 @@
 | P-02 | P1 | Con unas 1,100–1,400 aperturas con sesión al día se agota la cuota gratis de Firestore | Pasar a pago por uso tiene costo: decisión del dueño |
 | P-03 | P2 | Con la app cerrada, las alertas de precio se revisan una vez por minuto: un pico más corto puede no avisar | Límite del plan gratis de los servidores |
 | P-04 | P2 | Una alerta de «todo el tiempo» puede avisar muchas veces si el precio oscila justo en el nivel | Regla ambigua: se conservó el comportamiento actual |
-| P-05 | P2 | No probado en teléfonos o tablets físicos ni en Safari o Firefox | No disponibles en el entorno |
+| P-05 | P2 | No probado en teléfonos o tablets físicos. Firefox y WebKit (motor de Safari) solo con una prueba básica de arranque | No disponibles en el entorno |
 | P-06 | P2 | Con muchas personas esperando el mismo precio, los avisos salen por grupos (unos 250 por minuto) | Límite del plan gratis; con plan de pago basta subir `PUSH_PER_BATCH` |
 | P-07 | P2 | `main` no exige pruebas para recibir cambios | Los trabajos automáticos escriben ahí; requiere decidir la excepción |
 | P-08 | P3 | La nube de Ichimoku se desplaza 26 velas; TradingView la dibuja en 25 | Cambiarlo mueve el dibujo que ya usan |
@@ -17,3 +17,4 @@
 | P-13 | P3 | 14 recorridos antiguos buscan botones que ya no existen | Se conservan como referencia; `tests/e2e/correr.js` dice cuál los reemplaza |
 | P-14 | P3 | Unas 75 variables sin usar y una clave repetida en `pine.js` | Sin efecto; limpiarlas no aporta estabilidad |
 | P-15 | P3 | 144 archivos en la primera visita | Agruparlos sería un cambio de arquitectura |
+| P-16 | P2 | `dev` y `main` tienen historiales distintos y chocan al fusionarse, desde antes de esta versión | Alinear `dev` implica reescribir o fusionar esa rama: requiere autorización |

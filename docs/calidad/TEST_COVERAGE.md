@@ -20,8 +20,8 @@ Tipos: **L** lectura del código · **A** prueba automática · **S** simulació
 | Reglas de Firestore | ✓ | — | — | — | — | Emulador no disponible |
 | Pagos | ✓ | ✓ | ✓ | — | — | Sin cobros reales |
 | Red mala, sin internet, almacenamiento lleno, varias pestañas | ✓ | ✓ | ✓ | — | — | |
-| Pantallas | — | ✓ | ✓ | ✓ | — | 22 tamaños × 6 a 9 secciones, tema Clásico oscuro |
+| Pantallas | — | ✓ | ✓ | ✓ | — | 22 tamaños × 6 a 9 secciones en Clásico; Minimal, Espacial y modo claro en celular y PC |
 | Todos los botones visibles | — | ✓ | ✓ | — | — | Recorrido automático: 705 acciones en PC, 307 en celular y 369 en tablet, sin errores de JavaScript; tema Clásico |
-| Safari y Firefox | — | — | — | — | — | No probado |
+| Firefox y WebKit (motor de Safari) | — | ✓ | ✓ | — | — | Arranque, precio, gráfico, temporalidad y secciones, en PC y tamaño de celular; corre en GitHub |
 
-Qué corre solo en cada Pull Request: búsqueda de credenciales, pruebas unitarias y los 10 recorridos críticos (`.github/workflows/pruebas.yml`).
+Qué corre solo en cada Pull Request: búsqueda de credenciales, pruebas unitarias, los 10 recorridos críticos en Chrome y el arranque en Firefox y WebKit (`.github/workflows/pruebas.yml`).
