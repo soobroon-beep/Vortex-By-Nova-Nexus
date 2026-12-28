@@ -8,9 +8,10 @@
 | Pruebas unitarias | 838 bien, 0 mal, 1 omitida | 869 bien, 0 mal, 1 omitida |
 | Recorridos en navegador vigentes | varios desactualizados; no corrían solos | 52 de 52 bien |
 | Tamaños de pantalla sin textos cortados | 0 de 22 (en casi todos, un solo botón) | 22 de 22 |
+| Firefox y WebKit | No se probaba | Arranque básico bien |
 | Pruebas en cada Pull Request | No había | Sí |
 
-La segunda revisión repitió todas las pruebas sobre la rama ya corregida. En la primera pasada fallaron 4 recorridos: tres por la propia prueba (dos dependían de la hora, uno esperaba a un servidor real) y uno descubrió VX-021. Los cuatro se repitieron bien.
+La segunda revisión repitió todas las pruebas sobre la rama ya corregida. La tercera releyó los cambios de órdenes, pagos y avisos, y volvió a correr las pruebas unitarias y los recorridos críticos sobre el commit final (en GitHub, también en Firefox y WebKit). Los recorridos no críticos no se repitieron completos en la tercera. En la primera pasada fallaron 4 recorridos: tres por la propia prueba (dos dependían de la hora, uno esperaba a un servidor real) y uno descubrió VX-021. Los cuatro se repitieron bien.
 
 ## Problemas encontrados
 Estado «verificado» = la prueba falla con la versión anterior o reproduce el problema, y pasa con la nueva.
@@ -46,7 +47,14 @@ Lo que queda abierto está en [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 Capturas antes y después en celular 390×844, tablet 820×1180 y PC 1440×900, nueve secciones cada una. Solo cambian los puntos de VX-019 y los precios simulados, que se mueven: menos de 0.5 % de los píxeles, salvo Noticias en PC (3 %) porque los filtros ya no se cortan.
 
 ## Sesión larga
-En curso; se completa al terminar.
+Una hora real en PC y una hora real en tamaño de celular, a la vez, con precios simulados y cambio de moneda y temporalidad cada minuto. No se hicieron sesiones de 4, 8 ni 24 horas.
+
+| | Memoria a los 5, 30 y 60 min | Elementos | Oyentes | Conexiones abiertas | Mensajes |
+| --- | --- | --- | --- | --- | --- |
+| PC | 8.7 / 9.6 / 9.5 MB | 4,650 → 4,652 | 557 → 557 | 2 | 286,720 |
+| Celular emulado | 8.4 / 8.8 / 8.7 MB | 4,568 → 4,572 | 535 → 535 | 1 | 72,746 |
+
+Sin errores, y el precio seguía vivo al final.
 
 ## Accesibilidad
 Revisión automática (axe, WCAG A y AA) en 9 secciones de PC y celular: sin botones sin nombre ni imágenes sin texto. Quedan el contraste del azul de marca y botones anidados (P-10).
