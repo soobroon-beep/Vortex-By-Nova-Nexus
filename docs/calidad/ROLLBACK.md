@@ -1,6 +1,6 @@
 # Cómo regresar a la versión anterior
 
-**Punto de restauración:** etiqueta `restauracion/2026-12-28-oficial` = commit `ed82a988edd0ce909daea9989a8bd81be25562b6`, lo que estaba publicado antes de esta estabilización.
+**Punto de restauración:** rama `restauracion/2026-12-28-oficial` = commit `ed82a988edd0ce909daea9989a8bd81be25562b6`, lo que estaba publicado antes de esta estabilización.
 
 ## 1. La app (lo más rápido, sin tocar el código)
 Cloudflare › Workers & Pages › `vortex-nexus` › Deployments › elegir la publicación anterior › **Rollback**. Tarda segundos.
@@ -10,7 +10,7 @@ Cloudflare › Workers & Pages › `vortex-push` (y `vortex-pay`) › Deployment
 
 ## 3. El código
 ```bash
-git fetch origin --tags
+git fetch origin
 git switch main && git pull --rebase
 git revert -m 1 <commit de la fusión>      # conserva el historial y lo que los trabajos automáticos hayan subido después
 git push
