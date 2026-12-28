@@ -22,7 +22,12 @@ const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com', 'ht
 const MOVE_TOP = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'XRPUSDT', 'SOLUSDT'];
 const MOVE_WIN = [[5, '5 min', 1], [60, '1 h', 2.5]], MOVE_COOL = 15 * 60000;
 const MAX_ALERTS = 50, APP_URL = 'https://vortex-nexus.pages.dev/';
-const TICK_BATCH = 10, PUSH_BATCH = 10, FAN_DIRECT = 25; // dispositivos por llamada interna (cada llamada tiene su propio límite de CPU y de subpeticiones)
+/* Límites de Cloudflare: una ronda (o petición) solo puede sumar 32 ejecuciones del Worker contando TODAS las llamadas al enlace a sí mismo,
+   y cada ejecución gratis tiene ~10 ms de CPU y 50 conexiones externas. Por eso: pocas tandas (crece el tamaño, no el número), cada tanda manda
+   sus avisos ahí mismo hasta su tope, y lo que no cupo se queda en la bandeja del dispositivo (q) para el minuto siguiente. Antes cada aviso era
+   otra llamada: con la misma alerta en 50 celulares, 24 se quedaban sin aviso y sin rastro. Con plan de pago: PUSH_PER_BATCH=200. */
+const PUSH_BATCH = 10, TICK_FAN = 22, CAST_FAN = 10, MAX_Q = 12, Q_TTL = 45 * 6e4, Q_TRIES = 3;
+const perBatch = env => Math.max(1, Math.min(400, +(env && env.PUSH_PER_BATCH) || 12)), extMax = env => (perBatch(env) > 40 ? 900 : 45);
 
 /* ───────── Plan Infinity: comprobar el referido de BingX ─────────
    Usa la API de afiliado (agente) de BingX con TU llave: secretos BINGX_AGENT_KEY y BINGX_AGENT_SECRET del Worker (solo lectura).
@@ -224,9 +229,11 @@ export async function encryptPayload(sub, text) {
   const rs = new Uint8Array([0, 0, 16, 0]); // 4096
   return concat(salt, rs, new Uint8Array([asPub.length]), asPub, ct);
 }
+const vapidMemH = new Map(); // el encabezado firmado vale 12 h por servicio (Google, Apple…): se firma una vez por hora, no en cada aviso
+async function vapidAuth(endpoint, v) { const k = new URL(endpoint).origin + '|' + v.pub, h = vapidMemH.get(k); if (h && Date.now() - h.at < 36e5) return h.t; const t = await vapidHeader(endpoint, v); if (vapidMemH.size > 20) vapidMemH.clear(); vapidMemH.set(k, {at: Date.now(), t}); return t; }
 export async function sendPush(sub, msg, v) {
   const body = await encryptPayload(sub, JSON.stringify(msg));
-  const r = await fetch(sub.endpoint, {method: 'POST', headers: {'content-type': 'application/octet-stream', 'content-encoding': 'aes128gcm', ttl: '43200', urgency: 'high', topic: String(msg.tag || 'vortex').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), authorization: await vapidHeader(sub.endpoint, v)}, body});
+  const r = await fetch(sub.endpoint, {method: 'POST', headers: {'content-type': 'application/octet-stream', 'content-encoding': 'aes128gcm', ttl: '43200', urgency: 'high', topic: String(msg.tag || 'vortex').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), authorization: await vapidAuth(sub.endpoint, v)}, body});
   return r.status;
 }
 
@@ -298,46 +305,59 @@ async function tick(env, now = Date.now()) {
   if (other.length) Object.assign(prices, await otherPrices(other).catch(() => ({})));
   const moves = {}; if (rows.some(r => r.mv)) await Promise.all(MOVE_TOP.map(s => closes1m(s).then(c => { moves[s] = c; }).catch(() => {})));
   const job = list => { const p = {}; for (const r of list) for (const k of r.syms) if (k in prices) p[k] = prices[k]; return {ids: list.map(r => r.id), prices: p, moves: list.some(r => r.mv) ? moves : {}, now}; };
-  const batches = chunkArr(rows, TICK_BATCH);
-  const res = batches.length <= FAN_DIRECT
-    ? await pool(batches, 6, b => self(env, '/int/tickbatch', job(b)))
-    : (await pool(chunkArr(rows, TICK_BATCH * 20), 6, g => self(env, '/int/tickgroup', job(g)))).flatMap(r => r && r.res ? r.res : [r]);
+  const batches = chunkArr(rows, Math.max(PUSH_BATCH, Math.ceil(rows.length / TICK_FAN))), res = await pool(batches, 6, b => self(env, '/int/tickbatch', job(b)));
   const sum = k => res.reduce((a, r) => a + (r && +r[k] || 0), 0);
-  return {devices: rows.length, batches: batches.length, sent: sum('sent'), gone: sum('gone'), errors: res.filter(r => r && r.error).length};
+  return {devices: rows.length, batches: batches.length, sent: sum('sent'), gone: sum('gone'), left: sum('left'), errors: res.filter(r => r && r.error).length};
+}
+/* ───────── Bandeja de salida ─────────
+   Cada aviso entra primero a la bandeja del dispositivo y sale en cuanto hay lugar: p = notificación, dc = Discord, cx = Telegram y webhook.
+   Si el servicio falla (red, 429, 5xx) se reintenta hasta 3 veces en las rondas siguientes; a los 45 min un aviso ya no sirve y se descarta. */
+const enq = (d, items, now) => { if (items.length) d.q = (d.q || []).concat(items.map(x => ({...x, t: now}))).slice(-MAX_Q); return items.length > 0; };
+const budgetOf = env => ({env, push: perBatch(env), ext: extMax(env)});
+const hookOf = (d, env) => (/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\//.test(d.dcUrl || '') ? d.dcUrl : String((env && env.DISCORD_WEBHOOK) || '').trim());
+async function flushQ(env, d, B, now) { // → {sent, gone}; lo que no salió se queda en d.q
+  const keep = []; let sent = 0, gone = false, last = null; const L = (d.q || []).filter(x => x && now - x.t < Q_TTL); if (!L.length) { delete d.q; return {sent, gone}; } const v = L.some(x => x.k === 'p') ? await vapidKeys(env) : null;
+  for (const x of L) {
+    const cost = x.k === 'cx' ? 2 : 1; if (gone || B.ext < cost || (x.k === 'p' && B.push < 1)) { keep.push(x); continue; } B.ext -= cost; let ok = false, st = 0;
+    try {
+      if (x.k === 'p') { B.push--; st = await sendPush(d.sub, x.m, v); ok = st >= 200 && st < 300; if (ok) sent++; if (st === 404 || st === 410) { gone = true; ok = true; } else if (!ok && st !== 429 && st < 500) ok = true; last = {at: now, st, n: L.length, title: String(x.m.title || '').slice(0, 60)}; }
+      else if (x.k === 'dc') { const h = hookOf(d, env); if (h) { const r = await fetch(h, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({username: 'VORTEX', embeds: [{title: x.ti, description: x.x, color: x.c}]})}); ok = r.status !== 429 && r.status < 500; } else ok = true; }
+      else { if (d.cx) await cxSend(d.cx, [x.i]); ok = true; }
+    } catch (e) { if (x.k === 'p') last = {at: now, st: 'err: ' + String(e.message).slice(0, 60), n: L.length, title: String(x.m.title || '').slice(0, 60)}; console.warn('aviso', x.k, e.message); }
+    if (!ok && (x.n = (x.n || 0) + 1) < Q_TRIES) keep.push(x);
+  }
+  if (keep.length) d.q = keep; else delete d.q; if (last) d.lastPush = last; return {sent, gone};
 }
 /* Una tanda de la ronda: evalúa las alertas, movimientos y trades de unos pocos dispositivos y manda sus avisos */
 async function tickBatch(env, b) {
   const S = storeOf(env), now = +b.now || Date.now(), prices = b.prices || {}, moves = b.moves || {};
-  const devs = (await S.getMany((b.ids || []).slice(0, 40))).filter(([, d]) => d && d.sub);
+  const devs = (await S.getMany((b.ids || []).slice(0, 4000))).filter(([, d]) => d && d.sub).sort((x, y) => (y[1].q ? 1 : 0) - (x[1].q ? 1 : 0)), B = budgetOf(env); // primero lo que quedó pendiente del minuto anterior
   const liveTrades = d => (d.trades || []).filter(t => !(t.m && t.m.done)).length && now - (d.syncAt || 0) < TRADE_TTL ? d.trades.filter(t => !(t.m && t.m.done)) : [];
-  let sent = 0; const gone = [], changedList = [];
+  let sent = 0, left = 0; const gone = [], changedList = [];
   for (const [id, d] of devs) {
-    const msgs = [], r = evalAlerts(d.alerts || [], prices, now, d.priceOn !== false); msgs.push(...r.fired); let changed = r.changed; const cxI = r.all.map(t => ({kind: 'price', title: 'Alerta de precio', text: t}));
-    if (r.dc.length && dcAllow(d, 'price')) { const hook = /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\//.test(d.dcUrl || '') ? d.dcUrl : String(env.DISCORD_WEBHOOK || '').trim(); if (hook) for (const m of r.dc.slice(0, 2)) { try { await fetch(hook, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({username: 'VORTEX', embeds: [{title: 'Alerta de precio', description: m, color: 0x548fff}]})}); } catch (e) { console.warn('discord', e.message); } } }
+    const msgs = [], dcI = [], r = evalAlerts(d.alerts || [], prices, now, d.priceOn !== false); msgs.push(...r.fired); let changed = r.changed; const cxI = r.all.map(t => ({kind: 'price', title: 'Alerta de precio', text: t}));
+    if (r.dc.length && dcAllow(d, 'price')) dcI.push(...r.dc.slice(0, 2).map(x => ({k: 'dc', ti: 'Alerta de precio', x, c: 0x548fff})));
     if (d.move && d.move.on) { d.moveLast = d.moveLast || {}; for (const s of MOVE_TOP) if (moves[s]) { const m = moveCheck(s, moves[s], d.move.pct, d.moveLast, now); if (m.length) { msgs.push(...m); cxI.push(...m.map(x => ({kind: 'move', title: 'Movimiento brusco', text: x.body}))); changed = true; } } }
     for (const t of liveTrades(d)) { // tus trades abiertos: escalones de ganancia/pérdida, cerca de TP/SL/liquidación, breakeven y tus niveles
       t.m = t.m || {}; const r2 = TW.evalTrade(t, prices[t.k], t.m, now, {step: d.tradeStep, fmt, url: APP_URL});
       if (r2.changed) changed = true; msgs.push(...r2.msgs); cxI.push(...r2.msgs.map(x => ({kind: 'trade', title: String(x.title || '').replace(/^VORTEX · /, ''), text: x.body})));
     }
-    if (cxI.length && d.cx) await cxSend(d.cx, cxI); // Telegram y webhook con la app cerrada
     if (d.testAt) { msgs.push({title: 'VORTEX · Prueba con la app cerrada', body: 'Si ves esto con VORTEX cerrada, tus avisos funcionan ✅', tag: 'test2', url: APP_URL + '#alerts'}); delete d.testAt; changed = true; }
-    if (msgs.length) { // el cifrado de cada aviso corre en su propia llamada interna
-      let sts = []; try { sts = (await self(env, '/int/push', {id, sub: d.sub, msgs: msgs.slice(0, 8)})).sts || []; } catch (e) { sts = ['err: ' + String(e.message).slice(0, 60)]; }
-      sent += sts.filter(x => x >= 200 && x < 300).length; if (sts.some(x => x === 404 || x === 410)) gone.push(id);
-      d.lastPush = {at: now, st: sts[sts.length - 1], n: msgs.length, title: String(msgs[0].title || '').slice(0, 60)}; changed = true;
-    }
+    if (enq(d, [...msgs.slice(0, 8).map(m => ({k: 'p', m})), ...dcI, ...(d.cx && (d.cx.tg || d.cx.wh) ? cxI.slice(0, 4).map(i => ({k: 'cx', i})) : [])], now)) changed = true; // Discord, Telegram y webhook también con la app cerrada
+    if (d.q) { const f = await flushQ(env, d, B, now); sent += f.sent; if (f.gone) gone.push(id); else if (d.q) left += d.q.length; changed = true; }
     if (changed && !gone.includes(id)) { d.updated = now; changedList.push([id, d]); }
   }
   if (changedList.length) await S.putMany(changedList);
   if (gone.length) await S.delMany(gone); // suscripción vencida (se desinstaló la app o se quitó el permiso)
-  return {devices: devs.length, sent, gone: gone.length};
+  return {devices: devs.length, sent, gone: gone.length, left};
 }
-/* Reparte una lista de dispositivos en llamadas internas de «size» (y, si son muchísimos, en grupos que a su vez reparten) */
-const FAN_PATHS = new Set(['/int/pushmany', '/int/tickbatch', '/int/indbatch']);
-async function fanout(env, ids, size, path, extra = {}) {
-  const batches = chunkArr(ids, size);
-  if (batches.length <= FAN_DIRECT) return pool(batches, 6, b => self(env, path, {...extra, ids: b}));
-  return (await pool(chunkArr(ids, size * 20), 6, g => self(env, '/int/fan', {ids: g, size, path, extra}))).flatMap(r => r && r.res ? r.res : [r]);
+/* Reparte una lista de dispositivos en pocas llamadas internas (como mucho «fan»): si son muchos crece cada tanda, no el número de tandas */
+async function fanout(env, ids, size, path, extra = {}, fan = CAST_FAN) { return ids.length ? pool(chunkArr(ids, Math.max(size, Math.ceil(ids.length / fan))), 6, b => self(env, path, {...extra, ids: b})) : []; }
+/* Un aviso para muchos dispositivos: sale lo que cabe en esta llamada y el resto queda en su bandeja (la ronda de cada minuto lo manda) */
+async function castTo(env, ids, msgOf) {
+  const S = storeOf(env), B = budgetOf(env), now = Date.now(), gone = [], save = []; let sent = 0, left = 0;
+  for (const [id, d] of await S.getMany((ids || []).slice(0, 8000))) { const m = d && d.sub && msgOf(d); if (!m) continue; const had = !!d.q; enq(d, [{k: 'p', m}], now); const f = await flushQ(env, d, B, now); sent += f.sent; if (f.gone) gone.push(id); else if (d.q || had) { left += (d.q || []).length; save.push([id, d]); } }
+  if (save.length) await S.putMany(save); if (gone.length) await S.delMany(gone); return {sent, gone: gone.length, left};
 }
 const sumOf = (res, k) => (res || []).reduce((a, r) => a + (r && +r[k] || 0), 0);
 
@@ -774,6 +794,7 @@ export default {
       const d = {sub, lastPush: cur.lastPush, alerts: m.alerts, move: sanMove(b.move), scr: b.scr ? sanScr(b.scr) : sanScr(cur.scr), atlas: sanAtlas(b.atlas || cur.atlas), radar: b.radar == null ? !!cur.radar : b.radar === true, priceOn: b.priceOn !== false, dc: sanDc(b.dc, b.dcUrl), dcUrl: typeof b.dcUrl === 'string' && b.dcUrl.length < 300 && /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[\w/-]+$/.test(b.dcUrl) ? b.dcUrl : '', moveLast: cur.moveLast || {}, updated: cur.updated || Date.now(), cx: b.cx === undefined ? cur.cx || {} : sanCx(b.cx),
         uid, bots: b.bots == null ? cur.bots !== false : b.bots !== false, ...((b.mine == null ? cur.mine === true : b.mine === true) ? {mine: true} : {}), // mine: avisos de los screeners que creaste
         trades: TW.merge(b.trades, cur.trades), indOn: b.indOn == null ? cur.indOn !== false : b.indOn !== false, smartOn: b.smartOn == null ? cur.smartOn !== false : b.smartOn !== false, tradeStep: TW.STEPS.includes(+b.tradeStep) ? +b.tradeStep : TW.DEF_STEP, syncAt: cur.syncAt || 0};
+      if (cur.q) d.q = cur.q; // avisos que esperan su turno
       if (cur.testAt) d.testAt = cur.testAt; // una prueba «con la app cerrada» pendiente no se pierde al sincronizar
       const mi = b.ind === undefined ? {ind: cur.ind || [], back: []} : mergeInd(b.ind, cur.ind, b.since); d.ind = mi.ind;
       if (d.trades.length && now - d.syncAt > 12 * 3600e3) d.syncAt = now; // la app sigue viendo esos trades abiertos (se renueva cada 12 h para no gastar escrituras)
@@ -970,12 +991,12 @@ async function indRoute(req, env, path) {
   // /ind/report: {results: [{dev, id, lastBar, hit, info}]} → se reparte por dispositivo en tandas (cada una guarda la vela revisada y avisa)
   const by = new Map(); for (const r of (Array.isArray(b.results) ? b.results : []).slice(0, 2000)) if (r && typeof r.dev === 'string') (by.get(r.dev) || by.set(r.dev, []).get(r.dev)).push(r);
   const ids = [...by.keys()]; if (!ids.length) return J({ok: true, fired: 0, sent: 0});
-  const res = await fanout(env, ids, PUSH_BATCH, '/int/indbatch', {rs: Object.fromEntries(by)});
+  const res = await fanout(env, ids, PUSH_BATCH, '/int/indbatch', {rs: Object.fromEntries(by)}, TICK_FAN);
   return J({ok: true, fired: sumOf(res, 'fired'), sent: sumOf(res, 'sent')});
 }
 async function indBatch(env, b) {
-  const S = storeOf(env), now = Date.now(), all = b.rs || {}; let sent = 0, fired = 0; const changedList = [];
-  for (const [id, d] of await S.getMany((b.ids || []).slice(0, 40))) {
+  const S = storeOf(env), now = Date.now(), all = b.rs || {}; const B = budgetOf(env); let sent = 0, fired = 0; const changedList = [], gone = [];
+  for (const [id, d] of await S.getMany((b.ids || []).slice(0, 4000))) {
     if (!d || !d.sub) continue; const rs = Array.isArray(all[id]) ? all[id] : [], msgs = [], dc = [], cxI = []; let changed = false;
     for (const r of rs) {
       const a = (d.ind || []).find(x => x.id === r.id); if (!a || !a.on || !(+r.lastBar > (a.lastBar || 0))) continue; // la app ya revisó esa vela (o la alerta se apagó)
@@ -996,12 +1017,11 @@ async function indBatch(env, b) {
       if (n !== 'app' && dcAllow(d, 'ind')) dc.push(text);
       cxI.push({kind: 'ind', title: 'Alerta con indicador', text});
     }
-    if (cxI.length && d.cx) await cxSend(d.cx, cxI);
-    if (msgs.length) { try { const sts = (await self(env, '/int/push', {id, sub: d.sub, msgs})).sts || []; sent += sts.filter(x => x >= 200 && x < 300).length; } catch (e) { console.warn('ind push', e.message); } }
-    if (dc.length) { const hook = /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\//.test(d.dcUrl || '') ? d.dcUrl : String(env.DISCORD_WEBHOOK || '').trim(); if (hook) for (const m of dc.slice(0, 2)) { try { await fetch(hook, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({username: 'VORTEX', embeds: [{title: 'Alerta con indicador', description: m, color: 0xb07cff}]})}); } catch {} } }
+    if (enq(d, [...msgs.slice(0, 8).map(m => ({k: 'p', m})), ...dc.slice(0, 2).map(x => ({k: 'dc', ti: 'Alerta con indicador', x, c: 0xb07cff})), ...(d.cx && (d.cx.tg || d.cx.wh) ? cxI.slice(0, 4).map(i => ({k: 'cx', i})) : [])], now)) changed = true;
+    if (msgs.length || dc.length || cxI.length) { const f = await flushQ(env, d, B, now); sent += f.sent; if (f.gone) { gone.push(id); continue; } }
     if (changed) { d.updated = now; changedList.push([id, d]); }
   }
-  if (changedList.length) await S.putMany(changedList);
+  if (changedList.length) await S.putMany(changedList); if (gone.length) await S.delMany(gone);
   return {fired, sent};
 }
 
@@ -1044,20 +1064,9 @@ async function scrInternal(req, env, path) {
     return J({sts});
   }
   if (path === '/int/tickbatch') return J(await tickBatch(env, b));
-  if (path === '/int/tickgroup') { const res = await pool(chunkArr(b.ids || [], TICK_BATCH), 6, ids => self(env, '/int/tickbatch', {ids, prices: b.prices, moves: b.moves, now: b.now})); return J({res}); }
   if (path === '/int/indbatch') return J(await indBatch(env, b));
-  if (path === '/int/fan') { if (!FAN_PATHS.has(b.path)) return J({error: 'ruta'}, 400); const res = await pool(chunkArr(b.ids || [], Math.max(1, +b.size || PUSH_BATCH)), 6, ids => self(env, b.path, {...(b.extra || {}), ids})); return J({res}); }
-  if (path === '/int/pushmany') { // un mismo aviso a una tanda de dispositivos
-    const S = storeOf(env), v = await vapidKeys(env), gone = []; let sent = 0;
-    for (const [id, d] of await S.getMany((b.ids || []).slice(0, 40))) { if (!d || !d.sub) continue; try { const s0 = await sendPush(d.sub, b.msg, v); if (s0 < 300) sent++; else if (s0 === 404 || s0 === 410) gone.push(id); } catch {} }
-    if (gone.length) await S.delMany(gone);
-    return J({sent, gone: gone.length});
-  }
-  if (path === '/int/atlas') { // novedades de Atlas: un mensaje propio para cada dispositivo
-    const S = storeOf(env), v = await vapidKeys(env), gone = []; let sent = 0;
-    for (const [id, d] of await S.getMany((b.ids || []).slice(0, 40))) { const msg = d && d.sub && atlasMsg(d, b.tf, b.news || []); if (!msg) continue; try { const s0 = await sendPush(d.sub, msg, v); if (s0 < 300) sent++; else if (s0 === 404 || s0 === 410) gone.push(id); } catch {} }
-    if (gone.length) await S.delMany(gone); return J({sent, gone: gone.length});
-  }
+  if (path === '/int/pushmany') return J(await castTo(env, b.ids, () => b.msg)); // un mismo aviso a una tanda de dispositivos
+  if (path === '/int/atlas') return J(await castTo(env, b.ids, d => atlasMsg(d, b.tf, b.news || []))); // novedades de Atlas: un mensaje propio para cada dispositivo
   if (path === '/radar/push') { // grandes oportunidades: solo a los celulares que encendieron el radar
     const res = await fanout(env, await storeOf(env).ids('radar'), PUSH_BATCH, '/int/pushmany', {msg: b.msg});
     return J({sent: sumOf(res, 'sent')});
