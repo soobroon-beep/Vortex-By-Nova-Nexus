@@ -94,19 +94,26 @@
       return {equity: Number.isFinite(bxEq) ? bxEq : num(bal.total && bal.total[q]) + (cfg.market !== 'spot' ? upnl : 0), free: num(bal.free && bal.free[q]), quote: q, positions, orders, posErr, at: Date.now(), err: ''};
     }
   }
+  /* CCXT mete la dirección completa en el mensaje («…?positionSide=BOTH&signature=…»): se quita antes de interpretarlo, o un simple
+     tiempo agotado se confunde con «clave rechazada» o con «modo de cobertura». El tipo se lee en e.name: el nombre de la clase viene minificado. */
+  const kindOf = e => String((e && e.name) || ''), msgOf = e => String(e && e.message || e).replace(/https?:\/\/\S+/g, '');
+  /* Sin respuesta clara (tiempo agotado, red caída, respuesta cortada): la orden PUDO haber entrado. Nunca se vuelve a mandar sola. */
+  const unsure = e => !/RateLimitExceeded|DDoSProtection|InvalidNonce/.test(kindOf(e)) && /^(RequestTimeout|NetworkError|ExchangeNotAvailable|OnMaintenance|BadResponse|NullResponse|OperationFailed|TypeError|AbortError)$/.test(kindOf(e)) || /timed out|failed to fetch|fetch failed|networkerror|load failed/i.test(msgOf(e));
   /* El mensaje exacto del exchange (código + texto) para saber qué arreglar */
-  function rawOf(e) { const m = String(e && e.message || e); const j = m.match(/\{.*\}/); if (j) { try { const o = JSON.parse(j[0]); const c = o.code ?? o.retCode ?? o.ret_code, t = o.msg ?? o.retMsg ?? o.message ?? o.ret_msg; if (c != null || t) return `${c != null ? 'código ' + c + ': ' : ''}${t || ''}`.slice(0, 160); } catch {} } return m.replace(/^[a-z]+ /, '').slice(0, 160); }
+  function rawOf(e) { const m = msgOf(e); const j = m.match(/\{.*\}/); if (j) { try { const o = JSON.parse(j[0]); const c = o.code ?? o.retCode ?? o.ret_code, t = o.msg ?? o.retMsg ?? o.message ?? o.ret_msg; if (c != null || t) return `${c != null ? 'código ' + c + ': ' : ''}${t || ''}`.slice(0, 160); } catch {} } return m.replace(/^[a-z]+ /, '').slice(0, 160); }
   function tradeErr(e) { // al operar: la lectura ya funcionó, así que casi siempre es un permiso de la API
-    const m = String(e && e.message || e), raw = rawOf(e), auth = /AuthenticationError|PermissionDenied|Invalid API|-2015|-2014|permission|10005|50120|40014/i.test((e && e.constructor && e.constructor.name) + ' ' + m);
+    if (unsure(e)) return 'El exchange no contestó a tiempo y la orden PUDO haber entrado. Revisa tus posiciones y órdenes antes de mandarla otra vez.';
+    const m = msgOf(e), raw = rawOf(e), auth = /AuthenticationError|PermissionDenied|Invalid API|-2015|-2014|permission|10005|50120|40014/i.test(kindOf(e) + ' ' + m);
     if (!auth) return errText(e) + (raw && !errText(e).includes(raw) ? ` (${raw})` : '');
     const tip = {binance: cfg.market === 'spot' ? 'En Binance › Gestión de API, edita la clave y activa «Habilitar trading spot y de margen».' : 'En Binance › Gestión de API, edita la clave y activa «Habilitar futuros» (tu cuenta de Futuros debe estar abierta ANTES de crear la clave; si es más vieja, crea una nueva).', bybit: 'En Bybit › API, dale permiso de «Contratos/Órdenes» (o Spot) a la clave.', bingx: /created without the permission|100004/i.test(raw) ? 'BingX no deja agregar ese permiso a una clave que ya existe: crea una API Key NUEVA en BingX › Gestión de API marcando «Trading de futuros perpetuos» (sin retiros) y pégala en Conectar exchange.' : 'En BingX › Gestión de API, activa «Trading de futuros perpetuos» (o Spot).', okx: 'En OKX › API, dale permiso «Trade» a la clave.', bitget: 'En Bitget › API, activa el permiso de trading de Futuros/Spot.'}[cfg.id] || 'En tu exchange, dale permiso de trading (Futuros o Spot) a la API Key.';
     return `Tu API Key lee bien pero ${nameOf(cfg.id)} no la deja operar. ${tip} (${raw})`;
   }
   function errText(e) {
-    const m = String(e && e.message || e);
-    if (/AuthenticationError|Invalid API|signature|apikey|api-key|API key|40001|10001|-2015|-2014/i.test((e && e.constructor && e.constructor.name) + ' ' + m)) return 'El exchange rechazó tu API Key: revisa la clave, el secret (y passphrase si tu exchange la pide) y los permisos.';
+    const m = msgOf(e);
+    if (/RequestTimeout/.test(kindOf(e)) || /timed out/i.test(m)) return 'El exchange tardó demasiado en responder. Se vuelve a intentar solo.';
+    if (/AuthenticationError|Invalid API|signature|apikey|api-key|API key|40001|10001|-2015|-2014/i.test(kindOf(e) + ' ' + m)) return 'El exchange rechazó tu API Key: revisa la clave, el secret (y passphrase si tu exchange la pide) y los permisos.';
     if (/451|restricted location|not available in your region|CloudFront/i.test(m)) return 'El exchange bloquea la región del servidor puente. Prueba más tarde o con otro exchange.';
-    if (/Failed to fetch|NetworkError|vortex-exchange/i.test(m)) return 'Sin conexión con el puente de exchanges. Si es la primera vez, puede que aún se esté publicando.';
+    if (/Failed to fetch|fetch failed|NetworkError/i.test(kindOf(e) + ' ' + m)) return 'Sin conexión con el puente de exchanges. Si es la primera vez, puede que aún se esté publicando.';
     return m.replace(/^[a-z]+ /, '').slice(0, 220);
   }
   /* Lectura periódica: cada 8 s si tienes posiciones u órdenes abiertas (para que al cerrarse se quiten sus líneas enseguida) y cada 60 s si no */
@@ -127,25 +134,45 @@
     const [b, q] = pair(s), cands = cfg.market === 'spot' ? [`${b}/${q}`] : [`${b}/${q}:${q}`, `${b}/USDT:USDT`, `1000${b}/${q}:${q}`];
     const m = cands.find(k => ex.markets[k]); if (!m) throw new Error(`${b}/${q} no existe en ${nameOf(cfg.id)} (${cfg.market === 'spot' ? 'spot' : 'perpetuos'})`); return m;
   }
-  const hedgeErr = e => /position ?side|hedge|positionSide|dual|one-way|oneway|mode/i.test(String(e && e.message || e));
+  const hedgeErr = e => !unsure(e) && /position ?side|hedge|positionSide|dual|one-way|oneway|mode/i.test(msgOf(e));
+  /* Manda una orden UNA vez. Solo se repite (con el lado de la posición) si el exchange la RECHAZÓ por estar en modo de cobertura */
+  async function send(m, type, side, amount, price, p, long) {
+    try { return await ex.createOrder(m, type, side, amount, price, p); }
+    catch (e) {
+      if (unsure(e)) burst(); if (cfg.market === 'spot' || !hedgeErr(e)) throw new Error(tradeErr(e));
+      const q = Object.assign({}, p, {positionSide: long ? 'LONG' : 'SHORT', hedged: true}); delete q.reduceOnly;
+      return await ex.createOrder(m, type, side, amount, price, q).catch(e2 => { if (unsure(e2)) burst(); throw new Error(tradeErr(e2)); });
+    }
+  }
+  /* De monedas del gráfico a lo que espera el exchange. Dos ajustes (los dos cambian el tamaño real de la orden):
+     · «1000PEPE» en el exchange contra PEPE en el gráfico: mil veces menos cantidad y precios mil veces mayores.
+     · Contratos: OKX, KuCoin, Gate, MEXC, HTX… piden CONTRATOS (1 contrato de BTC en OKX = 0.01 BTC), no monedas. */
+  const packOf = b => { const x = /^(1000+)(?=[A-Z])/.exec(String(b || '').toUpperCase()); return x ? +x[1] : 1; };
+  function units(mk, chartBase, qty) { const k = packOf(mk && mk.base) / packOf(chartBase), cs = mk && mk.contract && +mk.contractSize > 0 ? +mk.contractSize : 1; return {k, cs, amount: qty / k / cs}; }
+  /* Apalancamiento: se pone ANTES de la orden. BingX y MEXC piden además el lado; sin él fallaba en silencio y la orden salía con el que tuvieras puesto. */
+  async function putLev(m, lev, long) {
+    if (cfg.market === 'spot' || !lev || !ex.has.setLeverage) return true;
+    const L = cfg.id === 'bingx' ? [{side: 'BOTH'}, {side: long ? 'LONG' : 'SHORT'}] : cfg.id === 'mexc' ? [{openType: 2, positionType: long ? 1 : 2}] : [{}];
+    for (const q of L) { try { await ex.setLeverage(lev, m, q); return true; } catch (e) { if (/not modified|110043|no need to change|same leverage/i.test(msgOf(e))) return true; } }
+    return false;
+  }
   async function order(o) { // o: {sym, side: 1|-1, type: market|limit|stop, qty, price, lev, tp, sl}
     if (!canTrade()) throw new Error('Activa «Permitir operar en vivo» en tu exchange conectado');
-    const m = await symOf(o.sym), side = o.side > 0 ? 'buy' : 'sell', amount = +ex.amountToPrecision(m, o.qty);
+    const m = await symOf(o.sym), long = o.side > 0, side = long ? 'buy' : 'sell', mk = ex.markets[m] || {}; if (mk.inverse) throw new Error('Los contratos con margen en moneda no se operan desde VORTEX');
+    const u = units(mk, pair(o.sym)[0], o.qty), P = v => +ex.priceToPrecision(m, v * u.k); let amount = 0; try { amount = +ex.amountToPrecision(m, u.amount); } catch {}
     if (!(amount > 0)) throw new Error('El tamaño es menor que el mínimo del exchange');
-    if (cfg.market !== 'spot' && o.lev && ex.has.setLeverage) { try { await ex.setLeverage(o.lev, m); } catch {} }
-    const p = {}; if (o.tp > 0) p.takeProfit = {triggerPrice: +ex.priceToPrecision(m, o.tp)}; if (o.sl > 0) p.stopLoss = {triggerPrice: +ex.priceToPrecision(m, o.sl)};
-    let type = o.type === 'limit' ? 'limit' : 'market', price = o.type === 'limit' ? +ex.priceToPrecision(m, o.price) : undefined;
-    if (o.type === 'stop') p.triggerPrice = +ex.priceToPrecision(m, o.price);
-    let r; try { r = await ex.createOrder(m, type, side, amount, price, p); }
-    catch (e) { if (cfg.market === 'spot' || !hedgeErr(e)) throw new Error(tradeErr(e)); r = await ex.createOrder(m, type, side, amount, price, Object.assign({}, p, {positionSide: o.side > 0 ? 'LONG' : 'SHORT', hedged: true})).catch(e2 => { throw new Error(tradeErr(e2)); }); }
+    if (!await putLev(m, o.lev, long) && !(root.confirm && root.confirm(`${nameOf(cfg.id)} no dejó cambiar el apalancamiento a ${o.lev}x.\nLa orden saldría con el apalancamiento que ya tienes puesto en tu exchange para ${mk.base || o.sym}.\n\n¿Enviarla de todos modos?`))) throw new Error(`Orden no enviada: ${nameOf(cfg.id)} no dejó poner ${o.lev}x. Cámbialo en tu exchange y vuelve a intentar.`);
+    const p = {}; if (o.tp > 0) p.takeProfit = {triggerPrice: P(o.tp)}; if (o.sl > 0) p.stopLoss = {triggerPrice: P(o.sl)};
+    const type = o.type === 'limit' ? 'limit' : 'market', price = o.type === 'limit' ? P(o.price) : undefined;
+    if (o.type === 'stop') p.triggerPrice = P(o.price);
+    const r = await send(m, type, side, amount, price, p, long);
     burst(); return r;
   }
   async function closePosition(pos, frac = 1) {
     if (!canTrade()) throw new Error('Activa «Permitir operar en vivo»');
     if (!ex) ex = await make(cfg); await ex.loadMarkets();
     const long = String(pos.side).toLowerCase() === 'long', amount = +ex.amountToPrecision(pos.symbol, Math.abs(num(pos.contracts)) * frac), side = long ? 'sell' : 'buy';
-    try { await ex.createOrder(pos.symbol, 'market', side, amount, undefined, {reduceOnly: true}); }
-    catch (e) { if (!hedgeErr(e)) throw new Error(tradeErr(e)); await ex.createOrder(pos.symbol, 'market', side, amount, undefined, {positionSide: long ? 'LONG' : 'SHORT', hedged: true}).catch(e2 => { throw new Error(tradeErr(e2)); }); }
+    await send(pos.symbol, 'market', side, amount, undefined, {reduceOnly: true}, long);
     burst();
   }
   /* TP y SL de una posición real: se leen de sus órdenes condicionales y se cambian desde el gráfico */
@@ -179,8 +206,7 @@
     if (!ex) ex = await make(cfg); await ex.loadMarkets();
     const long = String(pos.side).toLowerCase() === 'long', prev = protections(pos)[kind], amount = +ex.amountToPrecision(pos.symbol, Math.abs(num(pos.contracts))), p = +ex.priceToPrecision(pos.symbol, price), side = long ? 'sell' : 'buy';
     const base = kind === 'tp' ? {takeProfitPrice: p} : {stopLossPrice: p};
-    try { await ex.createOrder(pos.symbol, 'market', side, amount, undefined, Object.assign({reduceOnly: true}, base)); }
-    catch (e) { if (!hedgeErr(e)) throw new Error(tradeErr(e)); await ex.createOrder(pos.symbol, 'market', side, amount, undefined, Object.assign({positionSide: long ? 'LONG' : 'SHORT', hedged: true}, base)).catch(e2 => { throw new Error(tradeErr(e2)); }); }
+    await send(pos.symbol, 'market', side, amount, undefined, Object.assign({reduceOnly: true}, base), long);
     if (prev) { try { await ex.cancelOrder(prev.id, pos.symbol, {stop: true, trigger: true}); } catch { try { await ex.cancelOrder(prev.id, pos.symbol); } catch {} } } // se quita el anterior DESPUÉS de poner el nuevo (nunca queda sin protección)
     burst();
   }
