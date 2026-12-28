@@ -130,6 +130,25 @@ test('el plan pagado también queda en plans/{uid} de Firestore (para abrir Nova
   } finally { globalThis.fetch = real; }
 });
 
+test('si Firestore falla justo al pagar, el plan se vuelve a guardar en la siguiente consulta', async () => {
+  const mod = await W(), wk = mod.default, {jwk, tok} = await makeToken(claims(), {kid: 'k-nosync'}), st = fakeStripe(jwk);
+  const kp = await subtle.generateKey({name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256'}, true, ['sign']);
+  const sa = JSON.stringify({project_id: 'criptochart-bd774', client_email: 'sa2@x', private_key: '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await subtle.exportKey('pkcs8', kp.privateKey)).toString('base64') + '\n-----END PRIVATE KEY-----\n'});
+  const env = {KV: kv(), PRICE_PLUS: '99', PRICE_INFINITY: '249', STRIPE_SECRET_KEY: 'sk_test_x', FB_SA: sa}, docs = new Map(), real = globalThis.fetch; let down = true;
+  globalThis.fetch = async (url, init = {}) => {
+    url = String(url); if (url === 'https://oauth2.googleapis.com/token') return new Response(JSON.stringify({access_token: 't'}));
+    if (down) return new Response(JSON.stringify({error: {status: 'UNAVAILABLE'}}), {status: 503}); const m = /documents\/(plans\/[^?]+)/.exec(url);
+    if ((init.method || 'GET') === 'GET') return docs.has(m[1]) ? new Response(JSON.stringify({fields: docs.get(m[1])})) : new Response('{}', {status: 404});
+    docs.set(m[1], Object.assign({}, docs.get(m[1]) || {}, JSON.parse(init.body).fields)); return new Response('{}');
+  };
+  try {
+    await wk.fetch(post('/pay/checkout', {token: tok, plan: 'plus'}), env, {}, st.fn);
+    const r = await (await wk.fetch(post('/pay/status', {token: tok, sid: 'cs_1'}), env, {}, st.fn)).json(); assert.strictEqual(r.tier, 'plus'); assert.strictEqual(docs.size, 0); assert.strictEqual((await env.KV.get('pay:UserUid1234567890', 'json')).nosync, 1);
+    down = false; await wk.fetch(post('/pay/status', {token: tok}), env, {}, st.fn); // consulta normal, sin forzar nada
+    assert.deepStrictEqual(docs.get('plans/UserUid1234567890').payTier, {stringValue: 'plus'}); assert.ok(!(await env.KV.get('pay:UserUid1234567890', 'json')).nosync);
+  } finally { globalThis.fetch = real; }
+});
+
 test('precio en la moneda del país: México en pesos, EE. UU. en dólares, Chile sin centavos', async () => {
   const mod = await W();
   assert.strictEqual(mod.currencyOf('MX'), 'mxn'); assert.strictEqual(mod.currencyOf(''), 'mxn'); assert.strictEqual(mod.currencyOf('US'), 'usd'); assert.strictEqual(mod.currencyOf('ES'), 'eur'); assert.strictEqual(mod.currencyOf('CO'), 'cop'); assert.strictEqual(mod.currencyOf('JP'), 'usd');
