@@ -11,7 +11,7 @@ const look = v => { const W = innerWidth, H = innerHeight, bad = [], root = docu
   return {shown: !!(root && root.getClientRects().length), bad: [...new Set(bad)].slice(0, 6)}; };
 (async () => {
   for (const [kind, w, h] of L) { const a = await go({vp: {width: w, height: h}, kind}), p = a.page, all = [], seen = [];
-    for (const v of VIEWS) { await p.evaluate(v => { CCT_switchView('chartView'); if (window.__vxDev === 'pc' && v !== 'chartView' && window.CCT_sideShow) CCT_sideShow(v); else CCT_switchView(v); }, v).catch(() => {}); await p.waitForTimeout(420); const r = await p.evaluate(look, v); if (r.shown) seen.push(v.replace('View', '')); for (const b of r.bad) all.push(v.replace('View', '') + ': ' + b); if (out) await p.screenshot({path: `${out}${kind}-${w}x${h}-${v}.png`}); }
+    for (const v of VIEWS) { await p.evaluate(v => { CCT_switchView('chartView'); const b = document.querySelector(`#rightRail [data-side="${v}"],.right-rail [data-side="${v}"],[data-side="${v}"]`); if (b && b.getClientRects().length) b.click(); else CCT_switchView(v); }, v).catch(() => {}); await p.waitForTimeout(420); const r = await p.evaluate(look, v); if (r.shown) seen.push(v.replace('View', '')); for (const b of r.bad) all.push(v.replace('View', '') + ': ' + b); if (out) await p.screenshot({path: `${out}${kind}-${w}x${h}-${v}.png`}); }
     ok(!all.length && !a.errs.length, `${kind} ${w}×${h} (${seen.length} secciones)${all.length ? ' → ' + [...new Set(all)].slice(0, 8).join(' | ') : ''}${a.errs.length ? ' ERROR ' + a.errs[0] : ''}`); await a.close(); }
   console.log(mal ? mal + ' con fallas' : 'Todo bien');
 })().catch(e => { console.log('FALLA · ' + e.message.slice(0, 300)); process.exit(1); });

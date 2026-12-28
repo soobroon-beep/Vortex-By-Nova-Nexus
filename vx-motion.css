@@ -334,3 +334,10 @@ html.vx-restoring *,html.vx-restoring *::before,html.vx-restoring *::after{trans
 .pw-btn{height:38px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:none;color:inherit;font:inherit;font-weight:650;cursor:pointer}.pw-btn.pri{background:var(--accent,#548fff);border-color:transparent;color:#fff}
 .light .pw-dlg{background:#fff;color:#182234}.light .pw-sel,.light .pw-other{background:#f4f7fc}
 :root.vx-min .pw-btn.pri{background:var(--m-fill2);border:1px solid var(--m-line);color:var(--m-text)}
+/* Seguimiento con el panel angosto: los tres botones caben completos, con su icono */
+@container (max-width:320px){#watchView .head-actions .small-button{padding-inline:8px!important;gap:5px;flex:1 1 auto!important;min-width:max-content}#watchView .head-actions .small-button svg{flex:none;width:13px;height:13px}#watchView .watch-head .head-actions{gap:6px}}
+/* Celulares de 320 px: encabezado, barra de abajo y pestañas completos dentro de la pantalla */
+@media(max-width:345px){.topbar{padding-inline:8px!important}.topbar .brand-word{width:80px;height:23px}
+  html:not(.vx-tab) body:not(.pane) .bottom-nav.vx-dock button{padding-inline:6px!important}}
+.nw-tabs{container-type:inline-size}@container (max-width:310px){.nw-tabs button{font-size:13px;padding-inline:4px}}
+.nw-chips button{flex:0 0 auto}
