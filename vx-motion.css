@@ -341,3 +341,5 @@ html.vx-restoring *,html.vx-restoring *::before,html.vx-restoring *::after{trans
   html:not(.vx-tab) body:not(.pane) .bottom-nav.vx-dock button{padding-inline:6px!important}}
 .nw-tabs{container-type:inline-size}@container (max-width:310px){.nw-tabs button{font-size:13px;padding-inline:4px}}
 .nw-chips button{flex:0 0 auto}
+/* PC: mientras un panel entra deslizándose, la página no enseña una barra horizontal por un instante */
+@media(min-width:1024px){html{overflow-x:clip}}

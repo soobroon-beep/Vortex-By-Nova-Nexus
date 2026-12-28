@@ -1,194 +1,51 @@
-# VORTEX — Powered by Nova Nexus
+# VORTEX · Powered by Nova Nexus
 
-## Inicio
-Abre `index.html` desde un servidor estático HTTPS (por ejemplo, GitHub Pages). No hay compilación ni dependencias: solo `index.html`, `style.css` y `app.js`.
+Terminal de trading en el navegador (PWA) para PC, tablet y celular: gráficos con datos reales de varios exchanges, indicadores y scripts Pine, alertas dentro y fuera de la app, screener, simulador, bots en papel, análisis de operaciones y conexión opcional a tu exchange.
 
-En computadora (ventana de 1024 px o más) se muestran tres columnas a la vez: seguimiento a la izquierda, gráfico grande al centro e Indicadores/Ajustes a la derecha (pestañas arriba). En celular y ventanas estrechas se mantiene la versión móvil con pestañas abajo.
+- Sitio oficial: https://vortex-nexus.pages.dev (rama `main`)
+- Sitio de pruebas: https://dev.vortex-nexus.pages.dev (rama `dev`)
 
-## Pestañas (celular)
-1. **Seguimiento**: tu lista de criptomonedas (precio y variación 24 h de Binance Spot), con un **mini gráfico de líneas** por moneda (últimas 24 h, velas de 30 min de Binance; verde si sube, rojo si baja), búsqueda, añadir, editar (subir/quitar) y destello al cambiar el precio.
-2. **Gráfico**: velas a pantalla casi completa, **arrastra la barra derecha** para agrandar o achicar el gráfico en vertical (arriba = más grande; botón **A** o doble toque = escala automática) y **la barra inferior** para hacer zoom en el tiempo, temporalidades 1m–1M, datos en vivo por WebSocket, pellizco para zoom, arrastre para desplazar, mantener pulsado para retícula con OHLC, doble toque para ajustar y modo expandido.
-3. **Indicadores**: EMA 20/50, SMA 200, WMA 20, VWAP, Bandas de Bollinger, Supertrend (10, 3), cruces EMA 20/50, Volumen y, en paneles inferiores, RSI 14, MACD (12, 26, 9), Estocástico (14, 3, 3), ATR 14 y OBV (también desde el botón del gráfico). Los cálculos viven en `indicators.js` y se verifican con `node --test tests/indicators.test.js`.
-   **Perfil de volumen de rango visible (VPVR)**, como el de TradingView: histograma horizontal del volumen por nivel de precio de **solo las velas que se ven en pantalla** (se recalcula al desplazar y al hacer zoom), con volumen comprador/vendedor (o Total / Delta), POC, VAH y VAL y área de valor del 70 %. En su ⚙ se cambian filas (24), área de valor, modo de volumen, lado (derecha/izquierda), ancho (30 %) y colores. Cálculo en `indicators.js` (`visibleRangeProfile`, con pruebas); suposiciones: el volumen de cada vela se reparte proporcional al rango de precio que cubre en cada fila, comprador = cierre ≥ apertura y el área de valor crece desde el POC sumando el par de filas contiguas con más volumen. No se ha comparado número a número con TradingView.
-4. **Ajustes**: tema, exportar/importar configuración JSON.
+Nada de lo que muestra la app es consejo financiero. Lo simulado se marca siempre como simulado.
 
-## Dibujos
-Línea de tendencia, rayo, horizontal, vertical, rectángulo, canal paralelo, flecha, texto, medición, retroceso y extensión de Fibonacci, marcador de máximo/mínimo y posiciones Long/Short. Arrastra o toca dos puntos (tres en canal y extensión de Fibonacci); toca un dibujo para seleccionarlo, mueve sus puntos o bórralo; deshacer. Se guardan por activo en este dispositivo y siguen en su sitio al cambiar de temporalidad.
+## Cómo está hecha
 
-## Limitaciones
-Los parámetros de los indicadores (periodos, colores) son fijos por ahora; solo se activan o desactivan. El VWAP reinicia cada día UTC y por eso no se muestra en 1d, 1w ni 1M. Long/Short usan stop espejo a 2:1 (no editable todavía). Todavía no incluye el intérprete Pine ni las alertas. Las APIs de Binance pueden estar restringidas por región; si fallan se muestra un aviso, nunca datos simulados. No ejecuta órdenes.
+| Parte | Qué es |
+| --- | --- |
+| App | JavaScript puro, sin compilación: `index.html`, `app.js`, `*.css` y módulos por función |
+| Service worker | `sw.js`: red primero, con copia local si la red falla o no contesta |
+| Servidores | Cloudflare Workers en `worker/`: avisos (`push-alerts.mjs`, D1 + KV), pagos (`pay.mjs`), puente a exchanges (`exchange-proxy.mjs`) y operaciones de bots (`trader.mjs`) |
+| Cuentas y datos | Firebase Auth y Firestore; reglas en `firestore.rules` |
+| Trabajos programados | GitHub Actions en `.github/workflows/` (corren solo desde `main`) |
 
-## Inicio de sesión con Google (guardado por persona)
-La versión móvil puede guardar el seguimiento, los indicadores, la temporalidad, el tema y los dibujos en la cuenta de Google de cada persona (Firebase Auth + Firestore), y sincronizarlos en tiempo real entre dispositivos. Cada persona solo ve sus propios datos. Al cerrar sesión, los datos de la cuenta dejan de verse en ese dispositivo.
+El detalle de cada función está en [docs/FUNCIONES.md](docs/FUNCIONES.md) y la configuración de las consolas en [INSTALL.md](INSTALL.md).
 
-Hasta que se configure Firebase, la app funciona igual y guarda todo solo en el dispositivo. Para activarlo (una sola vez):
-1. En [Firebase Console](https://console.firebase.google.com) crea un proyecto (o usa uno existente) y añade una **app web**.
-2. **Authentication → Método de acceso:** activa **Google**. En **Configuración → Dominios autorizados** añade `soobroon-beep.github.io`.
-3. **Firestore Database:** crea la base y pega las reglas de `firestore.rules`.
-4. Copia el objeto `firebaseConfig` de la app web dentro de `firebase-config.js` (son claves públicas, no secretos) y sube el cambio.
+## Correrla en tu computadora
 
-## Convertidor de Pine Script (pegar y ver en el gráfico)
+```bash
+npx --yes serve .        # o cualquier servidor estático; no hay nada que compilar ni instalar
+```
 
-En **Indicadores → Scripts de Pine → «Pegar / convertir Pine»** se pega el código de TradingView, se interpreta aquí y se dibuja en el gráfico. Cada script se guarda en «Mis scripts» (y en tu cuenta de Google) y se puede encender, apagar, quitar y ajustar (⚙ muestra sus `input.*` como formulario).
+Los nombres de los secretos que usan los servidores están en [.env.example](.env.example). Los valores viven en GitHub Actions y Cloudflare, nunca en el repositorio.
 
-- **Configuración como en TradingView:** el ⚙ de cada script abre una ventana con tres pestañas. **Entradas de datos** respeta lo que escribió el autor en el código: secciones por `group`, controles en la misma fila por `inline`, ayudas ⓘ por `tooltip`, listas por `options`, casillas, colores con opacidad y fechas. **Estilo**: mostrar/ocultar y cambiar color y grosor de cada línea (si el color lo decide el script según condiciones se avisa «color dinámico»), líneas horizontales, y mostrar u ocultar etiquetas, líneas, cajas, tablas y formas. **Visibilidad**: en qué temporalidades se muestra (minutos, horas, días, semanas, meses, con rango). «Por defecto» restablece todo. Cambiar entradas recalcula el script; estilo y visibilidad no. Los scripts pesados se recalculan con menos frecuencia.
-- **Cómo funciona:** `pine.js` es un intérprete propio (lexer + parser + evaluador barra a barra). **No usa `eval` ni `Function`**: el código pegado nunca se ejecuta como JavaScript. Corre en un Web Worker con tiempo límite (si no hay Worker, en línea con el mismo límite). `pine-draw.js` dibuja el resultado en el canvas. Solo análisis: no hay órdenes ni claves.
-- **Soportado (v5 y v6, y la sintaxis antigua v1–v4):** `var`/`varip`, `:=`, `if`/`for`/`while`/`switch` (también como expresión), funciones propias, tuplas, historial `x[n]`, `input.*` (editables), `ta.*` (sma, ema, rma, wma, vwma, hma, swma, rsi, macd, stoch, atr, tr, bb, bbw, kc, kcw, cci, mfi, wpr, change, mom, roc, highest/lowest(+bars), crossover/under, cross, pivothigh/low, barssince, valuewhen, cum, stdev, variance, dev, median, linreg, rising, falling, percentrank, supertrend, dmi, vwap, obv), `math.*`, `str.*`, `array.*`, `color.*`, `plot` (línea, escalón, histograma, columnas, área, círculos, cruces), `hline`, `fill`, `bgcolor`, `barcolor`, `plotshape`, `plotchar`, `plotarrow`, `label.*`, `line.*`, `box.*`, `timeframe.*`, `syminfo.*`, `barstate.*`. Lista exacta: `CCTPine.supported()`.
-- **También soportado:** `type` con campos y `.new()`, `method` (también llamados como función), `enum` (con `input.enum`), `map.*`, `matrix.*` (new/get/set/filas/columnas/transpose/mult/sum/diff/det/avg/max/min…), `request.security` a otros símbolos/temporalidades de Binance (la app descarga las velas y repite la corrida; `3M` y `12M` se arman con velas mensuales; respeta `lookahead`; `ticker.heikinashi()` calcula Heikin Ashi), `time(tf, sesión, zona)` con sesiones y zonas horarias, `table.*` (anclada a una esquina), `polyline.*`, `chart.point.*`, `linefill.*`, `plotcandle`/`plotbar`, `label/line/box.copy` y todos los setters habituales, `ta.sar/tsi/cmo/cog/alma/correlation/range/mode/percentile_*`, `str.format_time/pos/repeat`, formatos de `str.tostring` (`format.mintick/percent/volume`, patrones `#.##`, `0.000`, `#,###.0`, `%`), `timestamp()`, `int()/float()/bool()/string()/color()`, textos multilínea y sentencias separadas por coma.
-- **Reparación automática (se avisa siempre, en «🔧 Reparado automáticamente»):** comillas tipográficas, espacios no separables y caracteres invisibles; números de línea pegados con el código; CRLF/BOM/tabuladores; sintaxis antigua v1–v4 (`study`, `sma()` sin `ta.`, `security()`, `iff`, `transp=`, colores sueltos como `blue`, `input(type=input.integer)`, `tickerid`, `n`…); `input(close)` como origen de datos. Si algo no se puede arreglar, el error indica la línea y el texto.
-- **Corpus de pruebas:** `tests/corpus/*.pine` son indicadores de uso general (Ichimoku, RSI con divergencias, Bollinger, Squeeze, ADX, pivotes, Fibonacci, tablas MTF, estrategias, v3/v4…). `tests/corpus.test.js` exige que todos corran sin partes sin soporte, sin plots vacíos y con el mismo resultado pegados con CRLF, BOM o tabuladores.
-- **Compatibilidad amplia (probada con más de 6 000 indicadores reales de TradingView, v1 a v6):** `type`/`method`/`enum` también como nombres de variables, bucles con variable tipada (`for int i = 0 to n`, `for [int i, float x] in arr`, `for … in` sobre matrix y map), índices negativos en arrays, `import TradingView/ta` (dema, tema, t3, frama, aroon, kvo, trix, uo, coppock…; las demás bibliotecas cargan y sus funciones devuelven na con aviso para que la IA las reescriba), `request.security_lower_tf` con velas menores reales, `request.security` a bolsa/índices/divisas/materias primas (NASDAQ:AAPL, TVC:DXY, CBOE:VIX, FX:EURUSD, CME_MINI:ES1! — velas del servidor de VORTEX) y a la dominancia (CRYPTOCAP:BTC.D / USDT.D), otros exchanges de cripto (Bitstamp, Bitfinex…) con el mismo par de Binance, `request.footprint` y `footprint.*`/`volume_row.*` (aproximados con la vela), `ta.pivot_point_levels`, `ta.rci`, rellenos con degradado y la sintaxis de v1–v4 (`type=integer`, `style=line`, `obv`, `accdist`…).
-- **Modo tolerante:** un error que depende de los datos (índice fuera del array, objeto na…) ya no apaga todo el indicador como en TradingView: se omite esa parte en esa vela, se avisa con su línea y el resto se sigue dibujando. Solo detienen el script `runtime.error()` del autor, el límite de tiempo (los scripts pesados se reintentan con 45 s) y los errores del propio código (nombres inexistentes).
-- **No soportado todavía (se avisa con su línea, nunca en silencio):** las bibliotecas que no son TradingView/ta (la IA del convertidor reescribe sus funciones dentro del script), datos de acciones (`request.financial/earnings/dividends/splits/economic` devuelven na sin detener nada), velas Renko/Kagi/Line Break (se usan las normales) y órdenes de `strategy.*` (se ignoran).
-- **Equivalencia con TradingView:** no se promete. Las pruebas (`tests/pine.test.js`) comprueban valores derivados a mano y contra implementaciones independientes (RSI de Wilder, ATR, MACD, Supertrend), pero no se ha comparado contra TradingView con datos reales. Suposiciones: `ta.ema` se siembra con la primera fuente (referencia de Pine); empates cuentan como pivote; horas en UTC; el color por defecto de `plot` es #2962FF.
-- **Overlay:** un script con `overlay=true` solo ajusta la escala del precio con los plots cuya escala se parece a la del precio; los demás quedan fuera de vista (se avisa en la leyenda). Con `overlay=false` tiene su panel.
+## Pruebas
 
-## Indicador Nova Nexus (port del script de Pine)
+```bash
+node scripts/revisar-secretos.js                         # credenciales en el código
+node --test tests/*.test.js tests/*.test.mjs             # cálculos, alertas, sincronización y servidores
+npm install --no-save playwright@1 playwright-core@1     # solo la primera vez, para el navegador
+CHROMIUM=/ruta/de/chrome node tests/e2e/correr.js criticas    # o «completas»
+```
 
-> **Un solo Nova Nexus.** Desde la versión actual solo existe el completo (Pine, en **Indicadores → Mis indicadores**, llamado simplemente «Nova Nexus»). El módulo nativo antiguo ya no aparece en la lista ni en la leyenda: si lo tenías encendido, tu estado se migra solo al completo. Lo que sigue describe ese módulo nativo antiguo (código conservado en `nova-nexus.js`).
+Los recorridos usan un navegador sin salida a internet y datos simulados: no tocan exchanges, avisos ni cuentas reales. La carga se prueba aparte: [tests/carga/LEEME.md](tests/carga/LEEME.md).
 
-En **Indicadores → Mis indicadores** aparecía **Nova Nexus como un solo indicador**, con vista previa, un interruptor general y «⚙ Configurar», donde se eligen los módulos (agrupados en Señales, Tendencia y bandas, Estructura y niveles, Liquidez y volumen) y hay «Activar todos / Desactivar todos». Al apagarlo se recuerda la selección y al encenderlo se restaura. El ⚙ abre la misma ventana de configuración de los scripts, con los parámetros que el indicador ya permite cambiar (periodos y multiplicadores de EMA Cloud, Smooth Trail, Pivots, Reversal Bands, estructura SMC, Order Blocks, Volume Profile, Liquidaciones, Soporte y Resistencia, TP/SL, score, cooldown, reglas); los demás siguen fijos en los valores del Pine. Para tener TODOS los parámetros del Pine original, se pega su código en «Scripts de Pine». La vista previa es una ilustración, no un render del gráfico real. Los módulos, que se dibujan directamente en el gráfico (móvil y escritorio):
+## Publicar
 
-- **Señales IA** (BUY/SELL con score ⭐, cooldown y divergencias), **EMA Cloud**, **TP / SL** y panel de **Reglas**.
-- **Liquidaciones**: niveles 5x/10x/25x/50x/100x que nacen en cada pivote (3 velas a cada lado; 2 en 1d/1w/1M) solo si el volumen pasa el filtro de ese apalancamiento, y se alargan hasta que una vela los cruza. Incluye la tabla «Active Liquidation Levels» y el tinte tenue antes del 2023-01-01. Suposición: la fecha de inicio del Pine (`timestamp("2023-01-01")`) se toma como UTC. El `barcolor` lima del Pine, que pinta todas las velas, va aparte como opción **«Liquidaciones: velas lima»** (apagada por defecto).
-- **Pivots** (longitud 50, estilo LuxAlgo): zigzag entre pivotes, pivotes «perdidos» discontinuos, niveles fantasma y la proyección de la última barra. Las etiquetas del Pine original están anuladas en el script, por eso aquí tampoco hay.
-- **Soporte y Resistencia** (port de *Breaks and Retests [HG]* © HoanGhetti, MPL 2.0): cajas por pivote de 20 velas, etiquetas Break / Potential Retest / Retest. Usa el modo «Repainting: On» del Pine; sin alertas.
-- **Smooth Trail** (EMA 30 ± 2 ATR(20), suavizado 2) y **Reversal Bands** (SMA 70 ± 6/7/8 ATR(70)): cálculos en `indicators.js`, con pruebas.
-- **Volume Profile** (estilo LuxAlgo, tema Default): 25 filas sobre las últimas 200 velas, volumen repartido por fila con polaridad alcista/bajista (cierre > apertura), nodos de volumen alto (53 %) y bajo (37 %) y POC «Last (Zone)». *Desviación de diseño*: el Pine lo dibuja a la derecha de la última vela con un desplazamiento en barras, inservible en móvil; aquí se reserva un margen en píxeles dentro del gráfico (≈40 %, entre 110 y 300 px) solo mientras el módulo está encendido, y el texto de cada fila solo aparece si cabe. No portado (opciones no predeterminadas): fuente Money Flow, Heatmap, POC en desarrollo, zonas de consolidación, zona de mayor sentimiento, niveles de precio, fondo del rango, método de polaridad 2 y otros temas.
-- **Estructura SMC**: BOS / CHoCH con barridos (`x`), swing de longitud 5, ventana de las últimas 500 velas.
-- **Order Blocks**: volumétricos, con actividad de compra/venta y % de volumen (últimos 5).
+1. Todo cambio va primero a `dev`, que se publica solo en el sitio de pruebas.
+2. Se sube `CACHE` en `sw.js` si cambió un archivo de la app.
+3. Con la aprobación del dueño pasa a `main`, que publica la app y los servidores que cambiaron.
 
-Los módulos SMC están apagados por defecto. Los perfiles Mobile/Cloud/SMC del Pine todavía no existen aquí. Los parámetros de cada módulo están fijos en los valores por defecto del Pine y se usa el tema Default.
+Cómo regresar a una versión anterior: [docs/calidad/ROLLBACK.md](docs/calidad/ROLLBACK.md).
 
-### Estilo completo (como TradingView)
-La pestaña **Estilo** de cada indicador permite cambiar, por elemento: visibilidad, color y opacidad (también sustituir colores dinámicos), tipo de gráfico (línea, escalón, histograma, columnas, área, círculos, cruces), estilo de línea, grosor, rellenos, líneas horizontales, formas (color, texto, tamaño), fondo/velas coloreadas, y la precisión/valores de la leyenda.
+## Calidad
 
-### Alertas de precio (móvil: pestaña Alertas · escritorio: panel derecho)
-Alertas "≥ / ≤" por activo con nota opcional. Se revisan con el WebSocket del gráfico y con sondeo cada 10 s mientras la app está abierta; al dispararse avisan con mensaje, sonido, vibración y notificación del sistema (si lo permites), y pasan a "Disparadas" (se pueden reactivar). Se guardan por dispositivo/cuenta. Solo análisis: no ejecutan órdenes. Aún no hay alertas desde indicadores Pine (`alertcondition` se ignora con aviso).
-
-### Alertas con indicadores
-Botón **ƒx Crear alerta con indicador** (pestaña Alertas). Fuentes: indicadores comunes (cruces EMA/precio, RSI con nivel, MACD, ruptura de Bollinger, cambio de Supertrend), señales de Nova Nexus (compra/venta, puntuación mínima) y **cualquier script Pine**: sus `alertcondition(...)` y `alert(...)` (con su mensaje), sus formas/señales (`plotshape`…) y cruces entre cualquiera de sus líneas, el precio o un nivel fijo. Se evalúan **al cierre de cada vela** (sin repintado) para el activo y temporalidad elegidos, aunque no estén en el gráfico; "una vez" o "cada vez". Solo mientras la app está abierta; no ejecutan órdenes.
-
-### Backtesting de estrategias (`strategy.*`)
-Los scripts declarados con `strategy(...)` ahora se simulan: `strategy.entry/order/close/close_all/exit/cancel` (con `limit`, `stop`, `profit`/`loss` en ticks, trailing `trail_points/trail_offset`, `when=` de sintaxis antigua), `pyramiding`, tamaño (contratos / efectivo / % del capital), comisión (porcentaje / por orden / por contrato), deslizamiento, `process_orders_on_close`, y variables `strategy.position_size`, `equity`, `netprofit`, `closedtrades`, `closedtrades.profit(i)`, etc. Botón **📊** en el script → **Informe** (resumen con curva de capital, operaciones, supuestos); las entradas/salidas se marcan en el gráfico.
-Reglas de simulación: mercado → apertura de la vela siguiente; límites/stops dentro de la vela con la ruta O→H→L→C (u O→L→H→C si el mínimo queda más cerca de la apertura); trailing aproximado; sin margen/liquidaciones ni `calc_on_every_tick`. Es histórico con las velas cargadas: **no garantiza resultados futuros ni coincide exactamente con TradingView**.
-
-**Informe de backtest — activo, temporalidad y período:** en el informe se puede elegir otro activo, otra temporalidad y 500 / 1000 / 3000 / 5000 / 10 000 velas (se descargan de Binance por tramos) y pulsar *Recalcular*; no cambia el gráfico. Exportación a CSV de las operaciones y de la curva de capital. Resultados reproducibles (mismo script + datos + ajustes → mismo informe). Las reglas de entrada/salida se escriben en Pine (`strategy.*`, con stop/take-profit); aún no hay un constructor visual de reglas.
-
-### Sincronización entre dispositivos (cuenta de Google)
-Con la sesión iniciada, el seguimiento, los indicadores activos y sus ajustes (entradas, estilo, visibilidad), Nova Nexus, dibujos, temas y alertas viajan en un documento de Firestore, y los scripts Pine guardados en otro; los cambios se reciben en vivo en el otro dispositivo. Los scripts guardados antes de iniciar sesión se suben a la cuenta la primera vez. El estado de la cuenta muestra cuántos scripts/alertas hay sincronizados y, si Firestore no está listo, qué revisar en Firebase Console. `tests/e2e/sync-two-devices.js` simula dos dispositivos con un Firestore falso (requiere `playwright-core` y Chromium).
-
-### Paneles de los indicadores Pine
-Cada script Pine tiene un selector **Panel** (en *Mis indicadores*): automático (según el script), **sobre el gráfico**, **arriba** o **abajo** (panel propio con su escala). Se guarda por script y se sincroniza con la cuenta. Los indicadores comunes (RSI, MACD, etc.) siguen en sus paneles inferiores.
-
-### Ancho de los paneles laterales (escritorio)
-Arrastra el borde entre *Seguimiento* y el gráfico, o entre el gráfico y *Indicadores/Alertas/Ajustes*, para ensanchar o estrechar los paneles; doble clic (o el botón ‹ ›) los oculta/muestra para dar todo el ancho al gráfico. Se recuerda en este dispositivo.
-
-## Catálogo, estrategias de Nova y leyenda del gráfico
-- **Mis indicadores** incluye Nova Nexus, Nova Oscillator 1.1 y Nova Screener 40 Cryptos (códigos Pine originales en `catalog/`, empaquetados con `node tools-gen-catalog.js` → `catalog.js`). El Screener se añade con 40 pares de Binance en sus entradas (cámbialos en ⚙); calcula 40 símbolos y puede tardar varios segundos.
-- La corrida de `request.security` ahora recorta el script a lo que dependen sus argumentos (más rápido con muchos símbolos).
-- Estrategias Mobile / Cloud / SMC: ahora se eligen en las entradas del Nova Nexus completo (⚙ → grupo «ESTRATEGIAS»).
-- Leyenda sobre el gráfico: junto a cada indicador, 👁 ocultar/mostrar (Pine) o apagar (nativos), ⚙ ajustes, ⇅ mover (sobre el gráfico / panel arriba / panel abajo, solo Pine) y ✕ quitar. Botones ▤− / ▤+ de la barra del gráfico cambian la altura de los paneles (se recuerda).
-- **Reordenar paneles:** con la leyenda abierta («N indicadores»), mantén pulsado el *nombre* de un panel (RSI, MACD, ATR, un script Pine en panel…) y arrástralo hacia arriba o abajo. Solo se mueve ese nombre/panel; el orden se guarda por dispositivo (PC / móvil) y viaja a tu cuenta. Prueba: `node tests/e2e/reorder-panes.js`.
-
-## Paneles redimensionables y aspecto del gráfico
-- Cada panel (volumen, RSI, MACD…, paneles de Pine) tiene un **asa en su borde** (una pastilla gris): arrástrala con el dedo o el ratón para agrandar o achicar ese panel; doble toque/clic = altura automática. Las alturas se recuerdan en el dispositivo. ▤− / ▤+ siguen escalando los paneles automáticos.
-- **🎨 Aspecto** (barra del gráfico): color de fondo, líneas horizontales/verticales (y su color), colores de cuerpo, borde y mecha de velas alcistas/bajistas, velas alcistas huecas y «restablecer». Se guarda en el estado (también se sincroniza con tu cuenta).
-
-## Ajustes por indicador desde la leyenda
-- El ⚙ junto al nombre de cada indicador abre **solo la configuración de ese indicador** (sin abrir la lista): parámetros y color en EMA/SMA/WMA, Bollinger, RSI, MACD, Estocástico, ATR, Supertrend, VWAP y OBV; Nova Nexus y los scripts de Pine abren su propia ventana. También hay ⚙ en cada fila de «Comunes». Las alertas con indicadores estándar siguen usando los valores clásicos.
-- Si un script Pine falla por tiempo, se reintenta una vez solo; en «Mis indicadores» la tarjeta muestra el error y un botón «↻ Reintentar».
-
-## Catálogo integrado, colores y panel derecho
-- **Nova Nexus, Nova Oscillator y Nova Screener viven en la página** (`catalog/` → `catalog.js`): aparecen en Indicadores → Mis indicadores sin subir nada y **no se guardan en tu cuenta** (ya no sale «el script no quedó guardado»). Las copias que habías pegado antes se reemplazan solas por las integradas conservando tus ajustes.
-- El panel derecho ya no lleva indicadores: ahora son **Noticias** e **IA** (próximamente), Alertas y Ajustes. Los indicadores se abren con el botón «ƒx Indicadores» sobre el gráfico.
-- ⚙ de indicadores nativos: color **y opacidad**, grosor y estilo de línea (EMA/SMA/WMA/Bollinger/VWAP), relleno de Bollinger, niveles del RSI y del Estocástico, colores de MACD y Supertrend, colores del volumen. Nova Nexus nativo: sección «🎨 Colores y opacidad» (EMA Cloud, Smooth Trail, Reversal Bands, Soporte/Resistencia, Volume Profile).
-- El convertidor de Pine muestra siempre **todas** las entradas del script (p. ej. 233 en el Nova Nexus) y la pestaña Estilo con tipo, grosor, color y opacidad de cada línea, relleno, forma y objeto.
-
-## Arreglos de la leyenda de indicadores y del oscilador (oct 2026)
-- **Botones de la leyenda (👁 ⚙ ⇅ ✕) no respondían.** El gesto del gráfico capturaba el puntero al pulsar sobre ellos, así que el `click` nunca llegaba al botón; ahora el gráfico ignora los toques sobre `.leg-row`. Además los botones quedan por encima de las barras de arrastre de los paneles (antes la barra los tapaba en Volumen, RSI y los Pine de panel propio) y la leyenda ya no se recrea en cada tick de precio, para que un clic en curso no pierda su botón.
-- **Leyenda más grande:** nombre del indicador a 13 px y botones de 22 px en escritorio (26 px en móvil), con más separación entre filas.
-- **El Nova Oscillator «no se podía agregar».** Sí se agregaba y calculaba, pero con varios paneles activos (Volumen, RSI, MACD, Estocástico, ATR, la tabla del Screener) el cálculo de alturas le daba a cada panel un mínimo fijo de 56 px y el último —el oscilador— quedaba fuera del lienzo. Ahora todos los paneles se ajustan para caber (mínimo 36 px, o 24 px si hay muchísimos) y la tabla del Screener pesa menos cuando hay muchos paneles. El script `catalog/nova-oscillator.pine` es el mismo que enviaste (probado con 30–5000 velas y de 1m a 1w sin errores).
-
-## Pincel y guardado completo en la cuenta de Google (oct 2026)
-- **🖌 Pincel** (Dibujar → Pincel): dibuja a mano alzada sobre el gráfico de precio, con 5 colores y 3 grosores. Sigue activo para varios trazos seguidos hasta pulsar «Listo». Cada trazo queda anclado a tiempo y precio (se ve igual en PC y celular, en cualquier temporalidad), se puede tocar para seleccionarlo y borrarlo (🗑) o deshacer (↶). Los trazos se simplifican (Ramer–Douglas–Peucker, máx. 300 puntos) para que pesen poco.
-- **Todo viaja con tu cuenta de Google:** seguimiento, dibujos (incluido el pincel y su color/grosor), indicadores y su configuración (parámetros, colores, estilo, visibilidad), scripts propios, alertas y tema. Al iniciar sesión en otro dispositivo aparece tal cual.
-- **No se pierde lo último que hiciste:** al cerrar la pestaña o mandarla a segundo plano se sube de inmediato lo pendiente (antes esperaba 1,2 s). Si este dispositivo tenía cambios que no alcanzaron a subir, al volver a abrir ganan esos cambios (no se pisan con la copia vieja de la nube). Si la configuración llegara a pasar del límite de 1 MiB de Firestore, la app lo avisa en Ajustes → cuenta en vez de fallar en silencio.
-- Se queda **solo en cada dispositivo** (a propósito, porque dependen del tamaño de pantalla): altura de los paneles y ancho de las columnas.
-- Prueba: `tests/e2e/brush-sync.js` (PC dibuja → cuenta → celular lo recibe → borrar en el celular se refleja en vivo en el PC).
-
-## Perfil de volumen del Nova Nexus (oct 2026)
-- **Causa del «perfil roto/cortado»:** (1) el motor de Pine devolvía siempre la vela actual en `b.h[k]` / `b.l[k]` (historial de un campo de objeto) cuando el código corría solo en la última barra, dentro de un bucle: todo el volumen caía en las 2 filas de arriba y las demás salían en 0. Ahora usa el objeto tal como estaba k barras atrás; el reparto por filas coincide con un cálculo independiente (diferencia máx. 0,4 pt %). (2) El perfil se dibuja en barras «futuras» a la derecha de la última vela y el gráfico no dejaba espacio ni lo recortaba bien: ahora reserva el margen que el script realmente usa. (3) Las cajas con texto se imprimían centradas y sin recorte, así que las 3 columnas (sentimiento | precios | volumen) se montaban: ahora se respeta `text_halign` / `text_size` / `text_valign`, el texto se ajusta al tamaño de la caja y se recorta dentro de ella.
-- El autoajuste vertical incluye las filas del perfil, para ver todos los niveles aunque las velas visibles cubran un rango de precio menor.
-- Pruebas: 2 nuevas en `tests/pine.test.js` (historial de campos de objeto y propiedades de texto de las cajas).
-
-
-## Noticias y calendario económico
-- `news.js`: noticias de cripto, bolsa y macro **solo en español** (CriptoNoticias, Cointelegraph ES, BeInCrypto ES, Investing ES, Bloomberg Línea, Expansión, Infobae). Se leen por RSS desde el navegador con cadena de rutas (directa → allorigins → codetabs → corsproxy → rss2json). Siempre ordenadas de más nueva a más vieja, sin duplicados, con etiqueta de categoría, «Alto impacto» y «NUEVA».
-- Se actualizan al abrir la sección, cada 2 min mientras está visible y al volver a la pestaña; se guarda caché local para mostrar algo al instante.
-- Pestaña **📅 Calendario económico** (widget gratuito de TradingView en español, sigue el tema claro/oscuro) con enlaces de respaldo.
-- Tests: `tests/news.test.js` (unitarios) y `tests/e2e/news.js` (Playwright con feeds simulados).
-
-## Liquid Glass y movimiento fluido
-- `glass.css`: capa visual de cristal esmerilado (blur + saturación), tarjetas con brillo, hojas/diálogos con resorte, transiciones de pantalla, entradas escalonadas de noticias y micro-interacciones. Respeta `prefers-reduced-motion`.
-- `fx.js`: onda de luz al tocar, píldora de cristal deslizante en la barra inferior, (sin cambiar el fondo original).
-- `app.js`: el gráfico ahora tiene **inercia** al arrastrar, **zoom suavizado** (rueda, +/−, Ajustar) y animación de entrada al cambiar de activo o temporalidad.
-
-## Dibujos, tipos de vela, división y IA
-- **Dibujos:** al tocar un dibujo aparece una barra con colores, 🗑 Eliminar, ↶ deshacer y ↷ rehacer; con el pincel activo también salen ↶/↷ y «Borrar todo». Atajos: `Ctrl+Z` / `Ctrl+Y` (o `Ctrl+Shift+Z`), `Supr` borra el dibujo seleccionado. (Se corrigió además un bug: tras abrir «Dibujar» el siguiente toque en el gráfico anulaba la selección.)
-- **Tipos de vela** (botón «Velas»): velas, huecas, Heikin Ashi, barras OHLC, barras HLC, línea, área y escalonada.
-- **Diseño** (botón «Diseño»): 1 gráfico, 2 lado a lado (PC) o 2 arriba/abajo. El segundo gráfico es la misma app en un iframe con su propio estado (activo, indicadores y dibujos independientes; no se sincroniza con la cuenta).
-- **IA** (`ai.js`, `ai-ui.js`): analista de gráficos cripto. Lee velas, indicadores activos, zonas de Nova Nexus, perfil de volumen, scripts Pine, noticias y calendario (`calendar-data.json`, generado por el workflow junto a las noticias). Modo Local gratis y sin enviar datos; modo Claude opcional con tu clave (solo en el navegador) o con un servidor propio (`worker/ai-proxy.js`, Cloudflare Worker). Solo responde sobre cripto. Tests: `tests/ai.test.js`, `tests/e2e/ai.js`, `tests/e2e/layout-ctype-draw.js`.
-
-## Screener
-Las señales de Nova Nexus del Screener se muestran como máximo 5 velas (1/5 = la vela donde sale la señal o recién cerrada, 5/5 = hace 4 velas) y la lista va de la más reciente a la más vieja; a igual edad, primero la de mayor puntaje y luego la de más volumen. Pruebas en `tests/screener.test.js`. El indicador Pine «Screener 40 Cryptos» del catálogo conserva su propia entrada «Duración señal (velas)» (7 por defecto) y no se tocó.
-
-## Patrones (Indicadores → Comunes)
-Indicador «Patrones» que detecta y dibuja sobre el gráfico lo que se está formando, con un panel arriba a la derecha que dice qué patrón es y su estado (en formación / confirmado / completo) y una puntuación 0-100 de qué tan cerca están las proporciones de las ideales:
-- **1-2-3** (reversión, confirmado al romper el máximo/mínimo del 2, con objetivo y stop) y **ABC** (corrección en zigzag).
-- **Armónicos**: ABCD, Gartley, Bat, Butterfly, Crab y Cypher; con la D en formación se dibuja la **zona de reversión (PRZ)**.
-- **Chartistas**: doble techo/suelo, hombro-cabeza-hombro (y el invertido) con línea de cuello y objetivo, triángulos (simétrico/ascendente/descendente) y cuñas.
-- **Ondas de Elliott**: impulso 0-1-2-3-4-5 (reglas: la 2 no pasa del inicio, la 4 no invade la 1, la 3 no es la más corta) o 0-4 con la onda 5 proyectada.
-En su ⚙: longitud del pivote, movimiento mínimo (× ATR), tolerancia, puntuación mínima, máximo de patrones, antigüedad, qué familias activar y colores. Cálculo en `patterns.js` (con `tests/patterns.test.js`). **Es detección por reglas geométricas, no una garantía de que el patrón funcione ni la paridad con el indicador premium de TradingView**; dos patrones que comparten pivotes no se apilan (gana el de más rango). No incluye banderas ni las «bandas de helio» (pendiente de que se aclare cuál es).
-
-## Barra de iconos derecha
-En escritorio, Mi seguimiento, Noticias, Screener, Alertas, IA y Ajustes son iconos en una barra a la derecha (pegada al panel lateral), como en TradingView; al pasar el cursor aparece el nombre. Tocar el icono activo oculta/muestra el panel. El Screener ya no es una ventana emergente: se despliega en ese panel lateral. En móvil se mantiene la navegación inferior y el botón del Screener dentro de Alertas.
-
-## Heatmap de liquidaciones
-Botón en la barra derecha (escritorio) o en Indicadores comunes → «Mapa de calor de liquidaciones». Dibuja detrás de las velas, al estilo CoinGlass, las zonas donde se **estima** que hay liquidaciones (morado = pocas, amarillo = muchas). Binance no publica dónde están las posiciones, así que es un modelo: el volumen de cada vela se reparte entre apalancamientos de 5x a 100x, cada banda se mantiene hasta que el precio la toca y entonces desaparece. No usa los datos reales de CoinGlass. Parámetros (resolución, intensidad, opacidad) en el engrane del indicador. Código en `indicators.js` (`liquidationHeatmap`), pruebas en `tests/liqmap.test.js`.
-
-## Nexus Lens (tu cuenta del exchange)
-Icono de lupa en la barra derecha (en celular, «Lens» en la barra de abajo). Ya **no es una app aparte en un iframe**: es una sección nativa de VORTEX (`lens.js` + `lens.css`) con la misma tipografía, colores, cristal y temas (Clásico, Minimal, Espacial, claro u oscuro).
-- **Se conecta solo:** usa el exchange que conectas una vez en VORTEX (`exchange.js`, cualquiera de la lista de CCXT). Saldo y posiciones salen de su lectura periódica; el historial de operaciones cerradas de `CCTExchange.history()`, que lo normaliza por exchange: BingX (órdenes con su ganancia o ingresos `REALIZED_PNL`), Binance (ingresos `REALIZED_PNL` + lado de los fills recientes), Bybit/OKX/Bitget/MEXC/Gate/KuCoin/BloFin (historial de posiciones) y cualquier otro (fills con PnL realizado). Spot solo muestra el saldo. Se guarda una copia en el dispositivo para pintar al instante.
-- **Pestañas:** Resumen (equity, hoy/semana/mes, curva de capital 7D/30D/90D/Todo, posiciones abiertas, rendimiento, perfil), Trades (P&L diario, lista con filtros y diario de cada operación: setup, emoción, errores y nota, guardado en tu cuenta; exportar CSV), Análisis (Sharpe, Sortino, Calmar, profit factor, R, distribución en R, capital y caídas, win rate móvil, long vs short, sesiones, días, mapa por hora, pares, y «Tu diario»: por setup, errores más caros y emoción), Coach IA (también lee tus notas) y Calendario.
-- **Gráficos:** SVG propios, sin librerías (se quitó Chart.js), con cruz y globo al pasar el cursor o el dedo; nunca doble eje.
-- **Coach IA:** la IA de VORTEX (tu IA si la configuraste; si falla, la gratis). Recibe tus métricas, conducta, últimas operaciones, tus reglas de Nexus Pixel y, para tus posiciones, el contexto de mercado de 1 h (EMA 20/50/200, RSI, ATR, máximos y mínimos). Análisis completo, conducta, ventaja, riesgo, plan de 7 días, posiciones, chat y análisis por posición.
-- **Cuenta de ejemplo:** sin exchange conectado se puede ver todo con datos inventados.
-- La barra de saldo de la cuenta (abajo del gráfico) se actualiza sola con el equity de tu exchange.
-- Solo lectura: Nexus Lens nunca manda órdenes. `worker/bingx-proxy.js` ya no se usa (queda como referencia).
-
-## Buscador con exchange (estilo TradingView)
-Al buscar un activo (＋ Añadir, o tocar el par del gráfico) salen todos los pares que coinciden con su exchange: Binance, Bybit, BingX, OKX, Coinbase y Binance Futuros. Al elegir uno se guarda **ese par de ese exchange** en el seguimiento y en el gráfico; ya no hay «Fuente de velas» en Ajustes. Internamente la clave es `BTCUSDT` (Binance Spot, como siempre) o `BTCUSDT@bybit`, `BTC-USDT@okx`, `BTC-USDT@bingx`, `BTC-USD@coinbase`, `BTCUSDT@binancef` (`markets.js`). Si antes tenías otra fuente elegida, tus activos se conservan en ese exchange. Si un exchange no tiene el par o la temporalidad, el gráfico cae a Binance Spot. BingX y Coinbase se actualizan cada ~8 s (sin WebSocket). Screener y Nova Screener siguen usando Binance.
-
-## Clic derecho en el gráfico
-Menú con «Restablecer gráfico» (vuelve zoom, desplazamiento, escala de precio y alturas de los paneles al tamaño original) y «Escala de precio automática».
-
-## Cursor (cruz) personalizable
-En **Aspecto** hay una sección «✛ CURSOR»: color, opacidad (5–100 %), estilo de línea (guiones, sólida, puntos) y grosor (1–4 px). El color también se aplica a las etiquetas de precio y fecha de la cruz. «Restablecer todo» lo devuelve al estilo original.
-
-## Más indicadores
-EMA única con periodo editable (⚙), y nuevos: ADX/DMI, CCI, Williams %R, MFI, ROC, Estocástico RSI, Awesome Oscillator, CMF (paneles), Donchian, Keltner, Ichimoku (con nube) y Parabolic SAR (sobre el precio).
-
-## Dibujo: favoritos y más herramientas
-Cada herramienta tiene una estrella (menú de la barra izquierda y hoja del celular): las marcadas salen en «Favoritos», arriba de todo (el pincel viene de inicio). Nuevas: canal de regresión, líneas cíclicas, línea sinusoidal, abanico y caja de Gann, círculo, rombo, paralelogramo, llamada, bandera, ✓, ✕, estrella y flechas izquierda/derecha.
-
-## Logo y miniaturas
-El logo VORTEX (más grande) queda dentro del gráfico, abajo a la izquierda. Cada indicador de «Comunes» muestra una miniatura básica que lo representa.
-
-## Indicadores de código abierto (sección «Comunidad»)
-- `free-ind-com.js` + `oss/com-*.txt`: 709 scripts Pine de 110 autores; corren en `pine.js`. Cómo agregar más: `scripts/oss-lib/comunidad/LEEME.md`.
-- `free-ind-oss.js` + `oss/*.txt`: scripts Pine de otros autores, corren en `pine.js`.
-- `free-ind-lib.js` + `oss/lib/`: 664 indicadores de [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) (JavaScript). Su «código» es `//@vlib <id>`; `oss/lib/run.js` los corre en el mismo Worker y devuelve el mismo formato que `pine.js`. Cada módulo se baja solo al activarlo.
-- **Licencias:** solo MIT, MPL-2.0 y CC BY 4.0. Quedan fuera los que no declaran licencia, los «no comercial» (CC BY-NC-SA), GPL y CC BY-SA. Autores y licencias en `oss-creditos.txt`; código fuente en `oss/lib/fuente.tar.gz`.
-- **Actualizar:** pasos en `scripts/oss-lib/build.mjs` (compilar → probar → aprobar) y `scripts/oss-lib/previews.mjs` (imágenes del menú). `fuera.json` = excluidos a mano (repetidos de los de VORTEX o con nombre que se confunde con Nova Nexus).
-- Pruebas: `tests/oss-lib.test.js` y `tests/e2e/oss-lib.js`.
+[Informe de pruebas](docs/calidad/QA_REPORT.md) · [Rendimiento](docs/calidad/PERFORMANCE_REPORT.md) · [Carga](docs/calidad/LOAD_TEST_REPORT.md) · [Seguridad](docs/calidad/SECURITY_REVIEW.md) · [Cobertura](docs/calidad/TEST_COVERAGE.md) · [Pendientes conocidos](docs/calidad/KNOWN_ISSUES.md) · [Cambios](CHANGELOG.md)
