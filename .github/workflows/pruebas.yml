@@ -32,3 +32,14 @@ jobs:
         run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps chromium
       - name: Recorridos críticos
         run: CHROMIUM=$(node -e "console.log(require('playwright').chromium.executablePath())") node tests/e2e/correr.js criticas
+  otros-navegadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Firefox y WebKit (el motor de Safari)
+        run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps firefox webkit
+      - name: La app abre y funciona
+        run: node tests/e2e/navegadores.js
