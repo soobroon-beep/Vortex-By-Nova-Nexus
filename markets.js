@@ -73,7 +73,8 @@
   const PROXY = 'https://vortex-push.soobroon.workers.dev/mkt?u=';
   const viaProxy = new Set(['open-api.bingx.com', 'api.kucoin.com', 'api.mexc.com']);
   const browser = typeof document !== 'undefined';
-  const raw = async url => { const r = await fetch(url); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); };
+  const lim = () => (typeof window !== 'undefined' && window.CCT_timed ? {signal: window.CCT_timed(12000)} : undefined); // tope de tiempo (data-src.js)
+  const raw = async url => { const r = await fetch(url, lim()); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); };
   const smart = async url => {
     let h = ''; try { h = new URL(url).host; } catch {}
     if (browser && viaProxy.has(h)) { try { return await raw(PROXY + encodeURIComponent(url)); } catch (e) { return raw(url); } } // si el servidor de VORTEX tampoco responde, se intenta directo
@@ -152,7 +153,7 @@
   async function domServerMerge(d) {
     if (d.method !== DOM_METHOD) return; // solo se juntan muestras de la misma fórmula
     try {
-      const r = await fetch(DOM_SRV + '?v=' + Math.floor(Date.now() / 120000)); if (!r.ok) return; const j = await r.json(); if (!j || j.method !== DOM_METHOD || !j.series) return;
+      const r = await fetch(DOM_SRV + '?v=' + Math.floor(Date.now() / 120000), lim()); if (!r.ok) return; const j = await r.json(); if (!j || j.method !== DOM_METHOD || !j.series) return;
       for (const k of Object.keys(DOM_NAMES)) { const s = d.series[k], add = j.series[k]; if (!s || !Array.isArray(add)) continue;
         const m = new Map((s.h || []).map(p => [p[0], p[1]])); for (const p of add) if (Array.isArray(p) && p[0] > 0 && p[1] > 0 && p[1] < 100) m.set(p[0], p[1]);
         s.h = [...m.entries()].sort((a, b) => a[0] - b[0]); }
@@ -164,7 +165,7 @@
   async function domLivePull() {
     if (Date.now() - domLiveAt < 60000) return; domLiveAt = Date.now();
     try {
-      const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1'); if (!r.ok) return;
+      const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1', lim()); if (!r.ok) return;
       const a = (await r.json()).filter(c => c && c.market_cap > 0 && !DOM_SKIP.test(c.id || '') && !DOM_FUNDS.test(c.symbol || '')).sort((x, y) => y.market_cap - x.market_cap).slice(0, 125); if (a.length < 100) return;
       const tot = a.reduce((x, c) => x + c.market_cap, 0), cap = id => (a.find(c => c.id === id) || {}).market_cap || 0;
       if (tot > 0 && cap('tether') > 0) domLive = {t: Date.now(), v: {'USDT.D': cap('tether') / tot * 100, 'BTC.D': cap('bitcoin') / tot * 100}};
@@ -174,7 +175,7 @@
     await domLivePull();
     if (domCache && Date.now() - domCache.ts < 120000) return domCache.d;
     let d = null;
-    for (const u of DOM_URLS) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + Math.floor(Date.now() / 120000)); if (r.ok) { d = await r.json(); if (d && d.series) break; } } catch {} }
+    for (const u of DOM_URLS) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + Math.floor(Date.now() / 120000), lim()); if (r.ok) { d = await r.json(); if (d && d.series) break; } } catch {} }
     if (!d || !d.series) { if (domCache) return domCache.d; throw Error('Sin datos de dominancia'); }
     await domServerMerge(d); domCache = {ts: Date.now(), d}; return d;
   }

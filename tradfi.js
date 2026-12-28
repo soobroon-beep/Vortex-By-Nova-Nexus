@@ -60,7 +60,7 @@
   const setFetcher = f => { fetcher = f || null; };
   async function get(path) {
     if (fetcher) return fetcher(SRV + path);
-    const r = await fetch(SRV + path, browser ? undefined : {headers: {origin: 'https://vortex-nexus.pages.dev'}});
+    const r = await fetch(SRV + path, browser ? {signal: window.CCT_timed && window.CCT_timed(12000)} : {headers: {origin: 'https://vortex-nexus.pages.dev'}});
     if (!r.ok) throw Error('HTTP ' + r.status); return r.json();
   }
 

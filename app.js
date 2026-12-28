@@ -10,7 +10,7 @@ const API = 'https://api.binance.com/api/v3';
    Se leen con una sola petición pública (sin iniciar sesión). */
 if (window.CCTMarkets && CCTMarkets.setStore) CCTMarkets.setStore(async (sym, tf, n) => {
   if (!['15m', '1h', '4h'].includes(tf)) return null; const cfg = window.CCT_FIREBASE || {}; if (!cfg.projectId) return null;
-  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/candles/${encodeURIComponent(sym + '_' + tf)}?key=${cfg.apiKey}`); if (!r.ok) return null;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/candles/${encodeURIComponent(sym + '_' + tf)}?key=${cfg.apiKey}`, {signal: CCT_timed(10000)}); if (!r.ok) return null;
   const j = await r.json(), s = j && j.fields && j.fields.d && j.fields.d.stringValue; if (!s) return null;
   const cs = JSON.parse(s).map(a => ({t: +a[0], o: +a[1], h: +a[2], l: +a[3], c: +a[4], v: +a[5]})), ms = {'15m': 9e5, '1h': 36e5, '4h': 144e5}[tf];
   return cs.length && Date.now() - cs[cs.length - 1].t < 3 * ms ? cs.slice(-n) : null; // solo si están al día
@@ -390,7 +390,8 @@ const kSigOf = v => { let x; try { x = JSON.stringify(v); } catch { return ''; }
 let kSig = {}; const kBase = () => { kSig = {}; for (const k of Object.keys(state)) if (!K_SKIP.has(k)) kSig[k] = kSigOf(state[k]); }; kBase();
 const kTouch = () => { const now = Date.now(); if (!state.kAt || typeof state.kAt !== 'object' || Array.isArray(state.kAt)) state.kAt = {}; for (const k of Object.keys(state)) { if (K_SKIP.has(k)) continue; const g = kSigOf(state[k]); if (kSig[k] !== g) { kSig[k] = g; state.kAt[k] = now; } } };
 let cfgLive = false; // vista previa de una ventana de ajustes: se ve en el gráfico pero no se guarda hasta «Aceptar»
-const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); try { kTouch(); } catch {} const ls = listSigOf(state); if (ls !== listSig) { listSig = ls; state.listRev = Date.now(); } state.rev = Math.max(Date.now(), (+state.rev || 0) + 1, (+remoteRev || 0) + 1); try { localStorage.setItem(storeKey(), JSON.stringify(state)); const dk = dirtyKey(); if (dk) localStorage.setItem(dk, String(Date.now())); } catch {} cloudPush(); try { histOnSave(); } catch {} };
+let saveFull = false; // el almacenamiento del navegador está lleno: se avisa una vez
+const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); try { kTouch(); } catch {} const ls = listSigOf(state); if (ls !== listSig) { listSig = ls; state.listRev = Date.now(); } state.rev = Math.max(Date.now(), (+state.rev || 0) + 1, (+remoteRev || 0) + 1); try { localStorage.setItem(storeKey(), JSON.stringify(state)); const dk = dirtyKey(); if (dk) localStorage.setItem(dk, String(Date.now())); saveFull = false; } catch { if (!saveFull) { saveFull = true; setTimeout(() => toast(fbUser ? 'Este dispositivo no tiene espacio: tus cambios se guardan solo en tu cuenta' : 'Este dispositivo no tiene espacio para guardar tus cambios. Libera espacio o inicia sesión'), 0); } } cloudPush(); try { histOnSave(); } catch {} };
 /* ───────── Deshacer / Rehacer de TODA la app (Ctrl+Z / Ctrl+Y) ─────────
    Antes solo se deshacían los dibujos: si borrabas un indicador sin querer, Deshacer no lo regresaba.
    Ahora cada cambio que TÚ haces y que se guarda (indicadores y sus ajustes, dibujos, Mi seguimiento, alertas, aspecto del gráfico,
@@ -491,7 +492,7 @@ window.CCT_ask = vxAsk;
 function uxOut(el, ms = 190) { ms = Math.max(190, ms); /* la salida dura 160 ms: quitarla antes la cortaba */ if (!el) return; if (window.VXMotion && VXMotion.bye && !REDUCED) { el.style.pointerEvents = 'none'; VXMotion.bye(el); return; } if (!el || el.classList.contains('ux-out')) return; el.classList.add('ux-out'); if (el.id) el.removeAttribute('id'); el.style.pointerEvents = 'none'; setTimeout(() => el.remove(), ms); }
 function toast(msg) { if (cfgLive) return; const el = $('#toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 2400); }
 function updateStatus(ok, msg) { $('#connection').textContent = '● ' + msg; $('#connection').className = 'connection ' + (ok ? 'online' : 'offline'); }
-async function getJSON(url, signal) { const r = await fetch(url, {signal}); if (!r.ok) throw Error('Binance HTTP ' + r.status); return r.json(); }
+async function getJSON(url, signal) { const r = await fetch(url, {signal: CCT_timed(10000, signal)}); if (!r.ok) throw Error('Binance HTTP ' + r.status); return r.json(); }
 
 /* ───────── Variables de ejecución ───────── */
 let tickers = {}, candles = [], ind = {}, visible = 70, pan = 0, fetchCtl = null, botMarks = null, botSigs = []; // botMarks: operaciones de Nova Bot Lab dibujadas sobre el gráfico
@@ -1090,7 +1091,7 @@ async function loadPopTickers() {
 }
 async function loadPopTrend() {
   if (popTrend.length && Date.now() - popTrendTs < 600000) return;
-  const r = await fetch('https://api.coingecko.com/api/v3/search/trending');
+  const r = await fetch('https://api.coingecko.com/api/v3/search/trending', {signal: CCT_timed(10000)});
   if (!r.ok) throw Error('CoinGecko HTTP ' + r.status);
   const j = await r.json();
   popTrend = (j.coins || []).map(c => String(c.item?.symbol || '').toUpperCase()).filter(Boolean);
@@ -1199,11 +1200,11 @@ function fireAlert(a, price) {
   if (PR.n.price !== false) extSend('price', 'Alerta de precio', msg);
   if (n.dc && window.CCTDiscord) CCTDiscord.alert('price', {symbol: base(a.symbol), dir: dir0, level: a.price, price, note: a.note, text: msg});
 }
-function checkAlerts(sym, price) {
+function checkAlerts(sym, price, touch) { // touch: el precio llegó ahí un instante y ya se movió; solo cuenta para las de «una sola vez» (las repetitivas usan el precio ya asentado)
   if (!Number.isFinite(price)) return;
-  alertPrice[sym] = price; let hit = false;
+  if (!touch) alertPrice[sym] = price; let hit = false;
   for (const a of state.alerts) {
-    if (a.kind === 'ind' || !a.on || a.symbol !== sym) continue;
+    if (a.kind === 'ind' || !a.on || a.symbol !== sym || (touch && a.repeat === 'every')) continue;
     if (a.exp && Date.now() > a.exp) { a.on = false; a.expired = true; hit = true; continue; }
     const past = a.dir === 'up' ? price >= a.price : price <= a.price;
     if (a.wait) { if (!past) { a.wait = false; hit = true; } continue; }
@@ -1218,7 +1219,9 @@ async function checkAlertsPoll() {
   }
   if (!syms.length) return;
   try {
-    const data = await getJSON(`${API}/ticker/price?symbols=${encodeURIComponent(JSON.stringify(syms))}`);
+    let data; try { data = await getJSON(`${API}/ticker/price?symbols=${encodeURIComponent(JSON.stringify(syms))}`); }
+    catch { // una sola moneda que Binance ya no tenga anula la lista completa; y donde Binance está bloqueado no hay lista: antes esas alertas no se revisaban
+      try { const all = new Set(syms); data = (await getJSON(`${API}/ticker/price`)).filter(t => all.has(t.symbol)); } catch { data = (await tickerFallback(syms)).map(t => ({symbol: t.symbol, price: t.lastPrice})); } }
     for (const t of data) checkAlerts(t.symbol, +t.price);
   } catch {}
   if (currentView === 'alertsView') renderAlerts();
@@ -1347,7 +1350,7 @@ function renderMoveAlerts() { // pestaña Historial: los últimos movimientos br
 renderMoveAlerts();
 /* Señales del Screener al celular: las calcula el servidor al empezar cada hora (1h) y cada 4 h, aunque la app esté cerrada */
 let scrSrv = null;
-async function scrStatus() { try { const r = await fetch('https://vortex-push.soobroon.workers.dev/scr/state'); if (r.ok) { scrSrv = await r.json(); renderScrPush(); } } catch {} }
+async function scrStatus() { try { const r = await fetch('https://vortex-push.soobroon.workers.dev/scr/state', {signal: CCT_timed(10000)}); if (r.ok) { scrSrv = await r.json(); renderScrPush(); } } catch {} }
 function renderScrPush() { // pestaña Historial: último análisis del Screener (el interruptor está en Avisos › Qué te avisamos)
   const box = $('#scrPushBox'); if (!box) return; const S = state.scrPush || {};
   const last = tf => { const l = scrSrv && scrSrv.last && scrSrv.last[tf]; return l ? `Último análisis ${new Date(l.at).toLocaleString([], {hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short'})}: ${l.n} con señal de ${l.of}` : 'Se analiza al empezar cada ' + (tf === '1h' ? 'hora' : '4 horas'); };
@@ -2029,6 +2032,7 @@ function pushTrade(p, q, t) {
 }
 function flushTrades() {
   tradeT = 0; const b = tradeBuf; tradeBuf = null; if (!b || !candles.length) return; tradeLastT = b.t || Date.now(); tradeLastP = b.c;
+  if (!wsAlt) { if (b.h > b.c) checkAlerts(state.symbol, b.h, true); if (b.l < b.c) checkAlerts(state.symbol, b.l, true); } // un pico que duró menos de 70 ms también tocó tu nivel
   const n = candles.length, L = liveGlide ? liveGlide.k : candles[n - 1], iv = IV_MS[state.interval];
   if (iv && state.interval !== '1M' && b.t >= L.t + iv) { const t0 = L.t + Math.floor((b.t - L.t) / iv) * iv; applyKline({t: t0, o: b.c, h: b.h, l: b.l, c: b.c, v: b.v}); return; }
   if (b.t && b.t < L.t) return;
@@ -7161,7 +7165,7 @@ async function pineSecCandles(sym, itv) {
   const key = sym + '|' + itv, hit = pineSecCache.get(key); if (hit && Date.now() - hit.at < 30000) return hit.data;
   let data = [];
   if (sym.endsWith('@yh')) { // bolsa, índices, divisas y materias primas (NASDAQ:AAPL, TVC:DXY, CBOE:VIX…) desde el servidor de VORTEX
-    try { const tf = /^x(\d+)$/.test(itv) ? (+itv.slice(1) >= 1440 ? '1d' : '1h') : itv, r = await fetch(`https://vortex-push.soobroon.workers.dev/yh?s=${encodeURIComponent(sym.slice(0, -3))}&tf=${encodeURIComponent(tf)}`); if (r.ok) { const j = await r.json(); data = Array.isArray(j.cs) ? j.cs : []; } } catch {}
+    try { const tf = /^x(\d+)$/.test(itv) ? (+itv.slice(1) >= 1440 ? '1d' : '1h') : itv, r = await fetch(`https://vortex-push.soobroon.workers.dev/yh?s=${encodeURIComponent(sym.slice(0, -3))}&tf=${encodeURIComponent(tf)}`, {signal: CCT_timed(15000)}); if (r.ok) { const j = await r.json(); data = Array.isArray(j.cs) ? j.cs : []; } } catch {}
     pineSecCache.set(key, {at: Date.now(), data}); return data;
   }
   if (sym.includes('@')) { try { data = await CCTMarkets.klinesAny(sym, itv, 1000, {closedOnly: false}); } catch {} pineSecCache.set(key, {at: Date.now(), data}); return data; } // otro exchange (BINGX:…, BYBIT:…): sus propias velas

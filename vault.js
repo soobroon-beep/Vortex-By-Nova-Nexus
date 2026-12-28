@@ -24,7 +24,7 @@
 
   async function srv(path, body) { // servidor VORTEX con tu sesión verificada
     const c = C(), tok = c && c.token ? await c.token() : ''; if (!tok) throw new Error('sin sesión');
-    const r = await fetch(SRV + path, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(Object.assign({idToken: tok}, body))}), j = await r.json().catch(() => ({}));
+    const r = await fetch(SRV + path, {signal: window.CCT_timed && window.CCT_timed(15000), method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(Object.assign({idToken: tok}, body))}), j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j;
   }
   const importKey = raw => crypto.subtle.importKey('raw', raw, {name: 'AES-GCM'}, false, ['encrypt', 'decrypt']);
