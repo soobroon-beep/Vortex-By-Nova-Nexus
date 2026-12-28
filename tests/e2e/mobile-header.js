@@ -8,7 +8,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' +
 (async () => {
   const srv = http.createServer((q, r) => { const f = root + (q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(f)] || 'text/plain'); r.end(d); }); });
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
-  const br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']}), ctx = await br.newContext({viewport: {width: +(process.env.W || 412), height: 860}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}), page = await ctx.newPage();
+  const br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']}), ctx = await br.newContext({viewport: {width: +(process.env.W || 412), height: 860}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}), page = await ctx.newPage();
   const json = (route, body) => route.fulfill({body: JSON.stringify(body), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
   await page.route('**/*', route => { const u = route.request().url();
     if (u.startsWith('http://localhost')) return route.continue();
@@ -17,7 +17,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' +
     if (u.includes('/ticker/price')) return json(route, {price: '1300'});
     return route.abort(); });
   await ctx.addInitScript(() => { try { localStorage.setItem('cct_mobile_v1', JSON.stringify({symbol: 'ZECUSDT', interval: '4h', symbols: ['BTCUSDT', 'ETHUSDT', 'ZECUSDT']})); } catch {} });
-  await page.goto(`http://localhost:${port}/`); await page.waitForSelector('#watchView.active');
+  await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForSelector('#watchView.active');
   await page.click('.bottom-nav [data-view="chartView"]'); await page.waitForTimeout(900);
   const h = await page.evaluate(() => ({area: document.querySelector('#chartArea').getBoundingClientRect().height, top: document.querySelector('#chartArea').getBoundingClientRect().top}));
   console.log('INFO área del gráfico: ' + Math.round(h.area) + 'px, empieza en y=' + Math.round(h.top));

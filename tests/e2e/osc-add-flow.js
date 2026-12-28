@@ -9,7 +9,7 @@ for (let i = 0; i < N; i++) { const o = p, drift = Math.sin(i / 70) * 55 + (rnd(
 const ticker = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'].map((s, i) => ({symbol: s, lastPrice: String(p / (i + 1)), priceChangePercent: String((i - 2) * .8)}));
 (async () => {
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
-  const br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
+  const br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
   const mode = process.argv[2] || 'mobile', inds = (process.argv[3] || '').split(',').filter(Boolean), name = process.argv[4] || 'shot';
   const vp = mode === 'desktop' ? {width: 1400, height: 820} : {width: 420, height: 860};
   const ctx = await br.newContext({viewport: vp, deviceScaleFactor: 1.5}); const page = await ctx.newPage();
@@ -19,7 +19,7 @@ const ticker = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT
     if (u.includes('api.binance.com')) return route.fulfill({json: ticker, headers: {'access-control-allow-origin': '*'}});
     if (u.startsWith('http://localhost')) return route.continue(); return route.abort(); });
   const sheetOpen = () => page.evaluate(() => document.querySelector('#sheet').classList.contains('open'));
-  await page.addInitScript(() => { try { localStorage.setItem("cct_legOpen_v1", "1"); } catch (e) {} }); await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(500);
+  await page.addInitScript(() => { try { localStorage.setItem("cct_legOpen_v1", "1"); } catch (e) {} }); await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(500);
   if (mode !== 'desktop') await page.click('[data-view="chartView"]'); await page.waitForTimeout(500);
   const addScript = async (code, name) => {
     await page.evaluate(() => document.querySelector('[data-pine-new]').click()); await page.waitForTimeout(150);

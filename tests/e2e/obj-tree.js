@@ -26,7 +26,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
     if (u.includes('/klines')) return route.fulfill({json: kl, headers: {'access-control-allow-origin': '*'}});
     if (u.includes('api.binance.com')) return route.fulfill({json: [], headers: {'access-control-allow-origin': '*'}});
     if (u.startsWith('http://localhost')) return route.continue(); return route.abort(); });
-  await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(4000);
+  await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(4000);
   ok(!(await page.$('.pl-ov:not([hidden])')), 'al abrir no salen los planes');
   const welcome = await page.$('.vw-ov'); if (welcome) { ok(!(await page.$('.vw-ov .vw-tiers, .vw-ov [data-wl="plans"]')), 'la bienvenida solo pide iniciar sesión (sin planes)'); await page.click('.vw-ov [data-wl="close"]'); await page.waitForTimeout(400); }
   ok(!(await page.$('#settingsView .pl-row')), 'Configuración ya no tiene la fila «Tu plan»');
