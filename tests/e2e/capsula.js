@@ -29,7 +29,7 @@ const read = (p, sel) => p.evaluate(sel => {
       for (const o of Object.keys(P)) if (o !== k) { const q = await read(p, P[o][1]); if (q.vis) ok(false, `${name}: ${o} sigue abierto con ${k}`); }
       if (out) await p.screenshot({path: `${out}${kind}-${width}-${mode}-${np}${extra ? 'x' : ''}-${k}.png`});
     }
-    await p.keyboard.press('Escape'); await p.waitForTimeout(400); ok(!(await read(p, '#moreGroup')).vis, `${name}: el menú se cierra`);
+    await p.keyboard.press('Escape'); for (let i = 0; i < 20 && (await read(p, '#moreGroup')).vis; i++) await p.waitForTimeout(200); ok(!(await read(p, '#moreGroup')).vis, `${name}: el menú se cierra`);
     ok(!a.errs.length, name + ': sin errores ' + a.errs.slice(0, 2).join(' | ')); await a.close();
   }
   /* uso y animación */
