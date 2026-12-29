@@ -5,7 +5,7 @@
 ## Revisado
 | Área | Resultado | Cómo |
 | --- | --- | --- |
-| Credenciales en el código actual | Ninguna en 474 archivos | Automático: `scripts/revisar-secretos.js`, ahora en cada Pull Request |
+| Credenciales en el código actual | Ninguna en 489 archivos | Automático: `scripts/revisar-secretos.js`, ahora en cada Pull Request |
 | Política de contenido (CSP), marcos, HTTPS y permisos | Estricta, sin código en línea libre | Lectura y `tests/security.test.js` |
 | Reglas de la base de datos | Cada cuenta solo alcanza lo suyo; planes y código privado solo los escribe el servidor; lo demás, bloqueado | Lectura y 12 pruebas en el emulador oficial de Firestore (`tests/reglas`): todas bien |
 | Servidores: identidad, orígenes, destinos y límites por IP | Correctos; se agregó el límite que faltaba en un diagnóstico público | Lectura y pruebas unitarias |
