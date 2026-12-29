@@ -282,3 +282,5 @@
 :root.vx-min body .acct-menu .am-dev:hover{background:var(--m-fill)}
 :root.vx-min body .acct-menu .am-dev-t b{color:var(--m-text)}:root.vx-min body .acct-menu .am-dev-t small{color:var(--muted)}
 :root.vx-min body .acct-menu .am-dev-ic{background:linear-gradient(135deg,#0b0a1d,#1d1546);color:#e4dbff}
+:root.vx-min .light #devZone :is(#setVigia,#setBrain) .sg-t b{background:none;color:var(--text);animation:none}
+:root.vx-min .light #devZone :is(#setVigia,#setBrain) .sg-t small{color:var(--muted)}

@@ -2197,7 +2197,8 @@ body.light .cp-pop{background:rgba(255,255,255,.88)}
 .vh-ic svg{stroke:var(--c)!important;color:var(--c)!important}
 #devZone .pv-seg{flex-wrap:nowrap}#devZone .pv-seg button{padding-left:6px;padding-right:6px;font-size:11.5px;white-space:nowrap}
 /* Alertas: el botón ‹ solo en el celular */
-@media (min-width:1024px){#alBack{display:none!important}}
+@media (min-width:1024px){#alBack,#devBack{display:none!important}}
+html.vx-tab #devBack{display:none!important}
 /* Planes con su efecto: Desarrollador (arcoíris), Infinity (dorado con estrellas), Plus (estrellado sencillo), Gratis (igual) */
 @keyframes plStars{to{background-position:-160px 0,0 0}}
 @keyframes plGold{to{background-position:-200% 0}}
@@ -2319,6 +2320,9 @@ button.prof-card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--li
 .acct-menu .am-dev-t{flex:1;min-width:0}.acct-menu .am-dev-t b{display:block;font-size:13.5px;font-weight:700;color:#fff}.acct-menu .am-dev-t small{display:block;margin-top:1px;font-size:11.5px;color:rgba(228,219,255,.74)}
 .acct-menu .am-dev>svg{flex:none;opacity:.7;transition:transform .2s}.acct-menu .am-dev:hover>svg{transform:translateX(2px)}
 #devView #devZone .sg{margin-top:4px}
+/* Modo claro: las tarjetas y ventanas del creador siguen siendo oscuras, así que llevan sus propios colores de texto (antes salía texto oscuro sobre oscuro) */
+.light .vg-box,:root:not(.vx-min) .light #devZone .dev-glow,.light #devZone .pv-box.dev-glow{--text:#edf3fc;--muted:#9fb0c6;--line:rgba(255,255,255,.12);--surface:#111827;--raised:#1b2436;--bg:#0b101b;color:var(--text)}
+.light .vg-box{background:rgba(9,12,20,.9)}
 @media (prefers-reduced-motion:reduce){.acct-menu .am-dev{animation:none}}
 
 /* ───────── Modo ligero (Configuración → Personalización → Rendimiento) ─────────

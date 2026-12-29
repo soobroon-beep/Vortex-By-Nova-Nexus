@@ -2,6 +2,12 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 3.56.1 · 29 dic 2026
+
+- **Panel de desarrollador en el celular**: se abre desde el menú de la cuenta, con botón para regresar. Sigue siendo solo de la cuenta del creador.
+- **Ideas de los usuarios**: la fila ya no espera un segundo toque si la sesión tarda en cargar.
+- **Modo claro**: los títulos de las ventanas y tarjetas del panel de desarrollador vuelven a leerse bien.
+
 ## 3.56.0 · 29 dic 2026
 
 - **Panel de desarrollador**: ya no está en la barra derecha (PC) ni en la de la tablet; se abre desde el menú de la cuenta, debajo de «Tu plan», y solo existe en la cuenta del creador.

@@ -42,7 +42,7 @@ Si algo existente se rompe, se corrige antes de dar por terminada la tarea.
 ## Cuentas, planes y privacidad
 - Todo se guarda por cuenta de Google y se sincroniza. Cada cuenta nueva empieza vacía: nada del creador (bots, monedas, exchange, avisos) aparece en otra cuenta.
 - Sin sesión solo se ve lo gratis. Con sesión, exactamente su plan, igual en todos sus aparatos. Los límites y precios viven en `plans.js`: no cambiarlos sin que lo pida.
-- Desarrollador, Vigía y Usuarios de VORTEX: solo con la cuenta del creador. «Desarrollador» se abre desde el menú de la cuenta, debajo de «Tu plan» (`devRow` en `app.js`; PC y tablet); no regresa a la barra derecha. Prueba: `node tests/e2e/perfil-desarrollador.js [pc|tab|movil] [estilo] [claro]`.
+- Desarrollador, Vigía y Usuarios de VORTEX: solo con la cuenta del creador. «Desarrollador» se abre desde el menú de la cuenta, debajo de «Tu plan» (`devRow` en `app.js`; PC, tablet y celular); no regresa a la barra derecha. Prueba: `node tests/e2e/perfil-desarrollador.js [pc|tab|movil] [estilo] [claro]`.
 - El código de los indicadores Nova Nexus es privado: nunca «Ver código», nunca sin cifrar en el repo.
 - En la app y textos públicos no va el nombre, usuario de GitHub ni otro dato del creador.
 - Avisos de la app y de Discord se encienden por separado. Cada quien recibe solo los suyos.
