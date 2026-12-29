@@ -1,0 +1,15 @@
+/* Se carga ANTES que la app en los teléfonos de prueba: precios simulados y ninguna conexión hacia afuera (ni exchanges, ni Firestore, ni avisos). Solo lo sirve servidor.js; nunca va en la app. */
+(() => {
+  window.__errs = []; addEventListener('error', e => { if (e.message) __errs.push(String(e.message).slice(0, 200)); }); addEventListener('unhandledrejection', e => { const m = String(e.reason && e.reason.message || e.reason); if (!/sin red de prueba|abort/i.test(m)) __errs.push('promesa: ' + m.slice(0, 200)); });
+  try { for (const k of ['vx_tour_done', 'cct_nov_gz', 'vortex_tour_done']) localStorage.setItem(k, '1'); if (!localStorage.getItem('cct_dev_acct')) localStorage.setItem('cct_dev_acct', '-'); } catch (e) {}
+  document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#plGate,#vxSplash,.vt-ov,#welcome,iframe[src^="tour"],.px-peek,.vw-ov,.vw-chip,.gz-novb{display:none!important}'; document.head.appendChild(s); });
+  const t = setInterval(() => { if (!window.CCTPlans) return; clearInterval(t); CCTPlans.can = () => true; }, 5);
+  const IV = {'1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5}, px = t => 88000 + 2600 * Math.sin(t / 864e5 / 3.1) + 900 * Math.sin(t / 36e5 / 5.3), out = u => !/^(blob|data):/.test(u) && new URL(u, location.href).origin !== location.origin;
+  const kl = u => { const q = new URL(u).searchParams, iv = IV[q.get('interval')] || 36e5, n = Math.min(1000, +q.get('limit') || 500), end = Math.min(+q.get('endTime') || Date.now(), Date.now()), a = []; for (let i = n - 1; i >= 0; i--) { const t = Math.floor(end / iv) * iv - i * iv, o = px(t), c = px(Math.min(t + iv, Date.now())); a.push([t, o, Math.max(o, c) + 100, Math.min(o, c) - 100, c, 100 + (i * 7) % 60, t + iv - 1, '1', 1, '1', '1', '0']); } return a; };
+  const js = o => Promise.resolve(new Response(JSON.stringify(o), {status: 200, headers: {'content-type': 'application/json'}})), F = window.fetch.bind(window);
+  window.fetch = (r, o) => { const u = String(r && r.url || r); if (!out(u)) return F(r, o); if (u.includes('/klines')) return js(kl(u)); if (/binance/.test(u)) return js(['BTCUSDT', 'ETHUSDT', 'SOLUSDT'].map((s, i) => ({symbol: s, lastPrice: String(px(Date.now()) / (1 + i * 30)), price: '88000', priceChangePercent: '1.4', quoteVolume: '9e9'}))); return Promise.reject(new TypeError('sin red de prueba')); };
+  const X = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u, ...a) { return X.call(this, m, out(String(u)) ? '/__nada' : u, ...a); }; navigator.sendBeacon = () => true;
+  window.WebSocket = class extends EventTarget { constructor(u) { super(); this.url = u; this.readyState = 0; } send() {} close() { this.readyState = 3; } };
+  Object.assign(window.WebSocket, {CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3});
+  window.__huella = () => { const c = document.querySelector('#priceCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0, n = 0; for (let i = 0; i < d.length; i += 332) { h = (h * 31 + d[i]) | 0; if (d[i + 3 - i % 4]) n++; } return {h, n}; };
+})();
