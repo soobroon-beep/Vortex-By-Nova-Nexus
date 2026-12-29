@@ -1,0 +1,24 @@
+name: iPad, candidata contra la oficial
+# El mismo recorrido en el simulador de iPad, con la versión de esta rama y con la publicada (main): si algo falla solo en una, es de la app; si falla en las dos, es de la herramienta.
+# Datos simulados; no publica, no usa secretos y no toca exchanges, avisos ni cuentas.
+on:
+  workflow_dispatch:
+  push: {branches: ['estabilizacion/**', 'funcion/**'], paths: ['.github/workflows/pruebas-ipad.yml']}
+permissions: {contents: read}
+jobs:
+  ipad:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {version: [candidata, oficial], vez: [1, 2]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: main, path: oficial}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Preparar el simulador
+        run: |
+          sudo safaridriver --enable
+          xcrun simctl list devices available | grep -E "iOS|iPad" | head -20
+          U=$(xcrun simctl list devices available | grep -E "^ +iPad " | tail -1 | grep -oE '[0-9A-F-]{36}'); echo "UDID=$U" >> $GITHUB_ENV; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -2; sleep 45; xcrun simctl openurl $U https://example.com || true; sleep 45
+      - run: APP_DIR=${{ matrix.version == 'oficial' && 'oficial' || '.' }} SHOTS=fotos node tests/aparatos/iphone.js iPad
