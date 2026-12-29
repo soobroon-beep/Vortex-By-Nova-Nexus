@@ -209,6 +209,7 @@
       if (!can) { if (!(root.confirm && root.confirm(`${nameOf(cfg.id)} no deja poner ${what} junto con esta orden${cfg.market === 'spot' ? ' de spot' : o.type === 'limit' || o.type === 'stop' ? ' pendiente (se pone cuando ya entró)' : ''}.\n\nSaldría SIN ${sl ? 'STOP' : 'OBJETIVO'}.\n\n¿Enviarla así?`))) throw new Error(`Orden no enviada: ${nameOf(cfg.id)} no deja poner ${what} con ella.`); o = Object.assign({}, o, {bare: true}); }
     }
     const type = o.type === 'limit' ? 'limit' : 'market', price = o.type === 'limit' ? P(o.price) : undefined;
+    if (/^kucoin/.test(cfg.id) && cfg.market !== 'spot') p.leverage = Math.round(+o.lev) || 1; // KuCoin lo toma de la orden: sin él salía siempre en 1x
     if (o.type === 'stop') {
       p.triggerPrice = P(o.price); if (/^(bybit|mexc|kucoin|kucoinfutures)$/.test(cfg.id) && cfg.market !== 'spot') p.triggerDirection = long ? 'ascending' : 'descending'; // sin la dirección, MEXC la disparaba al instante y los otros la rechazan
       if (mexcP()) Object.assign(p, {leverage: Math.round(+o.lev) || 1, executeCycle: 2}); // en MEXC esta espera dura 7 días (por defecto eran 24 h)

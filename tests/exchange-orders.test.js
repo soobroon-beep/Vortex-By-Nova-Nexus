@@ -89,6 +89,9 @@ test('al cerrar toda la posición se quitan su stop y su objetivo sueltos, solo 
     const {X} = await load('binance', [mkt('BTC/USDT:USDT', 1, .001)], () => ({async fetchPositions() { return cerrada && !queda ? [] : [P]; }, async fetchOpenOrders(a, b, c, p) { return p && p.trigger ? O : []; }, async createOrder() { cerrada = true; return {}; }, async cancelOrder(id) { K.push(id); }}), 'swap', true, {fetchPositions: true, fetchOpenOrders: true});
     await X.refresh(); assert.equal(X.protections(P).sl.id, 's'); await X.closePosition(P); await new Promise(r => setTimeout(r, 30)); assert.deepEqual(K, queda ? [] : ['s']); }
 });
+test('KuCoin: el apalancamiento viaja en la orden (antes salía en 1x)', async () => {
+  const {X, sent} = await load('kucoin', [mkt('BTC/USDT:USDT', .001, 1)], none); await X.order({sym: 'BTCUSDT', side: 1, type: 'market', qty: .01, lev: 4}); assert.equal(sent[0][5].leverage, 4);
+});
 test('cancelar una orden que espera un precio usa la vía de condicionales; una límite normal, la de siempre', async () => {
   const K = [], {X} = await load('okx', [mkt('BTC/USDT:USDT', 1, .001)], () => ({async cancelOrder(...a) { K.push(a); return {}; }})); await X.cancel({id: '1', symbol: 'BTC/USDT:USDT', triggerPrice: 90}); await X.cancel({id: '2', symbol: 'BTC/USDT:USDT', price: 90});
   assert.deepEqual(K, [['1', 'BTC/USDT:USDT', {stop: true, trigger: true}], ['2', 'BTC/USDT:USDT']]);
