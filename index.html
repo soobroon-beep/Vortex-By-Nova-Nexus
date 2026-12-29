@@ -57,6 +57,7 @@
 <link rel="stylesheet" href="pine-editor.css">
 <link rel="stylesheet" href="vx-motion.css">
 <link rel="stylesheet" href="vx-tablet.css">
+<link rel="stylesheet" href="ideas.css">
 <link rel="stylesheet" href="vx-fluid.css">
 <link rel="stylesheet" href="replay.css">
 <link rel="stylesheet" href="sim.css">
@@ -272,6 +273,7 @@
       <div class="sg">
         <button class="sg-row dev-glow" id="setVigia" hidden aria-label="Vigía de VORTEX" type="button"><span class="sg-ic" style="--c:#20bf9f"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sg-t"><b>Vigía de VORTEX</b><small>Solo para el creador · revisión diaria de la app</small></span><span class="vg-count" hidden>0</span></button>
         <button class="sg-row dev-glow" id="setBrain" hidden aria-label="Conexión con Neural Brain" type="button"><span class="sg-ic" style="--c:#40c4ff"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5a3 3 0 0 0-3 3 3 3 0 0 0-2.5 4.7A3.5 3.5 0 0 0 6 17.5a3 3 0 0 0 3.5 3V3.5z"/><path d="M14.5 3.5a3 3 0 0 1 3 3 3 3 0 0 1 2.5 4.7 3.5 3.5 0 0 1-2 6.3 3 3 0 0 1-3.5 3V3.5z"/></svg></span><span class="sg-t"><b>Conexión con Neural Brain</b><small id="brSub">Revisa que tus datos lleguen bien a tu cerebro</small></span><span class="br-dot" id="brDot"></span></button>
+        <button class="sg-row dev-glow" id="setIdeasDev" hidden aria-label="Ideas de los usuarios" type="button"><span class="sg-ic" style="--c:#e9c36e"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M8.6 14.6A6 6 0 1 1 15.4 14.6c-.6.5-.9 1-.9 1.7H9.500c0-.7-.3-1.200-.9-1.700z"/></svg></span><span class="sg-t"><b>Ideas de los usuarios</b><small>Lo que piden, mejoras y fallas que te escriben</small></span><span class="vg-count" hidden></span></button>
       </div>
       <div class="pv-box dev-glow"><b class="pv-t">Vista de membresía</b><small>Mira la app como la ve cada plan (Gratis, Plus o Infinity). Solo cambia lo que ves tú en este dispositivo.</small><div class="seg pv-seg" role="group" aria-label="Ver la app como">
         <button type="button" data-pv="" aria-pressed="true" class="pv-dev"><span>Desarrollador</span></button><button type="button" data-pv="free" aria-pressed="false">Gratis</button><button type="button" data-pv="plus" aria-pressed="false">Plus</button><button type="button" data-pv="infinity" aria-pressed="false">Infinity</button>
@@ -362,6 +364,11 @@
         <div id="prefsBox" class="cu-fmt" hidden></div>
       </div>
       </div>
+      <div class="sg-label">Tu opinión</div>
+      <div class="sg">
+        <button class="sg-row" id="setIdeas" aria-label="Sugerir una función" aria-expanded="false" aria-controls="ideasBox" type="button"><span class="sg-ic" style="--c:#e9c36e"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M8.6 14.6A6 6 0 1 1 15.4 14.6c-.6.5-.9 1-.9 1.7H9.500c0-.7-.3-1.200-.9-1.700z"/></svg></span><span class="sg-t"><b>Sugerir una función</b><small>Dinos qué te gustaría ver, mejorar o arreglar</small></span><svg class="sg-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+      <div id="ideasBox" hidden></div>
       <div class="sg-label">Seguridad y privacidad</div>
       <div class="sg">
         <button class="sg-row" id="setSec" aria-label="Seguridad y privacidad" aria-expanded="false" aria-controls="secBox" type="button"><span class="sg-ic" style="--c:#20bf9f"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="sg-t"><b>Seguridad y privacidad</b><small>Cómo protegemos tu cuenta y tus datos · cifrado · tus derechos</small></span><svg class="sg-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -518,6 +525,7 @@
 <script src="trade-cast.js"></script>
 <script src="vx-usage.js"></script>
 <script src="vigia-panel.js"></script>
+<script src="ideas.js"></script>
 <script src="push.js"></script>
 <script src="pwa.js"></script>
 </body>

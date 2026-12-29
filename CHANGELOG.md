@@ -2,6 +2,10 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## Sin publicar
+
+- **Buzón de ideas**: en Configuración › Tu opinión, cada quien puede sugerir una función, una mejora o avisar que algo falla (hasta 3 mensajes al día, con sesión). Solo lo lee el creador, en Desarrollador › Ideas de los usuarios.
+
 ## 3.55.0 · 29 dic 2026
 
 Versión de estabilización: no agrega funciones ni cambia el diseño, las estrategias ni los planes.

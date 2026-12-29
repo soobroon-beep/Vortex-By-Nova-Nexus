@@ -1,0 +1,20 @@
+/* VORTEX · Buzón de ideas (ideas.js). Usa los colores y piezas de cada estilo: no define una paleta propia. */
+#ideasBox{margin:8px 0 14px;padding:16px;border-radius:16px;border:1px solid var(--glass-line,var(--line));background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),var(--surface);display:grid;gap:12px;min-width:0}
+#ideasBox[hidden]{display:none}
+.id-h b{display:block;font-size:15px;letter-spacing:-.01em}.id-h small{display:block;margin-top:3px;color:var(--muted);font-size:12.5px;line-height:1.45}
+.id-seg.seg{display:flex;flex-wrap:nowrap;justify-content:stretch}.id-seg.seg button{flex:1 1 auto;min-height:34px;padding:6px 8px;white-space:nowrap}
+.id-f{position:relative;min-width:0}
+.id-f textarea{display:block;width:100%;min-height:96px;padding:12px 12px 26px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;line-height:1.45;resize:none;outline:none;transition:border-color .2s}
+.id-f textarea::placeholder{color:var(--muted);opacity:.85}.id-f textarea:focus{border-color:var(--accent)}
+.id-n{position:absolute;right:11px;bottom:8px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}.id-n.cerca{color:var(--draw,#e9c36e)}
+.id-msg{margin:0;font-size:12.5px;line-height:1.45;color:var(--text)}.id-msg[hidden]{display:none}
+.id-a{display:flex;align-items:center;gap:12px}.id-a small{flex:1 1 0;min-width:0;color:var(--muted);font-size:11.5px;line-height:1.4}
+.id-a .primary{flex:none;width:auto;min-width:92px;min-height:40px;margin:0;padding:9px 18px;border-radius:12px;font-size:13.5px;transition:opacity .2s}.id-a .primary:disabled{opacity:.42;cursor:default}
+.id-ok{display:grid;justify-items:center;gap:5px;padding:10px 0 4px;text-align:center}.id-ok b{font-size:15px}.id-ok small{color:var(--muted);font-size:12.5px;line-height:1.45;max-width:34ch}.id-ok .small-button{margin-top:8px}
+.id-ok-ic{display:grid;place-items:center;width:50px;height:50px;margin-bottom:4px;border-radius:50%;color:var(--green);border:1px solid color-mix(in srgb,var(--green) 45%,transparent);animation:idPop .32s cubic-bezier(.2,.9,.25,1) both}
+.id-ok-ic path{stroke-dasharray:1;animation:idTick .36s .14s ease-out both}
+@keyframes idPop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}@keyframes idTick{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.id-card.vg-card{cursor:default}.id-txt{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.5;color:var(--text)}
+@media(min-width:1024px){.id-f textarea{font-size:13.5px}}
+@media(max-width:360px){.id-seg.seg button{padding:6px 5px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){.id-ok-ic,.id-ok-ic path{animation:none}}
