@@ -90,6 +90,7 @@
       }
       if (ex.has.fetchOpenOrders) { try { orders = await ex.fetchOpenOrders(); } catch (e) { try { orders = await ex.fetchOpenOrders(undefined, undefined, undefined, {type: cfg.market === 'spot' ? 'spot' : 'swap'}); } catch {} } }
       if (cfg.market !== 'spot' && ex.has.fetchOpenOrders) { try { const tr = await ex.fetchOpenOrders(undefined, undefined, undefined, {stop: true, trigger: true}); for (const o of tr || []) if (!orders.some(x => x.id === o.id)) orders.push(o); } catch {} } // órdenes condicionales (TP/SL)
+      if (mexcP()) { try { orders = orders.concat(await mexcTpSl()); } catch {} } // en MEXC el TP/SL de una posición vive en otra lista
       const upnl = positions.reduce((a, p) => a + (num(p.unrealizedPnl) || 0), 0), info = bal.info || {}, bxEq = num(info.data && info.data.balance && info.data.balance.equity);
       return {equity: Number.isFinite(bxEq) ? bxEq : num(bal.total && bal.total[q]) + (cfg.market !== 'spot' ? upnl : 0), free: num(bal.free && bal.free[q]), quote: q, positions, orders, posErr, at: Date.now(), err: ''};
     }
@@ -160,17 +161,37 @@
   /* ¿Cómo acepta este exchange el stop? (dato de CCXT, revisado con lo que de verdad se manda en tests/reales)
      · joined: va dentro de la misma orden. · Si no (Binance, Gate, MEXC…), se manda aparte en cuanto la entrada queda hecha.
      Antes se mandaba siempre dentro: en esos exchanges la orden salía con un campo que no existe, es decir, sin stop. */
-  const JOINED = /^(okx|bingx|bitget|kucoin|kucoinfutures|bybit|phemex|blofin|weex|htx)$/;
+  const JOINED = /^(okx|bingx|bitget|kucoin|kucoinfutures|bybit|phemex|blofin|weex)$/;
   const feat = (m, k) => { try { return ex.featureValue ? ex.featureValue(m, 'createOrder', k) : undefined; } catch { return undefined; } };
   const joined = m => cfg.market !== 'spot' && (JOINED.test(cfg.id) || !!feat(m, 'attachedStopLossTakeProfit'));
-  function closeAt(m, kind, p, long) { // orden que cierra al tocar un precio; null = desde VORTEX no se puede
-    if (cfg.id === 'mexc') return {reduceOnly: true, triggerPrice: p, triggerDirection: (kind === 'sl') === long ? 'descending' : 'ascending'}; // MEXC ignora stopLossPrice y CERRABA la posición al instante
-    const k = kind === 'tp' ? 'takeProfitPrice' : 'stopLossPrice', has = feat(m, k); if (has || (has === undefined && !ex.featureValue)) return {reduceOnly: true, [k]: p};
-    return null;
+  function closeAt(m, kind, p) { // orden que cierra al tocar un precio; null = desde VORTEX no se puede
+    if (cfg.id === 'mexc') return null; // MEXC ignora stopLossPrice en un cierre y CERRABA la posición al instante: allá se usa su TP/SL de posición (mexcSet)
+    const k = kind === 'tp' ? 'takeProfitPrice' : 'stopLossPrice', has = feat(m, k); return has || (has === undefined && !ex.featureValue) ? {reduceOnly: true, [k]: p} : null;
   }
+  /* MEXC (futuros): el TP/SL va en campos propios de la entrada (order/create) y, con la posición abierta, en stoporder/*. Una orden condicional suelta caduca a las 24 h o 7 días; estas no. */
+  const mexcP = () => cfg && cfg.id === 'mexc' && cfg.market !== 'spot';
+  async function mexcTpSl() {
+    const r = await ex.contractPrivateGetStoporderOpenOrders({}), out = [];
+    for (const it of (r && r.data) || []) { if (+it.isFinished === 1 || (it.state != null && +it.state !== 1)) continue; const mk = ex.safeMarket(it.symbol, undefined, undefined, 'swap');
+      for (const [k, v] of [['sl', +it.stopLossPrice], ['tp', +it.takeProfitPrice]]) if (v > 0) out.push({id: it.id + '-' + k, symbol: mk.symbol, side: +it.positionType === 1 ? 'sell' : 'buy', type: k === 'tp' ? 'take_profit' : 'stop_loss', triggerPrice: v, amount: +it.vol || 0, status: 'open', reduceOnly: true, info: {vxPlan: String(it.id), vxPos: String(it.positionId || ''), vxSym: it.symbol}}); }
+    return out;
+  }
+  const mexcDo = async f => { try { return await f(); } catch (e) { if (unsure(e)) burst(); throw new Error(tradeErr(e)); } };
+  const mexcPut = (pid, vol, lv) => mexcDo(() => ex.contractPrivatePostStoporderPlace(Object.assign({positionId: pid, vol, lossTrend: 1, profitTrend: 1}, lv.sl > 0 ? {stopLossPrice: lv.sl, stopLossType: 0} : {}, lv.tp > 0 ? {takeProfitPrice: lv.tp, takeProfitType: 0} : {})));
+  async function mexcSet(pos, kind, p, vol) {
+    const pr = protections(pos), me = pr[kind], ot = pr[kind === 'tp' ? 'sl' : 'tp'], plan = x => x && x.o.info && x.o.info.vxPlan, id = plan(me) || plan(ot), lv = {[kind]: p}, pid = (pos.info && pos.info.positionId) || pos.id;
+    if (id) { if (plan(ot) === id) lv[kind === 'tp' ? 'sl' : 'tp'] = ot.price; return mexcDo(() => ex.contractPrivatePostStoporderChangePlanPrice(Object.assign({stopPlanOrderId: id}, lv.sl > 0 ? {stopLossPrice: lv.sl} : {}, lv.tp > 0 ? {takeProfitPrice: lv.tp} : {}))); }
+    if (!pid) throw new Error(`MEXC no dijo cuál es tu posición: pon el ${kind.toUpperCase()} en MEXC`); return mexcPut(pid, vol, lv);
+  }
+  async function mexcCancel(o) { // si el TP y el SL van en la misma orden, se vuelve a poner el que no quitaste
+    const i = o.info, otro = (snap.orders || []).find(x => x !== o && x.id !== o.id && x.info && x.info.vxPlan === i.vxPlan); await mexcDo(() => ex.contractPrivatePostStoporderCancel([{symbol: i.vxSym, stopPlanOrderId: i.vxPlan}])); if (!otro) return;
+    const k = otro.type === 'take_profit' ? 'tp' : 'sl'; try { await mexcPut(i.vxPos, otro.amount, {[k]: otro.triggerPrice}); } catch (e) { burst(); throw new Error(`Se quitó, pero MEXC también quitó tu ${k.toUpperCase()} y no dejó volver a ponerlo: ponlo ya. (${e.message})`); }
+  }
+  /* Quitar una orden: las que esperan un precio se cancelan por otra vía en casi todos los exchanges */
+  async function kill(o) { if (o.info && o.info.vxPlan) return mexcCancel(o); if (!(trig(o) > 0)) return ex.cancelOrder(o.id, o.symbol); try { return await ex.cancelOrder(o.id, o.symbol, {stop: true, trigger: true}); } catch (e) { try { return await ex.cancelOrder(o.id, o.symbol); } catch { throw e; } } }
   const nap = ms => new Promise(r => setTimeout(r, ms));
   async function protect(m, side, amount, tp, sl, long) { // stop y objetivo aparte: primero el stop, que es el que protege
-    const other = side === 'buy' ? 'sell' : 'buy', put = async (kind, p) => { for (let i = 0; ; i++) { try { return await send(m, 'market', other, amount, undefined, closeAt(m, kind, p, long), long); } catch (e) { if (i > 1 || /PUDO haber/.test(e.message)) throw e; await nap(700); } } };
+    const other = side === 'buy' ? 'sell' : 'buy', put = async (kind, p) => { for (let i = 0; ; i++) { try { return await send(m, 'market', other, amount, undefined, closeAt(m, kind, p), long); } catch (e) { if (i > 1 || /PUDO haber/.test(e.message)) throw e; await nap(700); } } };
     if (sl > 0) { try { await put('sl', sl); } catch (e) { burst(); throw Object.assign(new Error(`La orden ENTRÓ pero el STOP no quedó puesto: ponlo ya desde el gráfico o en ${nameOf(cfg.id)}. (${e.message})`), {entered: true}); } }
     if (tp > 0) { try { await put('tp', tp); } catch (e) { burst(); throw Object.assign(new Error(`La orden ENTRÓ${sl > 0 ? ' con su stop' : ''}, pero el TP no quedó puesto. (${e.message})`), {entered: true}); } }
   }
@@ -180,23 +201,30 @@
     const u = units(mk, pair(o.sym)[0], o.qty), P = v => +ex.priceToPrecision(m, v * u.k); let amount = 0; try { amount = +ex.amountToPrecision(m, u.amount); } catch {}
     if (!(amount > 0)) throw new Error('El tamaño es menor que el mínimo del exchange');
     if (!await putLev(m, o.lev, long) && !(root.confirm && root.confirm(`${nameOf(cfg.id)} no dejó cambiar el apalancamiento a ${o.lev}x.\nLa orden saldría con el apalancamiento que ya tienes puesto en tu exchange para ${mk.base || o.sym}.\n\n¿Enviarla de todos modos?`))) throw new Error(`Orden no enviada: ${nameOf(cfg.id)} no dejó poner ${o.lev}x. Cámbialo en tu exchange y vuelve a intentar.`);
-    const p = {}, tp = o.tp > 0 ? P(o.tp) : 0, sl = o.sl > 0 ? P(o.sl) : 0, inside = joined(m), apart = !inside && !!(tp || sl);
-    if (inside) { if (tp) p.takeProfit = {triggerPrice: tp}; if (sl) p.stopLoss = {triggerPrice: sl}; }
+    const p = {}, tp = o.tp > 0 ? P(o.tp) : 0, sl = o.sl > 0 ? P(o.sl) : 0, mx = mexcP() && o.type !== 'stop', inside = mx || joined(m), apart = !inside && !!(tp || sl);
+    if (mx) { p.leverage = Math.round(+o.lev) || 1; if (tp) Object.assign(p, {takeProfitPrice: tp, profitTrend: 1}); if (sl) Object.assign(p, {stopLossPrice: sl, lossTrend: 1}); }
+    else if (inside) { if (tp) p.takeProfit = {triggerPrice: tp}; if (sl) p.stopLoss = {triggerPrice: sl}; }
     else if (apart) { // no va dentro: aparte solo se puede si la entrada es inmediata (a mercado) y el exchange deja
-      const can = cfg.market !== 'spot' && o.type !== 'limit' && o.type !== 'stop' && (!sl || closeAt(m, 'sl', sl, long)) && (!tp || closeAt(m, 'tp', tp, long)), what = sl && tp ? 'el stop ni el objetivo' : sl ? 'el stop' : 'el objetivo';
+      const can = cfg.market !== 'spot' && o.type !== 'limit' && o.type !== 'stop' && (!sl || closeAt(m, 'sl', sl)) && (!tp || closeAt(m, 'tp', tp)), what = sl && tp ? 'el stop ni el objetivo' : sl ? 'el stop' : 'el objetivo';
       if (!can) { if (!(root.confirm && root.confirm(`${nameOf(cfg.id)} no deja poner ${what} junto con esta orden${cfg.market === 'spot' ? ' de spot' : o.type === 'limit' || o.type === 'stop' ? ' pendiente (se pone cuando ya entró)' : ''}.\n\nSaldría SIN ${sl ? 'STOP' : 'OBJETIVO'}.\n\n¿Enviarla así?`))) throw new Error(`Orden no enviada: ${nameOf(cfg.id)} no deja poner ${what} con ella.`); o = Object.assign({}, o, {bare: true}); }
     }
     const type = o.type === 'limit' ? 'limit' : 'market', price = o.type === 'limit' ? P(o.price) : undefined;
-    if (o.type === 'stop') { p.triggerPrice = P(o.price); if (/^(bybit|mexc|kucoin|kucoinfutures)$/.test(cfg.id) && cfg.market !== 'spot') p.triggerDirection = long ? 'ascending' : 'descending'; } // sin la dirección, MEXC la disparaba al instante y los otros la rechazan
+    if (o.type === 'stop') {
+      p.triggerPrice = P(o.price); if (/^(bybit|mexc|kucoin|kucoinfutures)$/.test(cfg.id) && cfg.market !== 'spot') p.triggerDirection = long ? 'ascending' : 'descending'; // sin la dirección, MEXC la disparaba al instante y los otros la rechazan
+      if (mexcP()) Object.assign(p, {leverage: Math.round(+o.lev) || 1, executeCycle: 2}); // en MEXC esta espera dura 7 días (por defecto eran 24 h)
+    }
     const r = await send(m, type, side, amount, price, p, long);
     if (apart && !o.bare) await protect(m, side, amount, tp, sl, long);
     burst(); return r;
   }
+  /* Donde el stop y el objetivo son órdenes sueltas (Binance, Gate, HTX…), al cerrar toda la posición se quedaban esperando y podían cerrar la siguiente. Se quitan solo cuando el exchange confirma que ya no hay posición. */
+  async function tidy(pos) { const L = Object.values(protections(pos)).filter(Boolean); if (!L.length) return; await nap(4000); try { await refresh(); } catch { return; } if (snap.err || snap.posErr || (snap.positions || []).some(x => x.symbol === pos.symbol)) return; for (const x of L) if ((snap.orders || []).some(o => o.id === x.id)) { try { await kill(x.o); } catch {} } }
   async function closePosition(pos, frac = 1) {
     if (!canTrade()) throw new Error('Activa «Permitir operar en vivo»');
     if (!ex) ex = await make(cfg); await ex.loadMarkets();
     const long = String(pos.side).toLowerCase() === 'long', amount = +ex.amountToPrecision(pos.symbol, Math.abs(num(pos.contracts)) * frac), side = long ? 'sell' : 'buy';
     await send(pos.symbol, 'market', side, amount, undefined, {reduceOnly: true}, long);
+    if (frac >= 1 && !joined(pos.symbol) && !mexcP()) tidy(pos);
     burst();
   }
   /* TP y SL de una posición real: se leen de sus órdenes condicionales y se cambian desde el gráfico */
@@ -230,13 +258,14 @@
     if (!ex) ex = await make(cfg); await ex.loadMarkets();
     const long = String(pos.side).toLowerCase() === 'long', prev = protections(pos)[kind], amount = +ex.amountToPrecision(pos.symbol, Math.abs(num(pos.contracts))), p = +ex.priceToPrecision(pos.symbol, price), side = long ? 'sell' : 'buy';
     const mark = num(pos.markPrice); if (mark > 0 && ((kind === 'tp') === long ? p <= mark : p >= mark)) throw new Error(kind === 'tp' ? 'El TP ya quedaría del otro lado del precio: se cerraría al instante' : 'El SL ya quedaría del otro lado del precio: se cerraría al instante');
-    const q = closeAt(pos.symbol, kind, p, long); if (!q) throw new Error(`${nameOf(cfg.id)} no deja poner el ${kind.toUpperCase()} desde VORTEX: ponlo en tu exchange`);
+    if (mexcP()) { await mexcSet(pos, kind, p, amount); return burst(); }
+    const q = closeAt(pos.symbol, kind, p); if (!q) throw new Error(`${nameOf(cfg.id)} no deja poner el ${kind.toUpperCase()} desde VORTEX: ponlo en tu exchange`);
     await send(pos.symbol, 'market', side, amount, undefined, q, long);
-    if (prev) { try { await ex.cancelOrder(prev.id, pos.symbol, {stop: true, trigger: true}); } catch { try { await ex.cancelOrder(prev.id, pos.symbol); } catch {} } } // se quita el anterior DESPUÉS de poner el nuevo (nunca queda sin protección)
+    if (prev) { try { await kill(prev.o); } catch {} } // se quita el anterior DESPUÉS de poner el nuevo (nunca queda sin protección)
     burst();
   }
-  async function removeTpSl(pos, kind) { const prev = protections(pos)[kind]; if (!prev) return; if (!ex) ex = await make(cfg); try { await ex.cancelOrder(prev.id, pos.symbol, {stop: true, trigger: true}); } catch (e) { try { await ex.cancelOrder(prev.id, pos.symbol); } catch (e2) { throw new Error(tradeErr(e2)); } } burst(); }
-  async function cancel(o) { if (!ex) ex = await make(cfg); try { await ex.cancelOrder(o.id, o.symbol); } catch (e) { throw new Error(tradeErr(e)); } burst(); }
+  async function removeTpSl(pos, kind) { const prev = protections(pos)[kind]; if (prev) await cancel(prev.o); }
+  async function cancel(o) { if (!ex) ex = await make(cfg); try { await kill(o); } catch (e) { throw /^Error$/.test(kindOf(e)) ? e : new Error(tradeErr(e)); } burst(); }
   const canTrade = () => !!(cfg && cfg.trade);
 
   /* ───────── Guardado: dispositivo + cuenta ───────── */
