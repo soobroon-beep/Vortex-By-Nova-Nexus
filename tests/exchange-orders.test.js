@@ -17,7 +17,7 @@ async function load(id, markets, over, market = 'swap', yes = true) {
   Object.assign(Fake.prototype, (over || {})(sent, lev) || {});
   const win = {ccxt: {[id]: Fake}, localStorage: {getItem: () => null, setItem() {}, removeItem() {}}, addEventListener() {}, dispatchEvent() {}, confirm: t => { asked.push(t); return yes; }, CCT_split: s => [String(s).split('@')[0].replace(/USDT$/, ''), 'USDT'], CCTCloudPriv: {ready: () => false, uid: () => 'u1'}};
   const doc = {addEventListener() {}, visibilityState: 'hidden', head: {appendChild() {}}, body: {appendChild() {}}};
-  new Function('window', 'localStorage', 'document', 'CustomEvent', 'setTimeout', 'clearTimeout', SRC)(win, win.localStorage, doc, class {}, () => 0, () => {});
+  new Function('window', 'localStorage', 'document', 'CustomEvent', 'setTimeout', 'clearTimeout', SRC)(win, win.localStorage, doc, class {}, (f, ms) => { if (ms === 700) queueMicrotask(f); return 0; }, () => {});
   const X = win.CCTExchange;
   await win.__vxConnect({id, apiKey: 'k', secret: 's', market, trade: true}); return {X, sent, lev, asked};
 }
@@ -33,7 +33,7 @@ test('contrato de 1000 monedas: 5000 DOGE son 5 contratos (antes salían 5000 = 
   await X.order({sym: 'DOGEUSDT', side: -1, type: 'market', qty: 5000, lev: 3}); assert.equal(sent[0][3], 5); assert.equal(sent[0][2], 'sell');
 });
 test('PEPE en el gráfico y 1000PEPE en el exchange: mil veces menos cantidad y precios por mil', async () => {
-  const {X, sent} = await load('binance', [mkt('1000PEPE/USDT:USDT', 1, 1)], none);
+  const {X, sent} = await load('bybit', [mkt('1000PEPE/USDT:USDT', 1, 1)], none);
   await X.order({sym: 'PEPEUSDT', side: 1, type: 'limit', price: .00001, qty: 1e7, lev: 5, tp: .000012, sl: .000009});
   assert.equal(sent[0][0], '1000PEPE/USDT:USDT'); assert.equal(sent[0][3], 1e4); assert.equal(sent[0][4], .01); assert.equal(sent[0][5].takeProfit.triggerPrice, .012); assert.equal(sent[0][5].stopLoss.triggerPrice, .009);
 });
@@ -61,9 +61,33 @@ test('tiempo agotado: la orden NO se manda otra vez aunque la dirección diga po
   n = 0; await assert.rejects(X.closePosition({symbol: 'BTC/USDT:USDT', side: 'long', contracts: 1}, .5), /PUDO haber entrado/); assert.equal(n, 1);
   n = 0; await assert.rejects(X.setTpSl({symbol: 'BTC/USDT:USDT', side: 'long', contracts: 1, entryPrice: 100}, 'sl', 90), /PUDO haber entrado/); assert.equal(n, 1);
 });
-test('rechazo por modo de cobertura: se repite una vez con LONG/SHORT y sin reduceOnly', async () => {
-  const S = []; const {X} = await load('binance', [mkt('BTC/USDT:USDT', 1, .001)], () => ({async createOrder(...a) { S.push(a); if (!a[5].positionSide) throw err('ExchangeError', 'binance {"code":-4061,"msg":"Order\'s position side does not match user\'s setting."}'); return {}; }}));
-  await X.closePosition({symbol: 'BTC/USDT:USDT', side: 'short', contracts: 2}); assert.equal(S.length, 2); assert.equal(S[1][5].positionSide, 'SHORT'); assert.ok(!('reduceOnly' in S[1][5])); assert.equal(S[1][2], 'buy');
+test('modo de cobertura: el cierre se repite una vez y SIGUE siendo cierre (reduceOnly), nunca abre la posición contraria', async () => {
+  const S = []; const {X} = await load('bybit', [mkt('BTC/USDT:USDT', 1, .001)], () => ({async createOrder(...a) { S.push(a); if (!a[5].hedged) throw err('ExchangeError', 'bybit {"retCode":10001,"retMsg":"position idx not match position mode"}'); return {}; }}));
+  await X.closePosition({symbol: 'BTC/USDT:USDT', side: 'long', contracts: 2}); assert.equal(S.length, 2); assert.equal(S[1][2], 'sell'); assert.deepEqual(S[1][5], {reduceOnly: true, hedged: true});
+});
+for (const id of ['binance', 'gate', 'mexc']) test(id + ': el stop no cabe en la orden, así que entra limpia y el stop se pone enseguida (primero el stop, luego el TP)', async () => {
+  const {X, sent, asked} = await load(id, [mkt('BTC/USDT:USDT', 1, .001)], none); await X.order({sym: 'BTCUSDT', side: 1, type: 'market', qty: .5, lev: 3, sl: 90, tp: 120});
+  assert.equal(asked.length, 0); assert.equal(sent.length, 3); assert.deepEqual(sent[0][5], {}); assert.deepEqual(sent.slice(1).map(x => [x[1], x[2], x[3]]), [['market', 'sell', .5], ['market', 'sell', .5]]);
+  assert.deepEqual(sent.slice(1).map(x => x[5]), id === 'mexc' ? [{reduceOnly: true, triggerPrice: 90, triggerDirection: 'descending'}, {reduceOnly: true, triggerPrice: 120, triggerDirection: 'ascending'}] : [{reduceOnly: true, stopLossPrice: 90}, {reduceOnly: true, takeProfitPrice: 120}]);
+});
+test('MEXC: mover el stop desde el gráfico nunca manda un cierre inmediato', async () => {
+  const {X, sent} = await load('mexc', [mkt('BTC/USDT:USDT', 1, .001)], none), pos = {symbol: 'BTC/USDT:USDT', side: 'short', contracts: 1, entryPrice: 100, markPrice: 100}; await X.setTpSl(pos, 'sl', 110); await X.setTpSl(pos, 'tp', 80);
+  assert.deepEqual(sent.map(x => [x[2], x[5]]), [['buy', {reduceOnly: true, triggerPrice: 110, triggerDirection: 'ascending'}], ['buy', {reduceOnly: true, triggerPrice: 80, triggerDirection: 'descending'}]]);
+});
+test('si el stop aparte falla, se dice que la orden ENTRÓ sin stop y la entrada no se repite', async () => {
+  let n = 0; const {X} = await load('binance', [mkt('BTC/USDT:USDT', 1, .001)], () => ({async createOrder(m, t, s, a, pr, p) { if (!p.reduceOnly) { n++; return {}; } throw err('BadRequest', 'binance {"code":-1,"msg":"nope"}'); }}));
+  await assert.rejects(X.order({sym: 'BTCUSDT', side: 1, type: 'market', qty: 1, lev: 3, sl: 90}), e => e.entered === true && /ENTRÓ pero el STOP no quedó puesto/.test(e.message)); assert.equal(n, 1);
+});
+test('orden límite con stop donde no cabe: pregunta, y si dices que no, no sale nada', async () => {
+  const a = await load('binance', [mkt('BTC/USDT:USDT', 1, .001)], none, 'swap', false); await assert.rejects(a.X.order({sym: 'BTCUSDT', side: 1, type: 'limit', price: 95, qty: 1, lev: 3, sl: 90}), /Orden no enviada/); assert.equal(a.sent.length, 0); assert.match(a.asked[0], /SIN STOP/);
+  const b = await load('binance', [mkt('BTC/USDT:USDT', 1, .001)], none); await b.X.order({sym: 'BTCUSDT', side: 1, type: 'limit', price: 95, qty: 1, lev: 3, sl: 90}); assert.equal(b.sent.length, 1); assert.deepEqual(b.sent[0][5], {});
+});
+test('entrada al romper un precio: con su dirección donde el exchange la pide', async () => {
+  for (const [id, side, dir] of [['mexc', -1, 'descending'], ['bybit', 1, 'ascending'], ['kucoinfutures', -1, 'descending'], ['binance', 1, undefined]]) { const {X, sent} = await load(id, [mkt('BTC/USDT:USDT', 1, .001)], none); await X.order({sym: 'BTCUSDT', side, type: 'stop', price: 95, qty: 1, lev: 3}); assert.equal(sent[0][5].triggerPrice, 95); assert.equal(sent[0][5].triggerDirection, dir); }
+});
+test('un nivel que ya pasó no se manda: cerraría la posición al instante', async () => {
+  const {X, sent} = await load('bybit', [mkt('BTC/USDT:USDT', 1, .001)], none), pos = {symbol: 'BTC/USDT:USDT', side: 'long', contracts: 1, entryPrice: 100, markPrice: 105};
+  await assert.rejects(X.setTpSl(pos, 'sl', 106), /se cerraría al instante/); await assert.rejects(X.setTpSl(pos, 'tp', 104), /se cerraría al instante/); assert.equal(sent.length, 0); await X.setTpSl(pos, 'sl', 102); assert.equal(sent.length, 1);
 });
 test('un rechazo normal no se repite y llega con su motivo', async () => {
   let n = 0; const {X} = await load('binance', [mkt('BTC/USDT:USDT', 1, .001)], () => ({async createOrder() { n++; throw err('InsufficientFunds', 'binance {"code":-2019,"msg":"Margin is insufficient."}'); }}));

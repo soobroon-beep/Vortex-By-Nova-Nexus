@@ -134,13 +134,14 @@
     const [b, q] = pair(s), cands = cfg.market === 'spot' ? [`${b}/${q}`] : [`${b}/${q}:${q}`, `${b}/USDT:USDT`, `1000${b}/${q}:${q}`];
     const m = cands.find(k => ex.markets[k]); if (!m) throw new Error(`${b}/${q} no existe en ${nameOf(cfg.id)} (${cfg.market === 'spot' ? 'spot' : 'perpetuos'})`); return m;
   }
-  const hedgeErr = e => !unsure(e) && /position ?side|hedge|positionSide|dual|one-way|oneway|mode/i.test(msgOf(e));
+  const hedgeErr = e => !unsure(e) && /pos(ition)? ?side|position ?idx|unilateral|hedge|dual|one-way|oneway|mode/i.test(msgOf(e));
   /* Manda una orden UNA vez. Solo se repite (con el lado de la posición) si el exchange la RECHAZÓ por estar en modo de cobertura */
   async function send(m, type, side, amount, price, p, long) {
     try { return await ex.createOrder(m, type, side, amount, price, p); }
     catch (e) {
-      if (unsure(e)) burst(); if (cfg.market === 'spot' || !hedgeErr(e)) throw new Error(tradeErr(e));
-      const q = Object.assign({}, p, {positionSide: long ? 'LONG' : 'SHORT', hedged: true}); delete q.reduceOnly;
+      if (unsure(e)) burst(); if (cfg.market === 'spot' || cfg.id === 'mexc' || !hedgeErr(e)) throw new Error(tradeErr(e));
+      // Con «hedged», CCXT pone el lado de la posición de cada exchange a partir de reduceOnly. Quitarle reduceOnly a un cierre lo convierte en ABRIR la posición contraria (Bybit, OKX, Bitget, KuCoin)
+      const q = Object.assign({}, p, {hedged: true});
       return await ex.createOrder(m, type, side, amount, price, q).catch(e2 => { if (unsure(e2)) burst(); throw new Error(tradeErr(e2)); });
     }
   }
@@ -156,16 +157,39 @@
     for (const q of L) { try { await ex.setLeverage(lev, m, q); return true; } catch (e) { if (/not modified|110043|no need to change|same leverage/i.test(msgOf(e))) return true; } }
     return false;
   }
+  /* ¿Cómo acepta este exchange el stop? (dato de CCXT, revisado con lo que de verdad se manda en tests/reales)
+     · joined: va dentro de la misma orden. · Si no (Binance, Gate, MEXC…), se manda aparte en cuanto la entrada queda hecha.
+     Antes se mandaba siempre dentro: en esos exchanges la orden salía con un campo que no existe, es decir, sin stop. */
+  const JOINED = /^(okx|bingx|bitget|kucoin|kucoinfutures|bybit|phemex|blofin|weex|htx)$/;
+  const feat = (m, k) => { try { return ex.featureValue ? ex.featureValue(m, 'createOrder', k) : undefined; } catch { return undefined; } };
+  const joined = m => cfg.market !== 'spot' && (JOINED.test(cfg.id) || !!feat(m, 'attachedStopLossTakeProfit'));
+  function closeAt(m, kind, p, long) { // orden que cierra al tocar un precio; null = desde VORTEX no se puede
+    if (cfg.id === 'mexc') return {reduceOnly: true, triggerPrice: p, triggerDirection: (kind === 'sl') === long ? 'descending' : 'ascending'}; // MEXC ignora stopLossPrice y CERRABA la posición al instante
+    const k = kind === 'tp' ? 'takeProfitPrice' : 'stopLossPrice', has = feat(m, k); if (has || (has === undefined && !ex.featureValue)) return {reduceOnly: true, [k]: p};
+    return null;
+  }
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  async function protect(m, side, amount, tp, sl, long) { // stop y objetivo aparte: primero el stop, que es el que protege
+    const other = side === 'buy' ? 'sell' : 'buy', put = async (kind, p) => { for (let i = 0; ; i++) { try { return await send(m, 'market', other, amount, undefined, closeAt(m, kind, p, long), long); } catch (e) { if (i > 1 || /PUDO haber/.test(e.message)) throw e; await nap(700); } } };
+    if (sl > 0) { try { await put('sl', sl); } catch (e) { burst(); throw Object.assign(new Error(`La orden ENTRÓ pero el STOP no quedó puesto: ponlo ya desde el gráfico o en ${nameOf(cfg.id)}. (${e.message})`), {entered: true}); } }
+    if (tp > 0) { try { await put('tp', tp); } catch (e) { burst(); throw Object.assign(new Error(`La orden ENTRÓ${sl > 0 ? ' con su stop' : ''}, pero el TP no quedó puesto. (${e.message})`), {entered: true}); } }
+  }
   async function order(o) { // o: {sym, side: 1|-1, type: market|limit|stop, qty, price, lev, tp, sl}
     if (!canTrade()) throw new Error('Activa «Permitir operar en vivo» en tu exchange conectado');
     const m = await symOf(o.sym), long = o.side > 0, side = long ? 'buy' : 'sell', mk = ex.markets[m] || {}; if (mk.inverse) throw new Error('Los contratos con margen en moneda no se operan desde VORTEX');
     const u = units(mk, pair(o.sym)[0], o.qty), P = v => +ex.priceToPrecision(m, v * u.k); let amount = 0; try { amount = +ex.amountToPrecision(m, u.amount); } catch {}
     if (!(amount > 0)) throw new Error('El tamaño es menor que el mínimo del exchange');
     if (!await putLev(m, o.lev, long) && !(root.confirm && root.confirm(`${nameOf(cfg.id)} no dejó cambiar el apalancamiento a ${o.lev}x.\nLa orden saldría con el apalancamiento que ya tienes puesto en tu exchange para ${mk.base || o.sym}.\n\n¿Enviarla de todos modos?`))) throw new Error(`Orden no enviada: ${nameOf(cfg.id)} no dejó poner ${o.lev}x. Cámbialo en tu exchange y vuelve a intentar.`);
-    const p = {}; if (o.tp > 0) p.takeProfit = {triggerPrice: P(o.tp)}; if (o.sl > 0) p.stopLoss = {triggerPrice: P(o.sl)};
+    const p = {}, tp = o.tp > 0 ? P(o.tp) : 0, sl = o.sl > 0 ? P(o.sl) : 0, inside = joined(m), apart = !inside && !!(tp || sl);
+    if (inside) { if (tp) p.takeProfit = {triggerPrice: tp}; if (sl) p.stopLoss = {triggerPrice: sl}; }
+    else if (apart) { // no va dentro: aparte solo se puede si la entrada es inmediata (a mercado) y el exchange deja
+      const can = cfg.market !== 'spot' && o.type !== 'limit' && o.type !== 'stop' && (!sl || closeAt(m, 'sl', sl, long)) && (!tp || closeAt(m, 'tp', tp, long)), what = sl && tp ? 'el stop ni el objetivo' : sl ? 'el stop' : 'el objetivo';
+      if (!can) { if (!(root.confirm && root.confirm(`${nameOf(cfg.id)} no deja poner ${what} junto con esta orden${cfg.market === 'spot' ? ' de spot' : o.type === 'limit' || o.type === 'stop' ? ' pendiente (se pone cuando ya entró)' : ''}.\n\nSaldría SIN ${sl ? 'STOP' : 'OBJETIVO'}.\n\n¿Enviarla así?`))) throw new Error(`Orden no enviada: ${nameOf(cfg.id)} no deja poner ${what} con ella.`); o = Object.assign({}, o, {bare: true}); }
+    }
     const type = o.type === 'limit' ? 'limit' : 'market', price = o.type === 'limit' ? P(o.price) : undefined;
-    if (o.type === 'stop') p.triggerPrice = P(o.price);
+    if (o.type === 'stop') { p.triggerPrice = P(o.price); if (/^(bybit|mexc|kucoin|kucoinfutures)$/.test(cfg.id) && cfg.market !== 'spot') p.triggerDirection = long ? 'ascending' : 'descending'; } // sin la dirección, MEXC la disparaba al instante y los otros la rechazan
     const r = await send(m, type, side, amount, price, p, long);
+    if (apart && !o.bare) await protect(m, side, amount, tp, sl, long);
     burst(); return r;
   }
   async function closePosition(pos, frac = 1) {
@@ -205,8 +229,9 @@
     if (!canTrade()) throw new Error('Activa «Permitir operar en vivo» en tu exchange conectado');
     if (!ex) ex = await make(cfg); await ex.loadMarkets();
     const long = String(pos.side).toLowerCase() === 'long', prev = protections(pos)[kind], amount = +ex.amountToPrecision(pos.symbol, Math.abs(num(pos.contracts))), p = +ex.priceToPrecision(pos.symbol, price), side = long ? 'sell' : 'buy';
-    const base = kind === 'tp' ? {takeProfitPrice: p} : {stopLossPrice: p};
-    await send(pos.symbol, 'market', side, amount, undefined, Object.assign({reduceOnly: true}, base), long);
+    const mark = num(pos.markPrice); if (mark > 0 && ((kind === 'tp') === long ? p <= mark : p >= mark)) throw new Error(kind === 'tp' ? 'El TP ya quedaría del otro lado del precio: se cerraría al instante' : 'El SL ya quedaría del otro lado del precio: se cerraría al instante');
+    const q = closeAt(pos.symbol, kind, p, long); if (!q) throw new Error(`${nameOf(cfg.id)} no deja poner el ${kind.toUpperCase()} desde VORTEX: ponlo en tu exchange`);
+    await send(pos.symbol, 'market', side, amount, undefined, q, long);
     if (prev) { try { await ex.cancelOrder(prev.id, pos.symbol, {stop: true, trigger: true}); } catch { try { await ex.cancelOrder(prev.id, pos.symbol); } catch {} } } // se quita el anterior DESPUÉS de poner el nuevo (nunca queda sin protección)
     burst();
   }
