@@ -1,5 +1,5 @@
 name: Lista completa y Firefox
-# Todos los recorridos en Chrome y los que no dependen de Chrome en Firefox. (tema y opacidad) Datos simulados; no publica, no usa secretos y no toca exchanges, avisos ni cuentas.
+# Todos los recorridos en Chrome y los que no dependen de Chrome en Firefox. Datos simulados; no publica, no usa secretos y no toca exchanges, avisos ni cuentas.
 on:
   workflow_dispatch:
   push: {branches: ['estabilizacion/**', 'funcion/**'], paths: ['.github/workflows/pruebas-lista.yml']}

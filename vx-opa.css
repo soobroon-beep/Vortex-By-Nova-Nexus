@@ -21,7 +21,7 @@ body.light .vxo,body.light .vxo-lens{--ink:#1b2437;--sky:rgba(20,40,80,.07);--st
 /* (#_ no existe: solo le da más peso a la regla que a los campos de texto de cada ventana, que usan !important) */
 /* En las ventanas de ajustes: color y opacidad juntos a la derecha, en la misma columna en todas las filas */
 .cfg-row:not(.inline):not(.sty) .cfg-cell:not(.cfg-bool):has(.vxo){justify-content:flex-start}.cfg-cell:has(.vxo)>.cfg-lab{margin-right:auto}
-.cfg-cell .vxo,.cfg-ctls .vxo{flex:0 0 168px}
+.cfg-cell .vxo,.cfg-ctls .vxo{flex:0 0 168px}.cfg-ctls:has(.vxo){margin-left:auto}
 /* En los ajustes de los dibujos y de Atlas ocupa todo el ancho */
 #selPop .vxo{display:flex;width:100%;margin:4px 0 8px}.ac-f .vxo{display:flex;width:100%;height:32px}
 @media(pointer:coarse){.vxo{--k:22px}.vxo-t{height:28px;border-radius:14px}.vxo-f{border-radius:14px}.vxo-k::after,.vxo-k::before{top:7px}.vxo .vxo-n{height:34px}:is(#_,body) :is(#_,.vxo) .vxo-n input[type=text]{font-size:16px}.vxo .vxo-t input[type=range]{inset:-8px 0;height:44px}.cfg-cell .vxo,.cfg-ctls .vxo{flex-basis:178px}}
