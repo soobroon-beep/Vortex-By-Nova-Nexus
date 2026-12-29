@@ -88,3 +88,13 @@ test('un aparato nuevo no mete sus valores de fábrica en la cuenta, y crear lis
   const m = J(S.merge('igual', J(L), J(R))); assert.deepEqual(m.symbols, ['BTC']); assert.equal(m.tab, 'aaa'); assert.ok(S.eq(S.base(m), S.base(R)));
   const b = st({symbols: ['BTC', 'BNB']}), q = J(b); q.symbols.push('SOL'); assert.deepEqual(reconcile(q, R, b).symbols.sort(), ['BTC', 'SOL']);
 });
+
+test('Oscilador único: el «Oscilador 2» se convierte con sus ajustes, sin duplicados y sin tocar lo demás', () => {
+  const p1 = {sid: 'cat:nova-osc', on: true, inputs: {3: '#111111'}}, p2 = {sid: 'cat:nova-osc2', on: true, inputs: {3: '#12a38c', 22: 30, 23: 5, 24: 14, 50: 20}, style: {fills: {0: {on: false}}}}, atlas = {sid: 'cat:nova-atlas', on: true, inputs: {22: 1}};
+  const s = {pine: [p1, atlas, p2], tabs: [{id: 'a', snap: {pine: [p2]}}, {id: 'b', snap: {pine: [p1]}}], designs: [{snap: {pine: [p2, p1]}}], alerts: [{id: 'x', src: 'pine', sid: 'cat:nova-osc'}, {id: 'y', src: 'pine', sid: 'cat:nova-osc2'}], ui: {paneH: {'cat:nova-osc': 90, 'cat:nova-osc2': 160}, order: ['cat:nova-osc', 'vol', 'cat:nova-osc2']}};
+  const copia = J(s), r = S.oneOsc(s), nuevo = {sid: 'cat:nova-osc', on: true, inputs: {3: '#12a38c', 49: 30, 50: 5, 22: 14, 48: 20}, style: p2.style};
+  assert.deepEqual(s, copia); assert.ok(!JSON.stringify(r).includes('nova-osc2'));
+  assert.deepEqual(r.pine, [atlas, nuevo]); assert.deepEqual(r.tabs.map(t => t.snap.pine), [[nuevo], [p1]]); assert.deepEqual(r.designs[0].snap.pine, [nuevo]);
+  assert.deepEqual(r.alerts.map(a => [a.id, a.sid]), [['x', 'cat:nova-osc'], ['y', 'cat:nova-osc']]); assert.deepEqual(r.ui, {paneH: {'cat:nova-osc': 160}, order: ['cat:nova-osc', 'vol']});
+  assert.equal(S.oneOsc(r), r); const viejo = {pine: [p1]}; assert.equal(S.oneOsc(viejo), viejo);
+});

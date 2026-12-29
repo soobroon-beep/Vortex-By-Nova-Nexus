@@ -2906,16 +2906,6 @@ body:has(.sm-wrap) .vxa-back{z-index:12100!important}.sm-wrap .ar-hd{gap:4px}.sm
 :root.vx-min #scrBody .scr-ho.main{background:var(--m-text,var(--text));color:var(--bg)}:root.vx-min .scr-ho.main .scr-pt small{color:inherit;opacity:.75}:root.vx-min .scr-ho.main .scr-pi{background:rgba(127,127,127,.25)}
 @media(prefers-reduced-motion:reduce){.scr-menu,.scr-hv .l,.scr-prog.ind i{animation:none}.scr-pc svg{transition:none}}
 @media(pointer:coarse){#scrBody .scr-seg button{padding-top:10px;padding-bottom:10px}#scrBody .scr-cnt button{padding-top:7px;padding-bottom:7px}#scrBody .scr-refresh{width:42px}}
-/* Elegir IA (ai-pick.js) */
-.aip-row{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:-4px}
-.aip-btn{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 8px;margin-left:-4px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
-.aip-btn svg{color:var(--muted)}@media(hover:hover){.aip-btn:hover{background:var(--raised)}}
-.aip-left{margin-left:auto;font-size:11.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
-.pop-menu.aip-menu{z-index:420;width:min(300px,calc(100vw - 16px));overflow-y:auto}
-.aip-menu button{min-height:46px;padding:7px 10px}.aip-menu button .bd{width:auto;flex:1;min-width:0;text-align:left;opacity:1}
-.aip-menu b{display:block;font-size:13.5px;font-weight:600}.aip-menu small{display:block;font-size:11.5px;color:var(--muted)}
-.aip-menu em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}.aip-menu i{width:16px;height:16px;color:var(--accent)}
-.aip-menu p{margin:4px 10px 6px;font-size:11.5px;line-height:1.4;color:var(--muted)}
 /* Ajustes de Atlas (atlas-cfg.js): ventana propia, sin velo, para ver el gráfico mientras cambia */
 .ac-w{--ln:rgba(140,157,189,.16);--fl:rgba(140,157,189,.1);--fl2:rgba(140,157,189,.2);--ac:var(--accent,#5b8cff);position:fixed;z-index:210;top:max(64px,calc(50vh - 380px));left:max(64px,calc(50vw - 480px));width:410px;max-height:min(760px,calc(100vh - 90px));display:flex;flex-direction:column;border-radius:24px;border:1px solid rgba(255,255,255,.11);background:rgba(10,13,21,.86);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 24px 60px rgba(0,0,0,.5);color:var(--text);font-size:13.5px;animation:acIn .28s cubic-bezier(.2,.9,.25,1)}
 @keyframes acIn{from{opacity:0;scale:.97}}.ac-w.off{opacity:0;transition:opacity .15s;pointer-events:none}
@@ -2976,3 +2966,13 @@ body.light .ac-pl+.ac-pl{border-color:rgba(20,40,80,.1)}
 @keyframes ppOut{to{opacity:0;transform:scale(.92)}}
 @keyframes ppItem{from{opacity:0;transform:translateY(8px) scale(.8)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#chartView.pill-bar :is(.timeframes,.more-group,.favbar.fb-mobile,.favbar.fb-mobile .fb-btn){animation:none!important;transition:none!important}}
+/* Elegir IA (ai-pick.js) */
+.aip-row{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:-4px}
+.aip-btn{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 8px;margin-left:-4px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.aip-btn svg{color:var(--muted)}@media(hover:hover){.aip-btn:hover{background:var(--raised)}}
+.aip-left{margin-left:auto;font-size:11.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.pop-menu.aip-menu{z-index:420;width:min(300px,calc(100vw - 16px));overflow-y:auto}
+.aip-menu button{min-height:46px;padding:7px 10px}.aip-menu button .bd{width:auto;flex:1;min-width:0;text-align:left;opacity:1}
+.aip-menu b{display:block;font-size:13.5px;font-weight:600}.aip-menu small{display:block;font-size:11.5px;color:var(--muted)}
+.aip-menu em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}.aip-menu i{width:16px;height:16px;color:var(--accent)}
+.aip-menu p{margin:4px 10px 6px;font-size:11.5px;line-height:1.4;color:var(--muted)}
