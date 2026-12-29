@@ -59,7 +59,7 @@ jobs:
   iphone:
     runs-on: ${{ matrix.so }}
     timeout-minutes: 45
-    strategy: {fail-fast: false, matrix: {so: [macos-15, macos-latest], aparato: [iPhone, iPad]}}
+    strategy: {fail-fast: false, matrix: {so: [macos-latest], aparato: [iPhone, iPad]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
