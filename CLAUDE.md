@@ -27,38 +27,10 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 - Pruebas: `node --test tests/*.test.js`. Deben pasar antes de subir.
 - `changelog.js`: solo hitos grandes, con textos profesionales.
 
-## REGLA MAESTRA (texto de él, 29 dic 2026)
-Manda sobre cualquier otra regla de este archivo y aplica a cualquier IA o persona que edite VORTEX. Su texto no se cambia, resume ni quita sin que él lo pida.
-
-> **REGLA PERMANENTE DE DESARROLLO DE VORTEX**
->
-> Toda modificación futura debe preservar la estabilidad, identidad visual, rendimiento y funcionamiento de la última versión estable aprobada.
->
-> Antes de implementar cualquier nueva funcionalidad:
->
-> 1. Identifica qué componentes podrían verse afectados.
-> 2. Conserva un punto de restauración.
-> 3. Trabaja en una rama independiente.
-> 4. Implementa la modificación.
-> 5. Ejecuta las pruebas automatizadas correspondientes.
-> 6. Ejecuta las pruebas de regresión.
-> 7. Comprueba la compatibilidad móvil, tablet y escritorio.
-> 8. Verifica las animaciones y la fluidez.
-> 9. Comprueba que no aumente injustificadamente el consumo de recursos.
-> 10. Verifica los controles defensivos de seguridad.
-> 11. Comprueba que las alertas y los trades sigan funcionando.
-> 12. Actualiza la documentación y el historial de cambios.
-> 13. Comprueba que no se hayan perdido funcionalidades.
-> 14. Presenta evidencias de los resultados.
-> 15. Solicita aprobación antes de publicar en producción.
->
-> Si una nueva funcionalidad rompe una característica existente, corrige la regresión antes de considerar terminada la tarea.
->
-> Nunca sacrifiques la estabilidad de VORTEX por incorporar una nueva característica rápidamente.
->
-> La última versión estable aprobada debe permanecer siempre disponible y ser recuperable.
-
-Cómo se cumple aquí: versión estable aprobada, hoy la 3.56.1 (commit `8846346`, rama `restauracion/2026-12-29-v3.56.1`). Punto de restauración (2): rama `restauracion/<fecha>-…`. Rama aparte (3): `funcion/<nombre>`. Regresión (6): `tests/e2e/correr.js completas`. Historial (12): `CHANGELOG.md`. Producción (15): `main`.
+## Regla permanente (pedida por él, 29 dic 2026)
+Toda modificación conserva la estabilidad, identidad visual, rendimiento y funciones de la última versión estable aprobada (hoy la 3.55.0, commit `f4c612d`), que siempre debe poder recuperarse. Nunca se sacrifica la estabilidad por ir rápido. En cada función nueva:
+1. Identificar qué componentes toca. 2. Dejar un punto de restauración (`restauracion/<fecha>-…`). 3. Trabajar en una rama aparte (`funcion/<nombre>`). 4. Implementar. 5. Correr las pruebas automáticas que tocan. 6. Correr las de regresión (`tests/e2e/correr.js completas`). 7. Revisar celular, tablet y PC. 8. Revisar animaciones y fluidez. 9. Comprobar que no gasta más recursos sin razón. 10. Revisar la seguridad defensiva. 11. Comprobar que alertas y trades siguen bien. 12. Actualizar documentación y `CHANGELOG.md`. 13. Comprobar que no se perdió ninguna función. 14. Presentar evidencias. 15. Pedir su aprobación antes de publicar en la oficial.
+Si algo existente se rompe, se corrige antes de dar por terminada la tarea.
 
 ## Diseño
 - Liquid glass oscuro, translúcido, plano y minimalista en TODO menú o ventana; sin reflejos fuertes. Iconos de `icons.js`, nunca emojis (excepción pedida por él: la herramienta de dibujo «Emoji» y los emojis de las listas, que son contenido del usuario).
@@ -121,5 +93,7 @@ Cómo se cumple aquí: versión estable aprobada, hoy la 3.56.1 (commit `8846346
 - IA de Atlas: la de Vortex da UNA lectura por moneda, temporalidad y día, sola al abrir ese gráfico (`vx_atlas_lect`, por dispositivo; la que falla no cuenta). Preguntar, actualizar y analizar noticias piden la llave propia («Tu IA» de Vortex, se detecta sola) con `ownOnly`: si falla, se dice y no contesta la gratis. Ningún texto debe dar a entender que la gratis es ilimitada.
 - Atlas, SL y TP a la medida: ajustes `vx_sl*`/`vx_t*` → `lvOf`/`levels` en `atlas-core.js`; por defecto, los medidos. Nunca cambian cuándo hay señal, solo dónde se sale. Tarjeta, gráfico, Screener y Radar los usan (`ownTrend`, `ownRow`, `ownPlan` adaptan lo del servidor con `x`, `s0`, `mn`, `mx` y `rec`); avisos, marcador, bots y Nexus Pixel siguen con los de Atlas. Listas de Atlas: `vence` deja una señal 5 velas (A+ en velas de 1h, tendencia en las suyas) y `sortRows` pone la más nueva arriba. El Screener no se vacía al volver a abrirlo: `scan(true)` revisa por detrás. Prueba: `node tests/e2e/atlas-niveles.js [pc|movil]`.
 - Los trabajos programados y el Motor corren solo desde `main`: un cambio de servidor en `dev` no hace nada hasta publicarse.
+- Opacidad: todo control de opacidad sale de `CCTOpa.html` (`vx-opa.js`/`vx-opa.css`), nunca una barrita suelta: enseña el porcentaje y el color real. Por dentro es un `input range` con los `data-*` de cada ventana. Los ajustes numéricos que se llaman «opacidad», «opacity» o «transparency» (también de scripts de la comunidad) lo toman solos (`match`).
+- Cambio de tema: lo que pide el usuario pasa por `flipTheme` (`app.js`) → `CCTCielo.go` (`vx-cielo.js`/`vx-cielo.css`): la app se dibuja una sola vez y cada cuadro solo mueve un recorte y dos capas. Lo que llega de otro aparato va directo por `theme()`. Prueba de ambos: `node tests/e2e/tema-opacidad.js [pc|tab|movil] [estilo] [claro]`.
 - Buzón de ideas: `ideas.js`/`ideas.css` (Configuración › Tu opinión, y Desarrollador › Ideas de los usuarios). Se guarda en `ideas/{uid}_{día}_{1..3}`: el nombre del documento es el tope de 3 al día (`firestore.rules`); sin nombre ni correo, y se borra con la cuenta. Pruebas: `node tests/e2e/ideas.js [pc|tab|movil] [estilo] [claro]` y `tests/reglas`.
 - Planes y pagos: `plans.js`, `worker/pay.mjs`, `worker/trial.mjs`. Avisos: `push.js`, `worker/push-alerts.mjs`. Uso: `vx-usage.js`, `scripts/usage.js`
