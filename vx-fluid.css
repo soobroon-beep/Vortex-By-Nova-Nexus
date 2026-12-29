@@ -68,5 +68,5 @@ html.vx-nar #dvChips{display:none!important}
 /* 7 · Detalles que se veían cortados o no se leían */
 @media(min-width:1024px){.sheet{border-radius:22px!important;border-bottom:1px solid var(--glass-hi)!important}}
 .ib-top .ib-new{flex:0 0 auto;min-width:44px;justify-content:center}.ib-top .ib-new svg{flex:none;width:17px;height:17px}
-:root.vx-space body.light :is(.pop-menu,.ctx-menu,.acct-menu,.rail-fly,.wl-lists-pop,.dv-pop,.ec-pop,.pbar-pop){background:rgba(255,255,255,.96)!important}
+:root.vx-space body.light :is(.pop-menu,.ctx-menu,.acct-menu,.rail-fly,.wl-lists-pop,.dv-pop,.ec-pop,.pbar-pop,.acct-pop,.src-menu,.tag-pop,.row-menu,.al-confirm){background:rgba(255,255,255,.96)!important}
 .ib-top .ib-search{flex:1 1 0;min-width:0}.ib-top .ib-search input{min-width:0;width:100%}

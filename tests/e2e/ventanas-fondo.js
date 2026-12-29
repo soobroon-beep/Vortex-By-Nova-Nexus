@@ -1,0 +1,11 @@
+/* Ningún menú o ventana que flota deja ver el gráfico a través de su texto, en los 3 estilos, claro y oscuro. node tests/e2e/ventanas-fondo.js [pc|movil] */
+const go = require('./_vx.js'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..'), solo = process.argv[2];
+const css = fs.readdirSync(R).filter(f => /\.css$/.test(f)).map(f => fs.readFileSync(path.join(R, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const L = new Set('#legMenu .rail-fly .src-menu .acct-pop .acct-menu .tag-pop .pop-menu .pbar-pop .prefs-pop .tab-prev .ss-pop .row-menu .al-confirm .ec-pop .dv-pop #toast .draw-hint .tc-tip .bd-tip .cfg-dlg .pc-dlg .rk-dlg .dz-box .sym-modal .sheet .wl-lists-pop'.split(' '));
+for (const m of css.matchAll(/([^{}]+)\{([^{}]*position:\s*(?:fixed|absolute)[^{}]*)\}/g)) if (/background/.test(m[2]) && /z-index:\s*\d{2,}/.test(m[2])) for (const s of m[1].split(',')) if (/^[.#][\w-]+$/.test(s.trim())) L.add(s.trim());
+const NO = new Set(['.tf-wheel', '.us-ov', '.ctx-menu']); // capas sin texto propio o sin uso
+(async () => { let mal = 0;
+  for (const [kind, vp] of [['pc', {width: 1440, height: 900}], ['movil', {width: 412, height: 915}]]) { if (solo && solo !== kind) continue;
+    for (const style of ['clasico', 'minimal', 'espacial']) for (const light of [0, 1]) { const a = await go({vp, kind, style, light}); const r = await a.page.evaluate(L => { const al = c => { const m = c.match(/[\d.]+/g); return m && m.length > 3 ? +m[3] : 1; }, o = []; let n = 0; for (const s of L) { let e = document.querySelector(s), mine = false; if (!e && s[0] === '.') { e = document.createElement('div'); e.className = s.slice(1); document.body.appendChild(e); mine = true; } if (!e) continue; n++; const c = getComputedStyle(e); if (c.backgroundImage === 'none' && al(c.backgroundColor) < .35) o.push(s + ' (' + al(c.backgroundColor) + ')'); if (mine) e.remove(); } return {o, n}; }, [...L].filter(s => !NO.has(s)));
+      if (r.o.length) { mal++; process.exitCode = 1; } console.log(`${r.o.length ? 'FALLA' : 'OK   '} · ${kind} ${style} ${light ? 'claro' : 'oscuro'}: ${r.n} ventanas y menús con fondo legible${r.o.length ? ' → ' + r.o.join(', ') : ''}`); await a.close(); } }
+  console.log(mal ? mal + ' fallas' : 'Todo bien'); })();
