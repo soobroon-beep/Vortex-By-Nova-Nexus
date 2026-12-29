@@ -138,9 +138,12 @@ async function refresh(env, S, uid, rec, sid) {
 }
 const same = (a, b) => a && b && ['sub', 'cus', 'plan', 'status', 'end', 'cancel', 'period'].every(k => a[k] === b[k]);
 async function store(env, uid, rec, prev) {
-  if (!same(rec, prev) || !prev || Date.now() - (prev.at || 0) > STALE) await env.KV.put('pay:' + uid, JSON.stringify(rec)); // pocas escrituras
   // el plan pagado también va a plans/{uid} de Firestore: con eso Infinity puede abrir el código Nova Nexus PRO (lo exigen las reglas)
-  const sa = saOf(env); if (sa && (!same(rec, prev) || !prev)) { try { await syncPlan(sa, uid, {payTier: tierOf(rec), payEnd: +rec.end || 0}); } catch (e) { console.error('plans/' + uid, e.message); } }
+  // Si Firestore falla en ese momento queda anotado (nosync) y se reintenta en la siguiente consulta: antes quien pagó se quedaba sin sus indicadores
+  const diff = !prev || !same(rec, prev), sa = saOf(env); let bad = false;
+  if (sa && (diff || prev.nosync)) { try { await syncPlan(sa, uid, {payTier: tierOf(rec), payEnd: +rec.end || 0}); } catch (e) { bad = true; console.error('plan pagado sin guardar en Firestore:', e.message); } }
+  const out = Object.assign({}, rec); delete out.nosync; if (bad) out.nosync = 1;
+  if (diff || !!prev.nosync !== bad || Date.now() - (prev.at || 0) > STALE) await env.KV.put('pay:' + uid, JSON.stringify(out)); // pocas escrituras
 }
 
 /* ───────── aviso de Stripe (webhook) ───────── */
@@ -187,7 +190,7 @@ export default {
     try {
       if (path === '/pay/status') {
         let rec = prev;
-        if (b.refresh || b.sid || !rec || Date.now() - (rec.at || 0) > STALE || (rec.end && rec.end < Date.now() && OK_STATUS.has(rec.status))) { rec = await refresh(env, S, me.uid, prev, typeof b.sid === 'string' ? b.sid.slice(0, 200) : ''); await store(env, me.uid, rec, prev); }
+        if (b.refresh || b.sid || !rec || rec.nosync || Date.now() - (rec.at || 0) > STALE || (rec.end && rec.end < Date.now() && OK_STATUS.has(rec.status))) { rec = await refresh(env, S, me.uid, prev, typeof b.sid === 'string' ? b.sid.slice(0, 200) : ''); await store(env, me.uid, rec, prev); }
         return json(pub(rec, env, loc));
       }
       if (path === '/pay/checkout') {
