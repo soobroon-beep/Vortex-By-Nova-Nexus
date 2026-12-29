@@ -46,6 +46,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'android-${{ matrix.dev }}', path: "fotos\nemulador.txt", retention-days: 14}
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {parte: [1, 2]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps webkit
+      - run: NAVEGADOR=webkit PARTE=${{ matrix.parte }}/2 node tests/e2e/correr.js motores
   iphone:
     runs-on: macos-latest
     timeout-minutes: 45
@@ -58,7 +68,7 @@ jobs:
         run: |
           sudo safaridriver --enable
           xcrun simctl list devices available | grep -E "iOS|${{ matrix.aparato }}" | head -20
-          U=$(xcrun simctl list devices available | grep -E "^ +${{ matrix.aparato }} " | tail -1 | grep -oE '[0-9A-F-]{36}'); echo "UDID=$U" >> $GITHUB_ENV; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -2; sleep 20
+          U=$(xcrun simctl list devices available | grep -E "^ +${{ matrix.aparato }} " | tail -1 | grep -oE '[0-9A-F-]{36}'); echo "UDID=$U" >> $GITHUB_ENV; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -2; sleep 45; xcrun simctl openurl $U https://example.com || true; sleep 45
       - run: SHOTS=fotos node tests/aparatos/iphone.js ${{ matrix.aparato }}
       - run: bash tests/aparatos/hoja.sh fotos
         if: always()
