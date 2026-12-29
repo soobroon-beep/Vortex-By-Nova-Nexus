@@ -75,4 +75,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'ios-${{ matrix.so }}-${{ matrix.aparato }}', path: fotos, retention-days: 14}
-# webkit repite «ideas» con el arreglo del primer toque

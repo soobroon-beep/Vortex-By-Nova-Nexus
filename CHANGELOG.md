@@ -2,8 +2,9 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## Sin publicar
+## 3.56.0 · 29 dic 2026
 
+- **Panel de desarrollador**: ya no está en la barra derecha (PC) ni en la de la tablet; se abre desde el menú de la cuenta, debajo de «Tu plan», y solo existe en la cuenta del creador.
 - **Buzón de ideas**: en Configuración › Tu opinión, cada quien puede sugerir una función, una mejora o avisar que algo falla (hasta 3 mensajes al día, con sesión). Solo lo lee el creador, en Desarrollador › Ideas de los usuarios.
 
 ## 3.55.0 · 29 dic 2026

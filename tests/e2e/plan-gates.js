@@ -60,7 +60,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
     ok(await page.evaluate(() => !document.getElementById('rrBotLab').getClientRects().length), 'PC sin sesión: el icono de Nova Bot Lab ni siquiera sale');
     await page.evaluate(() => document.getElementById('rrBotLab').click()); await page.waitForTimeout(300);
     ok(await page.evaluate(() => document.body.dataset.side !== 'botLabView'), 'PC sin sesión: aunque se forzara el clic, Nova Bot Lab no se abre');
-    ok(await page.evaluate(() => { const d = document.getElementById('rrDev'); return !d || d.hidden; }), 'PC sin sesión: sin icono de desarrollador');
+    ok(await page.evaluate(() => !document.querySelector('#rrDev, [data-side="devView"], .am-dev')), 'PC sin sesión: nada de desarrollador en la barra ni en la cuenta');
     ok(!errs.length, 'PC: sin errores de JavaScript' + (errs.length ? ' → ' + errs.slice(0, 3).join(' | ') : ''));
     await ctx.close(); }
 

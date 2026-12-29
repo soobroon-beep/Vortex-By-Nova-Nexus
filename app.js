@@ -657,6 +657,7 @@ function setSide(id) {
   if (id === 'mapView' && window.CCTMap) CCTMap.open(); // Radar del mercado (market-map.js)
   if (id === 'codeView' && window.CCTCode) CCTCode.show(); // Editor de código (pine-editor.js)
   if (window.CCT_sideApply) CCT_sideApply(); // el editor de código tiene su propio ancho
+  { const ra = $('#rrAccount'); if (ra) ra.classList.toggle('active', id === 'devView'); } // «Desarrollador» se abre desde la cuenta
   $$('.right-rail [data-side]').forEach(b => b.classList.toggle('active', b.dataset.side === (id === 'customView' || id === 'notifView' ? 'settingsView' : id)));
 }
 /* Tablet en horizontal: Seguimiento, Noticias, IA, Bots… se abren en una columna a la derecha y el gráfico sigue a la vista (pantalla dividida) */
@@ -7787,13 +7788,18 @@ function planRows() {
   else if (paid !== 'free') h += `<button type="button" class="am-it" data-plans-open>${SV('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/>', 17)}<span>Administrar suscripción</span></button>`;
   return h;
 }
+/* «Desarrollador» debajo de «Tu plan»: solo la cuenta del creador ya comprobada con Google (CCTPlans.dev), en PC y tablet. En las demás cuentas el botón no existe. */
+function devRow() {
+  if (!viewAllowed('devView') || !(isDesktop() || document.documentElement.classList.contains('vx-tab'))) return '';
+  return `<button type="button" class="am-dev" data-dev-open><span class="am-dev-ic">${SV('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 18)}</span><span class="am-dev-t"><b>Desarrollador</b><small>Panel de VORTEX</small></span>${SV('<path d="m9 6 6 6-6 6"/>', 15)}</button>`;
+}
 function paintAcctMenu() {
   if (!acctMenu || !fbUser) return;
   const plan = window.CCTPlans ? CCTPlans.TIERS[CCTPlans.real ? CCTPlans.real() : CCTPlans.current()] : null;
   acctMenu.innerHTML = `<div class="am-head">${fbUser.photoURL ? `<img class="am-av" src="${esc(fbUser.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="am-av">${I('user', 26)}</span>`}<div class="am-t"><b>${esc(fbUser.displayName || 'Cuenta de Google')}</b><small>${esc(fbUser.email || '')}</small></div></div>
     <div class="am-sync">${I('check', 14)}<span>${esc(syncStatus || 'Todo se guarda en tu cuenta')}</span></div>
     <button type="button" class="am-it" data-ex-open>${SV('<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 17)}<span>${window.CCTExchange && CCTExchange.connected() ? esc(CCTExchange.info().name) : 'Conectar exchange'}</span>${window.CCTExchange && CCTExchange.connected() ? '<em class="am-plan am-ok">Conectado</em>' : ''}</button>
-    ${plan ? planRows() : ''}
+    ${plan ? planRows() : ''}${devRow()}
     <button type="button" class="am-it danger" id="signOutBtn">${I('power', 17)}<span>Cerrar sesión</span></button>`;
   acctMenu.querySelector('#signOutBtn').onclick = () => { closeAcctMenu(); signOut(); };
   placeAcctMenu();
@@ -7811,7 +7817,7 @@ function toggleAcctMenu(anchor) {
   if (acctMenu) { closeAcctMenu(); return; }
   acctAnchor = anchor; acctMenu = document.createElement('div'); acctMenu.className = 'acct-menu'; acctMenu.setAttribute('role', 'menu'); acctMenu.setAttribute('aria-label', 'Tu cuenta');
   document.body.appendChild(acctMenu); paintAcctMenu();
-  acctMenu.addEventListener('click', e => { if (e.target.closest('[data-plans-open], [data-ex-open]')) closeAcctMenu(); });
+  acctMenu.addEventListener('click', e => { const d = e.target.closest('[data-dev-open]'); if (e.target.closest('[data-plans-open], [data-ex-open]') || d) closeAcctMenu(); if (d) switchView('devView'); });
   setTimeout(() => { document.addEventListener('pointerdown', acctAway, true); document.addEventListener('keydown', acctKey, true); });
 }
 $('#accountBtn').onclick = () => { if (fbUser) toggleAcctMenu($('#accountBtn')); else signIn(); };
@@ -7900,7 +7906,7 @@ function showWelcome(force) { // force: al tocar algo que necesita tu cuenta (sa
 window.CCT_signIn = () => signIn(); window.CCT_showWelcome = showWelcome;
 window.CCT_planSave = p => { if (PANE || !fbUser) return; state.plan = p; save(); }; // el plan verificado viaja en tu cuenta a tus otros dispositivos
 var planSeen = '';
-window.CCT_planChanged = t => { try { kickPremium(); } catch {} if (t === planSeen) return; const first = !planSeen; planSeen = t; if (first) return; // al cambiar de plan se recalcula lo que depende de él (liquidaciones, indicadores Nova Nexus)
+window.CCT_planChanged = t => { try { kickPremium(); } catch {} if (acctMenu && !!acctMenu.querySelector('.am-dev') !== !!devRow()) paintAcctMenu(); if (t === planSeen) return; const first = !planSeen; planSeen = t; if (first) return; // al cambiar de plan se recalcula lo que depende de él (liquidaciones, indicadores Nova Nexus)
   try { pineKey = ''; renderIndicators(); countIndicators(); if (candles.length) { calcExtra(); schedulePine(); } scheduleRender(); loadProCode(); } catch {} };
 /* Tu plan bajó (terminó la prueba de 7 días, el pago o BingX): se apaga TODO lo que ya no incluye y queda solo lo de tu plan.
    Nada se borra: los indicadores, alertas y bots siguen en tus listas, apagados. Lo llama plans.js con el plan ya confirmado por el servidor. */
