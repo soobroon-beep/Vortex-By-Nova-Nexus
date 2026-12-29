@@ -658,7 +658,7 @@ body.pane .favbar{display:none}
 .legend-box.dragging{cursor:grabbing}
 .sec-grip{flex:none;display:grid;place-items:center;width:26px;height:30px;color:var(--muted);font-size:15px;cursor:grab;touch-action:none;opacity:.8}
 .sec-grip:active{cursor:grabbing;color:var(--accent)}
-@media(max-width:1023px){#botLabView,#rrBotLab,#blSettingRow,#devView,#rrDev{display:none!important}}
+@media(max-width:1023px){#botLabView,#rrBotLab,#blSettingRow,#devView{display:none!important}}
 
 /* Celular: Alertas y Notificaciones en la barra de arriba (junto a cuenta, ajustes y tema); el dock lleva el Screener */
 .icon-btn.m-top-only{display:grid;place-items:center}

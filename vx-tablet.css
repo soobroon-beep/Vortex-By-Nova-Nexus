@@ -32,7 +32,6 @@ html.vx-tab #tabDock .td-btn.td-tap .td-ic{animation:tdTap .38s cubic-bezier(.34
 @keyframes tdTap{40%{transform:scale(.82)}100%{transform:scale(1)}}
 html.vx-tab #tabDock .td-sep{flex:none;width:24px;height:1px;margin:4px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent)}
 html.vx-tab #tabDock .td-end{margin-top:auto}
-html.vx-tab #tabDock .td-dev .td-ic{color:#c9b8ff}
 html.vx-tab body.light #tabDock .td-btn.on{color:#0d1424}
 html.vx-tab body.light #tabDock .td-sep{background:linear-gradient(90deg,transparent,rgba(0,0,0,.18),transparent)}
 :root.vx-tab.vx-space body:not(.pane) #tabDock{background:transparent;border-left-color:var(--s-line)}
@@ -68,7 +67,6 @@ html.vx-tab body.side-mo #splitT:not(.drag){visibility:hidden}
 @keyframes vxTabCol{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html.vx-tab body.tab-split main>.view.active{animation:none}}
 html.vx-tab #tabDock .td-ic svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-html.vx-tab #tabDock .td-dev .td-ic svg{stroke:#d9ccff}
 html.vx-tab main{flex:1 1 0!important;height:auto!important;min-height:0!important}
 /* la barra va a un lado: el contenido llega hasta abajo (en el celular la barra flota encima del contenido) */
 html.vx-tab body main{margin-bottom:0!important}

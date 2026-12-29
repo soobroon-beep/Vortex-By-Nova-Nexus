@@ -3,7 +3,7 @@ name: Pruebas en teléfonos simulados y reglas
 # Datos simulados: no publica, no usa secretos y no toca exchanges, avisos ni cuentas. Se pueden repetir sin cancelar «Pruebas a fondo».
 on:
   workflow_dispatch:
-  push: {branches: ['estabilizacion/**'], paths: ['.github/workflows/pruebas-aparatos.yml', 'tests/aparatos/**', 'tests/reglas/**', 'firestore.rules']}
+  push: {branches: ['estabilizacion/**', 'funcion/**'], paths: ['.github/workflows/pruebas-aparatos.yml', 'tests/aparatos/**', 'tests/reglas/**', 'firestore.rules']}
 permissions: {contents: read}
 concurrency: {group: 'pruebas-aparatos-${{ github.ref }}', cancel-in-progress: true}
 jobs:
