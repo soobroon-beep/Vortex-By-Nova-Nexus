@@ -1,5 +1,5 @@
 /* VORTEX · Barra de secciones de la tablet (solo con html.vx-tab): vertical, a la derecha.
-   Mismo orden que la barra derecha de la PC: Gráfico | Seguimiento, Noticias, Alertas, Radar, Screener, Bots, Lens, IA, Desarrollador |
+   Mismo orden que la barra derecha de la PC: Gráfico | Seguimiento, Noticias, Alertas, Radar, Screener, Bots, Lens, IA |
    Cuenta, Tema, Ajustes. La sección abierta se marca con una burbuja de cristal que se desliza hasta ella.
    Tocar otra vez la sección abierta regresa al gráfico (como en la PC). */
 (function () {
@@ -64,7 +64,6 @@
     {v: 'botLabView', t: 'Bots', prem: 1, ic: () => svgOf('.right-rail [data-side="botLabView"]')},
     {v: 'lensView', t: 'Lens', prem: 1, ic: () => svgOf('.right-rail [data-side="lensView"]')},
     {v: 'aiView', t: 'IA', prem: 1, ic: () => svgOf('.right-rail [data-side="aiView"]')},
-    {v: 'devView', t: 'Dev', dev: true, ic: () => svgOf('#rrDev')},
     {a: 'acct', t: 'Cuenta', ic: () => { const r = $('#rrAccount'); return r ? r.innerHTML : ''; }},
     {a: 'theme', t: 'Tema', ic: () => svgOf('#rrTheme')},
     {v: 'settingsView', t: 'Ajustes', ic: () => svgOf('.right-rail [data-side="settingsView"]')}
@@ -76,7 +75,7 @@
     const nav = $('.bottom-nav'); if (!nav || $('#tabDock')) return;
     dock = document.createElement('nav'); dock.id = 'tabDock'; dock.setAttribute('aria-label', 'Secciones');
     dock.innerHTML = '<i class="td-bub" aria-hidden="true"></i>' + ITEMS.map(it => it === 'sep' ? '<span class="td-sep" aria-hidden="true"></span>'
-      : `<button type="button" class="td-btn${it.dev ? ' td-dev' : ''}${it.a === 'acct' ? ' td-end' : ''}"${it.prem ? ' data-prem' : ''} ${it.v ? `data-v="${it.v}"` : `data-a="${it.a}"`} aria-label="${it.t}"><span class="td-ic">${it.ic()}</span></button>`).join('');
+      : `<button type="button" class="td-btn${it.a === 'acct' ? ' td-end' : ''}"${it.prem ? ' data-prem' : ''} ${it.v ? `data-v="${it.v}"` : `data-a="${it.a}"`} aria-label="${it.t}"><span class="td-ic">${it.ic()}</span></button>`).join('');
     nav.after(dock); bub = dock.querySelector('.td-bub');
     dock.addEventListener('click', e => {
       const b = e.target.closest('.td-btn'); if (!b) return;
@@ -86,17 +85,15 @@
       const v = b.dataset.v, now = window.CCT_view ? CCT_view() : cur;
       if (window.CCT_switchView) CCT_switchView(v !== 'chartView' && (now === v || SUB[now] === v) ? 'chartView' : v);
     });
-    syncDev(); syncIcons(); mark(window.CCT_view ? CCT_view() : 'chartView', true);
-    const dev = $('#rrDev'); if (dev) new MutationObserver(() => { syncDev(); mark(cur, true); }).observe(dev, {attributes: true, attributeFilter: ['hidden']});
+    syncIcons(); mark(window.CCT_view ? CCT_view() : 'chartView', true);
     const ac = $('#rrAccount'); if (ac) new MutationObserver(syncIcons).observe(ac, {childList: true, subtree: true});
     const th = $('#rrTheme'); if (th) new MutationObserver(syncIcons).observe(th, {childList: true, subtree: true, attributes: true});
     addEventListener('resize', () => mark(cur, true));
-    /* Sin sesión iniciada no salen las secciones premium (Screener, Bots, Lens, IA) ni la de desarrollador; con sesión salen,
+    /* Sin sesión iniciada no salen las secciones premium (Screener, Bots, Lens, IA); con sesión salen,
        y si tu plan no las incluye llevan el fondo de galaxia y al tocarlas se abren los planes (como en la PC y el celular) */
-    let lastIn = null; const syncIn = () => { const on = document.body.classList.contains('signed-in'); if (on === lastIn) return; lastIn = on; dock.querySelectorAll('[data-prem]').forEach(b => { b.hidden = !on; }); syncDev(); mark(cur, true); };
+    let lastIn = null; const syncIn = () => { const on = document.body.classList.contains('signed-in'); if (on === lastIn) return; lastIn = on; dock.querySelectorAll('[data-prem]').forEach(b => { b.hidden = !on; }); mark(cur, true); };
     new MutationObserver(syncIn).observe(document.body, {attributes: true, attributeFilter: ['class']}); syncIn();
   }
-  function syncDev() { const d = $('#rrDev'), b = dock && dock.querySelector('.td-dev'); if (b) b.hidden = !d || d.hidden || !(window.CCTPlans && CCTPlans.dev); }
   function syncIcons() {
     if (!dock) return;
     const a = dock.querySelector('[data-a="acct"] .td-ic'), r = $('#rrAccount'); if (a && r && a.innerHTML !== r.innerHTML) a.innerHTML = r.innerHTML;
@@ -105,7 +102,7 @@
   }
   /* La burbuja va a la sección abierta: se coloca en su lugar final y solo se anima `transform` desde donde estaba (si iba a medias, sigue desde ahí). */
   function mark(view, instant) {
-    if (!dock) return; cur = view; const key = SUB[view] || view, btns = [...dock.querySelectorAll('.td-btn')], act = btns.find(b => b.dataset.v === key && b.getClientRects().length) || null, y = act && act.offsetTop;
+    if (!dock) return; cur = view; const key = SUB[view] || view, btns = [...dock.querySelectorAll('.td-btn')], act = btns.find(b => (key === 'devView' ? b.dataset.a === 'acct' : b.dataset.v === key) && b.getClientRects().length) || null, y = act && act.offsetTop;
     const anim = !instant && act && bub.style.opacity === '1' && typeof bub.animate === 'function' && !reduce(), y0 = anim ? new DOMMatrix(getComputedStyle(bub).transform).m42 : 0;
     btns.forEach(b => { b.classList.toggle('on', b === act); if (b === act) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (!act) { bub.style.opacity = '0'; return; }

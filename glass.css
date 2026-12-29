@@ -2309,22 +2309,24 @@ button.prof-card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--li
 .prof-t small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prof-tag:empty{display:none}
 @media(min-width:1024px){.fb-mode-row{display:none!important}} /* la cápsula solo existe en el celular */
-/* Desarrollador: icono en la barra derecha (debajo de IA), solo PC y solo para el creador; mismo efecto galaxia con borde arcoíris */
-.right-rail .rr-dev{position:relative;isolation:isolate;border:1.5px solid transparent!important;color:#fff!important;
-  background:radial-gradient(1px 1px at 22% 30%,#fff,transparent 70%) padding-box,radial-gradient(1px 1px at 70% 68%,rgba(214,204,255,.9),transparent 70%) padding-box,radial-gradient(1.2px 1.2px at 40% 78%,#fff,transparent 70%) padding-box,radial-gradient(80% 90% at 20% 0%,rgba(124,77,255,.45),transparent 65%) padding-box,linear-gradient(135deg,#0b0a1d,#14102e) padding-box,
-  conic-gradient(from var(--vg-a,0deg),#ff5f6d,#ffc371,#47e891,#40c4ff,#7c4dff,#ff5fd2,#ff5f6d) border-box!important;animation:vgSpin 6s linear infinite;box-shadow:0 0 12px rgba(124,77,255,.35)}
-.right-rail .rr-dev svg{stroke:#e4dbff!important;fill:none}
-.right-rail .rr-dev:hover,.right-rail .rr-dev.active{box-shadow:0 0 18px rgba(124,77,255,.6)}
-.right-rail .rr-dev[hidden]{display:none!important}
+/* Desarrollador: botón en el menú de la cuenta, debajo de «Tu plan»; solo el creador (app.js · devRow). Galaxia con borde arcoíris, siempre oscuro */
+.acct-menu .am-dev{position:relative;display:flex;align-items:center;gap:11px;width:100%;margin:6px 0;padding:10px 11px;border:1.5px solid transparent;border-radius:14px;color:#f1edff;font:inherit;text-align:left;cursor:pointer;
+  background:radial-gradient(1px 1px at 58% 24%,#fff,transparent 70%) padding-box,radial-gradient(1px 1px at 72% 70%,rgba(214,204,255,.9),transparent 70%) padding-box,radial-gradient(1.2px 1.2px at 86% 32%,#fff,transparent 70%) padding-box,radial-gradient(1px 1px at 93% 78%,rgba(196,212,255,.8),transparent 70%) padding-box,radial-gradient(70% 130% at 8% 0%,rgba(124,77,255,.42),transparent 68%) padding-box,linear-gradient(135deg,#0b0a1d,#14102e) padding-box,
+  conic-gradient(from var(--vg-a,0deg),#ff5f6d,#ffc371,#47e891,#40c4ff,#7c4dff,#ff5fd2,#ff5f6d) border-box;animation:vgSpin 6s linear infinite;box-shadow:0 0 14px rgba(124,77,255,.28);transition:box-shadow .2s,transform .15s}
+.acct-menu .am-dev:hover{box-shadow:0 0 20px rgba(124,77,255,.55)}.acct-menu .am-dev:active{transform:scale(.985)}
+.acct-menu .am-dev:focus-visible{outline:2px solid #a98bff;outline-offset:2px}
+.acct-menu .am-dev-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.08);color:#e4dbff}
+.acct-menu .am-dev-t{flex:1;min-width:0}.acct-menu .am-dev-t b{display:block;font-size:13.5px;font-weight:700;color:#fff}.acct-menu .am-dev-t small{display:block;margin-top:1px;font-size:11.5px;color:rgba(228,219,255,.74)}
+.acct-menu .am-dev>svg{flex:none;opacity:.7;transition:transform .2s}.acct-menu .am-dev:hover>svg{transform:translateX(2px)}
 #devView #devZone .sg{margin-top:4px}
-@media (prefers-reduced-motion:reduce){.right-rail .rr-dev{animation:none}}
+@media (prefers-reduced-motion:reduce){.acct-menu .am-dev{animation:none}}
 
 /* ───────── Modo ligero (Configuración → Personalización → Rendimiento) ─────────
    Para equipos o celulares lentos: sin animaciones decorativas que se repiten sin fin (brillos, estrellas que pasan, latidos),
    sin el efecto de cristal (vx-theme.js lo cambia por fondos casi opacos) y con transiciones más cortas. Lo funcional se queda igual. */
 html.vx-lite :is(.gx-lock,.gx-lock::before,.gx-lock::after,#liqBtn::before,#liqBtn::after,.brand-icon,.nw-new,.live-dot.on,.st-econ,.st-econ .ec-dot,.ec-live,.ec-wait,
   #watchRows .watch-row.tagged::before,.px-peek-in,.nph-ant,.nph-eyes,.aiv-pixel::before,.aivp-glow,.aivp-bot,.aivp-sp,.pxc-prev,.prem-btn::before,.tr-ring::after,
-  #setVigia::before,.dev-glow::before,#setVigia .sg-t b,#setBrain .sg-t b,.pl-badge,.pl-tx,.pv-seg button,.ll-ring2,.ll-halo,.ll-core circle,.bd-dot,.bl-dot,.ib-cats [data-ibcat]){animation:none!important}
+  #setVigia::before,.dev-glow::before,#setVigia .sg-t b,#setBrain .sg-t b,.pl-badge,.pl-tx,.acct-menu .am-dev,.pv-seg button,.ll-ring2,.ll-halo,.ll-core circle,.bd-dot,.bl-dot,.ib-cats [data-ibcat]){animation:none!important}
 html.vx-lite *,html.vx-lite *::before,html.vx-lite *::after{transition-duration:.12s!important}
 html.vx-lite :is(.pop-menu,.pbar-pop,.cfg-overlay,.sheet,.acct-menu){box-shadow:0 6px 18px rgba(0,0,0,.35)!important}
 :root.vx-lite:not(.vx-min):not(.vx-space){--glass:rgba(11,15,24,.95);--glass-2:rgba(22,29,44,.95);--blur:none;--blur-s:none}
