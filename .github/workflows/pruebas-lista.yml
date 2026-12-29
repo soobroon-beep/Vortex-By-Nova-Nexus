@@ -1,0 +1,28 @@
+name: Lista completa y Firefox
+# Todos los recorridos en Chrome y los que no dependen de Chrome en Firefox. Datos simulados: no publica, no usa secretos y no toca exchanges, avisos ni cuentas.
+on:
+  workflow_dispatch:
+  push: {branches: ['estabilizacion/**'], paths: ['.github/workflows/pruebas-lista.yml']}
+permissions: {contents: read}
+concurrency: {group: 'pruebas-lista-${{ github.ref }}', cancel-in-progress: true}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {parte: [1, 2, 3, 4]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - run: CHROMIUM=$(which google-chrome) PARTE=${{ matrix.parte }}/4 node tests/e2e/correr.js completas
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {parte: [1, 2]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps firefox
+      - run: NAVEGADOR=firefox PARTE=${{ matrix.parte }}/2 node tests/e2e/correr.js motores
