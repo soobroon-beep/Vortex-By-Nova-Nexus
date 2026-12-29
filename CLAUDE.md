@@ -27,10 +27,38 @@ Terminal de trading (PWA). JavaScript puro, sin compilación. Es el proyecto má
 - Pruebas: `node --test tests/*.test.js`. Deben pasar antes de subir.
 - `changelog.js`: solo hitos grandes, con textos profesionales.
 
-## Regla permanente (pedida por él, 29 dic 2026)
-Toda modificación conserva la estabilidad, identidad visual, rendimiento y funciones de la última versión estable aprobada (hoy la 3.55.0, commit `f4c612d`), que siempre debe poder recuperarse. Nunca se sacrifica la estabilidad por ir rápido. En cada función nueva:
-1. Identificar qué componentes toca. 2. Dejar un punto de restauración (`restauracion/<fecha>-…`). 3. Trabajar en una rama aparte (`funcion/<nombre>`). 4. Implementar. 5. Correr las pruebas automáticas que tocan. 6. Correr las de regresión (`tests/e2e/correr.js completas`). 7. Revisar celular, tablet y PC. 8. Revisar animaciones y fluidez. 9. Comprobar que no gasta más recursos sin razón. 10. Revisar la seguridad defensiva. 11. Comprobar que alertas y trades siguen bien. 12. Actualizar documentación y `CHANGELOG.md`. 13. Comprobar que no se perdió ninguna función. 14. Presentar evidencias. 15. Pedir su aprobación antes de publicar en la oficial.
-Si algo existente se rompe, se corrige antes de dar por terminada la tarea.
+## REGLA MAESTRA (texto de él, 29 dic 2026)
+Manda sobre cualquier otra regla de este archivo y aplica a cualquier IA o persona que edite VORTEX. Su texto no se cambia, resume ni quita sin que él lo pida.
+
+> **REGLA PERMANENTE DE DESARROLLO DE VORTEX**
+>
+> Toda modificación futura debe preservar la estabilidad, identidad visual, rendimiento y funcionamiento de la última versión estable aprobada.
+>
+> Antes de implementar cualquier nueva funcionalidad:
+>
+> 1. Identifica qué componentes podrían verse afectados.
+> 2. Conserva un punto de restauración.
+> 3. Trabaja en una rama independiente.
+> 4. Implementa la modificación.
+> 5. Ejecuta las pruebas automatizadas correspondientes.
+> 6. Ejecuta las pruebas de regresión.
+> 7. Comprueba la compatibilidad móvil, tablet y escritorio.
+> 8. Verifica las animaciones y la fluidez.
+> 9. Comprueba que no aumente injustificadamente el consumo de recursos.
+> 10. Verifica los controles defensivos de seguridad.
+> 11. Comprueba que las alertas y los trades sigan funcionando.
+> 12. Actualiza la documentación y el historial de cambios.
+> 13. Comprueba que no se hayan perdido funcionalidades.
+> 14. Presenta evidencias de los resultados.
+> 15. Solicita aprobación antes de publicar en producción.
+>
+> Si una nueva funcionalidad rompe una característica existente, corrige la regresión antes de considerar terminada la tarea.
+>
+> Nunca sacrifiques la estabilidad de VORTEX por incorporar una nueva característica rápidamente.
+>
+> La última versión estable aprobada debe permanecer siempre disponible y ser recuperable.
+
+Cómo se cumple aquí: versión estable aprobada, hoy la 3.55.0 (commit `f4c612d`). Punto de restauración (2): rama `restauracion/<fecha>-…`. Rama aparte (3): `funcion/<nombre>`. Regresión (6): `tests/e2e/correr.js completas`. Historial (12): `CHANGELOG.md`. Producción (15): `main`.
 
 ## Diseño
 - Liquid glass oscuro, translúcido, plano y minimalista en TODO menú o ventana; sin reflejos fuertes. Iconos de `icons.js`, nunca emojis (excepción pedida por él: la herramienta de dibujo «Emoji» y los emojis de las listas, que son contenido del usuario).
