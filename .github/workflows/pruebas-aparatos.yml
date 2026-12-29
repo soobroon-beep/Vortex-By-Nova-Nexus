@@ -57,9 +57,9 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps webkit
       - run: NAVEGADOR=webkit PARTE=${{ matrix.parte }}/2 node tests/e2e/correr.js motores
   iphone:
-    runs-on: macos-latest
+    runs-on: ${{ matrix.so }}
     timeout-minutes: 45
-    strategy: {fail-fast: false, matrix: {aparato: [iPhone, iPad]}}
+    strategy: {fail-fast: false, matrix: {so: [macos-15, macos-latest], aparato: [iPhone, iPad]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,4 +74,4 @@ jobs:
         if: always()
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'ios-${{ matrix.aparato }}', path: fotos, retention-days: 14}
+        with: {name: 'ios-${{ matrix.so }}-${{ matrix.aparato }}', path: fotos, retention-days: 14}

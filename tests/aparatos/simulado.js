@@ -11,6 +11,6 @@
   const X = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u, ...a) { return X.call(this, m, out(String(u)) ? '/__nada' : u, ...a); }; navigator.sendBeacon = () => true;
   window.WebSocket = class extends EventTarget { constructor(u) { super(); this.url = u; this.readyState = 0; } send() {} close() { this.readyState = 3; } };
   Object.assign(window.WebSocket, {CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3});
-  window.__toques = []; for (const k of ['pointerdown', 'click']) addEventListener(k, e => { __toques.push([k, Math.round(e.clientX), Math.round(e.clientY), (e.target.closest && (e.target.closest('button,input,a') || e.target).outerHTML || '').slice(0, 70)]); if (__toques.length > 30) __toques.shift(); }, true);
+  window.__toques = []; for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'contextmenu', 'click']) addEventListener(k, e => { __toques.push([k, Math.round(e.clientX), Math.round(e.clientY), (e.target.closest && (e.target.closest('button,input,a') || e.target).outerHTML || '').slice(0, 70), Math.round(performance.now())]); if (__toques.length > 30) __toques.shift(); }, true);
   window.__huella = () => { const c = document.querySelector('#priceCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0, n = 0; for (let i = 0; i < d.length; i += 332) { h = (h * 31 + d[i]) | 0; if (d[i + 3 - i % 4]) n++; } return {h, n}; };
 })();

@@ -23,7 +23,7 @@ body.light :is(.dz-back,.pc-back,.rk-back,.sym-backdrop,.sheet-backdrop,.xc-ov,.
 
 /* 3 · Ventanas grandes: mismo color de cristal, ya mezclado con el fondo (sin recalcular el cristal en cada cuadro mientras se mueven) */
 :root:root:root body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-dlg,.xc-box,.cfg-dlg,.bl-box){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html:not(.vx-min):not(.vx-space) body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-dlg,.xc-box){background:linear-gradient(var(--glass-2),var(--glass-2)),var(--bg)!important}
+html:not(.vx-min):not(.vx-space) body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-dlg,.xc-box,.cfg-overlay:not(.cfg-live) .cfg-dlg){background:linear-gradient(var(--glass-2),var(--glass-2)),var(--bg)!important}
 :root.vx-space body :is(.sheet,.cfg-dlg,.pc-dlg,.rk-dlg,.dz-box,.xc-box,.sym-modal,.bl-box){background:linear-gradient(var(--s-pop),var(--s-pop)),var(--bg)!important}
 :root:root:root body main>.view{-webkit-backdrop-filter:none!important;backdrop-filter:none!important} /* los paneles van sobre el fondo liso: ahí el cristal no se nota y sí cuesta */
 
