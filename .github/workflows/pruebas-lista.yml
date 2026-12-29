@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push: {branches: ['estabilizacion/**'], paths: ['.github/workflows/pruebas-lista.yml']}
 permissions: {contents: read}
-concurrency: {group: 'pruebas-lista-${{ github.ref }}', cancel-in-progress: true}
+concurrency: {group: "pruebas-lista-${{ github.ref }}", cancel-in-progress: true}
 jobs:
   chrome:
     runs-on: ubuntu-latest

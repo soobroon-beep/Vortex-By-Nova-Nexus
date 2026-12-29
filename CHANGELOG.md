@@ -21,6 +21,7 @@ Versión de estabilización: no agrega funciones ni cambia el diseño, las estra
 - **Almacenamiento lleno**: la app avisa en vez de dejar de guardar en silencio.
 - **Pantallas angostas** (celulares de 320 px y paneles de PC): botones, pestañas y filtros completos, sin barras de desplazamiento sobre los botones.
 - **Ventanas legibles**: «Crear alerta» y Ajustes en Clásico, y cinco menús de Espacial claro, dejaban ver el gráfico a través del texto.
+- **Detalles**: la marca de la barra de tablet ya no queda sobre otro icono, y la sugerencia de Nexus Pixel sale siempre dentro de la pantalla.
 
 ### Interno
 - Pruebas automáticas en cada Pull Request, búsqueda de credenciales y revisión mensual de las acciones de GitHub.
