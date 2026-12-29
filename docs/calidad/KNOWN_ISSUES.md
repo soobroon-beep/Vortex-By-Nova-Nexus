@@ -17,7 +17,6 @@
 | P-13 | P3 | 14 recorridos antiguos buscan botones que ya no existen | Se conservan como referencia; `tests/e2e/correr.js` dice cuál los reemplaza |
 | P-14 | P3 | Unas 75 variables sin usar y una clave repetida en `pine.js` | Sin efecto; limpiarlas no aporta estabilidad |
 | P-15 | P3 | 144 archivos en la primera visita | Agruparlos sería un cambio de arquitectura |
-| P-17 | P1 | Un cambio en el servidor de pagos subido a `dev` se publica en el servidor de pagos **real** (`deploy-pay-worker.yml` corre en las dos ramas) | Conviene que solo corra en `main`: requiere autorización. Mientras tanto, `dev` lleva el servidor de pagos de `main` |
 | P-18 | P2 | Binance, Gate y HTX no reciben el stop dentro de la orden: se pone justo después de entrar. Si el objetivo se cumple solo, el stop suelto queda en «Órdenes» y conviene cancelarlo | Así funcionan esos exchanges. Al cerrar toda la posición desde VORTEX sí se quitan |
 | P-19 | P3 | En MEXC, una entrada que espera un precio dura 7 días como máximo y no lleva stop (la app avisa antes) | Límite del exchange |
 | P-20 | P3 | El tope de tamaño escrito en las reglas de Firestore cuenta campos, no bytes | El límite propio de Firestore (1 MB por documento) lo cubre |

@@ -197,3 +197,7 @@ test('plan anual: se cobra una vez al año por 10 meses (2 gratis), en pesos y e
   await wk.fetch(post('/pay/checkout', {token: tok, plan: 'plus'}), env, {}, fn);
   const cm = st.calls.filter(c => c[1] === '/checkout/sessions').pop()[2]; assert.ok(!cm['line_items[0][price_data][recurring][interval]'] || cm['line_items[0][price_data][recurring][interval]'] === 'month');
 });
+test('el servidor de cobros solo se publica desde la rama oficial', () => {
+  const y = require('fs').readFileSync(require('path').join(__dirname, '..', '.github', 'workflows', 'deploy-pay-worker.yml'), 'utf8');
+  assert.match(y, /branches: \[main\]/); assert.match(y, /if: github\.ref == 'refs\/heads\/main'/);
+});
