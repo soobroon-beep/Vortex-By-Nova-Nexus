@@ -346,3 +346,5 @@ html.vx-restoring *,html.vx-restoring *::before,html.vx-restoring *::after{trans
 @media(min-width:1024px){html{overflow-x:clip}}
 /* Espacial en paneles angostos: «Tendencia» completa */
 :root.vx-space .pop-tabs{gap:4px}:root.vx-space .pop-tabs button{flex:1 0 auto;padding-inline:8px!important}
+/* Barras de secciones: dejar el dedo encima no selecciona el texto del botón (Safari de iPhone) */
+.bottom-nav,#tabDock,.right-rail{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
