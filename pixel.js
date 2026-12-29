@@ -156,7 +156,7 @@
     for (const a of acts.filter(a => a.do === 'draw').slice(0, 8)) { const r = BR.toDrawings(a, all, snap && snap.st), grp = 'draw:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); if (!r.drawings.length) { errs.push(r.err); continue; } for (const d of r.drawings) { d.grp = grp; await drawAnimated(d); } }
     if (errs.length && !acts.some(a => a.do !== 'draw')) texts.push(acts.filter(a => a.do === 'draw').length === errs.length ? `No pude dibujar eso (${errs[0]}). Dime los precios o en qué velas y lo intento otra vez.` : '');
     for (const a of acts.filter(a => a.do !== 'draw').slice(0, 5)) { const r = D.build(a.do, cs, a.price, {sr: C.sr}), grp = a.do + ':' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); texts.push(r.text); for (const d of r.drawings) { d.grp = grp; const sup = /^Soporte/.test(d.label || ''), res = /^Resistencia/.test(d.label || '');
-        if (sup && C.colSup) d.col = C.colSup; if (res && C.colRes) d.col = C.colRes;
+        if (sup && C.colSup) d.col = C.colSup; if (res && C.colRes) d.col = C.colRes; { const ca = sup ? C.opSup : res ? C.opRes : 100; if (ca < 100) d.o = {...(d.o || {}), ca}; }
         if (a.col) d.col = a.col; if (sup && a.colSup) d.col = a.colSup; if (res && a.colRes) d.col = a.colRes; // el color que pediste al dibujar
         await drawAnimated(d); }
       if (a.do === 'sr' && (a.col || a.colSup || a.colRes)) setCfgSafe(Object.assign({}, (a.colSup || a.col) ? {colSup: a.colSup || a.col} : {}, (a.colRes || a.col) ? {colRes: a.colRes || a.col} : {})); }

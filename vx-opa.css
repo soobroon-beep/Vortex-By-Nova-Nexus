@@ -1,44 +1,48 @@
-/* VORTEX · Control de opacidad (vx-opa.js): cola de cometa sobre un cielo de estrellas, porcentaje a la vista y lente al arrastrar */
-.vxo{--k:18px;--ink:#fff;--sky:rgba(255,255,255,.055);--st:rgba(255,255,255,.8);--col:color-mix(in srgb,var(--c) calc(var(--a)*100%),transparent);display:inline-flex;align-items:center;gap:8px;flex:0 1 168px;min-width:128px;color:var(--text)}
-body.light .vxo,body.light .vxo-lens{--ink:#1b2437;--sky:rgba(20,40,80,.07);--st:rgba(27,36,55,.62)}
+/* VORTEX · Opacidad (vx-opa.js): la regla que sale en las paletas, el cuadrito de la fila y el botón de porcentaje */
+@property --vp{syntax:'<number>';inherits:true;initial-value:1}
+@property --va{syntax:'<number>';inherits:true;initial-value:1}
+@property --vr{syntax:'<length>';inherits:true;initial-value:8px}
+.vxo{--cc:var(--c);--ink:#fff;--vr:8px;display:flex;width:100%;align-items:center;box-sizing:border-box;height:34px;padding:0 3px 0 12px;border-radius:10px;border:1px solid var(--ui-line,rgba(255,255,255,.12));background:var(--ui-glass,rgba(255,255,255,.06));color:var(--text);transition:border-color .2s,--vp .26s cubic-bezier(.22,1,.36,1),--va .26s,--vr .3s cubic-bezier(.22,1,.36,1)}
+body.light .vxo{--ink:#1b2437}
+body:not(.light) .vxo[data-tono=lo]{--cc:color-mix(in srgb,var(--c) 45%,#c9d3e4)}body.light .vxo[data-tono=hi]{--cc:color-mix(in srgb,var(--c) 45%,#3c4860)}
+.vxo.drag{--vr:11px;border-color:color-mix(in srgb,var(--ink) 30%,transparent);transition:border-color .2s,--vr .3s cubic-bezier(.22,1,.36,1)}
 .vxo i{font-style:normal}
-.vxo-t{position:relative;flex:1;min-width:0;height:24px;border-radius:12px;
-  background:radial-gradient(circle,var(--st) .8px,transparent 1.3px) 5px 4px/31px 24px,radial-gradient(circle,var(--st) .55px,transparent 1px) 17px 13px/23px 19px,radial-gradient(circle,var(--st) .45px,transparent .9px) 2px 9px/17px 27px,var(--sky);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 11%,transparent)}
-.vxo-f{position:absolute;left:0;top:0;bottom:0;width:calc(var(--k)/2 + 3px + var(--p)*(100% - var(--k) - 6px) + 12px);max-width:100%;border-radius:12px;background:linear-gradient(90deg,transparent,var(--col) 88%);pointer-events:none}
-.vxo-k{position:absolute;top:3px;left:calc(3px + var(--p)*(100% - var(--k) - 6px));width:var(--k);height:var(--k);border-radius:50%;box-shadow:0 0 0 1.6px var(--ink),0 2px 9px rgba(0,0,0,.45);background:var(--col);pointer-events:none;transition:scale .28s cubic-bezier(.3,1.5,.5,1)}
-/* el anillo del planeta: solo se ve la mitad de adelante, como si pasara por detrás */
-.vxo-k::after{content:'';position:absolute;left:-6px;right:-6px;top:5px;height:8px;border-radius:50%;border:1.6px solid var(--ink);rotate:-20deg;clip-path:polygon(-10% 52%,110% 52%,110% 120%,-10% 120%)}
-.vxo-k::before{content:'';position:absolute;left:-6px;right:-6px;top:5px;height:8px;border-radius:50%;border:1.6px solid var(--ink);rotate:-20deg;opacity:.9;clip-path:polygon(-10% -20%,19% -20%,19% 120%,81% 120%,81% -20%,110% -20%,110% 52%,-10% 52%)}
-.vxo-m{position:absolute;top:7px;bottom:7px;left:calc(3px + var(--k)/2 + var(--m)*(100% - var(--k) - 6px));width:1.5px;border-radius:1px;background:var(--ink);opacity:.4;pointer-events:none}
-.vxo .vxo-t input[type=range]{position:absolute;inset:-7px 0;width:100%;height:38px;margin:0;padding:0;opacity:0;cursor:grab;touch-action:pan-y}
-.vxo.drag .vxo-t input[type=range]{cursor:grabbing}.vxo.drag .vxo-k{scale:1.14}
-.vxo-t:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
-.vxo .vxo-n{display:inline-flex;align-items:center;gap:2px;flex:none;height:26px;padding:0 6px;border-radius:9px;cursor:text;transition:background .18s,box-shadow .18s}
-:is(#_,body) :is(#_,.vxo) .vxo-n input[type=text]{width:3.4ch;height:100%;min-width:0;max-width:none;min-height:0;padding:0!important;margin:0;border:0!important;outline:0!important;border-radius:0;background:none!important;box-shadow:none!important;color:var(--text);font:inherit;font-size:13px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
-.vxo .vxo-n em{font-style:normal;font-size:11px;color:var(--muted)}
-.vxo .vxo-n:focus-within{background:color-mix(in srgb,var(--text) 9%,transparent);box-shadow:0 0 0 1.5px var(--accent)}
-@media(hover:hover){.vxo .vxo-n:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}.vxo-t:hover .vxo-k{scale:1.07}}
+.vxo-t{position:relative;flex:1;min-width:0;height:100%}
+/* marcas de 2 px cada 4: la capa de afuera las corta y la de adentro les da altura (franja pareja y más altas junto al cursor) */
+.vxo-r{position:absolute;inset:0;-webkit-mask:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4px);mask:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4px);pointer-events:none}
+.vxo-r>i{--x:calc(var(--vp)*100%);--hi:color-mix(in srgb,var(--cc) calc((.42 + .58*var(--va))*100%),transparent);--lo:color-mix(in srgb,var(--cc) 36%,transparent);position:absolute;inset:0;background:linear-gradient(90deg,var(--lo),var(--hi) var(--x),color-mix(in srgb,var(--ink) 17%,transparent) var(--x));
+  -webkit-mask:linear-gradient(#000,#000) 50% 50%/100% 8px no-repeat,radial-gradient(ellipse 20px var(--vr) at var(--x) 50%,#000 96%,transparent);mask:linear-gradient(#000,#000) 50% 50%/100% 8px no-repeat,radial-gradient(ellipse 20px var(--vr) at var(--x) 50%,#000 96%,transparent)}
+.vxo[data-inv] .vxo-r>i{--lo:var(--cc)}
+.vxo-k{position:absolute;top:50%;left:calc(var(--vp)*100%);width:3px;height:20px;margin:-10px 0 0 -1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--vbg,rgba(10,14,23,.6));pointer-events:none;transition:scale .3s cubic-bezier(.22,1,.36,1)}
+body.light .vxo-k{--vbg:rgba(243,245,249,.7)}
+.vxo.drag .vxo-k{scale:1 1.2}
+.vxo-m{position:absolute;bottom:3px;left:calc(var(--m)*100%);width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:var(--ink);opacity:.5;pointer-events:none}
+.vxo .vxo-t input[type=range]{position:absolute;top:-4px;left:-9px;width:calc(100% + 18px);height:calc(100% + 8px);margin:0;padding:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.vxo .vxo-n{display:inline-flex;align-items:baseline;justify-content:flex-end;flex:none;margin-left:8px;padding:5px 7px 5px 3px;border-radius:7px;line-height:1;cursor:text}
+:is(#_,body) :is(#_,.vxo) .vxo-n input[type=text]{width:3.3ch;height:auto;min-width:0;max-width:none;min-height:0;padding:0!important;margin:0;border:0!important;outline:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--text)!important;font:inherit;font-size:13px;font-weight:600;line-height:1.2;text-align:right;font-variant-numeric:tabular-nums}
+.vxo .vxo-n em{font-style:normal;font-size:11.5px;font-weight:500;color:var(--muted);margin-left:2px}
+.vxo:has(.vxo-n input:focus),.vxo:has(input[type=range]:focus-visible){border-color:var(--accent)}
+@media(hover:hover){.vxo:hover{border-color:var(--ui-line-h,rgba(255,255,255,.22))}}
 /* (#_ no existe: solo le da más peso a la regla que a los campos de texto de cada ventana, que usan !important) */
-/* En las ventanas de ajustes: color y opacidad juntos a la derecha, en la misma columna en todas las filas */
-.cfg-row:not(.inline):not(.sty) .cfg-cell:not(.cfg-bool):has(.vxo){justify-content:flex-start}.cfg-cell:has(.vxo)>.cfg-lab{margin-right:auto}
-.cfg-cell .vxo,.cfg-ctls .vxo{flex:0 0 168px}.cfg-ctls:has(.vxo){margin-left:auto}
-/* En los ajustes de los dibujos y de Atlas ocupa todo el ancho */
-#selPop .vxo{display:flex;width:100%;margin:4px 0 8px}.ac-f .vxo{display:flex;width:100%;height:32px}
-@media(pointer:coarse){.vxo{--k:22px}.vxo-t{height:28px;border-radius:14px}.vxo-f{border-radius:14px}.vxo-k::after,.vxo-k::before{top:7px}.vxo .vxo-n{height:34px}:is(#_,body) :is(#_,.vxo) .vxo-n input[type=text]{font-size:16px}.vxo .vxo-t input[type=range]{inset:-8px 0;height:44px}.cfg-cell .vxo,.cfg-ctls .vxo{flex-basis:178px}}
-
-/* ── Lente ── */
-.vxo-lens{--ink:#fff;--sky:rgba(255,255,255,.055);--st:rgba(255,255,255,.8);--col:color-mix(in srgb,var(--c) calc(var(--a)*100%),transparent);position:fixed;left:0;top:0;z-index:2147483000;width:104px;height:128px;pointer-events:none;will-change:transform}
-.vxo-lens>div{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:24px;border:1px solid color-mix(in srgb,var(--ink) 13%,transparent);color:var(--text);box-shadow:0 16px 40px rgba(0,0,0,.42);opacity:0;transform:translateY(10px) scale(.82);transform-origin:50% 100%;transition:opacity .16s,transform .32s cubic-bezier(.25,1.35,.45,1);
-  background:radial-gradient(circle,var(--st) .9px,transparent 1.4px) 9px 6px/37px 41px,radial-gradient(circle,var(--st) .6px,transparent 1.1px) 24px 25px/29px 33px,radial-gradient(circle,var(--st) .5px,transparent 1px) 3px 17px/21px 47px,rgba(9,12,20,.9)}
-body.light .vxo-lens>div{background-color:rgba(255,255,255,.95);box-shadow:0 16px 40px rgba(20,40,80,.24)}
-.vxo-lens.on>div{opacity:1;transform:none}
-.vxo-lens em{font-style:normal;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1}
-.vxo-o{position:relative;width:74px;height:74px}.vxo-o i{position:absolute;border-radius:50%}
-.vxo-pl{inset:15px;background:var(--col);box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--ink) 55%,transparent)}
-.vxo-arc{inset:0;background:conic-gradient(var(--c) calc(var(--q)*360deg),color-mix(in srgb,var(--ink) 18%,transparent) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4.4px),#000 calc(100% - 2px),transparent calc(100% - 1.4px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4.4px),#000 calc(100% - 2px),transparent calc(100% - 1.4px))}
-.vxo-sat{inset:0;transform:rotate(calc(var(--q)*360deg))}.vxo-sat b{position:absolute;left:50%;top:-1.8px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ink)}
-
-/* Minimal: plano, sin cápsula ni anillo · Espacial: el planeta brilla con su color */
-:root.vx-min .vxo-t{box-shadow:none;border-radius:5px}:root.vx-min .vxo-f{border-radius:5px}:root.vx-min .vxo-k::before,:root.vx-min .vxo-k::after{content:none}:root.vx-min .vxo-k{box-shadow:0 0 0 1.6px var(--ink)}:root.vx-min .vxo-lens>div{border:0;border-radius:14px}
-:root.vx-space .vxo-k{box-shadow:0 0 0 1.6px var(--ink),0 0 14px color-mix(in srgb,var(--c) 70%,transparent)}
-@media(prefers-reduced-motion:reduce){.vxo-k,.vxo-lens>div{transition:none}}
+/* ── Cuadrito de color en la fila ── */
+.vxs{display:inline-flex;align-items:center;gap:9px;flex:none}.vxs>em{font-style:normal;font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}.vxs>em:empty{display:none}
+.vxs-b{--ck:rgba(255,255,255,.2);position:relative;display:block;width:34px;height:24px;border-radius:8px;overflow:hidden;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);transition:box-shadow .18s,scale .18s}
+body.light .vxs-b{--ck:rgba(20,40,80,.2);box-shadow:inset 0 0 0 1px rgba(20,40,80,.16)}
+.vxs[data-t] .vxs-b{background:linear-gradient(90deg,var(--c) 50%,color-mix(in srgb,var(--c) calc(var(--va)*100%),transparent) 50%),repeating-conic-gradient(var(--ck) 0 25%,transparent 0 50%) 100% 0/8px 8px}
+:is(#_,body) .vxs-b input[type=color]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;opacity:0;cursor:pointer}/* (#_ no existe: solo le da más peso a la regla que a los estilos de cada ventana) */
+.vxs-b:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}.vxs-b:active{scale:.95}
+@media(hover:hover){.vxs-b:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.42)}body.light .vxs-b:hover{box-shadow:inset 0 0 0 1px rgba(20,40,80,.42)}}
+.ac-w .vxs-b{border-radius:50%;width:30px;height:30px}
+.cfg-ctls:has(.vxs){margin-left:auto}
+/* ── Botón de una opacidad suelta ── */
+.vxv{flex:none}.vxv button{height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--ui-line,rgba(255,255,255,.12));background:var(--ui-glass,rgba(255,255,255,.06));color:var(--text);font:inherit;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transition:border-color .18s}
+.vxv button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media(hover:hover){.vxv button:hover{border-color:var(--ui-line-h,rgba(255,255,255,.22))}}
+:root.vx-min .vxv button{border-color:transparent}
+/* ── Dentro de las paletas ── */
+.cp-op{margin-top:10px;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--text) 9%,transparent)}.cp-op>span:first-child{display:block;margin-bottom:7px;font-size:12px;font-weight:600;color:var(--muted)}
+.cp-solo .cp-op{margin:0;padding:0;border:0}.pp-op{margin:10px 0 8px}.pp-op .pp-lbl{margin-top:0}
+@media(pointer:coarse){.vxs-b{width:40px;height:28px;border-radius:9px}.ac-w .vxs-b{width:34px;height:34px}.vxv button{height:38px}.vxo{height:40px;border-radius:12px}:is(#_,body) :is(#_,.vxo) .vxo-n input[type=text]{font-size:16px}.vxo .vxo-n{margin-left:7px}.vxo-k{height:22px;margin-top:-11px}}
+/* Minimal: sin campo · Espacial: el cursor toma la luz del color */
+:root.vx-min .vxo{border-color:transparent;background:none;padding-left:4px}:root.vx-min .vxo:has(input:focus-visible){border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+:root.vx-space body:not(.light) .vxo-k{box-shadow:0 0 0 1.5px rgba(5,6,10,.5),0 0 10px color-mix(in srgb,var(--cc) 60%,transparent)}
+@media(prefers-reduced-motion:reduce){.vxo,.vxo.drag,.vxo-k{transition:none}}
