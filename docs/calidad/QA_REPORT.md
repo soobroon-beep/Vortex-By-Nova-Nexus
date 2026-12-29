@@ -1,4 +1,4 @@
-# Informe de pruebas · 3.55.0-rc.1
+# Informe de pruebas · 3.55.0
 
 28 dic 2026, ampliado esa misma noche con una segunda fase. Base: `ed82a988` (lo publicado). Rama: `estabilizacion/v3.55`. Todo con datos y servicios simulados: sin dinero real, sin avisos reales y sin tocar producción.
 

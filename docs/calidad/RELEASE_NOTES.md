@@ -1,6 +1,6 @@
-# Notas de la versión 3.55.0-rc.1
+# Notas de la versión 3.55.0
 
-**Estado: candidata. No está publicada en el sitio oficial.**
+**Estado: publicada en el sitio oficial el 29 dic 2026, con aprobación del dueño.**
 
 Es una versión de estabilidad: la app se ve y funciona igual, pero responde mejor cuando algo falla. Lo más importante está en operar con tu exchange, en las alertas y en las conexiones lentas (lista completa en [CHANGELOG.md](../../CHANGELOG.md)).
 

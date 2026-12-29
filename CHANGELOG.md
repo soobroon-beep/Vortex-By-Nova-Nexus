@@ -2,7 +2,7 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## 3.55.0-rc.1 · 28 dic 2026 · candidata, sin publicar
+## 3.55.0 · 29 dic 2026
 
 Versión de estabilización: no agrega funciones ni cambia el diseño, las estrategias ni los planes.
 

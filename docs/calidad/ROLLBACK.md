@@ -1,6 +1,6 @@
 # Cómo regresar a la versión anterior
 
-**Punto de restauración:** rama `restauracion/2026-12-28-oficial` = commit `ed82a988edd0ce909daea9989a8bd81be25562b6`, lo que estaba publicado antes de esta estabilización.
+**Punto de restauración:** rama `restauracion/2026-12-29-oficial` = commit `3d737e90c653942e96fe21577fc18b20d259f863`, lo que estaba publicado justo antes de la 3.55. (La rama `restauracion/2026-12-28-oficial` guarda el de un día antes.)
 
 ## 1. La app (lo más rápido, sin tocar el código)
 Cloudflare › Workers & Pages › `vortex-nexus` › Deployments › elegir la publicación anterior › **Rollback**. Tarda segundos.
