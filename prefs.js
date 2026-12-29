@@ -39,6 +39,16 @@
     const int = th && a >= 1000 ? i.replace(/\B(?=(\d{3})+(?!\d))/g, th) : i;
     return (n < 0 ? '-' : '') + (p.sym || '') + int + (f ? dc + f : '');
   }
+  /* Lo que alguien escribe en una caja → número. Entiende «97,500», «97,500.25», «97.500,25», «0,125», «$1 200»: la coma sola es de miles si
+     deja grupos de tres («97,500») y decimal si no («97,5»; también con separadores «1.234,56» elegidos en Ajustes). El punto solo siempre es decimal. */
+  function num(v, p) {
+    if (typeof v === 'number') return v; let s = String(v == null ? '' : v).replace(/[\s\u00a0\u202f'$%]|US(?=\$)/g, ''); if (!/^[-+]?[\d.,]*\d[\d.,]*$/.test(s)) return NaN;
+    const c = s.lastIndexOf(','), d = s.lastIndexOf('.'), many = ch => s.split(ch).length > 2;
+    if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (c >= 0) s = many(',') || ((p || api.now()).sep !== 'es' && /^[-+]?[1-9]\d{0,2},\d{3}$/.test(s)) ? s.replace(/,/g, '') : s.replace(',', '.');
+    else if (many('.')) s = s.replace(/\./g, '');
+    const n = parseFloat(s); return /[.,].*[.,]/.test(s) ? NaN : n;
+  }
   const cache = {};
   function parts(t, tz) { // año, mes, día, hora, minuto en la zona elegida
     if (!tz || tz === 'auto') { const d = new Date(t); return {y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), mi: d.getMinutes()}; }
@@ -61,6 +71,6 @@
     const dd = p.date === 'iso' ? `${q.y}-${p2(q.mo)}-${p2(q.d)}` : p.date === 'mdy' ? `${MES[q.mo - 1]} ${q.d}` : `${q.d} ${MES[q.mo - 1]}`;
     return `${dd} ${clock(q, p)}`;
   }
-  const api = {DEF, TZ, TONES, sanitize, formatPrice, parts, axisLabel, full, inQuiet};
+  const api = {DEF, TZ, TONES, sanitize, formatPrice, parts, axisLabel, full, inQuiet, num, now: () => DEF};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CCTPrefs = api;
 })(typeof self !== 'undefined' ? self : this);

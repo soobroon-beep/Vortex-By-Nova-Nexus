@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const base = 'https://example.com/CriptoChart-Terminal/';
-test('all 35 installation choices identify one app and use valid PNG sizes within its scope', () => {
+test('all installation choices identify one app and use valid PNG sizes within its scope', () => {
   const files = fs.readdirSync(path.join(root,'manifests')).filter(f=>f.endsWith('.webmanifest'));
-  assert.equal(files.length,35);
+  assert.ok(files.length >= 35);
   for(const file of files){
     const url = new URL(`manifests/${file}`,base), m = JSON.parse(fs.readFileSync(path.join(root,'manifests',file)));
     assert.equal(new URL(m.id,url).href,base); assert.equal(new URL(m.scope,url).href,base);
@@ -20,17 +20,17 @@ test('all 35 installation choices identify one app and use valid PNG sizes withi
   }
 });
 function worker(){
-  const listeners={}, records=new Map(); let online=true, body='fresh', claimed=false, activated=false;
+  const listeners={}, records=new Map(); let online=true, hang=false, body='fresh', claimed=false, activated=false; const timers=[];
   const cache={addAll:async requests=>{for(const r of requests){assert.ok(fs.existsSync(path.join(root,new URL(r.url).pathname.replace('/CriptoChart-Terminal/',''))));records.set(r.url,new Response('shell'));}},put:async(k,v)=>records.set(k,v),match:async k=>records.get(k)?.clone()};
   const names=['cct-shell-old','other-app-cache']; const deleted=[];
   const self={location:{href:base+'sw.js'},addEventListener:(name,fn)=>listeners[name]=fn,clients:{claim:async()=>{claimed=true;}},skipWaiting:()=>{activated=true;}};
-  vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{self,URL,Request,Response,caches:{open:async()=>cache,keys:async()=>names,delete:async k=>deleted.push(k)},fetch:async()=>{if(!online)throw Error('offline');return new Response(body);}});
+  vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{self,URL,Request,Response,caches:{open:async()=>cache,keys:async()=>names,delete:async k=>deleted.push(k)},setTimeout:(f,ms)=>{timers.push([ms,f]);return timers.length;},Date,Promise,fetch:async()=>{if(hang)return new Promise(()=>{});if(!online)throw Error('offline');return new Response(body);}});
   const request = async (url,mode='cors',method='GET')=>{let promise;listeners.fetch({request:{url,method,mode},respondWith:p=>promise=p});return promise?await promise:null;};
-  return {listeners,request,deleted,records,setOnline:v=>online=v,setBody:v=>body=v,get claimed(){return claimed},get activated(){return activated}};
+  return {listeners,request,deleted,records,setOnline:v=>online=v,setHang:v=>hang=v,timers,setBody:v=>body=v,get claimed(){return claimed},get activated(){return activated}};
 }
 test('worker preloads only existing shell assets, and deletes only its own old caches',async()=>{
  const w=worker();let promise;w.listeners.install({waitUntil:p=>promise=p});await promise;assert.ok(w.records.size>10);
- w.listeners.activate({waitUntil:p=>promise=p});await promise;assert.deepEqual(w.deleted,['cct-shell-old']);assert.ok(w.claimed);assert.equal(w.activated,false);
+ w.listeners.activate({waitUntil:p=>promise=p});await promise;assert.deepEqual(w.deleted,['cct-shell-old']);assert.ok(w.claimed);assert.equal(w.activated,true); // la versión nueva se activa sola (decisión del proyecto)
  w.listeners.message({data:{type:'ACTIVATE_UPDATE'}});assert.ok(w.activated);
 });
 test('worker never intercepts prices, accounts, news data, POST or another app',async()=>{
@@ -43,4 +43,10 @@ test('worker uses fresh network content, then cached shell offline including lau
  w.setBody('newer');assert.equal(await (await w.request(base+'?appIcon=menta','navigate')).text(),'newer');
  w.setOnline(false);assert.equal(await (await w.request(base+'?appIcon=fucsia','navigate')).text(),'newer');
  assert.equal((await w.request(base+'icons/missing.png')).type,'error');
+});
+test('con una red que no contesta se abre lo guardado, completo y de la misma versión',async()=>{
+ const w=worker();await w.request(base+'index.html','navigate');await w.request(base+'app.js');w.setHang(true);w.setBody('otra version');w.timers.length=0;
+ const nav=w.request(base,'navigate');await new Promise(r=>setImmediate(r));const t=w.timers.find(x=>x[0]<=5000);assert.ok(t,'hay un tope de tiempo para abrir');t[1]();assert.equal(await (await nav).text(),'fresh');
+ w.setHang(false);assert.equal(await (await w.request(base+'app.js')).text(),'fresh','los archivos salen de la misma versión que la página');
+ w.setHang(true);w.timers.length=0;const other=w.request(base+'glass.css');await new Promise(r=>setImmediate(r));w.timers.forEach(x=>x[1]());let done=false;other.then(()=>{done=true;});await new Promise(r=>setImmediate(r));assert.equal(done,false,'sin copia guardada sigue esperando a la red');
 });

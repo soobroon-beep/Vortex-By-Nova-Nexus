@@ -18,7 +18,7 @@
 
   const b64ToU8 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '='.repeat((4 - s.length % 4) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
   async function api(path, body) {
-    const r = await fetch(url() + path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {});
+    const r = await fetch(url() + path, Object.assign({signal: window.CCT_timed && window.CCT_timed(15000)}, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {}));
     let j = {}; try { j = await r.json(); } catch {}
     if (!r.ok) throw new Error(j.error || 'El servidor de avisos respondió ' + r.status);
     return j;

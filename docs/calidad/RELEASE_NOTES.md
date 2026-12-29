@@ -1,0 +1,16 @@
+# Notas de la versión 3.55.0-rc.1
+
+**Estado: candidata. No está publicada en el sitio oficial.**
+
+Es una versión de estabilidad: la app se ve y funciona igual, pero responde mejor cuando algo falla. Lo más importante está en operar con tu exchange, en las alertas y en las conexiones lentas (lista completa en [CHANGELOG.md](../../CHANGELOG.md)).
+
+## Para publicar
+1. Revisar y aprobar el Pull Request.
+2. Pasar la rama a `dev` y usar el sitio de pruebas en un celular real y una PC.
+3. Antes de operar con dinero real, hacer una orden mínima en cada exchange que se vaya a usar: esta parte se probó con un exchange **simulado**, nunca con dinero ni con cuentas reales.
+4. Pasar a `main`. Se publican la app y dos servidores (`vortex-push` y `vortex-pay`). No hay migración de datos: nadie pierde ajustes, alertas, dibujos ni historial.
+5. Seguir [ROLLBACK.md](ROLLBACK.md) si algo sale mal.
+
+## Compatibilidad
+- La app nueva funciona con los servidores anteriores y al revés, así que el orden de publicación no importa.
+- El servidor de avisos guarda dentro del mismo registro de cada aparato una bandeja de avisos por enviar; la versión anterior simplemente la ignora.

@@ -18,7 +18,7 @@
 .mm-row2{display:flex;gap:6px}
 .mm-seg{display:flex;gap:2px;padding:3px;border:1px solid var(--glass-line,var(--line));border-radius:12px;background:var(--glass,transparent);min-width:0}
 .mm-row2 .mm-seg:last-child{flex:1}
-.mm-seg button{flex:1;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:650;padding:5px 8px;border-radius:9px;white-space:nowrap;transition:background .2s,color .2s}
+.mm-seg button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:650;padding:5px 8px;border-radius:9px;white-space:nowrap;transition:background .2s,color .2s}
 .mm-seg button[aria-pressed=true]{background:var(--raised);color:var(--text)}
 .mm-seg button:disabled{opacity:.35;cursor:default}
 

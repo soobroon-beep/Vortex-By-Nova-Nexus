@@ -1,10 +1,11 @@
 'use strict';
 // Bump this version when changing cached application files. No API responses or account data are cached.
-const CACHE = 'cct-shell-v410';
+const CACHE = 'cct-shell-v414';
 const ROOT = new URL('./', self.location.href);
 const SHELL = ['index.html', 'vendor/firebase/firebase-app-compat.js', 'vendor/firebase/firebase-auth-compat.js', 'vendor/firebase/firebase-firestore-compat.js', 'splash.css', 'splash.js', 'tour-boot.js', 'style.css', 'glass.css', 'pwa.css', 'pwa-icons.js', 'pwa.js', 'icons.js',
   'star-cursor.js', 'data-src.js', 'replay.js', 'replay.css', 'sim-engine.js', 'sim.js', 'sim.css', 'sim-intro.js', 'app.js', 'colorpick.js', 'scr-core.js', 'scr-maker.js', 'screener.js', 'firebase-config.js', 'vault.js', 'security.js', 'prefs-sync.js', 'sync-core.js', 'tradfi.js', 'markets.js', 'wl-live.js', 'ex-logos.js', 'indicators.js', 'patterns.js', 'channels.js', 'discord-format.js', 'discord.js', 'vigia-panel.js', 'nova-nexus.js', 'catalog.js', 'free-ind.js', 'free-ind-oss.js', 'free-ind-lib.js', 'pine-convert.js', 'risk.js', 'draw-cfg.js', 'pine.js',
   'own-ai.js', 'ai-pick.js', 'pine-std.js', 'pine-editor.js', 'pine-editor.css', 'vendor/cm6.js', 'emoji-pick.js', 'trade-cast.js', 'vx-usage.js', 'brain-panel.js', 'pine-draw.js', 'pine-preview.js', 'dock.js', 'pine-settings.js', 'news.js', 'macro.js', 'plans.js', 'derivs.js', 'liq-live.js', 'smart-box.js', 'voz-limpia.js', 'book.js', 'trade-engine.js', 'exchange.js', 'trade-watch.js', 'ui-modern.css', 'vx-theme.js', 'vx-min.css', 'vx-space.css', 'vx-motion.css', 'vx-tablet.css', 'vx-fluid.css', 'tab-dock.js', 'vx-motion.js', 'pixel-cmd.js', 'connectors.js', 'calendar-ics.js', 'fonts/geist.woff2', 'fonts/space-grotesk.woff2', 'alert-eval.js', 'radar.js', 'trade.js', 'ai.js', 'llm.js', 'ai-trade.js', 'ai-chat.js', 'ai-ui.js', 'botlab-kinds.js', 'free-ind-com.js', 'orbita.js', 'atlas-core.js', 'atlas.js', 'atlas-cfg.js', 'atlas-radar.js', 'botlab-engine.js','botlab-compact.js','botlab-optimizer.js','botlab-paper.js', 'botlab-universe.js','botlab-risk.js', 'botlab-coach.js', 'botlab-exam.js', 'botlab-lab.js', 'botlab-data.js', 'botlab-live.js', 'botlab-pro.js', 'botlab-worker.js', 'botlab-pine.js', 'botlab-notify.js', 'botlab-look.js', 'icons/bots/robot.png', 'icons/bots/astronauta.png', 'icons/bots/alien.png', 'icons/bots/cohete.png', 'icons/bots/planeta.png', 'icons/bots/estrella.png', 'icons/bots/ovni.png', 'icons/bots/luna.png', 'icons/bots/cometa.png', 'icons/bots/pulpo.png', 'icons/bots/satelite.png', 'icons/bots/vortice.png', 'botlab-tradechart.js', 'claudio-core.js', 'claudio-candidates.js', 'claudio-ui.js', 'botlab-ui.js', 'fx.js', 'prefs.js', 'sessions.js', 'econbar.js', 'changelog.js', 'push.js', 'lens.js', 'market-map.js', 'lens.css', 'market-map.css', 'pixel-draw.js', 'pixel-brain.js', 'pixel-watch.js', 'pixel.js', 'pixel-model.js'];
+let slowUntil = 0; const wait = ms => new Promise((_, no) => setTimeout(() => no(new Error('lento')), ms));
 const ASSETS = new Set(SHELL.map(p => new URL(p, ROOT).href));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(p => new Request(new URL(p, ROOT), {cache:'reload'})))).then(() => self.skipWaiting())); // la versión nueva se activa sola
@@ -27,15 +28,14 @@ self.addEventListener('fetch', event => {
   if (!navigation && !ASSETS.has(clean.href) && !icon && !manifest && !oss) return;
   const key = navigation ? new URL('index.html', ROOT).href : clean.href;
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    try {
-      const response = await fetch(req, {cache: 'no-cache'}); // siempre se revalida: sin esto el navegador podía servir código viejo hasta 10 min
-      if (response.ok && response.type !== 'opaque' && !response.redirected) await cache.put(key, response.clone());
+    const cache = await caches.open(CACHE), saved = () => cache.match(key);
+    if (Date.now() < slowUntil) { const c = await saved(); if (c) return c; } // la página salió de lo guardado: sus archivos también, así nunca se mezclan dos versiones
+    const net = fetch(req, {cache: 'no-cache'}).then(async response => { // siempre se revalida: sin esto el navegador podía servir código viejo hasta 10 min
+      if (response.ok && response.type !== 'opaque' && !response.redirected) await cache.put(key, response.clone()).catch(() => {}); // sin espacio para guardar: se usa igual
       return response;
-    } catch {
-      const cached = await cache.match(key);
-      return cached || Response.error();
-    }
+    });
+    try { return await Promise.race([net, wait(navigation ? 4000 : 9000)]); } // red que no contesta (mala señal, wifi sin internet): se abre lo guardado en vez de quedarse en blanco
+    catch { const c = await saved(); if (c) { if (navigation) slowUntil = Date.now() + 20000; net.catch(() => {}); return c; } try { return await net; } catch { return Response.error(); } }
   })());
 });
 

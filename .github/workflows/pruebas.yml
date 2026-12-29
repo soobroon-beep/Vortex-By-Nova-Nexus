@@ -1,0 +1,45 @@
+name: Pruebas
+# Corre en cada Pull Request y en cada subida a dev: sintaxis, pruebas unitarias, credenciales y los recorridos críticos en un navegador.
+# No publica nada ni usa secretos.
+on:
+  pull_request:
+  push:
+    branches: [dev]
+    paths-ignore: ['**.md', 'docs/**', '*-data.json', 'calendar.ics']
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: 'pruebas-${{ github.ref }}', cancel-in-progress: true}
+jobs:
+  unitarias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Credenciales en el código
+        run: node scripts/revisar-secretos.js
+      - name: Pruebas unitarias (cálculos, alertas, sincronización, servidores)
+        run: node --test tests/*.test.js tests/*.test.mjs
+  navegador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Navegador
+        run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps chromium
+      - name: Recorridos críticos
+        run: CHROMIUM=$(node -e "console.log(require('playwright').chromium.executablePath())") node tests/e2e/correr.js criticas
+  otros-navegadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Firefox y WebKit (el motor de Safari)
+        run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps firefox webkit
+      - name: La app abre y funciona
+        run: node tests/e2e/navegadores.js

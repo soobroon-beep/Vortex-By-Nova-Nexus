@@ -3,3 +3,6 @@ catalog/nova-nexus.pine
 catalog/nova-oscillator.pine
 catalog/nova-signals.pine
 catalog/nova-screener.pine
+# Secretos locales
+.env
+.env.local

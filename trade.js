@@ -10,7 +10,8 @@
   let H = {sym: () => '', price: () => NaN, fmt: v => String(v), render: () => {}, toast: () => {}, base: s => s};
   let ui = Object.assign({open: false, type: 'market', lev: 10, amt: '', unit: 'usdt', tpOn: false, slOn: false, tab: 'pos'}, loadUi());
   const X = () => root.CCTExchange, real = () => !!(X() && X().canTrade()), sim = () => (root.CCTSim && (root.CCTSim.on() || !real()) ? root.CCTSim : null), xs = () => (X() ? X().snap() : {}) || {};
-  let panel = null;
+  let panel = null, sending = false; // sending: hay una orden real en camino; hasta saber qué pasó no sale otra
+  const spot = () => !!(X() && X().info() && X().info().market === 'spot'), levNow = () => (spot() ? 1 : ui.lev); // en spot no hay apalancamiento: 100 USDT compran 100 USDT
 
   function loadUi() { try { return JSON.parse(localStorage.getItem(LSU) || '{}') || {}; } catch { return {}; } }
   const saveUi = () => { try { const {open, type, lev, unit, tpOn, slOn, tab} = ui; localStorage.setItem(LSU, JSON.stringify({open, type, lev, unit, tpOn, slOn, tab})); } catch {} };
@@ -41,7 +42,7 @@
   const lines = sym => (X() && X().connected() ? realLines(sym) : []); // tu posición REAL se ve siempre que la tengas abierta
   function moveLine(id, kind, price) { if (/^x\d+$/.test(id) && X()) { const p = realPos(id); if (!p || (kind !== 'tp' && kind !== 'sl')) return false; if (!root.confirm(`¿Mover el ${kind.toUpperCase()} REAL de ${X().baseOf(p.symbol)} a ${f(price)}?`)) { H.render(); return false; } H.toast('Enviando a tu exchange…'); X().setTpSl(p, kind, price).then(() => H.toast((kind === 'tp' ? 'TP' : 'SL') + ' real en ' + f(price)), e => { H.toast('No se pudo: ' + e.message); H.render(); }); return true; } return false; }
   function xLine(id, kind) { // botón × de la línea
-    if (/^x\d+$/.test(id) && X()) { const p = realPos(id); if (!p) return; if (kind === 'tp' || kind === 'sl') { if (root.confirm(`¿Quitar el ${kind.toUpperCase()} REAL?`)) X().removeTpSl(p, kind).then(() => H.toast('Quitado'), e => H.toast('No se pudo: ' + e.message)); } else if (kind === 'pos' && root.confirm(`¿Cerrar tu posición REAL de ${X().baseOf(p.symbol)} a mercado?`)) X().closePosition(p, 1).then(() => H.toast('Posición cerrada'), e => H.toast('No se pudo: ' + e.message)); return; }
+    if (/^x\d+$/.test(id) && X()) { const p = realPos(id); if (!p) return; if (kind === 'tp' || kind === 'sl') { if (root.confirm(`¿Quitar el ${kind.toUpperCase()} REAL de ${X().baseOf(p.symbol)}?`)) X().removeTpSl(p, kind).then(() => H.toast('Quitado'), e => H.toast('No se pudo: ' + e.message)); } else if (kind === 'pos' && root.confirm(`¿Cerrar tu posición REAL de ${X().baseOf(p.symbol)} a mercado?`)) X().closePosition(p, 1).then(() => H.toast('Posición cerrada'), e => H.toast('No se pudo: ' + e.message)); return; }
   }
   function addTpSl(id, kind) { // +TP / +SL desde la etiqueta: lo pone a 2 % (TP) o 1 % (SL) para que luego lo arrastres
     if (/^x\d+$/.test(id) && X()) { const p = realPos(id); if (!p) return; const long = String(p.side).toLowerCase() === 'long', e = +p.markPrice || +p.entryPrice, pr = kind === 'tp' ? e * (long ? 1.02 : .98) : e * (long ? .99 : 1.01); if (!root.confirm(`¿Poner ${kind.toUpperCase()} REAL en ${f(pr)}? (luego lo arrastras)`)) return; X().setTpSl(p, kind, pr).then(() => H.toast(kind.toUpperCase() + ' puesto'), e2 => H.toast('No se pudo: ' + e2.message)); return; }
@@ -75,21 +76,21 @@
     panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); toggle(false); } });
   }
   const $p = s => panel.querySelector(s), inp = k => panel.querySelector(`[data-tr-in="${k}"]`);
-  const num = k => { const v = parseFloat(String(inp(k).value || '').replace(/\s/g, '').replace(',', '.')); return fin(v) ? v : NaN; };
+  const num = k => root.CCTPrefs.num(inp(k).value);
 
   function entryPrice() { const L = px(H.sym()); return ui.type === 'market' ? L : num('price'); }
   function sizing() { // a partir del monto (USDT de margen o cantidad de monedas) → cantidad
     const e = entryPrice(), a = num('amt'); if (!(e > 0) || !(a > 0)) return null;
-    const qty = ui.unit === 'usdt' ? a * ui.lev / e : a; return {qty, notional: qty * e, margin: qty * e / ui.lev, e};
+    const lev = levNow(), qty = ui.unit === 'usdt' ? a * lev / e : a; return {qty, notional: qty * e, margin: qty * e / lev, e, lev};
   }
   function renderCalc() {
     if (!panel) return; const s = sizing(), box = $p('[data-tr-calc]'), sym = H.sym(), av = avail();
     let h = `<span>Disponible <b>${usd(av)}</b></span>`;
     if (s) {
-      h += `<span>Tamaño <b>${qf(s.qty)} ${esc(coin(sym))}</b> · ${usd(s.notional)}</span><span>Margen <b>${usd(s.margin)}</b></span>`;
+      h += `<span>Tamaño <b>${qf(s.qty)} ${esc(coin(sym))}</b> · ${usd(s.notional)}</span>${spot() ? '' : `<span>Margen <b>${usd(s.margin)}</b></span>`}`;
       const tp = ui.tpOn ? num('tp') : NaN, sl = ui.slOn ? num('sl') : NaN;
-      const lq = [1, -1].map(sd => E.liqOf(sd, s.e, ui.lev));
-      h += `<span>Liquidación <b class="up">L ${f(lq[0])}</b> · <b class="dn">S ${f(lq[1])}</b></span>`;
+      const lq = [1, -1].map(sd => E.liqOf(sd, s.e, s.lev));
+      if (!spot()) h += `<span>Liquidación <b class="up">L ${f(lq[0])}</b> · <b class="dn">S ${f(lq[1])}</b></span>`;
       if (sl > 0) { const loss = Math.abs(sl - s.e) * s.qty, pct = +xs().equity > 0 ? loss / +xs().equity * 100 : NaN; h += `<span>Riesgo en el SL <b class="dn">${usd(-loss)}</b>${fin(pct) ? ` · ${pct.toFixed(2)}% de tu cuenta` : ''}</span>`; if (tp > 0) h += `<span>R:R <b>1 : ${(Math.abs(tp - s.e) / Math.abs(sl - s.e)).toFixed(2)}</b></span>`; }
     }
     box.innerHTML = h;
@@ -125,24 +126,37 @@
   function renderPanel() {
     if (!panel || panel.hidden) return; renderMode();
     panel.querySelectorAll('[data-tr-type]').forEach(b => b.classList.toggle('on', b.dataset.trType === ui.type));
-    $p('.tr-price').hidden = ui.type === 'market';
+    $p('.tr-price').hidden = ui.type === 'market'; $p('.tr-lev').hidden = spot();
     $p('[data-tr-unit]').textContent = ui.unit === 'usdt' ? 'USDT' : coin(H.sym());
     $p('[data-tr-lev]').value = ui.lev; $p('[data-tr-levv]').textContent = ui.lev + 'x';
     for (const k of ['tp', 'sl']) { $p(`[data-tr-on="${k}"]`).checked = !!ui[k + 'On']; inp(k).disabled = !ui[k + 'On']; }
     renderLive();
   }
 
+  /* El TP y el SL se revisan contra el lado que tocaste: al vender con los niveles de un Long, el stop quedaba del lado de la ganancia.
+     Una casilla encendida y vacía tampoco pasa: antes la orden salía SIN stop y sin avisar. */
+  function badLevels(side, e, tp, sl) {
+    if (ui.tpOn && !(tp > 0)) return 'Escribe el precio del TP o apágalo';
+    if (ui.slOn && !(sl > 0)) return 'Escribe el precio del SL o apágalo';
+    if (tp > 0 && (tp - e) * side <= 0) return side > 0 ? 'En un Long el TP va arriba de la entrada' : 'En un Short el TP va debajo de la entrada';
+    if (sl > 0 && (e - sl) * side <= 0) return side > 0 ? 'En un Long el SL va debajo de la entrada' : 'En un Short el SL va arriba de la entrada';
+    return '';
+  }
+  const showErr = t => { const eb = $p('[data-tr-err]'); eb.textContent = t; eb.hidden = !t; };
+  const busy = on => { sending = on; if (panel) panel.querySelectorAll('[data-tr-side]').forEach(b => { b.disabled = on; }); };
   function submit(side) {
+    if (sending) { H.toast('Tu orden anterior sigue en camino'); return; }
     const s = sizing(), sym = H.sym(); if (!s) { H.toast(ui.type === 'market' ? 'Escribe el monto' : 'Escribe el precio y el monto'); return; }
-    const o = {sym, side, qty: s.qty, lev: ui.lev, type: ui.type, price: ui.type === 'market' ? undefined : s.e, tp: ui.tpOn ? num('tp') : null, sl: ui.slOn ? num('sl') : null};
+    const o = {sym, side, qty: s.qty, lev: s.lev, type: ui.type, price: ui.type === 'market' ? undefined : s.e, tp: ui.tpOn ? num('tp') : null, sl: ui.slOn ? num('sl') : null};
+    { const er = badLevels(side, s.e, o.tp, o.sl); showErr(er); if (er) { H.toast(er); return; } }
     if (ui.type !== 'market') { const L = px(sym); if (fin(L)) o.type = side > 0 ? (s.e <= L ? 'limit' : 'stop') : (s.e >= L ? 'limit' : 'stop'); }
     { // orden REAL: siempre se confirma
       if (!real()) return;
-      const x = X().info(), msg = `ORDEN REAL en ${x.name}\n\n${side > 0 ? 'COMPRA (Long)' : 'VENTA (Short)'} ${qf(s.qty)} ${coin(sym)}\n${o.type === 'market' ? 'A mercado (~' + f(s.e) + ')' : (o.type === 'limit' ? 'Límite en ' : 'Stop en ') + f(s.e)}\nValor ${usd(s.notional)} · ${ui.lev}x · margen ${usd(s.margin)}${o.tp ? '\nTP ' + f(o.tp) : ''}${o.sl ? '\nSL ' + f(o.sl) : ''}\n\n¿Enviar la orden?`;
+      const x = X().info(), msg = `ORDEN REAL en ${x.name}\n\n${side > 0 ? 'COMPRA' : 'VENTA'}${spot() ? '' : side > 0 ? ' (Long)' : ' (Short)'} ${qf(s.qty)} ${coin(sym)}\n${o.type === 'market' ? 'A mercado (~' + f(s.e) + ')' : (o.type === 'limit' ? 'Límite en ' : 'Stop en ') + f(s.e)}\nValor ${usd(s.notional)}${spot() ? '' : ` · ${s.lev}x · margen ${usd(s.margin)}`}${o.tp ? '\nTP ' + f(o.tp) : ''}${o.sl ? '\nSL ' + f(o.sl) : ''}\n\n¿Enviar la orden?`;
       if (!root.confirm(msg)) return;
       H.toast('Enviando orden a ' + x.name + '…');
-      const eb = $p('[data-tr-err]'); eb.hidden = true;
-      X().order(o).then(() => { H.toast(`Orden enviada a ${x.name}`); ui.tab = o.type === 'market' ? 'pos' : 'ord'; renderList(); }, e => { eb.textContent = e.message || String(e); eb.hidden = false; H.toast('No se pudo enviar la orden (detalle en el panel)'); });
+      showErr(''); busy(true);
+      X().order(o).then(() => { H.toast(`Orden enviada a ${x.name}`); ui.tab = o.type === 'market' ? 'pos' : 'ord'; renderList(); }, e => { showErr(e.message || String(e)); H.toast(/PUDO haber entrado/.test(e.message) ? 'No sabemos si la orden entró: revisa tus posiciones' : 'No se pudo enviar la orden (detalle en el panel)'); }).finally(() => busy(false));
       return;
     }
   }
@@ -153,7 +167,7 @@
     const ty = t.closest('[data-tr-type]'); if (ty) { ui.type = ty.dataset.trType; if (ui.type !== 'market' && !(num('price') > 0)) inp('price').value = rp(px(H.sym())); saveUi(); renderPanel(); return; }
     if (t.closest('[data-tr-last]')) { inp('price').value = rp(px(H.sym())); renderCalc(); return; }
     if (t.closest('[data-tr-unit]')) { const s = sizing(); ui.unit = ui.unit === 'usdt' ? 'coin' : 'usdt'; if (s) inp('amt').value = ui.unit === 'usdt' ? +s.margin.toFixed(2) : +s.qty.toPrecision(6); saveUi(); renderPanel(); return; }
-    const pc = t.closest('[data-tr-pct]'); if (pc) { const av = Math.max(0, avail() || 0) * +pc.dataset.trPct / 100 * .998, e2 = entryPrice(); inp('amt').value = ui.unit === 'usdt' ? av.toFixed(2) : (e2 > 0 ? +(av * ui.lev / e2).toPrecision(6) : ''); renderCalc(); return; }
+    const pc = t.closest('[data-tr-pct]'); if (pc) { const av = Math.max(0, avail() || 0) * +pc.dataset.trPct / 100 * .998, e2 = entryPrice(); inp('amt').value = ui.unit === 'usdt' ? av.toFixed(2) : (e2 > 0 ? +(av * levNow() / e2).toPrecision(6) : ''); renderCalc(); return; }
     const sd = t.closest('[data-tr-side]'); if (sd) return submit(+sd.dataset.trSide);
     if (t.closest('[data-tr-sim]')) { toggle(false); if (root.CCTSim) root.CCTSim.open(); return; }
     const xc = t.closest('[data-tr-xclose], [data-tr-xhalf]'); if (xc) { const P = xs().positions || [], p = P[+(xc.dataset.trXclose || xc.dataset.trXhalf)], fr = xc.dataset.trXhalf != null ? .5 : 1; if (!p) return; if (!root.confirm(`¿Cerrar ${fr < 1 ? 'el 50% de ' : ''}tu ${String(p.side).toLowerCase() === 'long' ? 'Long' : 'Short'} REAL de ${String(p.symbol).split(':')[0]} a mercado?`)) return; X().closePosition(p, fr).then(() => H.toast('Posición cerrada'), e => H.toast('No se pudo: ' + e.message)); return; }

@@ -1,0 +1,8 @@
+# La app no usa paquetes de npm; lo único externo que cambia solo son las acciones de GitHub. Una revisión al mes, en un solo Pull Request hacia dev.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule: {interval: monthly}
+    groups: {acciones: {patterns: ['*']}}

@@ -8,13 +8,13 @@ const kl = () => Array.from({length: 300}, (_, i) => { const t = Date.now() - (3
 let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' + m); if (!c) fail = 1; };
 (async () => {
   const srv = http.createServer((q, r) => { const f = root + (q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(f)] || 'text/plain'); r.end(d); }); });
-  await new Promise(r => srv.listen(0, r)); const port = srv.address().port, br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
+  await new Promise(r => srv.listen(0, r)); const port = srv.address().port, br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
   const json = (route, body) => route.fulfill({body: JSON.stringify(body), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
   for (const [name, vp, mobile] of [['escritorio', {width: 1440, height: 900}, false], ['móvil', {width: 412, height: 860}, true]]) {
     const ctx = await br.newContext({viewport: vp, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 2}), page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(String(e)));
     await page.route('**/*', route => { const u = route.request().url(); if (u.startsWith('http://localhost')) return route.continue(); if (u.includes('/klines')) return json(route, kl()); if (u.includes('/ticker/24hr')) return json(route, t24); if (u.includes('/ticker/price')) return json(route, {price: '1300'}); return route.abort(); });
     await ctx.addInitScript(() => { try { if (!localStorage.getItem('cct_mobile_v1')) localStorage.setItem('cct_mobile_v1', JSON.stringify({symbol: 'ZECUSDT', interval: '1h', symbols: ['BTCUSDT', 'ETHUSDT', 'ZECUSDT'], indicators: {rsi: true, macd: true, atr: true}})); } catch {} });
-    await page.goto(`http://localhost:${port}/`); await page.waitForSelector('#watchView'); if (mobile) await page.click('.bottom-nav [data-view="chartView"]'); await page.waitForSelector('#legToggle:not([hidden])');
+    await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForSelector('#watchView'); if (mobile) await page.click('.bottom-nav [data-view="chartView"]'); await page.waitForSelector('#legToggle:not([hidden])');
     await page.waitForTimeout(500);
     if (!(await page.$$eval('.leg-row', e => e.length))) await page.click('#legToggle'); await page.waitForTimeout(400);
     const order = () => page.$$eval('.leg-handle:not([data-hk^="m:"])', e => e.map(x => [x.dataset.hk, x.getBoundingClientRect().top]).sort((p, q) => p[1] - q[1]).map(x => x[0]).join(','));

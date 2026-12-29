@@ -9,7 +9,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' +
 (async () => {
   const srv = http.createServer((q, r) => { const f = root + (q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(f)] || 'text/plain'); r.end(d); }); });
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
-  const br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']}), ctx = await br.newContext({viewport: {width: 1440, height: 900}}), page = await ctx.newPage();
+  const br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']}), ctx = await br.newContext({viewport: {width: 1440, height: 900}}), page = await ctx.newPage();
   const errs = []; page.on('pageerror', e => errs.push(String(e))); page.on('dialog', d => d.accept('Nota de prueba'));
   const json = (route, body) => route.fulfill({body: JSON.stringify(body), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
   await page.route('**/*', route => { const u = route.request().url();
@@ -19,7 +19,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' +
     if (u.includes('/ticker/price')) return json(route, {price: '1300'});
     return route.abort(); });
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('cct_mobile_v1')) localStorage.setItem('cct_mobile_v1', JSON.stringify({symbol: 'ZECUSDT', interval: '1h', symbols: ['BTCUSDT', 'ETHUSDT', 'ZECUSDT', 'SOLUSDT']})); } catch {} });
-  await page.goto(`http://localhost:${port}/?cct_debug=1`); await page.waitForSelector('#toolRail .rail-btn'); await page.waitForTimeout(900);
+  await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/?cct_debug=1`); await page.waitForSelector('#toolRail .rail-btn'); await page.waitForTimeout(900);
 
   // ── Mi seguimiento junto a Noticias
   const tabs = await page.$$eval('.right-rail .rr-btn', b => b.map(x => x.dataset.tip));
@@ -77,7 +77,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' +
   // ── móvil: sin barra izquierda, hoja «Dibujar» con todo
   const m = await br.newContext({viewport: {width: 412, height: 860}, isMobile: true, hasTouch: true}), mp = await m.newPage(); const merrs = []; mp.on('pageerror', e => merrs.push(String(e)));
   await mp.route('**/*', route => { const u = route.request().url(); if (u.startsWith('http://localhost')) return route.continue(); if (u.includes('/klines')) return json(route, kl()); if (u.includes('/ticker/24hr')) return json(route, t24); return route.abort(); });
-  await mp.goto(`http://localhost:${port}/`); await mp.waitForSelector('#watchView.active'); await mp.click('.bottom-nav [data-view="chartView"]'); await mp.waitForTimeout(500);
+  await require('./_quieto.js')(mp); await mp.goto(`http://localhost:${port}/`); await mp.waitForSelector('#watchView.active'); await mp.click('.bottom-nav [data-view="chartView"]'); await mp.waitForTimeout(500);
   ok(await mp.isHidden('#toolRail'), 'móvil: la barra izquierda no se muestra');
   await mp.click('[data-panel="tools"]'); await mp.waitForSelector('#sheetList .sheet-item');
   ok(await mp.$$eval('#sheetList .sheet-item[data-tool]', e => e.length) === keys.length + 1, 'móvil: la hoja «Dibujar» lista todas las herramientas (' + keys.length + ' + borrar)');

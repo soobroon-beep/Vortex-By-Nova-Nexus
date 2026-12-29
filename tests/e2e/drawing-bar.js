@@ -26,7 +26,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
     if (u.includes('api.binance.com') && u.includes('/klines')) return route.fulfill({json: kl, headers: {'access-control-allow-origin': '*'}});
     if (u.includes('api.binance.com')) return route.fulfill({json: [], headers: {'access-control-allow-origin': '*'}});
     if (u.startsWith('http://localhost')) return route.continue(); return route.abort(); });
-  await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(1500);
+  await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(1500);
   if (mobile) await page.click('[data-view="chartView"]'); await page.waitForTimeout(2500);
   const rect = await page.$eval('#priceCanvas', c => { const r = c.getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height}; });
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('cct_mobile_v1')));

@@ -13,7 +13,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
   const page = await br.newPage({viewport: {width: 1440, height: 860}}); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.route('**/*', route => { const u = route.request().url(); if (u.includes('/klines')) return route.fulfill({json: kl, headers: {'access-control-allow-origin': '*'}}); if (u.startsWith('http://localhost')) return route.continue(); return route.abort(); });
   let wsr = null, wsUrl = ''; await page.routeWebSocket(/binance/, ws => { wsr = ws; wsUrl = ws.url(); });
-  await page.goto('http://localhost:' + srv.address().port + '/'); await page.waitForTimeout(3500);
+  await require('./_quieto.js')(page); await page.goto('http://localhost:' + srv.address().port + '/'); await page.waitForTimeout(3500);
   await page.evaluate(() => { const x = document.querySelector('.vw-ov [data-wl="close"]'); if (x) x.click(); }); await page.waitForTimeout(400);
   ok(/stream\?streams=.*@kline_.*\/.*@aggTrade/.test(wsUrl), 'se escuchan velas y operaciones en vivo (' + wsUrl.split('/').pop() + ')');
   const cv = await page.$eval('#priceCanvas', c => { const r = c.getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height}; });
