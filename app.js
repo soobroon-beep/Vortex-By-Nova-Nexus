@@ -126,16 +126,16 @@ function sanChartStyle(c) {
   return o;
 }
 const STD_SCHEMA_BASE = {
-  ema20: [['len', 'Período', 'int', 20, 1, 500], ['color', 'Color y opacidad', 'color', '#f5c568'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]], ema50: [['len', 'Período', 'int', 50, 1, 500], ['color', 'Color y opacidad', 'color', '#6ca5f9'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]],
-  sma200: [['len', 'Período', 'int', 200, 1, 1000], ['color', 'Color y opacidad', 'color', '#b58dff'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]], wma20: [['len', 'Período', 'int', 20, 1, 500], ['color', 'Color y opacidad', 'color', '#4dd0e1'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]],
-  bollinger: [['len', 'Período', 'int', 20, 2, 500], ['mult', 'Desviaciones', 'float', 2, .1, 10], ['color', 'Color y opacidad', 'color', '#748bab'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Guiones', 0, 0, ['Sólida', 'Guiones', 'Puntos']], ['fill', 'Relleno entre bandas', 'color', '#748bab00']],
-  rsi: [['len', 'Período', 'int', 14, 2, 200], ['color', 'Color y opacidad', 'color', '#bb9cff'], ['width', 'Grosor', 'int', 2, 1, 6], ['ob', 'Nivel sobrecompra', 'int', 70, 50, 100], ['os', 'Nivel sobreventa', 'int', 30, 0, 50]],
+  ema20: [['len', 'Período', 'int', 20, 1, 500], ['color', 'Color', 'color', '#f5c568'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]], ema50: [['len', 'Período', 'int', 50, 1, 500], ['color', 'Color', 'color', '#6ca5f9'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]],
+  sma200: [['len', 'Período', 'int', 200, 1, 1000], ['color', 'Color', 'color', '#b58dff'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]], wma20: [['len', 'Período', 'int', 20, 1, 500], ['color', 'Color', 'color', '#4dd0e1'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]],
+  bollinger: [['len', 'Período', 'int', 20, 2, 500], ['mult', 'Desviaciones', 'float', 2, .1, 10], ['color', 'Color', 'color', '#748bab'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Guiones', 0, 0, ['Sólida', 'Guiones', 'Puntos']], ['fill', 'Relleno entre bandas', 'color', '#748bab00']],
+  rsi: [['len', 'Período', 'int', 14, 2, 200], ['color', 'Color', 'color', '#bb9cff'], ['width', 'Grosor', 'int', 2, 1, 6], ['ob', 'Nivel sobrecompra', 'int', 70, 50, 100], ['os', 'Nivel sobreventa', 'int', 30, 0, 50]],
   macd: [['fast', 'Rápida', 'int', 12, 1, 200], ['slow', 'Lenta', 'int', 26, 2, 400], ['sig', 'Señal', 'int', 9, 1, 100], ['cLine', 'Color línea MACD', 'color', '#548fff'], ['cSig', 'Color señal', 'color', '#f5a623'], ['hUp', 'Histograma positivo', 'color', '#089981'], ['hDn', 'Histograma negativo', 'color', '#f23645'], ['width', 'Grosor', 'int', 1, 1, 6]],
   stoch: [['k', 'Longitud %K', 'int', 14, 1, 200], ['ks', 'Suavizado %K', 'int', 3, 1, 50], ['d', 'Suavizado %D', 'int', 3, 1, 50], ['cK', 'Color %K', 'color', '#548fff'], ['cD', 'Color %D', 'color', '#f5a623'], ['lo', 'Nivel inferior', 'int', 20, 0, 50], ['hi', 'Nivel superior', 'int', 80, 50, 100], ['width', 'Grosor', 'int', 1, 1, 6]],
-  atr: [['len', 'Período', 'int', 14, 1, 200], ['color', 'Color y opacidad', 'color', '#e07b53'], ['width', 'Grosor', 'int', 1, 1, 6]],
+  atr: [['len', 'Período', 'int', 14, 1, 200], ['color', 'Color', 'color', '#e07b53'], ['width', 'Grosor', 'int', 1, 1, 6]],
   supertrend: [['len', 'Período ATR', 'int', 10, 1, 200], ['factor', 'Factor', 'float', 3, .1, 20], ['up', 'Color alcista', 'color', '#089981'], ['down', 'Color bajista', 'color', '#f23645'], ['width', 'Grosor', 'int', 1, 1, 6]],
-  vwap: [['color', 'Color y opacidad', 'color', '#ff8a65'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]], obv: [['color', 'Color y opacidad', 'color', '#2ec4b6'], ['width', 'Grosor', 'int', 1, 1, 6]],
-  volume: [['up', 'Color alcista y opacidad', 'color', '#089981aa'], ['down', 'Color bajista y opacidad', 'color', '#f23645aa']],
+  vwap: [['color', 'Color', 'color', '#ff8a65'], ['width', 'Grosor', 'int', 1, 1, 6], ['dash', 'Estilo de línea', 'string', 'Sólida', 0, 0, ['Sólida', 'Guiones', 'Puntos']]], obv: [['color', 'Color', 'color', '#2ec4b6'], ['width', 'Grosor', 'int', 1, 1, 6]],
+  volume: [['up', 'Color alcista', 'color', '#089981aa'], ['down', 'Color bajista', 'color', '#f23645aa']],
   dchan: [['len', 'Longitud del pivote (velas)', 'int', 5, 2, 30], ['count', 'Escalas a revisar (1-3)', 'int', 3, 1, 3], ['ext', 'Extender a la derecha (velas)', 'int', 25, 0, 200], ['brk', 'Tolerancia de ruptura (× ATR)', 'float', 1, 0, 5], ['pole', 'Impulso mínimo del mástil (× ATR)', 'float', 4, 1, 20],
     ['fChUp', 'Mostrar: Canal alcista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fChDn', 'Mostrar: Canal bajista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fRange', 'Mostrar: Rango (canal lateral)', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fTriA', 'Mostrar: Triángulo ascendente', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fTriD', 'Mostrar: Triángulo descendente', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fTriS', 'Mostrar: Triángulo simétrico', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fPenU', 'Mostrar: Banderín alcista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fPenD', 'Mostrar: Banderín bajista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fFlagU', 'Mostrar: Bandera alcista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fFlagD', 'Mostrar: Bandera bajista', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fWedU', 'Mostrar: Cuña ascendente', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fWedD', 'Mostrar: Cuña descendente', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fExp', 'Mostrar: Triángulo expansivo', 'string', 'Sí', 0, 0, ['Sí', 'No']],
     ['labels', 'Nombre de la figura', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['fill', 'Relleno suave', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['mid', 'Línea media', 'string', 'No', 0, 0, ['Sí', 'No']], ['cUp', 'Color figuras alcistas', 'color', '#20bf9fb0'], ['cDn', 'Color figuras bajistas', 'color', '#f23645b0'], ['cFlat', 'Color figuras neutrales', 'color', '#8796abb0'], ['width', 'Grosor', 'int', 1, 1, 4], ['dash', 'Estilo de línea', 'string', 'Puntos', 0, 0, ['Sólida', 'Guiones', 'Puntos']]],
@@ -143,19 +143,19 @@ const STD_SCHEMA_BASE = {
     ['g123', '1-2-3', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['gabc', 'Corrección ABC', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['gharm', 'Armónicos (ABCD, Gartley, Bat, Butterfly, Crab, Cypher)', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['gchart', 'Chartistas (dobles, HCH, triángulos, cuñas)', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['gell', 'Ondas de Elliott', 'string', 'Sí', 0, 0, ['Sí', 'No']],
     ['labels', 'Etiquetas de los puntos', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['prz', 'Zona de reversión (PRZ) y objetivos', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['panel', 'Panel con los patrones detectados', 'string', 'Sí', 0, 0, ['Sí', 'No']], ['cBull', 'Color alcista', 'color', '#089981'], ['cBear', 'Color bajista', 'color', '#f23645']],
   adx: [['len', 'Período', 'int', 14, 2, 100], ['cAdx', 'Color ADX', 'color', '#f5c568'], ['cP', 'Color +DI', 'color', '#089981'], ['cM', 'Color −DI', 'color', '#f23645'], ['lvl', 'Nivel de tendencia', 'int', 25, 5, 60], ['width', 'Grosor', 'int', 1, 1, 6]],
-  cci: [['len', 'Período', 'int', 20, 2, 200], ['color', 'Color y opacidad', 'color', '#4dd0e1'], ['width', 'Grosor', 'int', 1, 1, 6]],
-  willr: [['len', 'Período', 'int', 14, 2, 200], ['color', 'Color y opacidad', 'color', '#b58dff'], ['width', 'Grosor', 'int', 1, 1, 6]],
-  mfi: [['len', 'Período', 'int', 14, 2, 200], ['color', 'Color y opacidad', 'color', '#ff8a65'], ['width', 'Grosor', 'int', 1, 1, 6]],
-  roc: [['len', 'Período', 'int', 12, 1, 200], ['color', 'Color y opacidad', 'color', '#6ca5f9'], ['width', 'Grosor', 'int', 1, 1, 6]],
+  cci: [['len', 'Período', 'int', 20, 2, 200], ['color', 'Color', 'color', '#4dd0e1'], ['width', 'Grosor', 'int', 1, 1, 6]],
+  willr: [['len', 'Período', 'int', 14, 2, 200], ['color', 'Color', 'color', '#b58dff'], ['width', 'Grosor', 'int', 1, 1, 6]],
+  mfi: [['len', 'Período', 'int', 14, 2, 200], ['color', 'Color', 'color', '#ff8a65'], ['width', 'Grosor', 'int', 1, 1, 6]],
+  roc: [['len', 'Período', 'int', 12, 1, 200], ['color', 'Color', 'color', '#6ca5f9'], ['width', 'Grosor', 'int', 1, 1, 6]],
   stochrsi: [['rl', 'Longitud RSI', 'int', 14, 2, 100], ['sl', 'Longitud Estocástico', 'int', 14, 2, 100], ['ks', 'Suavizado %K', 'int', 3, 1, 50], ['ds', 'Suavizado %D', 'int', 3, 1, 50], ['cK', 'Color %K', 'color', '#548fff'], ['cD', 'Color %D', 'color', '#f5a623'], ['width', 'Grosor', 'int', 1, 1, 6]],
   ao: [['fast', 'Rápida', 'int', 5, 1, 100], ['slow', 'Lenta', 'int', 34, 2, 300], ['hUp', 'Color positivo', 'color', '#089981'], ['hDn', 'Color negativo', 'color', '#f23645']],
   cmf: [['len', 'Período', 'int', 20, 2, 200], ['hUp', 'Color positivo', 'color', '#089981'], ['hDn', 'Color negativo', 'color', '#f23645']],
-  oi: [['color', 'Color y opacidad', 'color', '#f0b90b'], ['width', 'Grosor', 'int', 2, 1, 6]],
+  oi: [['color', 'Color', 'color', '#f0b90b'], ['width', 'Grosor', 'int', 2, 1, 6]],
   funding: [['hUp', 'Color positivo', 'color', '#089981'], ['hDn', 'Color negativo', 'color', '#f23645']],
   lsr: [['cA', 'Color cuentas', 'color', '#6ca5f9'], ['cT', 'Color top traders', 'color', '#f5a623'], ['width', 'Grosor', 'int', 1, 1, 6]],
   taker: [['hUp', 'Color compradores', 'color', '#089981'], ['hDn', 'Color vendedores', 'color', '#f23645']],
-  donchian: [['len', 'Período', 'int', 20, 2, 300], ['color', 'Color y opacidad', 'color', '#4dd0e1'], ['width', 'Grosor', 'int', 1, 1, 6], ['fill', 'Relleno entre bandas', 'color', '#4dd0e114']],
-  keltner: [['len', 'Período EMA', 'int', 20, 2, 300], ['mult', 'Multiplicador ATR', 'float', 2, .1, 10], ['atr', 'Período ATR', 'int', 10, 1, 200], ['color', 'Color y opacidad', 'color', '#f5c568'], ['width', 'Grosor', 'int', 1, 1, 6], ['fill', 'Relleno entre bandas', 'color', '#f5c56814']],
+  donchian: [['len', 'Período', 'int', 20, 2, 300], ['color', 'Color', 'color', '#4dd0e1'], ['width', 'Grosor', 'int', 1, 1, 6], ['fill', 'Relleno entre bandas', 'color', '#4dd0e114']],
+  keltner: [['len', 'Período EMA', 'int', 20, 2, 300], ['mult', 'Multiplicador ATR', 'float', 2, .1, 10], ['atr', 'Período ATR', 'int', 10, 1, 200], ['color', 'Color', 'color', '#f5c568'], ['width', 'Grosor', 'int', 1, 1, 6], ['fill', 'Relleno entre bandas', 'color', '#f5c56814']],
   ichimoku: [['t', 'Tenkan', 'int', 9, 1, 100], ['k', 'Kijun', 'int', 26, 1, 200], ['b', 'Senkou B', 'int', 52, 1, 300], ['cT', 'Color Tenkan', 'color', '#2962ff'], ['cK', 'Color Kijun', 'color', '#b71c1c'], ['cUp', 'Nube alcista', 'color', '#08998133'], ['cDn', 'Nube bajista', 'color', '#f2364533'], ['cC', 'Color Chikou', 'color', '#43a047'], ['width', 'Grosor', 'int', 1, 1, 6]],
   psar: [['step', 'Paso', 'float', .02, .001, .5], ['max', 'Máximo', 'float', .2, .01, 1], ['up', 'Color alcista', 'color', '#089981'], ['down', 'Color bajista', 'color', '#f23645']],
   liqmap: [['rows', 'Resolución (filas de precio)', 'int', 160, 40, 300], ['gain', 'Intensidad (%)', 'int', 100, 30, 400], ['alpha', 'Opacidad (%)', 'int', 80, 20, 100],
@@ -287,10 +287,10 @@ function sanDesigns(a, max = 24000) { // diseños guardados (configuración comp
 /* Nexus Pixel personalizado: tu estilo, reglas, notas, cómo te habla y cómo dibuja (se edita en la tarjeta de Pixel de la IA) */
 const PIX_OPT = {estilo: ['scalping', 'intradía', 'swing', 'largo plazo'], riesgo: ['conservador', 'moderado', 'agresivo'], tono: ['corto y directo', 'explicado paso a paso'], trato: ['amigable', 'serio', 'divertido'], color: ['purple', 'blue', 'orange', 'mint', 'red'], completo: ['sr', 'trend', 'channel', 'range', 'fib']};
 function sanPixel(x) {
-  const q = x && typeof x === 'object' && !Array.isArray(x) ? x : {}, pick = (k, d) => PIX_OPT[k].includes(q[k]) ? q[k] : d, txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '';
+  const q = x && typeof x === 'object' && !Array.isArray(x) ? x : {}, pick = (k, d) => PIX_OPT[k].includes(q[k]) ? q[k] : d, txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '', opa = v => Number.isFinite(+v) && +v >= 5 && +v < 100 ? Math.round(+v) : 100;
   return {nombre: txt(q.nombre, 30), estilo: pick('estilo', 'intradía'), riesgo: pick('riesgo', 'moderado'), tono: pick('tono', 'corto y directo'), trato: pick('trato', 'amigable'), color: pick('color', 'purple'),
     tfs: Array.isArray(q.tfs) ? q.tfs.filter(t => INTERVALS.includes(t)).slice(0, 6) : [], reglas: txt(q.reglas, 1500), notas: txt(q.notas, 1000),
-    sr: Math.max(1, Math.min(5, Math.round(+q.sr) || 3)), colSup: hex(q.colSup), colRes: hex(q.colRes),
+    sr: Math.max(1, Math.min(5, Math.round(+q.sr) || 3)), colSup: hex(q.colSup), colRes: hex(q.colRes), opSup: opa(q.opSup), opRes: opa(q.opRes),
     tips: q.tips !== false, vigia: [0, 5, 15, 30].includes(+q.vigia) && q.vigia != null && q.vigia !== '' ? +q.vigia : 15, completo: Array.isArray(q.completo) && q.completo.filter(k => PIX_OPT.completo.includes(k)).length ? q.completo.filter(k => PIX_OPT.completo.includes(k)) : ['sr', 'trend', 'channel'], at: +q.at || 0};
 }
 const sanTpl = t => ({...(typeof t.k === 'string' && /^[a-z0-9_]{1,24}$/i.test(t.k) ? {k: t.k} : {}), ...(/^#[0-9a-f]{6}$/i.test(t.gc) ? {gc: t.gc} : {}), ...(/^#[0-9a-f]{6}$/i.test(t.rc) ? {rc: t.rc} : {}), ...['nt', 'no', 'ns', 'nr'].reduce((a, f) => typeof t[f] === 'boolean' ? (a[f] = t[f], a) : a, {}), ...(/^#[0-9a-f]{6}$/i.test(t.col) ? {col: t.col} : {}), ...(Number.isFinite(+t.lw) && +t.lw > 0 ? {lw: Math.min(24, +t.lw)} : {}), ...(t.ds === 'dash' || t.ds === 'dot' ? {ds: t.ds} : {}), ...(/^#[0-9a-f]{6}$/i.test(t.tc) ? {tc: t.tc} : {}), ...(Number.isFinite(+t.ts) && +t.ts > 0 ? {ts: Math.max(8, Math.min(36, Math.round(+t.ts)))} : {}), ...(typeof t.tx === 'string' && t.tx.trim() ? {tx: t.tx.slice(0, 200)} : {}), ...dSanO(t.o)});
@@ -3330,7 +3330,11 @@ function sbApplyTpl(i) {
 }
 const isPos = d => !!d && (d.type === 'long' || d.type === 'short');
 function sbResetStyle() { const d = curDraw(); if (!d) return; patchD(d.type === 'brush' ? {col: '#e9c36e', w: d.hl ? 9 : 3, o: null} : {col: null, lw: null, ds: null, tc: null, ts: null, label: null, gc: null, rc: null, nt: null, no: null, ns: null, sp: null, o: null}); }
-const posColors = d => `<label class="pp-lbl">Objetivo (ganancia)</label>${sbPal('data-pgc', d.gc || '#089981')}<label class="pp-lbl">Stop (pérdida)</label>${sbPal('data-prc', d.rc || '#f23645')}`;
+/* La opacidad sale siempre debajo de la paleta: «ca» línea, «ta» texto, «fo»/«ba» fondo, «zo» zonas de Long/Short, «op» pincel */
+const sbOpa = (d, k, c, n = 'Opacidad') => { const f = CCTDrawCfg.field(d, k); return f && window.CCTOpa ? `<div class="pp-op"><label class="pp-lbl">${n}</label>${CCTOpa.html({v: dOpt(d, k), min: f.min, max: f.max, step: 1, c, label: n, attrs: `data-or="${k}"`})}</div>` : ''; };
+const sbBrushO = () => { const k = drawTool === 'highlighter' ? 'highlighter' : 'brush'; return {type: 'brush', hl: k === 'highlighter', k, o: ((state.lastStyle || {})[k] || {}).o}; }; // pincel en la mano, sin dibujo elegido: su última opacidad
+const sbMainOpa = (d, c) => sbOpa(d || sbBrushO(), !d || d.type === 'brush' ? 'op' : 'ca', c);
+const posColors = d => `<label class="pp-lbl">Objetivo (ganancia)</label>${sbPal('data-pgc', d.gc || '#089981')}${sbOpa(d, 'zo', d.gc || '#089981', 'Opacidad de las zonas')}<label class="pp-lbl">Stop (pérdida)</label>${sbPal('data-prc', d.rc || '#f23645')}${sbOpa(d, 'zo', d.rc || '#f23645', 'Opacidad de las zonas')}`;
 const posToggles = d => `<label class="pp-lbl">Textos que se muestran</label><div class="pp-col">${[['nt', 'Título (Long / Short)'], ['no', 'Texto del objetivo'], ['ns', 'Texto del stop'], ['nr', 'Tamaño y riesgo (calculadora)']].map(([k, n]) => `<button class="pp-item${d[k] ? '' : ' on'}" data-ptog="${k}"><span class="pp-ic">${d[k] ? '' : I('check', 16)}</span><span>${n}</span></button>`).join('')}</div>`;
 const sbSw = (attr, c, cur) => `<button class="pp-sw${String(cur || '').toLowerCase() === c ? ' on' : ''}" ${attr}="${c}" style="background:${c}" aria-label="${c}"></button>`;
 function selPopMineRefresh() { setTimeout(() => { try { if (selPop) renderPop(); } catch {} }, 0); }
@@ -3342,11 +3346,11 @@ const sbSizeRow = cur => `<div class="pp-row">${SB_TS.map(([s, n]) => `<button c
 function sbTextBlock(d) {
   const isT = SB_TEXT.has(d.type);
   return `<label class="pp-lbl">${isT ? 'Texto' : 'Etiqueta de texto'}</label><div class="pp-row"><input class="pp-input" id="sbTxt" maxlength="80" value="${esc(isT ? d.text || '' : d.label || '')}" placeholder="${isT ? 'Escribe el texto' : 'Añadir texto a este dibujo'}"><button class="pp-ok" data-sb="txtok">OK</button></div>`
-    + `<label class="pp-lbl">Color del texto</label>${sbPal('data-ptc', d.tc || (isT && d.type === 'text' ? d.col : ''))}<label class="pp-lbl">Tamaño</label>${sbSizeRow(d.ts)}`;
+    + `<label class="pp-lbl">Color del texto</label>${sbPal('data-ptc', d.tc || (isT && d.type === 'text' ? d.col : ''))}${sbOpa(d, 'ta', d.tc || d.col || '#e9c36e')}<label class="pp-lbl">Tamaño</label>${sbSizeRow(d.ts)}`;
 }
 function popHtml(kind, d) {
   const brush = sbBrushMode(d), col = d ? d.col || sbDefCol() : state.brush.c, lw = d ? (d.type === 'brush' ? (d.hl ? d.w / 3 : d.w) : d.lw || 2) : state.brush.w;
-  if (kind === 'col') return isPos(d) ? `<div class="pp-title">Colores</div>${posColors(d)}` : `<div class="pp-title">Color</div>${sbPal('data-pc', col)}`;
+  if (kind === 'col') return isPos(d) ? `<div class="pp-title">Colores</div>${posColors(d)}` : `<div class="pp-title">Color</div>${sbPal('data-pc', col)}${sbMainOpa(d, col)}`;
   if (kind === 'lw') return `<div class="pp-title">Grosor</div>${sbLwRow(brush ? SB_BW : SB_LW, lw)}`;
   if (!d) return '';
   if (kind === 'ds') return `<div class="pp-title">Estilo de línea</div>${sbDsRow(d.ds)}`;
@@ -3359,7 +3363,7 @@ function popHtml(kind, d) {
     const noStyle = SB_NOSTYLE.has(d.type) || brush;
     if (isPos(d)) return `<div class="pp-title">Ajustes</div>${dLevelsHtml(d)}${posColors(d)}<label class="pp-lbl">Grosor</label>${sbLwRow(SB_LW, lw)}<label class="pp-lbl">Estilo</label>${sbDsRow(d.ds)}${dCfgHtml(d)}${posToggles(d)}${sbTextBlock(d)}`;
     const lvFirst = CCTDrawCfg.has(d, 'lv'); // herramientas con niveles (Fibonacci, Gann…): sus niveles van arriba, que es lo que más se cambia
-    return `<div class="pp-title">Ajustes</div>${lvFirst ? dCfgHtml(d) : ''}${d.type === 'emoji' ? '' : `<label class="pp-lbl">Color</label>${sbPal('data-pc', col)}`}`
+    return `<div class="pp-title">Ajustes</div>${lvFirst ? dCfgHtml(d) : ''}${d.type === 'emoji' ? '' : `<label class="pp-lbl">Color</label>${sbPal('data-pc', col)}${sbMainOpa(d, col)}`}`
       + (brush ? `<label class="pp-lbl">Grosor</label>${sbLwRow(SB_BW, lw)}` : noStyle ? '' : `<label class="pp-lbl">Grosor</label>${sbLwRow(SB_LW, lw)}<label class="pp-lbl">Estilo</label>${sbDsRow(d.ds)}`)
       + (lvFirst ? '' : dCfgHtml(d))
       + dLevelsHtml(d)
@@ -3421,7 +3425,8 @@ let dPpCol = '', dRangeSnap = false; // dPpCol: qué color está desplegado ('o:
 const dOpt = (d, k) => CCTDrawCfg.get(d, k);
 const dLv = d => CCTDrawCfg.levelsOf(d);
 const dLvCol = (d, lv, col) => CCTDrawCfg.levelColor(d, lv, col);
-const dOpaCol = (d, f, base) => f.k === 'fo' ? dOpt(d, 'fc') || base : f.k === 'zo' ? d.gc || '#089981' : base; // color que pinta esa opacidad: fondo, zona de ganancia o línea
+/* Opacidades que van con cada color desplegable de una herramienta */
+function dColOpa(d, k, c) { return k === 'fc' ? sbOpa(d, 'fo', c) : k === 'bc' ? sbOpa(d, 'ba', c) : sbOpa(d, 'ca', c) + ((k === 'uc' || k === 'dc') && !CCTDrawCfg.has(d, 'fc') ? sbOpa(d, 'fo', c, 'Opacidad del fondo') : ''); }
 function dCfgHtml(d) {
   const S = CCTDrawCfg.schema(d); if (!S.length) return '';
   const base = d.col || (d.type === 'brush' ? '#e9c36e' : sbDefCol()), chk = on => `<span class="pp-ic">${on ? I('check', 16) : ''}</span>`;
@@ -3430,13 +3435,13 @@ function dCfgHtml(d) {
     if (f.t === 'sec') return `<label class="pp-lbl">${f.n}</label>`;
     if (f.t === 'bool') return `<button class="pp-item${v ? ' on' : ''}" data-oo="${f.k}">${chk(v)}<span>${f.n}</span></button>`;
     if (f.t === 'pick') return `<label class="pp-lbl">${f.n}</label><div class="pp-row">${f.opts.map(([x, n]) => `<button class="pp-lw${v === x ? ' on' : ''}" data-ok="${f.k}" data-ov="${x}"><span>${n}</span></button>`).join('')}</div>`;
-    if (f.t === 'range' && /^Opacidad/.test(f.n) && window.CCTOpa) return `<label class="pp-lbl">${f.n}</label>` + CCTOpa.html({v, min: f.min, max: f.max, step: f.step, c: dOpaCol(d, f, base), label: f.n, attrs: `data-or="${f.k}" data-u="${f.u}"`});
+    if (f.t === 'range' && /^Opacidad/.test(f.n)) return ''; // sale dentro de la paleta de su color
     if (f.t === 'range') return `<label class="pp-lbl">${f.n} <b id="orv_${f.k}">${v}${f.u}</b></label><input class="pp-range" type="range" data-or="${f.k}" data-u="${f.u}" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}">`;
     if (f.t === 'col') { const cur = v || base, open = dPpCol === 'o:' + f.k;
-      return `<button class="pp-item${open ? ' open' : ''}" data-ocol="o:${f.k}"><i class="pp-dot" style="background:${cur}"></i><span>${f.n}</span><small>${open ? '▴' : '▾'}</small></button>` + (open ? `<div class="pp-sub">${sbPal('data-opc', cur)}${f.def === '' ? '<button class="pp-item" data-opc="">↺ Igual que el color de línea</button>' : ''}</div>` : ''); }
+      return `<button class="pp-item${open ? ' open' : ''}" data-ocol="o:${f.k}"><i class="pp-dot" style="background:${cur}"></i><span>${f.n}</span><small>${open ? '▴' : '▾'}</small></button>` + (open ? `<div class="pp-sub">${sbPal('data-opc', cur)}${dColOpa(d, f.k, cur)}${f.def === '' ? '<button class="pp-item" data-opc="">↺ Igual que el color de línea</button>' : ''}</div>` : ''); }
     if (f.t === 'levels') { const act = dLv(d), all = [...new Set([...f.all, ...act])].sort((a, b) => a - b), open = dPpCol.startsWith('l:') ? +dPpCol.slice(2) : null;
       return `<label class="pp-lbl">${f.n}</label><div class="pp-lvs">${all.map(lv => { const on = act.includes(lv); return `<div class="pp-lv${on ? ' on' : ''}"><button data-olv="${lv}">${chk(on)}<span>${esc(CCTDrawCfg.levelLabel(d, lv))}</span></button><button class="pp-lvc${open === lv ? ' open' : ''}" data-ocol="l:${lv}" style="background:${dLvCol(d, lv, base)}" title="Color de este nivel" aria-label="Color del nivel ${lv}"></button></div>`; }).join('')}</div>`
-        + (open != null ? `<div class="pp-sub"><label class="pp-lbl">Color de ${esc(CCTDrawCfg.levelLabel(d, open))}</label>${sbPal('data-opc', dLvCol(d, open, base))}<button class="pp-item" data-opc="">↺ Quitar el color propio</button></div>` : '')
+        + (open != null ? `<div class="pp-sub"><label class="pp-lbl">Color de ${esc(CCTDrawCfg.levelLabel(d, open))}</label>${sbPal('data-opc', dLvCol(d, open, base))}${sbOpa(d, 'ca', dLvCol(d, open, base), 'Opacidad de las líneas')}<button class="pp-item" data-opc="">↺ Quitar el color propio</button></div>` : '')
         + (f.custom ? `<div class="pp-row pp-lvadd"><input class="pp-input" id="olvNew" inputmode="decimal" maxlength="8" placeholder="Otro nivel (ej. 0.886)"><button class="pp-ok" data-olvadd="1" aria-label="Añadir nivel">＋</button></div>` : ''); }
     return '';
   }).join('');
@@ -3466,13 +3471,13 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'olvNew') { e.preventDefault(); dAddLevel(); } });
 /* Deslizadores (opacidad…): el dibujo cambia en vivo mientras arrastras; al soltar queda guardado como última configuración */
 document.addEventListener('input', e => {
-  const i = e.target.closest('#selPop input[data-or]'); if (!i) return; const d = curDraw(); if (!d) return;
+  const i = e.target.closest('#selPop input[data-or]'); if (!i) return; const d = curDraw(); if (!d) { const q = sbBrushO(), L = state.lastStyle = {...(state.lastStyle || {})}, o = CCTDrawCfg.set(q, 'op', +i.value), st = {k: q.k, ...(L[q.k] || {})}; if (o) st.o = o; else delete st.o; L[q.k] = st; return; }
   if (!dRangeSnap) { snapDraw(); dRangeSnap = true; }
   const o = CCTDrawCfg.set(d, i.dataset.or, +i.value);
   setDrawings(getDrawings().map(x => { if (x.id !== d.id) return x; const n = {...x}; if (o) n.o = o; else delete n.o; return n; }));
   const b = document.getElementById('orv_' + i.dataset.or); if (b) b.textContent = i.value + (i.dataset.u || ''); scheduleRender();
 });
-document.addEventListener('change', e => { const i = e.target.closest('#selPop input[data-or]'); if (!i) return; dRangeSnap = false; const d = curDraw(); if (d) patchD({o: d.o || null}, false); });
+document.addEventListener('change', e => { const i = e.target.closest('#selPop input[data-or]'); if (!i) return; dRangeSnap = false; const d = curDraw(); if (d) patchD({o: d.o || null}, false); else save(); });
 /* ───────── Calculadora de riesgo ───────── */
 const riskCap = () => { const R = state.risk || {}, A = state.acct || {}; return R.cap > 0 ? R.cap : (A.cur > 0 ? A.cur : A.start > 0 ? A.start : 0); };
 const usd = v => (Math.abs(v) >= 1000 ? '$' + Math.round(v).toLocaleString('en-US') : '$' + (+v).toFixed(2));
@@ -4747,10 +4752,10 @@ function openChartStyle() {
     P('upBorder', 'Alcista · borde', 'color', cs.upBorder || cs.up, 'VELAS'), P('downBorder', 'Bajista · borde', 'color', cs.downBorder || cs.down, 'VELAS'),
     P('upWick', 'Alcista · mecha', 'color', cs.upWick || cs.up, 'VELAS'), P('downWick', 'Bajista · mecha', 'color', cs.downWick || cs.down, 'VELAS'),
     P('hollow', 'Velas alcistas huecas', 'bool', false, 'VELAS'),
-    P('cursor', 'Tipo de cursor', 'string', 'Cruz', 'CURSOR', {options: CURSOR_MODES}), P('cross', 'Color del cursor (cruz)', 'color', document.body.classList.contains('light') ? '#0b1220' : '#edf3fc', 'CURSOR'), P('crossA', 'Opacidad del cursor (%)', 'int', 55, 'CURSOR', {min: 5, max: 100}), P('crossS', 'Estilo de línea', 'string', 'Guiones', 'CURSOR', {options: ['Guiones', 'Sólida', 'Puntos']}), P('crossW', 'Grosor (px)', 'int', 1, 'CURSOR', {min: 1, max: 4}),
-    P('alertCol', 'Color de la línea', 'color', document.body.classList.contains('light') ? '#5b6678' : '#8a96a8', 'LÍNEA DE ALERTA'), P('alertA', 'Opacidad (%)', 'int', 28, 'LÍNEA DE ALERTA', {min: 5, max: 100}), P('alertS', 'Estilo de línea', 'string', 'Puntos', 'LÍNEA DE ALERTA', {options: ['Puntos', 'Guiones', 'Sólida']}), P('alertW', 'Grosor (px)', 'int', 1, 'LÍNEA DE ALERTA', {min: 1, max: 4}),
+    P('cursor', 'Tipo de cursor', 'string', 'Cruz', 'CURSOR', {options: CURSOR_MODES}), P('cross', 'Color del cursor (cruz)', 'color', document.body.classList.contains('light') ? '#0b1220' : '#edf3fc', 'CURSOR'), P('crossA', 'Opacidad', 'int', 55, 'CURSOR', {min: 5, max: 100, opaDe: 'cross'}), P('crossS', 'Estilo de línea', 'string', 'Guiones', 'CURSOR', {options: ['Guiones', 'Sólida', 'Puntos']}), P('crossW', 'Grosor (px)', 'int', 1, 'CURSOR', {min: 1, max: 4}),
+    P('alertCol', 'Color de la línea', 'color', document.body.classList.contains('light') ? '#5b6678' : '#8a96a8', 'LÍNEA DE ALERTA'), P('alertA', 'Opacidad', 'int', 28, 'LÍNEA DE ALERTA', {min: 5, max: 100, opaDe: 'alertCol'}), P('alertS', 'Estilo de línea', 'string', 'Puntos', 'LÍNEA DE ALERTA', {options: ['Puntos', 'Guiones', 'Sólida']}), P('alertW', 'Grosor (px)', 'int', 1, 'LÍNEA DE ALERTA', {min: 1, max: 4}),
     ...[['pos', 'ENTRADA (tu posición)', 'Color (vacío = verde/rojo según el lado)', document.body.classList.contains('light') ? '#5b6678' : '#c3cad6'], ['tp', 'TAKE PROFIT', 'Color', CHART_DEF.tpCol], ['sl', 'STOP LOSS', 'Color', CHART_DEF.slCol], ['liq', 'LIQUIDACIÓN', 'Color', CHART_DEF.liqCol], ['ord', 'ÓRDENES PENDIENTES', 'Color', CHART_DEF.ordCol]].flatMap(([k, g, ct, cd]) => [
-      P(k + 'Col', ct, 'color', cd, g), P(k + 'A', 'Opacidad (%)', 'int', CHART_DEF[k + 'A'], g, {min: 5, max: 100}), P(k + 'S', 'Estilo de línea', 'string', CHART_DEF[k + 'S'], g, {options: ['Sólida', 'Guiones', 'Puntos']}), P(k + 'W', 'Grosor (px)', 'int', CHART_DEF[k + 'W'], g, {min: 1, max: 5})]),
+      P(k + 'Col', ct, 'color', cd, g), P(k + 'A', 'Opacidad', 'int', CHART_DEF[k + 'A'], g, {min: 5, max: 100, opaDe: k + 'Col'}), P(k + 'S', 'Estilo de línea', 'string', CHART_DEF[k + 'S'], g, {options: ['Sólida', 'Guiones', 'Puntos']}), P(k + 'W', 'Grosor (px)', 'int', CHART_DEF[k + 'W'], g, {min: 1, max: 5})]),
     {key: 'reset', title: 'Restablecer todo a los valores por defecto', type: 'bool', def: false, value: false, group: 'RESTABLECER'}];
   CCTSettings.open(liveCfg({title: 'Aspecto del gráfico', tabs: ['in'], note: 'Colores, cuadrícula, cursor, línea de las alertas y líneas de tus operaciones (entrada, TP, SL, liquidación y órdenes). Se guardan en este dispositivo y en tu cuenta de Google si iniciaste sesión.', inputs, values: Object.fromEntries(inputs.map(i => [i.key, i.value])), plots: [], hlines: [], objects: [], shapes: [], onApply: res => {
     const v = res.inputs, mine = new Set(inputs.map(i => i.key)), o = {};
@@ -5891,7 +5896,7 @@ function dFibRows(d, L, priceOf, x1, x2, rightX, col, dim) { // niveles horizont
     g.beginPath(); g.moveTo(x1, yy); g.lineTo(x2, yy); g.stroke(); g.lineWidth = 1;
     const tx = [sl ? String(lv) : '', sv ? `(${fmt(pr)})` : ''].filter(Boolean).join(' ');
     if (tx) { g.textAlign = right ? 'right' : 'left'; g.fillText(tx, right ? x2 - 4 : Math.min(x1 + 4, rightX - 90), yy - 3); g.textAlign = 'left'; } g.globalAlpha = 1;
-    if (fl && k < L.length - 1) { const y2 = Y(priceOf(L[k + 1])); g.globalAlpha = fo; g.fillStyle = fc || dLvCol(d, L[k + 1], col); g.fillRect(x1, Math.min(yy, y2), x2 - x1, Math.abs(y2 - yy)); g.globalAlpha = 1; }
+    if (fl && k < L.length - 1) { const y2 = Y(priceOf(L[k + 1])); g.globalAlpha = fo / DK; g.fillStyle = fc || dLvCol(d, L[k + 1], col); g.fillRect(x1, Math.min(yy, y2), x2 - x1, Math.abs(y2 - yy)); g.globalAlpha = 1; }
   });
   g.strokeStyle = col; g.fillStyle = col;
 }
@@ -5903,7 +5908,7 @@ function drawShapeExtra(d, a, b, rightX, col) {
   else if (t === 'arrow') { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.fillStyle = col; const hs = dOpt(d, 'hs') || 11; arrowHead(a, b, hs); if (dOpt(d, 'a2')) arrowHead(b, a, hs); }
   else if (t === 'text') {
     const fs = d.ts || 12, txt = d.text || ''; g.font = dFont(d, fs);
-    if (dOpt(d, 'bg') || dOpt(d, 'br')) { const w = g.measureText(txt).width + 12, h = fs + 10, bx = a.x - 6, by = a.y - fs - 3; if (dOpt(d, 'bg')) { g.fillStyle = dOpt(d, 'bc'); roundRect(bx, by, w, h, 4); g.fill(); } if (dOpt(d, 'br')) { g.lineWidth = 1; roundRect(bx, by, w, h, 4); g.stroke(); } }
+    if (dOpt(d, 'bg') || dOpt(d, 'br')) { const w = g.measureText(txt).width + 12, h = fs + 10, bx = a.x - 6, by = a.y - fs - 3; if (dOpt(d, 'bg')) { const pf = g.globalAlpha; g.globalAlpha = dOpt(d, 'ba') / 100 / DK; g.fillStyle = dOpt(d, 'bc'); roundRect(bx, by, w, h, 4); g.fill(); g.globalAlpha = pf; } if (dOpt(d, 'br')) { g.lineWidth = 1; roundRect(bx, by, w, h, 4); g.stroke(); } }
     g.fillStyle = col; g.fillText(txt, a.x, a.y);
   }
   else if (t === 'marker') {
@@ -5916,7 +5921,7 @@ function drawShapeExtra(d, a, b, rightX, col) {
     const off = channelOff(d), [p2, q2] = dExt(d, px({t: d.a.t, p: d.a.p + off}), px({t: d.b.t, p: d.b.p + off}));
     g.beginPath(); g.moveTo(p2.x, p2.y); g.lineTo(q2.x, q2.y); g.stroke();
     if (dOpt(d, 'ml')) { g.setLineDash([5, 4]); g.beginPath(); g.moveTo((p1.x + p2.x) / 2, (p1.y + p2.y) / 2); g.lineTo((q1.x + q2.x) / 2, (q1.y + q2.y) / 2); g.stroke(); g.setLineDash([]); }
-    if (dOpt(d, 'fl')) { g.globalAlpha = dOpt(d, 'fo') / 100; g.fillStyle = dOpt(d, 'fc') || col; g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(q1.x, q1.y); g.lineTo(q2.x, q2.y); g.lineTo(p2.x, p2.y); g.closePath(); g.fill(); g.globalAlpha = 1; g.fillStyle = col; }
+    if (dOpt(d, 'fl')) { g.globalAlpha = dOpt(d, 'fo') / 100 / DK; g.fillStyle = dOpt(d, 'fc') || col; g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(q1.x, q1.y); g.lineTo(q2.x, q2.y); g.lineTo(p2.x, p2.y); g.closePath(); g.fill(); g.globalAlpha = 1; g.fillStyle = col; }
   }
   else if (t === 'measure') { // Medir: caja con flechas de precio y tiempo + tarjeta de cristal (precio, %, velas, tiempo, volumen) que aparece con animación
     const dp = d.b.p - d.a.p, up = dp >= 0, mc = up ? dOpt(d, 'uc') : dOpt(d, 'dc'), i1 = idxOfTime(d.a.t), i2 = idxOfTime(d.b.t), bars = Math.round(i2 - i1);
@@ -5965,11 +5970,11 @@ function drawShapeExtra(d, a, b, rightX, col) {
     const q = posBox(d), lg = t === 'long', gc = d.gc || '#089981', rc = d.rc || '#f23645', w = q.x2 - q.x1, lw = d.lw || 1.2, ds = d.ds === 'dash' ? [7, 5] : d.ds === 'dot' ? [1.5, 4] : [];
     g.globalAlpha = dOpt(d, 'zo') / 100; g.fillStyle = gc; g.fillRect(q.x1, Math.min(q.yE, q.yT), w, Math.abs(q.yT - q.yE));
     if (!q.locked) { g.fillStyle = rc; g.fillRect(q.x1, Math.min(q.yE, q.yS), w, Math.abs(q.yS - q.yE)); } g.globalAlpha = 1;
-    g.lineWidth = lw; g.setLineDash(ds); if (dOpt(d, 'bd')) { g.strokeStyle = gc; g.strokeRect(q.x1, Math.min(q.yE, q.yT), w, Math.abs(q.yT - q.yE));
+    const un = alMul(dOpt(d, 'ca') / 100); g.lineWidth = lw; g.setLineDash(ds); if (dOpt(d, 'bd')) { g.strokeStyle = gc; g.strokeRect(q.x1, Math.min(q.yE, q.yT), w, Math.abs(q.yT - q.yE));
       if (!q.locked) { g.strokeStyle = rc; g.strokeRect(q.x1, Math.min(q.yE, q.yS), w, Math.abs(q.yS - q.yE)); } }
     if (q.locked) { g.save(); g.strokeStyle = rc; g.lineWidth = 1.4; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(q.x1, q.yS); g.lineTo(q.x2, q.yS); g.stroke(); g.restore(); } // stop asegurado dentro de la zona de ganancia
-    g.strokeStyle = dOpt(d, 'ec'); g.beginPath(); g.moveTo(q.x1, q.yE); g.lineTo(q.x2, q.yE); g.stroke(); g.setLineDash([]);
-    const pc = v => dOpt(d, 'pc') ? ` (${pct((v - q.entry) / q.entry * 100)})` : '', tc = d.tc || '#fff', fs = d.ts ? Math.max(9, d.ts - 3) : 10;
+    g.strokeStyle = dOpt(d, 'ec'); g.beginPath(); g.moveTo(q.x1, q.yE); g.lineTo(q.x2, q.yE); g.stroke(); g.setLineDash([]); un();
+    const pc = v => dOpt(d, 'pc') ? ` (${pct((v - q.entry) / q.entry * 100)})` : '', tc = txtCol(d, d.tc || '#fff'), fs = d.ts ? Math.max(9, d.ts - 3) : 10;
     if (!d.nt) tag(d.label ? d.label : `${lg ? 'Long' : 'Short'} · R:R ${(Math.abs(q.target - q.entry) / (Math.abs(q.entry - q.s0) || 1)).toFixed(2)}`, q.x1, q.yE, '#5b6b83', 'left', tc, fs);
     if (!d.no) tag(`Objetivo ${fmt(q.target)}${pc(q.target)}`, q.x1, q.yT + (q.yT < q.yE ? -11 : 11), gc, 'left', tc, fs);
     if (!d.ns) tag(`${q.locked ? 'Stop asegurado' : 'Stop'} ${fmt(q.stop)}${pc(q.stop)}`, q.x1, q.yS + (q.locked ? 11 * (q.yT < q.yE ? 1 : -1) : (q.yS < q.yE ? -11 : 11)), rc, 'left', tc, fs);
@@ -5988,7 +5993,7 @@ function drawShapeNew(d, a, b, rightX, col, selected) {
   const poly = (P, close) => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); if (close) g.closePath(); };
   const seg = (p, q) => { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); };
   const F = CCTDrawCfg.has(d, 'fl') ? (dOpt(d, 'fl') ? {a: dOpt(d, 'fo') / 100, c: dOpt(d, 'fc')} : null) : undefined; // fondo configurable de esta herramienta (undefined = no aplica)
-  const fillA = (al, fn) => { if (F === null) return; const pf = g.fillStyle; g.globalAlpha = F ? F.a : al; if (F && F.c) g.fillStyle = F.c; fn(); g.globalAlpha = 1; g.fillStyle = pf; };
+  const fillA = (al, fn) => { if (F === null) return; const pf = g.fillStyle; g.globalAlpha = F ? F.a / DK : al; if (F && F.c) g.fillStyle = F.c; fn(); g.globalAlpha = 1; g.fillStyle = pf; };
   const bd = () => { if (dOpt(d, 'bd') !== false) g.stroke(); };
   const dash = fn => { g.setLineDash([5, 4]); g.lineWidth = 1; fn(); g.setLineDash([]); g.lineWidth = lw; };
   const lab = (txt, x, y) => { g.font = 'bold 11px system-ui'; g.fillStyle = col; g.textAlign = 'center'; g.fillText(txt, x, y); g.textAlign = 'left'; };
@@ -6059,7 +6064,7 @@ function drawShapeNew(d, a, b, rightX, col, selected) {
   }
   else if (t === 'fibchannel') {
     if (!d.c) { seg(a, b); return; }
-    const LV = dLv(d), Q = fibChanLines(d); if (F) for (let i = 1; i < Q.length; i++) { const pf = g.fillStyle; g.fillStyle = dLvCol(d, LV[i], F.c || col); g.globalAlpha = F.a; poly([Q[i - 1][0], Q[i - 1][1], Q[i][1], Q[i][0]], true); g.fill(); g.globalAlpha = 1; g.fillStyle = pf; }
+    const LV = dLv(d), Q = fibChanLines(d); if (F) for (let i = 1; i < Q.length; i++) { const pf = g.fillStyle; g.fillStyle = dLvCol(d, LV[i], F.c || col); g.globalAlpha = F.a / DK; poly([Q[i - 1][0], Q[i - 1][1], Q[i][1], Q[i][0]], true); g.fill(); g.globalAlpha = 1; g.fillStyle = pf; }
     g.font = '10px system-ui'; Q.forEach(([p, q], i) => { const c = dLvCol(d, LV[i], col), one = LV[i] === 0 || LV[i] === 1; g.strokeStyle = c; g.lineWidth = one ? lw : 1; g.globalAlpha = one ? 1 : .8; seg(p, q); g.globalAlpha = 1; if (dOpt(d, 'sl')) { const l = px({t: d.a.t, p: d.a.p + channelOff(d) * LV[i]}); g.fillStyle = c; g.textAlign = 'right'; g.fillText(String(LV[i]), Math.min(l.x, b.x) - 5, (l.x <= b.x ? l.y : px({t: d.b.t, p: d.b.p + channelOff(d) * LV[i]}).y) + 3); g.textAlign = 'left'; } });
     g.lineWidth = lw; g.strokeStyle = col; g.fillStyle = col;
   }
@@ -6068,11 +6073,11 @@ function drawShapeNew(d, a, b, rightX, col, selected) {
   else if (t === 'signbuy' || t === 'signsell') {
     const q = signBox(d), e = q.up ? q.y : q.y + q.h, s = q.up ? 1 : -1; g.beginPath(); g.moveTo(a.x, a.y + 2 * s); g.lineTo(a.x + 6, e + s); g.lineTo(a.x - 6, e + s); g.closePath(); g.fill(); roundRect(q.x, q.y, q.w, q.h, 5); g.fill();
     if (dOpt(d, 'br')) { g.strokeStyle = readableOn(col); g.lineWidth = 1; g.stroke(); g.strokeStyle = col; g.lineWidth = lw; }
-    g.font = dFont(d, q.fs); g.fillStyle = d.tc || readableOn(col); g.textAlign = 'center'; g.fillText(d.text || '', a.x, q.y + q.h / 2 + q.fs * .36); g.textAlign = 'left';
+    g.font = dFont(d, q.fs); g.fillStyle = txtCol(d, d.tc || readableOn(col)); g.textAlign = 'center'; fullA(() => g.fillText(d.text || '', a.x, q.y + q.h / 2 + q.fs * .36)); g.textAlign = 'left';
   }
   else if (t === 'num') {
     const r = numR(d), tx = String(d.text || '').slice(0, 3); g.beginPath(); g.arc(a.x, a.y, r, 0, 7); if (dOpt(d, 'ol')) { g.lineWidth = 2; g.stroke(); g.lineWidth = lw; } else g.fill();
-    g.font = `bold ${(d.ts || 12) * (tx.length > 2 ? .75 : 1)}px system-ui`; g.fillStyle = d.tc || (dOpt(d, 'ol') ? col : readableOn(col)); g.textAlign = 'center'; g.fillText(tx, a.x, a.y + (d.ts || 12) * .36); g.textAlign = 'left';
+    g.font = `bold ${(d.ts || 12) * (tx.length > 2 ? .75 : 1)}px system-ui`; g.fillStyle = txtCol(d, d.tc || (dOpt(d, 'ol') ? col : readableOn(col))); g.textAlign = 'center'; fullA(() => g.fillText(tx, a.x, a.y + (d.ts || 12) * .36)); g.textAlign = 'left';
   }
   else if (t === 'emoji') {
     const tb = g.textBaseline; g.font = `26px ${EMO_FONT}`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.emo || '🚀', a.x, a.y + 1.5); g.textBaseline = tb; g.textAlign = 'left'; g.fillStyle = col;
@@ -6131,7 +6136,7 @@ function drawShapeNew(d, a, b, rightX, col, selected) {
   else if (t === 'callout') {
     g.font = dFont(d, d.ts || 12); const txt = d.text || '', w = g.measureText(txt).width + 16;
     seg(a, b); if (dOpt(d, 'pt')) { g.beginPath(); g.arc(a.x, a.y, 3, 0, 7); g.fill(); }
-    g.fillStyle = col; fillA(.95, () => { roundRect(b.x - w / 2, b.y - 12, w, 24, 5); g.fill(); }); if (dOpt(d, 'br')) { g.strokeStyle = d.tc || readableOn(col); g.lineWidth = 1; roundRect(b.x - w / 2, b.y - 12, w, 24, 5); g.stroke(); g.strokeStyle = col; g.lineWidth = lw; } g.fillStyle = d.tc || readableOn(col); g.textAlign = 'center'; g.fillText(txt, b.x, b.y + 4); g.textAlign = 'left';
+    g.fillStyle = col; fillA(.95, () => { roundRect(b.x - w / 2, b.y - 12, w, 24, 5); g.fill(); }); if (dOpt(d, 'br')) { g.strokeStyle = d.tc || readableOn(col); g.lineWidth = 1; roundRect(b.x - w / 2, b.y - 12, w, 24, 5); g.stroke(); g.strokeStyle = col; g.lineWidth = lw; } g.fillStyle = txtCol(d, d.tc || readableOn(col)); g.textAlign = 'center'; fullA(() => g.fillText(txt, b.x, b.y + 4)); g.textAlign = 'left';
   }
   else if (t === 'flag') { seg(a, {x: a.x, y: a.y - 26}); poly([{x: a.x, y: a.y - 26}, {x: a.x + 17, y: a.y - 20}, {x: a.x, y: a.y - 13}], true); g.fill(); g.beginPath(); g.arc(a.x, a.y, 2.5, 0, 7); g.fill(); }
   else if (t === 'check') { g.lineWidth = 3.2; g.lineCap = 'round'; g.lineJoin = 'round'; poly([{x: a.x - 8, y: a.y}, {x: a.x - 2.5, y: a.y + 6}, {x: a.x + 8, y: a.y - 7}]); g.stroke(); g.lineCap = 'butt'; g.lineJoin = 'miter'; g.lineWidth = lw; }
@@ -6142,7 +6147,7 @@ function drawShapeNew(d, a, b, rightX, col, selected) {
     g.font = dFont(d, d.ts || 12); const txt = d.text || '', w = g.measureText(txt).width + 14, h = 24, bx = a.x - 6, by = a.y - h - 9;
     g.fillStyle = col; fillA(.95, () => { roundRect(bx, by, w, h, 5); g.fill(); }); if (dOpt(d, 'br')) { g.strokeStyle = d.tc || readableOn(col); g.lineWidth = 1; roundRect(bx, by, w, h, 5); g.stroke(); g.strokeStyle = col; g.lineWidth = lw; }
     g.beginPath(); g.moveTo(a.x - 2, by + h - 1); g.lineTo(a.x + 7, by + h - 1); g.lineTo(a.x, a.y); g.closePath(); g.fill();
-    g.fillStyle = d.tc || readableOn(col); g.fillText(txt, bx + 7, by + 16);
+    g.fillStyle = txtCol(d, d.tc || readableOn(col)); fullA(() => g.fillText(txt, bx + 7, by + 16));
   }
   else if (t === 'label') {
     g.font = 'bold 11px system-ui'; const txt = fmt(d.a.p), w = g.measureText(txt).width + 12, bx = a.x + 10;
@@ -6174,18 +6179,30 @@ function styleWrap(d) {
 }
 function drawLabel(d, a, b, col) { // texto que el usuario añade a un dibujo
   if (!d.label || SB_TEXT.has(d.type)) return;
-  const sz = d.ts || 12, c = d.tc || col; let x, y, al = 'left';
+  const sz = d.ts || 12, c = txtCol(d, d.tc || col); let x, y, al = 'left';
   if (d.type === 'horizontal') { x = geo.left + 8; y = a.y - 6; }
   else if (d.type === 'vertical') { x = a.x + 6; y = geo.plotTop + 16; }
   else if (b) { x = (a.x + b.x) / 2; y = (a.y + b.y) / 2 - 8; al = 'center'; }
   else { x = a.x + 10; y = a.y - 10; }
   g.save(); g.font = `bold ${sz}px system-ui`; g.textAlign = al; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(9,14,25,.85)'; g.strokeText(d.label, x, y); g.fillStyle = c; g.fillText(d.label, x, y); g.restore();
 }
+/* Opacidad del color de un dibujo: mientras se traza, todo lo que pinta se multiplica por ella. Los fondos y los textos tienen la suya, así que la compensan (DK) */
+let DK = 1; const GA = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha');
+function alMul(k) {
+  if (!(k < 1)) return () => {}; const c = g; DK = k;
+  Object.defineProperty(c, 'globalAlpha', {configurable: true, get() { return GA.get.call(this) / k; }, set(v) { GA.set.call(this, Math.min(1, v * k)); }}); c.globalAlpha = 1;
+  return () => { delete c.globalAlpha; DK = 1; c.globalAlpha = 1; };
+}
+const fullA = fn => { g.globalAlpha = 1 / DK; fn(); g.globalAlpha = 1; };
+const txtCol = (d, c) => { const a = dOpt(d, 'ta'); return a < 100 && /^#[0-9a-f]{6}$/i.test(c || '') ? c + Math.round(a * 2.55).toString(16).padStart(2, '0') : c; };
 function drawShape(d, selected, col, textCol) {
-  if (d.hide) return;
+  if (d.hide) return; const k = d.type === 'brush' || isPos(d) ? 100 : dOpt(d, 'ca'); if (!(k < 100)) { drawShape0(d, selected, col, textCol); return; }
+  const un = alMul(k / 100); try { drawShape0(d, selected, col, textCol); } finally { un(); }
+}
+function drawShape0(d, selected, col, textCol) {
   if (d.type === 'brush') { drawBrush(d, selected, col); return; }
   if (d.col) col = d.col;
-  if (d.type === 'text' && d.tc) col = d.tc;
+  if (d.type === 'text') col = txtCol(d, d.tc || col);
   const unwrap = styleWrap(d);
   const a = d.type === 'horizontal' ? {x: 0, y: Y(d.a.p)} : px(d.a), b = d.b ? px(d.b) : null;
   g.strokeStyle = col; g.fillStyle = col; g.lineWidth = selected ? 2.2 : 1.5; g.setLineDash([]);
@@ -6199,7 +6216,7 @@ function drawShape(d, selected, col, textCol) {
     dStat(d, a, b);
   } else if (d.type === 'rect') {
     const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = (dOpt(d, 'xr') ? rightX : Math.max(a.x, b.x)) - x, h = Math.abs(b.y - a.y);
-    if (dOpt(d, 'fl')) { g.globalAlpha = dOpt(d, 'fo') / 100; g.fillStyle = dOpt(d, 'fc') || col; g.fillRect(x, y, w, h); g.globalAlpha = 1; g.fillStyle = col; }
+    if (dOpt(d, 'fl')) { g.globalAlpha = dOpt(d, 'fo') / 100 / DK; g.fillStyle = dOpt(d, 'fc') || col; g.fillRect(x, y, w, h); g.globalAlpha = 1; g.fillStyle = col; }
     if (dOpt(d, 'bd')) g.strokeRect(x, y, w, h);
     if (dOpt(d, 'ml')) { g.setLineDash([5, 4]); g.beginPath(); g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2); g.stroke(); g.setLineDash([]); }
   } else if (d.type === 'fib') {
@@ -6210,8 +6227,8 @@ function drawShape(d, selected, col, textCol) {
   drawShapeExtra(d, a, b, rightX, col);
   drawShapeNew(d, a, b, rightX, col, selected);
   if (scaled) g.restore();
-  unwrap(); drawLabel(d, a, b, col);
-  if (selected) for (const hnd of handlesOf(d)) { g.fillStyle = '#fff'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(hnd.x, hnd.y, 7, 0, 7); g.fill(); g.stroke(); }
+  unwrap(); fullA(() => drawLabel(d, a, b, col));
+  if (selected) fullA(() => { for (const hnd of handlesOf(d)) { g.fillStyle = '#fff'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(hnd.x, hnd.y, 7, 0, 7); g.fill(); g.stroke(); } });
 }
 
 /* ───────── Gestos: pan, pellizco, retícula, dibujo ───────── */
@@ -7261,7 +7278,7 @@ function pineStyled(res, p) {
   out.hlines = res.hlines.map((h, i) => { const o = (st.hlines || {})[i]; if (!o) return h; const q = Object.assign({}, h); if (o.on === false) q.hidden = true; if (o.lw) q.lw = o.lw; if (o.dash) q.style = o.dash; if (o.color) q.ci = idxOf(o); return q; });
   out.candles = (res.candles || []).map((k, i) => { const o = (st.plots || {})['c' + i]; return o && o.on === false ? Object.assign({}, k, {hidden: true}) : k; });
   for (const k of ['labels', 'lines', 'boxes', 'tables', 'polylines', 'linefills', 'bgcolors', 'barcolors']) if (st.objs && st.objs[k] && st.objs[k].on === false) out[k] = [];
-  if (st.shapes) out.shapes = res.shapes.map((s2, i) => { const o = st.shapes[i]; if (!o) return s2; if (o.on === false) return null; const q = Object.assign({}, s2); if (o.size) q.size = o.size; if (o.color || o.tcolor) { const ci = o.color ? idxOf(o) : null, ti = o.tcolor ? idxOf({color: o.tcolor, op: 100}) : null; q.pts = s2.pts.map(pt => { const r = pt.slice(); if (ci !== null) r[2] = ci; if (ti !== null && r.length > 3) r[3] = ti; return r; }); } return q; }).filter(Boolean);
+  if (st.shapes) out.shapes = res.shapes.map((s2, i) => { const o = st.shapes[i]; if (!o) return s2; if (o.on === false) return null; const q = Object.assign({}, s2); if (o.size) q.size = o.size; if (o.color || o.tcolor) { const ci = o.color ? idxOf(o) : null, ti = o.tcolor ? idxOf({color: o.tcolor}) : null; q.pts = s2.pts.map(pt => { const r = pt.slice(); if (ci !== null) r[2] = ci; if (ti !== null && r.length > 3) r[3] = ti; return r; }); } return q; }).filter(Boolean);
   out.fills = res.fills.map((f, i) => { const o = (st.fills || {})[i]; if (!o) return f; const q = Object.assign({}, f); if (o.on === false) q.hidden = true; if (o.color) { delete q.ci; q.cc = idxOf(o); } return q; });
   const G = st.general && st.general.g; if (G) { if (typeof G.prec === 'number') out._prec = G.prec; if (G.vals === false) out._noVals = true; } res._stSig = sig; res._st = out; return out;
 }

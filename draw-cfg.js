@@ -63,13 +63,13 @@
     pricerange: [sec('Rango de precio'), col('uc', 'Color al subir', '#089981'), col('dc', 'Color al bajar', '#f23645'), bool('vp', 'Mostrar precio y %', true), ...FILL(12).filter(f => f.k !== 'fc')],
     daterange: [sec('Rango de fechas'), bool('vb', 'Mostrar velas y tiempo', true), ...FILL(8)],
     // Pincel y formas
-    brush: [sec('Pincel'), range('op', 'Opacidad', 100, 10, 100, 5)],
-    highlighter: [sec('Resaltador'), range('op', 'Opacidad', 35, 10, 100, 5)],
+    brush: [sec('Pincel'), range('op', 'Opacidad', 100, 10, 100)],
+    highlighter: [sec('Resaltador'), range('op', 'Opacidad', 35, 10, 100)],
     rect: [sec('Rectángulo'), bool('bd', 'Borde', true), bool('ml', 'Línea media'), bool('xr', 'Extender a la derecha'), ...FILL(13)],
     ellipse: SHAPE(12), triangle: SHAPE(12), circle: SHAPE(12), diamond: SHAPE(12), parallelogram: SHAPE(12),
     curve: [sec('Curva'), bool('ar', 'Flecha en la punta')], path: [sec('Ruta'), bool('ar', 'Flecha en la punta', true)],
     // Texto y notas
-    text: [sec('Texto'), ...FONT(true), bool('bg', 'Fondo'), col('bc', 'Color del fondo', '#131722'), bool('br', 'Borde')],
+    text: [sec('Texto'), ...FONT(true), bool('bg', 'Fondo'), col('bc', 'Color del fondo', '#131722'), range('ba', 'Opacidad del fondo', 100, 0, 100), bool('br', 'Borde')],
     note: [sec('Nota'), ...FONT(false), bool('br', 'Borde')],
     callout: [sec('Llamada'), ...FONT(false), bool('br', 'Borde'), bool('pt', 'Punto en el origen', true)],
     label: [sec('Etiqueta de precio'), ...SIZE],
@@ -82,9 +82,11 @@
   SCHEMA.short = SCHEMA.long; SCHEMA.supply = SCHEMA.demand; SCHEMA.signsell = SCHEMA.signbuy;
   const INDEX = {}; for (const [k, list] of Object.entries(SCHEMA)) { INDEX[k] = {}; for (const f of list) if (f.k) INDEX[k][f.k] = f; }
 
+  /* Opacidades que tiene cualquier dibujo con color: la de su línea y la de su texto. Salen en las paletas, no en la lista de ajustes */
+  const COMMON = {ca: range('ca', 'Opacidad', 100, 5, 100), ta: range('ta', 'Opacidad del texto', 100, 5, 100)};
   const kindOf = d => !d ? '' : d.type === 'brush' ? (d.hl ? 'highlighter' : 'brush') : d.type;
   const schema = d => SCHEMA[kindOf(d)] || [];
-  const field = (d, k) => (INDEX[kindOf(d)] || {})[k] || null;
+  const field = (d, k) => (INDEX[kindOf(d)] || {})[k] || (d && d.type !== 'brush' && d.type !== 'emoji' ? COMMON[k] : null) || null;
   const has = (d, k) => !!field(d, k);
   /* Valor de un ajuste (el del dibujo o, si no lo tiene, el de fábrica). undefined si la herramienta no tiene ese ajuste. */
   function get(d, k) { const f = field(d, k); if (!f) return undefined; const v = d.o ? d.o[k] : undefined; return v == null ? f.def : v; }

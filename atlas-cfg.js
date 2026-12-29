@@ -37,14 +37,16 @@
   const sw = (k, t, s) => { const on = !!get(k); return `<label class="ac-sw"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span><input type="checkbox" role="switch" data-k="${k}" ${on ? 'checked' : ''}><i></i></label>`; };
   const seg = (k, l, cur, attr = 'data-seg') => `<div class="ac-seg" role="radiogroup">${l.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === cur}" ${attr}="${k}" data-v="${esc(v)}">${esc(t)}</button>`).join('')}</div>`;
   const tip = i => i.tooltip ? `<button type="button" class="ac-i" data-tip="${esc(i.key)}" aria-label="Qué es ${esc(i.title)}">?</button>` : '';
+  /* Color: la fila enseña solo el cuadrito; su opacidad (conOp) sale en la paleta */
+  const paleta = (i, c, t) => { const o = i.conOp && by.get(i.conOp); return CCTOpa.swatch(o ? {v: get(o.key), min: o.min, max: o.max, c, label: String(o.title).replace(/\s*\(%\)$/, ''), attrs: `data-k="${o.key}"`} : {v: null, c}, `data-k="${i.key}" aria-label="${esc(t)}"`); };
   function field(i) {
+    if (i.enPaleta) return '';
     const v = get(i.key), t = String(i.title || i.key).replace(/\s*\(%\)$/, '').replace(/\s*\((×\s*)?ATR\)$/, ''), u = /\(%\)|porcentaje/i.test(i.title || '') ? '%' : /ATR\)?$/.test(i.title || '') ? 'ATR' : /^Ancho/.test(i.title || '') ? 'px' : '', ch = !same(v, i.def) ? ' ch' : '';
     if (i.type === 'bool') return `<div class="ac-f">${sw(i.key, t).replace('</span><input', `</span>${tip(i)}<input`)}</div>`;
-    if (i.type === 'color') return `<div class="ac-f${ch}"><span class="ac-l">${esc(t)}</span>${tip(i)}<input type="color" data-k="${i.key}" value="${hx(v)}" aria-label="${esc(t)}"></div>`;
+    if (i.type === 'color') return `<div class="ac-f${ch}"><span class="ac-l">${esc(t)}</span>${tip(i)}${paleta(i, hx(v), t)}</div>`;
     if (i.options && i.options.length) return i.options.length <= 3 && i.options.join('').length < 30 ? `<div class="ac-f${ch} col"><span class="ac-l">${esc(t)}${tip(i)}</span>${seg(i.key, i.options.map(o => [o, o]), v)}</div>` : `<div class="ac-f${ch}"><span class="ac-l">${esc(t)}</span>${tip(i)}<select data-k="${i.key}" aria-label="${esc(t)}">${i.options.map(o => `<option ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
     if (i.type !== 'int' && i.type !== 'float') return `<div class="ac-f${ch}"><span class="ac-l">${esc(t)}</span>${tip(i)}<input type="text" data-k="${i.key}" value="${esc(v)}" aria-label="${esc(t)}"></div>`;
     const st = i.step || (i.type === 'int' ? 1 : .1), num = `<span class="ac-n"><input type="text" inputmode="decimal" data-k="${i.key}" data-n value="${esc(v)}" aria-label="${esc(t)}">${u ? `<em>${u}</em>` : ''}</span>`;
-    if (/^Opacidad/.test(t) && window.CCTOpa) return `<div class="ac-f${ch} col"><span class="ac-l">${esc(t)}${tip(i)}</span>${CCTOpa.html({v, min: i.min, max: i.max, step: 1, c: hx(get(i.key === 'vx_ral' ? 'vx_rc1' : 'vx_ec1')), cf: i.key === 'vx_ral' ? 'vx_rc1' : 'vx_ec1', label: t, attrs: `data-k="${i.key}"`})}</div>`;
     return i.slide ? `<div class="ac-f${ch} col"><span class="ac-l">${esc(t)}${tip(i)}</span><span class="ac-r"><input type="range" min="${i.min}" max="${i.max}" step="${st}" value="${v}" data-k="${i.key}" data-s style="--p:${pct(i, v)}%" aria-label="${esc(t)}">${num}</span></div>`
       : `<div class="ac-f${ch}"><span class="ac-l">${esc(t)}</span>${tip(i)}<span class="ac-st"><button type="button" data-stp="${i.key}" data-d="-1" aria-label="Bajar ${esc(t)}">−</button>${num}<button type="button" data-stp="${i.key}" data-d="1" aria-label="Subir ${esc(t)}">+</button></span></div>`; }
   const pct = (i, v) => Math.max(0, Math.min(100, (v - i.min) / (i.max - i.min) * 100));

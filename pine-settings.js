@@ -28,15 +28,15 @@
     return rows;
   }
 
-  function cell(i, v, near) { // near: el color de su grupo (para pintar una opacidad que va en su propia fila)
+  function cell(i, v, near) { // near: el color de su grupo (pinta la regla de una opacidad suelta) · i.opa: opacidad que va en otro ajuste (opaDe) y sale dentro de la paleta de este color
     const id = 'cfg_' + i.key, tip = i.tooltip ? `<span class="cfg-tip-btn" data-tip="${esc(i.tooltip)}" title="${esc(i.tooltip)}" tabindex="0">i</span>` : '', lab = i.title ? `<label for="${id}" class="cfg-lab">${esc(i.title)}</label>` : '';
     let ctl;
     if (i.type === 'bool') return `<div class="cfg-cell cfg-bool"><input type="checkbox" id="${id}" data-k="${i.key}" data-t="bool" ${v ? 'checked' : ''}>${lab}${tip}</div>`;
-    if (i.type === 'color') { const c = hexOf(v); ctl = `<input type="color" id="${id}" data-k="${i.key}" data-t="color" data-part="c" value="${c.hex}">${i.noOp ? '' : opa().html({v: c.op, c: c.hex, label: 'Opacidad' + (i.title ? ' · ' + i.title : ''), attrs: `data-k="${i.key}" data-t="color" data-part="o"`})}`; }
+    if (i.type === 'color') { const c = hexOf(v), q = i.opa; ctl = opa().swatch(q ? {v: q.v, min: q.min, max: q.max, c: c.hex, label: 'Opacidad', attrs: `data-k="${q.key}" data-t="int"`} : {v: i.noOp ? null : c.op, c: c.hex, attrs: `data-k="${i.key}" data-t="color" data-part="o"`}, `id="${id}" data-k="${i.key}" data-t="color" data-part="c"`); }
     else if (i.type === 'source') ctl = `<select id="${id}" data-k="${i.key}" data-t="source">${(i.options || []).map(o => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(SRC_LABEL[o] || o)}</option>`).join('')}</select>`;
     else if (i.options && i.options.length) ctl = `<select id="${id}" data-k="${i.key}" data-t="${i.type}">${i.options.map(o => `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     else if (i.type === 'time') { const d = Number.isFinite(+v) ? new Date(+v).toISOString().slice(0, 16) : ''; ctl = `<input type="datetime-local" id="${id}" data-k="${i.key}" data-t="time" value="${d}">`; }
-    else if (opa() && opa().match(i, v)) ctl = opa().html(Object.assign(opa().match(i, v), {v, c: near && near.hex, cf: near && near.key, label: i.title, attrs: `id="${id}" data-k="${i.key}" data-t="${i.type}"`}));
+    else if (opa() && opa().match(i, v)) ctl = opa().chip(Object.assign(opa().match(i, v), {v, id, c: near && near.hex, label: i.title, attrs: `data-k="${i.key}" data-t="${i.type}"`}));
     else if (i.type === 'int' || i.type === 'float') ctl = `<input type="number" id="${id}" data-k="${i.key}" data-t="${i.type}" value="${esc(v)}" ${i.min != null ? `min="${i.min}"` : ''} ${i.max != null ? `max="${i.max}"` : ''} step="${i.step || (i.type === 'int' ? 1 : 'any')}">`;
     else ctl = `<input type="text" id="${id}" data-k="${i.key}" data-t="${i.type}" value="${esc(v)}">`;
     return `<div class="cfg-cell">${lab}${ctl}${tip}</div>`;
@@ -45,7 +45,8 @@
   function inputsTab(cfg, vals) {
     if (!cfg.inputs.length) return '<p class="cfg-empty">Este script no tiene parámetros configurables.</p>';
     const near = i => { const l = cfg.inputs.filter(x => (x.group || '') === (i.group || '')), at = l.indexOf(i), c = l.slice(0, at).reverse().concat(l.slice(at)).find(x => x.type === 'color'); return c ? {key: c.key, hex: hexOf(vals[c.key]).hex} : null; };
-    return groupItems(cfg.inputs).map(g => `<section class="cfg-sec">${g.name ? `<h4>${groupIc(g.name)}${esc(g.name)}</h4>` : ''}${g.rows.map(r => `<div class="cfg-row ${r.length > 1 ? 'inline' : ''}">${r.map(i => cell(i, vals[i.key], near(i))).join('')}</div>`).join('')}</section>`).join('');
+    const con = new Map(cfg.inputs.filter(x => x.opaDe).map(x => [x.opaDe, {key: x.key, v: vals[x.key], min: x.min, max: x.max}]));
+    return groupItems(cfg.inputs.filter(x => !x.opaDe)).map(g => `<section class="cfg-sec">${g.name ? `<h4>${groupIc(g.name)}${esc(g.name)}</h4>` : ''}${g.rows.map(r => `<div class="cfg-row ${r.length > 1 ? 'inline' : ''}">${r.map(i => cell(con.has(i.key) ? Object.assign({}, i, {opa: con.get(i.key)}) : i, vals[i.key], near(i))).join('')}</div>`).join('')}</section>`).join('');
   }
 
   const TYPES = [['line', 'Línea'], ['stepline', 'Escalón'], ['linebr', 'Línea con saltos'], ['histogram', 'Histograma'], ['columns', 'Columnas'], ['area', 'Área'], ['circles', 'Círculos'], ['cross', 'Cruces']];
@@ -55,7 +56,7 @@
   function styleTab(cfg, st) {
     const out = [], g = (grp, key) => ((st[grp] || {})[key]) || {};
     const row = (key, label, ctls, on) => `<div class="cfg-row sty"><div class="cfg-cell cfg-bool"><input type="checkbox" data-sk="${key}" data-sp="on" ${on !== false ? 'checked' : ''} id="s_${key}"><label for="s_${key}" class="cfg-lab">${esc(label)}</label></div><div class="cfg-ctls">${ctls}</div></div>`;
-    const colorCtl = (key, hex, op, dyn, prop = 'color', tip = 'Color') => (dyn ? '<span class="cfg-dyn" title="El script cambia este color según las condiciones; si eliges uno aquí, reemplaza todos">dinámico</span>' : '') + `<input type="color" data-sk="${key}" data-sp="${prop}" value="${hex}" title="${tip}">` + (prop === 'color' && op != null ? opa().html({v: op, c: hex, attrs: `data-sk="${key}" data-sp="op"`}) : '');
+    const colorCtl = (key, hex, op, dyn, prop = 'color', tip = 'Color') => (dyn ? '<span class="cfg-dyn" title="El script cambia este color según las condiciones; si eliges uno aquí, reemplaza todos">dinámico</span>' : '') + opa().swatch({v: op, c: hex, label: 'Opacidad', attrs: `data-sk="${key}" data-sp="${prop === 'color' ? 'op' : 'top'}"`}, `data-sk="${key}" data-sp="${prop}" title="${tip}"`);
     const widthCtl = (key, w) => sel(key, 'lw', [1, 2, 3, 4, 5, 6].map(n => [n, n + ' px']), w, 'Grosor');
     if (cfg.plots.length) {
       out.push('<section class="cfg-sec"><h4>Líneas y gráficos</h4>');
@@ -74,7 +75,7 @@
     }
     if (cfg.shapes.length) {
       out.push('<section class="cfg-sec"><h4>Formas y marcas</h4>');
-      for (const x of cfg.shapes) { const k = 'shapes.' + x.key, o = g('shapes', x.key), c = hexOf(o.color || x.color), t = hexOf(o.tcolor || x.tcolor); out.push(row(k, x.title || 'Forma ' + x.key, colorCtl(k, c.hex, null, false, 'color', 'Color de la forma') + colorCtl(k, t.hex, 100, false, 'tcolor', 'Color del texto') + sel(k, 'size', SIZES, o.size || x.size, 'Tamaño'), o.on)); }
+      for (const x of cfg.shapes) { const k = 'shapes.' + x.key, o = g('shapes', x.key), c = hexOf(o.color || x.color), t = hexOf(o.tcolor || x.tcolor); out.push(row(k, x.title || 'Forma ' + x.key, colorCtl(k, c.hex, o.op != null ? o.op : c.op, false, 'color', 'Color de la forma') + colorCtl(k, t.hex, t.op, false, 'tcolor', 'Color del texto') + sel(k, 'size', SIZES, o.size || x.size, 'Tamaño'), o.on)); }
       out.push('</section>');
     }
     const objs = cfg.objects.filter(x => x.count > 0);
@@ -120,7 +121,7 @@
         else if (pr === 'lw') setPath(path, 'lw', +t.value);
         else if (pr === 'prec') { const [gp, ky] = path.split('.'); st[gp] = st[gp] || {}; st[gp][ky] = st[gp][ky] || {}; if (t.value === '') delete st[gp][ky].prec; else st[gp][ky].prec = +t.value; }
         else if (pr === 'type' || pr === 'dash' || pr === 'size') setPath(path, pr, t.value);
-        else if (pr === 'tcolor') setPath(path, 'tcolor', t.value);
+        else if (pr === 'tcolor' || pr === 'top') { const q = p => el.querySelector(`[data-sk="${path}"][data-sp="${p}"]`), a = q('top'); setPath(path, 'tcolor', joinHex(q('tcolor').value, a ? +a.value : 100)); }
         else if (pr === 'color' || pr === 'op') {
           const cEl = el.querySelector(`[data-sk="${path}"][data-sp="color"]`), oEl = el.querySelector(`[data-sk="${path}"][data-sp="op"]`), op = oEl ? +oEl.value : 100;
           setPath(path, 'color', joinHex(cEl.value, op)); setPath(path, 'op', op);
