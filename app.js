@@ -536,7 +536,7 @@ const lastShown = {};
 /* ───────── Navegación ───────── */
 const deskMQ = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : {matches: false};
 const isDesktop = () => deskMQ.matches;
-const SUB_VIEWS = ['alertsView', 'discordView', 'customView', 'notifView']; let alBackTo = ''; // a dónde regresa el botón ‹ de Alertas
+const SUB_VIEWS = ['alertsView', 'discordView', 'customView', 'notifView']; let alBackTo = '', devBackTo = ''; // a dónde regresa el botón ‹ de Alertas y el de Desarrollador (celular)
 /* Seguridad de planes: cada sección premium se revisa AQUÍ, en el único lugar por donde se abren todas (PC, celular, tablet, Nexus Pixel, atajos).
    Antes solo se bloqueaban los botones conocidos; el dock de la tablet abría Bots, Lens, IA y Screener sin sesión. Sin sesión = plan Gratis. */
 const VIEW_FEAT = {screenerView: 'screener', lensView: 'lens', botLabView: 'botlab', aiView: 'aiChart'}; // Discord: el panel es para todos (unirse al servidor); tu propio canal de avisos es Plus
@@ -671,6 +671,7 @@ function switchView(id) {
     id = 'chartView';
   }
   if (id === 'alertsView' && currentView !== id && !SUB_VIEWS.includes(currentView)) alBackTo = currentView;
+  if (id === 'devView' && currentView !== id) devBackTo = currentView;
   currentView = id; try { wakeSync(); } catch {} if (id === 'customView') renderCustom(); if (id === 'notifView') { renderPrefs(); if (window.VortexPush) VortexPush.render(); }
   if (id === 'lensView' && window.CCTLens) CCTLens.open();
   if (id === 'mapView' && window.CCTMap) CCTMap.open();
@@ -711,6 +712,7 @@ function alTabCount() { const n = (state.alerts || []).filter(a => a.on).length,
 function openAlerts(t) { switchView('alertsView'); setAlTab(t || alTab); }
 $$('#alertsView [data-altab]').forEach(b => b.addEventListener('click', () => setAlTab(b.dataset.altab)));
 { const bk = $('#alBack'); if (bk) bk.onclick = () => switchView(alBackTo && alBackTo !== 'alertsView' ? alBackTo : (isDesktop() ? 'watchView' : 'chartView')); } // ‹ regresa a donde estabas antes de abrir Alertas
+{ const bk = $('#devBack'); if (bk) bk.onclick = () => switchView(devBackTo || 'chartView'); }
 { const bk = $('#cuBack'); if (bk) bk.onclick = () => switchView('settingsView'); const sc = $('#setCustom'); if (sc) sc.onclick = () => switchView('customView'); }
 document.addEventListener('click', e => { if (!e.target.closest('#rrDiscord')) return; window.CCT_dcBack = 'bottom'; if (window.CCT_sideShow) CCT_sideShow(); switchView('discordView'); }); // botoncito de Discord en la barra de abajo del gráfico (PC)
 document.addEventListener('click', e => { if (!e.target.closest('#alDiscord')) return; window.CCT_dcBack = 'notifView'; switchView('discordView'); if (window.CCTDiscord) setTimeout(() => CCTDiscord.paint(), 0); }); // el botón se vuelve a dibujar con los avisos
@@ -7788,9 +7790,9 @@ function planRows() {
   else if (paid !== 'free') h += `<button type="button" class="am-it" data-plans-open>${SV('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/>', 17)}<span>Administrar suscripción</span></button>`;
   return h;
 }
-/* «Desarrollador» debajo de «Tu plan»: solo la cuenta del creador ya comprobada con Google (CCTPlans.dev), en PC y tablet. En las demás cuentas el botón no existe. */
+/* «Desarrollador» debajo de «Tu plan»: solo la cuenta del creador ya comprobada con Google (CCTPlans.dev), en PC, tablet y celular. En las demás cuentas el botón no existe. */
 function devRow() {
-  if (!viewAllowed('devView') || !(isDesktop() || document.documentElement.classList.contains('vx-tab'))) return '';
+  if (!viewAllowed('devView')) return '';
   return `<button type="button" class="am-dev" data-dev-open><span class="am-dev-ic">${SV('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 18)}</span><span class="am-dev-t"><b>Desarrollador</b><small>Panel de VORTEX</small></span>${SV('<path d="m9 6 6 6-6 6"/>', 15)}</button>`;
 }
 function paintAcctMenu() {

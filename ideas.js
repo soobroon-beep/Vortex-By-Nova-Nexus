@@ -56,6 +56,7 @@
   const fecha = t => t ? new Date(t).toLocaleDateString('es-MX', {day: 'numeric', month: 'short'}) + ', ' + new Date(t).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}) : '';
   function fila() { const r = $('#setIdeasDev'); if (!r) return; const own = isOwner(); if (r.hidden !== !own) r.hidden = !own; const n = (list || []).filter(x => x.st === 'nueva').length, b = $('.vg-count', r); b.textContent = n; b.hidden = !n; }
   async function leer() { err = ''; try { list = (await plazo(db().collection('ideas').orderBy('at', 'desc').limit(200).get(), 15000)).docs.map(d => { const x = d.data(); return {...x, id: d.id, at: x.at && x.at.toMillis ? x.at.toMillis() : 0}; }); } catch (e) { err = /permission/i.test(String(e && (e.code || e.message))) ? 'Falta publicar las reglas de la base de datos para abrir el buzón.' : 'No se pudo leer el buzón. Revisa tu conexión.'; } fila(); lista(); }
+  function entrada() { fila(); const r = $('#setIdeasDev'); if (!leido && r && !r.hidden && r.getClientRects().length) { leido = true; leer(); } } // el contador se lee una vez, al entrar a Desarrollador
   const carta = o => `<article class="vg-card id-card" data-ido="${esc(o.id)}"><div class="vg-top"><span class="vg-area">${esc(KIND[o.kind] || o.kind)}</span><span class="vg-area">${esc(PLAN[o.plan] || o.plan)} · ${esc(DEV[o.dev] || o.dev)}</span><span class="vg-when">${esc(fecha(o.at))}</span></div><p class="id-txt">${esc(o.text)}</p>
     <div class="vg-acts id-acts">${o.st !== 'guardada' ? '<button type="button" class="vg-btn ok" data-id-st="guardada">Guardar</button>' : ''}${o.st !== 'archivada' ? '<button type="button" class="vg-btn" data-id-st="archivada">Archivar</button>' : ''}${o.st !== 'nueva' ? '<button type="button" class="vg-btn" data-id-st="nueva">Volver a Nuevas</button>' : ''}${o.st === 'archivada' ? '<button type="button" class="vg-btn" data-id-del>Borrar</button>' : ''}</div></article>`;
   function lista() {
@@ -81,7 +82,7 @@
     if (t.closest('#setIdeasDev')) return abrir();
     if (t.closest('[data-id-env]')) return enviar(); if (t.closest('[data-id-otra]')) { done = false; paint(); const x = $('#ideaTxt'); if (x) x.focus(); return; }
     const k = t.closest('[data-id-k]'); if (k) { kind = k.dataset.idK; msg = ''; for (const b of k.parentNode.children) b.setAttribute('aria-pressed', String(b === k)); $('#ideaTxt').placeholder = EJ[kind]; pinta(); return; }
-    if (isOwner()) setTimeout(() => { fila(); const r = $('#setIdeasDev'); if (!leido && r && !r.hidden && r.getClientRects().length) { leido = true; leer(); } }, 60); // el contador se lee una vez, al entrar a Desarrollador
+    if (P() && P().owner) for (const ms of [60, 1500, 5000]) setTimeout(entrada, ms); // la sesión puede tardar en cargar: antes la fila no salía hasta el siguiente toque
   });
   document.addEventListener('input', e => { if (e.target.id === 'ideaTxt') { text = e.target.value; msg = ''; pinta(); } });
   document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('#ideasBox') && !busy) pinta(); }); // al volver de iniciar sesión, el botón ya dice «Enviar»
