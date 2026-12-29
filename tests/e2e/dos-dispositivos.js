@@ -20,7 +20,7 @@ const firestore=()=>db;firestore.FieldValue={serverTimestamp:()=>'TS'};return{in
 (async () => {
   const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = root + (u === '/' ? 'index.html' : u.slice(1)); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(f)] || 'text/plain'); r.end(d); }); });
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
-  const br = await PW.chromium.launch({...(process.env.CHROME ? {executablePath: process.env.CHROME} : {}), args: ['--no-sandbox']});
+  const br = await PW.chromium.launch({...(process.env.CHROMIUM || process.env.CHROME ? {executablePath: process.env.CHROMIUM || process.env.CHROME} : {}), args: ['--no-sandbox']});
   const store = new Map(), get = p => store.get(p) || {d: null, v: 0}, put = (p, d, m) => { const c = get(p); store.set(p, {d: m ? {...(c.d || {}), ...d} : d, v: c.v + 1}); };
   const cloud = () => JSON.parse(get(CLOUD).d.state), errs = [];
   const json = (route, body) => route.fulfill({body: JSON.stringify(body), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
@@ -30,7 +30,7 @@ const firestore=()=>db;firestore.FieldValue={serverTimestamp:()=>'TS'};return{in
     await page.exposeFunction('__fsCommit', (rd, wr) => { for (const k of Object.keys(rd)) if (get(k).v !== rd[k]) return false; for (const [p, d, m] of wr) put(p, d, m); return true; });
     await page.route('**/*', route => { const u = route.request().url(); if (u.includes('/vendor/firebase/')) return route.fulfill({body: u.includes('firebase-app-compat') ? FAKE : '', contentType: 'text/javascript'}); if (u.startsWith('http://localhost')) return route.continue(); if (u.includes('/klines')) return json(route, kl()); if (u.includes('/ticker/24hr')) return json(route, t24); return route.abort(); });
     await ctx.addInitScript(s => { try { localStorage.setItem('vortex_tour_done', '1'); localStorage.setItem('cct_last_uid', 'U1'); localStorage.setItem('cct_dev_acct', 'U1'); if (s && !localStorage.getItem('cct_mobile_v1_U1')) localStorage.setItem('cct_mobile_v1_U1', s); } catch {} }, seed || '');
-    await page.goto(`http://localhost:${port}/?cct_debug=1`); await page.waitForFunction(() => window.CCT_DEBUG); await wait(2500);
+    await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/?cct_debug=1`); await page.waitForFunction(() => window.CCT_DEBUG); await wait(2500);
     page.st = () => page.evaluate(() => JSON.parse(JSON.stringify(CCT_DEBUG.state)));
     page.tab = id => page.evaluate(i => { CCT_DEBUG.switchTab(i); }, id);
     page.draw = (id, p) => page.evaluate(([i, q]) => { const D = CCT_DEBUG; D.setDrawings([...D.getDrawings().filter(d => d.id !== i), {id: i, type: 'horizontal', a: {t: Date.now(), p: q}}]); }, [id, p]);

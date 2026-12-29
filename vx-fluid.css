@@ -23,7 +23,7 @@ body.light :is(.dz-back,.pc-back,.rk-back,.sym-backdrop,.sheet-backdrop,.xc-ov,.
 
 /* 3 · Ventanas grandes: mismo color de cristal, ya mezclado con el fondo (sin recalcular el cristal en cada cuadro mientras se mueven) */
 :root:root:root body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-dlg,.xc-box,.cfg-dlg,.bl-box){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html:not(.vx-min):not(.vx-space) body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-dlg,.xc-box){background:linear-gradient(var(--glass-2),var(--glass-2)),var(--bg)!important}
+html:not(.vx-min):not(.vx-space) body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-dlg,.xc-box,.cfg-overlay:not(.cfg-live) .cfg-dlg){background:linear-gradient(var(--glass-2),var(--glass-2)),var(--bg)!important}
 :root.vx-space body :is(.sheet,.cfg-dlg,.pc-dlg,.rk-dlg,.dz-box,.xc-box,.sym-modal,.bl-box){background:linear-gradient(var(--s-pop),var(--s-pop)),var(--bg)!important}
 :root:root:root body main>.view{-webkit-backdrop-filter:none!important;backdrop-filter:none!important} /* los paneles van sobre el fondo liso: ahí el cristal no se nota y sí cuesta */
 
@@ -68,5 +68,5 @@ html.vx-nar #dvChips{display:none!important}
 /* 7 · Detalles que se veían cortados o no se leían */
 @media(min-width:1024px){.sheet{border-radius:22px!important;border-bottom:1px solid var(--glass-hi)!important}}
 .ib-top .ib-new{flex:0 0 auto;min-width:44px;justify-content:center}.ib-top .ib-new svg{flex:none;width:17px;height:17px}
-:root.vx-space body.light :is(.pop-menu,.ctx-menu,.acct-menu,.rail-fly,.wl-lists-pop,.dv-pop,.ec-pop,.pbar-pop){background:rgba(255,255,255,.96)!important}
+:root.vx-space body.light :is(.pop-menu,.ctx-menu,.acct-menu,.rail-fly,.wl-lists-pop,.dv-pop,.ec-pop,.pbar-pop,.acct-pop,.src-menu,.tag-pop,.row-menu,.al-confirm){background:rgba(255,255,255,.96)!important}
 .ib-top .ib-search{flex:1 1 0;min-width:0}.ib-top .ib-search input{min-width:0;width:100%}

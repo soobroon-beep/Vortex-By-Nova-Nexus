@@ -6,7 +6,7 @@ name: Publicar servidor de pagos (vortex-pay)
 # Además crea solo el aviso (webhook) de Stripe hacia el Worker y guarda su secreto: no hay nada que configurar en Stripe.
 on:
   push:
-    branches: [main, dev]
+    branches: [main] # solo la oficial: este es el servidor de cobros real
     paths: ['worker/pay.mjs', 'worker/fbauth.mjs', 'worker/wrangler-pay.toml', '.github/workflows/deploy-pay-worker.yml']
   workflow_dispatch:
 permissions:
@@ -14,6 +14,7 @@ permissions:
 concurrency: {group: deploy-pay-worker, cancel-in-progress: false}
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' # tampoco a mano desde otra rama
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

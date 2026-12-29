@@ -12,14 +12,14 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
 (async () => {
   const srv = http.createServer((q, r) => { const u = q.url.split('?')[0]; if (u === '/calendar-data.json') return r.end(JSON.stringify(cal)); if (u === '/news-data.json') return r.end(JSON.stringify(news)); const f = root + (u === '/' ? 'index.html' : u); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(f)] || 'text/plain'); r.end(d); }); });
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
-  const br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']}), page = await br.newPage({viewport: {width: 1500, height: 880}}), errs = []; page.on('pageerror', e => errs.push(e.message));
+  const br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']}), page = await br.newPage({viewport: {width: 1500, height: 880}}), errs = []; page.on('pageerror', e => errs.push(e.message));
   let claudeReq = null;
   await page.route('**/*', route => { const u = route.request().url();
     if (u.includes('api.anthropic.com')) { claudeReq = {h: route.request().headers(), b: JSON.parse(route.request().postData())}; return route.fulfill({json: {content: [{type: 'text', text: '**Respuesta de Claude** basada en RSI y niveles.'}]}, headers: {'access-control-allow-origin': '*'}}); }
     if (u.includes('api.binance.com') && u.includes('/klines')) return route.fulfill({json: kl, headers: {'access-control-allow-origin': '*'}});
     if (u.includes('api.binance.com')) return route.fulfill({json: ticker, headers: {'access-control-allow-origin': '*'}});
     if (u.startsWith('http://localhost')) return route.continue(); return route.abort(); });
-  await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(2500);
+  await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(2500);
   await page.click('[data-side="aiView"]'); await page.waitForSelector('#aiLog .ai-msg');
   const last = () => page.$$eval('#aiLog .ai-msg.bot', e => e[e.length - 1].innerText);
   await page.click('[data-q="Analiza el gráfico"]'); await page.waitForFunction(() => document.querySelectorAll('#aiLog .ai-msg.bot').length >= 2 && !document.querySelector('.ai-msg.typing'));

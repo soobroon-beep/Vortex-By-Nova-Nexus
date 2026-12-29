@@ -107,6 +107,11 @@
   const ago = t => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 50 ? 'hace un momento' : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const std = a => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+  /* Desviación a la baja (Sortino): raíz del promedio de los días malos al cuadrado, contando TODOS los días. Antes se medía cuánto variaban
+     las pérdidas entre sí: con pérdidas parecidas salía casi cero y el Sortino se iba a infinito. */
+  const downside = a => a.length ? Math.sqrt(a.reduce((s, x) => s + Math.min(0, x) ** 2, 0) / a.length) : 0;
+  /* Caída máxima en % contra el capital que había EN SU pico (no contra el pico más alto de todo el periodo, que la hacía ver más chica) */
+  function ddPct(pnls, start) { if (!(start > 0)) return NaN; let cum = 0, peak = 0, worst = 0; for (const p of pnls) { cum += p; if (cum > peak) peak = cum; const d = (cum - peak) / (start + peak); if (d < worst) worst = d; } return worst; }
   const sessOf = ts => { const h = new Date(ts).getUTCHours(); return h < 7 ? 'Asia' : h < 13 ? 'Londres' : h < 21 ? 'Nueva York' : 'Cierre'; };
 
   /* ───────── Exchange: saldo y posiciones en vivo ───────── */
@@ -159,7 +164,7 @@
     // por día
     const days = {}; for (const t of T) { const k = dayKey(t.ts); (days[k] || (days[k] = {pnl: 0, n: 0, w: 0, trades: []})); days[k].pnl += t.pnl; days[k].n++; if (t.pnl > 0) days[k].w++; days[k].trades.push(t); }
     m.days = days; const dk = Object.keys(days).sort(); m.dayKeys = dk; const dr = dk.map(k => days[k].pnl); m.dayRets = dr;
-    const sd = std(dr), sdn = std(dr.filter(x => x < 0).concat(dr.filter(x => x < 0).length < 2 ? [0, 0] : [])), md = mean(dr), ANN = Math.sqrt(365);
+    const sd = std(dr), sdn = downside(dr), md = mean(dr), ANN = Math.sqrt(365);
     m.sharpe = sd > 0 ? md / sd * ANN : 0; m.sortino = sdn > 0 ? md / sdn * ANN : (md > 0 ? Infinity : 0);
     m.greenDays = dr.filter(x => x > 0).length; m.redDays = dr.filter(x => x < 0).length;
     // curva y drawdown por operación (más detalle que por día)
@@ -167,7 +172,7 @@
     let cum = 0, peak = 0, maxDD = 0, ddAt = 0; const curve = [], under = [];
     for (const t of T) { cum += t.pnl; curve.push({t: t.ts, v: cum}); if (cum > peak) peak = cum; const dd = cum - peak; under.push({t: t.ts, v: dd}); if (dd < maxDD) { maxDD = dd; ddAt = t.ts; } }
     m.curve = curve; m.under = under; m.maxDD = maxDD; m.ddAt = ddAt;
-    const base = fin(eq) && eq > 0 ? eq - m.total + (peak) : 0; m.maxDDpct = base > 0 ? maxDD / base : NaN; // contra el capital en el pico
+    m.maxDDpct = fin(eq) && eq > 0 ? ddPct(pnls, eq - m.total) : NaN; // contra el capital en el pico
     m.startCap = fin(eq) ? eq - m.total : NaN;
     if (ddAt) { const i = curve.findIndex(c => c.t === ddAt), trough = curve[i].v, pk = Math.max(0, ...curve.slice(0, i + 1).map(c => c.v)), last = curve[curve.length - 1].v; m.recovered = pk > trough ? Math.max(0, Math.min(1, (last - trough) / (pk - trough))) : 1; } else m.recovered = 1;
     const yrs = Math.max((Date.now() - T[0].ts) / (365 * 864e5), 7 / 365); m.span = Math.max(1, Math.round((Date.now() - T[0].ts) / 864e5));

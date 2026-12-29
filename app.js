@@ -10,7 +10,7 @@ const API = 'https://api.binance.com/api/v3';
    Se leen con una sola petición pública (sin iniciar sesión). */
 if (window.CCTMarkets && CCTMarkets.setStore) CCTMarkets.setStore(async (sym, tf, n) => {
   if (!['15m', '1h', '4h'].includes(tf)) return null; const cfg = window.CCT_FIREBASE || {}; if (!cfg.projectId) return null;
-  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/candles/${encodeURIComponent(sym + '_' + tf)}?key=${cfg.apiKey}`); if (!r.ok) return null;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/candles/${encodeURIComponent(sym + '_' + tf)}?key=${cfg.apiKey}`, {signal: CCT_timed(10000)}); if (!r.ok) return null;
   const j = await r.json(), s = j && j.fields && j.fields.d && j.fields.d.stringValue; if (!s) return null;
   const cs = JSON.parse(s).map(a => ({t: +a[0], o: +a[1], h: +a[2], l: +a[3], c: +a[4], v: +a[5]})), ms = {'15m': 9e5, '1h': 36e5, '4h': 144e5}[tf];
   return cs.length && Date.now() - cs[cs.length - 1].t < 3 * ms ? cs.slice(-n) : null; // solo si están al día
@@ -374,7 +374,7 @@ let layoutNow = null; // diseño en uso en este dispositivo (se actualiza al ele
 const withLocalLayout = o => { const lp = lsGet(LAY_KEY) || layoutNow; return lp && LAY_OK.includes(lp) && o && typeof o === 'object' ? {...o, layout: lp} : o; };
 const bootSaved = !!lsGet(storeKey()); // ¿este aparato ya tenía guardado algo de esta cuenta al abrir?
 let state = merge(withLocalLayout(readLocal(storeKey()))), stateUid = uid; // stateUid: de qué cuenta viene el estado en memoria
-let PR = CCTPrefs.sanitize((state.ui || {}).prefs); // preferencias: zona horaria, decimales, sonido y avisos (viajan a la cuenta)
+let PR = CCTPrefs.sanitize((state.ui || {}).prefs); CCTPrefs.now = () => PR; // preferencias: zona horaria, decimales, sonido y avisos (viajan a la cuenta)
 if (PANE) { document.body.classList.add('pane'); const q = new URLSearchParams(location.search); if (!lsGet(STORE)) { state.symbol = /^\^?[A-Za-z0-9_.:=&-]{1,40}(@[a-z]{2,12})?$/.test(q.get('sym') || '') ? q.get('sym') : ['ETHUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'SUIUSDT'][PANE_N - 1]; } state.light = q.get('light') === '1'; }
 const dirtyKey = () => uid ? `${STORE}_dirty_${uid}` : null, bootDirty = !!(uid && lsGet(dirtyKey())); // ¿quedó algo sin subir la última vez?
 const persistLocal = () => { if (window.__vxAcctSwitch) return; try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch {} };
@@ -390,7 +390,8 @@ const kSigOf = v => { let x; try { x = JSON.stringify(v); } catch { return ''; }
 let kSig = {}; const kBase = () => { kSig = {}; for (const k of Object.keys(state)) if (!K_SKIP.has(k)) kSig[k] = kSigOf(state[k]); }; kBase();
 const kTouch = () => { const now = Date.now(); if (!state.kAt || typeof state.kAt !== 'object' || Array.isArray(state.kAt)) state.kAt = {}; for (const k of Object.keys(state)) { if (K_SKIP.has(k)) continue; const g = kSigOf(state[k]); if (kSig[k] !== g) { kSig[k] = g; state.kAt[k] = now; } } };
 let cfgLive = false; // vista previa de una ventana de ajustes: se ve en el gráfico pero no se guarda hasta «Aceptar»
-const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); try { kTouch(); } catch {} const ls = listSigOf(state); if (ls !== listSig) { listSig = ls; state.listRev = Date.now(); } state.rev = Math.max(Date.now(), (+state.rev || 0) + 1, (+remoteRev || 0) + 1); try { localStorage.setItem(storeKey(), JSON.stringify(state)); const dk = dirtyKey(); if (dk) localStorage.setItem(dk, String(Date.now())); } catch {} cloudPush(); try { histOnSave(); } catch {} };
+let saveFull = false; // el almacenamiento del navegador está lleno: se avisa una vez
+const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); try { kTouch(); } catch {} const ls = listSigOf(state); if (ls !== listSig) { listSig = ls; state.listRev = Date.now(); } state.rev = Math.max(Date.now(), (+state.rev || 0) + 1, (+remoteRev || 0) + 1); try { localStorage.setItem(storeKey(), JSON.stringify(state)); const dk = dirtyKey(); if (dk) localStorage.setItem(dk, String(Date.now())); saveFull = false; } catch { if (!saveFull) { saveFull = true; setTimeout(() => toast(fbUser ? 'Este dispositivo no tiene espacio: tus cambios se guardan solo en tu cuenta' : 'Este dispositivo no tiene espacio para guardar tus cambios. Libera espacio o inicia sesión'), 0); } } cloudPush(); try { histOnSave(); } catch {} };
 /* ───────── Deshacer / Rehacer de TODA la app (Ctrl+Z / Ctrl+Y) ─────────
    Antes solo se deshacían los dibujos: si borrabas un indicador sin querer, Deshacer no lo regresaba.
    Ahora cada cambio que TÚ haces y que se guarda (indicadores y sus ajustes, dibujos, Mi seguimiento, alertas, aspecto del gráfico,
@@ -491,7 +492,7 @@ window.CCT_ask = vxAsk;
 function uxOut(el, ms = 190) { ms = Math.max(190, ms); /* la salida dura 160 ms: quitarla antes la cortaba */ if (!el) return; if (window.VXMotion && VXMotion.bye && !REDUCED) { el.style.pointerEvents = 'none'; VXMotion.bye(el); return; } if (!el || el.classList.contains('ux-out')) return; el.classList.add('ux-out'); if (el.id) el.removeAttribute('id'); el.style.pointerEvents = 'none'; setTimeout(() => el.remove(), ms); }
 function toast(msg) { if (cfgLive) return; const el = $('#toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 2400); }
 function updateStatus(ok, msg) { $('#connection').textContent = '● ' + msg; $('#connection').className = 'connection ' + (ok ? 'online' : 'offline'); }
-async function getJSON(url, signal) { const r = await fetch(url, {signal}); if (!r.ok) throw Error('Binance HTTP ' + r.status); return r.json(); }
+async function getJSON(url, signal) { const r = await fetch(url, {signal: CCT_timed(10000, signal)}); if (!r.ok) throw Error('Binance HTTP ' + r.status); return r.json(); }
 
 /* ───────── Variables de ejecución ───────── */
 let tickers = {}, candles = [], ind = {}, visible = 70, pan = 0, fetchCtl = null, botMarks = null, botSigs = []; // botMarks: operaciones de Nova Bot Lab dibujadas sobre el gráfico
@@ -1090,7 +1091,7 @@ async function loadPopTickers() {
 }
 async function loadPopTrend() {
   if (popTrend.length && Date.now() - popTrendTs < 600000) return;
-  const r = await fetch('https://api.coingecko.com/api/v3/search/trending');
+  const r = await fetch('https://api.coingecko.com/api/v3/search/trending', {signal: CCT_timed(10000)});
   if (!r.ok) throw Error('CoinGecko HTTP ' + r.status);
   const j = await r.json();
   popTrend = (j.coins || []).map(c => String(c.item?.symbol || '').toUpperCase()).filter(Boolean);
@@ -1199,11 +1200,11 @@ function fireAlert(a, price) {
   if (PR.n.price !== false) extSend('price', 'Alerta de precio', msg);
   if (n.dc && window.CCTDiscord) CCTDiscord.alert('price', {symbol: base(a.symbol), dir: dir0, level: a.price, price, note: a.note, text: msg});
 }
-function checkAlerts(sym, price) {
+function checkAlerts(sym, price, touch) { // touch: el precio llegó ahí un instante y ya se movió; solo cuenta para las de «una sola vez» (las repetitivas usan el precio ya asentado)
   if (!Number.isFinite(price)) return;
-  alertPrice[sym] = price; let hit = false;
+  if (!touch) alertPrice[sym] = price; let hit = false;
   for (const a of state.alerts) {
-    if (a.kind === 'ind' || !a.on || a.symbol !== sym) continue;
+    if (a.kind === 'ind' || !a.on || a.symbol !== sym || (touch && a.repeat === 'every')) continue;
     if (a.exp && Date.now() > a.exp) { a.on = false; a.expired = true; hit = true; continue; }
     const past = a.dir === 'up' ? price >= a.price : price <= a.price;
     if (a.wait) { if (!past) { a.wait = false; hit = true; } continue; }
@@ -1218,7 +1219,9 @@ async function checkAlertsPoll() {
   }
   if (!syms.length) return;
   try {
-    const data = await getJSON(`${API}/ticker/price?symbols=${encodeURIComponent(JSON.stringify(syms))}`);
+    let data; try { data = await getJSON(`${API}/ticker/price?symbols=${encodeURIComponent(JSON.stringify(syms))}`); }
+    catch { // una sola moneda que Binance ya no tenga anula la lista completa; y donde Binance está bloqueado no hay lista: antes esas alertas no se revisaban
+      try { const all = new Set(syms); data = (await getJSON(`${API}/ticker/price`)).filter(t => all.has(t.symbol)); } catch { data = (await tickerFallback(syms)).map(t => ({symbol: t.symbol, price: t.lastPrice})); } }
     for (const t of data) checkAlerts(t.symbol, +t.price);
   } catch {}
   if (currentView === 'alertsView') renderAlerts();
@@ -1272,7 +1275,7 @@ async function openAlertDialog(o) {
   el.addEventListener('click', async e => {
     if (e.target === el || e.target.closest('.cfg-x') || e.target.closest('[data-act=cancel]')) return close();
     if (!e.target.closest('[data-act=ok]')) return;
-    const sym = $e('#adSym').value, price = parseFloat(String($e('#adPrice').value).replace(',', '.')), cond = $e('#adCond').value, rep = $e('#adRep').value, nt = $e('#adNot').value, note = $e('#adNote').value.trim().slice(0, 140);
+    const sym = $e('#adSym').value, price = CCTPrefs.num($e('#adPrice').value), cond = $e('#adCond').value, rep = $e('#adRep').value, nt = $e('#adNot').value, note = $e('#adNote').value.trim().slice(0, 140);
     if (!sym || !(price > 0)) { toast('Escribe un valor válido'); return; }
     let exp = 0; const xk = $e('#adExp').value;
     if (xk === 'c') { exp = Date.parse($e('#adDate').value); if (!(exp > Date.now())) { toast('El vencimiento debe ser una fecha futura'); return; } } else if (xk !== '0') exp = Date.now() + (+xk) * 864e5;
@@ -1347,7 +1350,7 @@ function renderMoveAlerts() { // pestaña Historial: los últimos movimientos br
 renderMoveAlerts();
 /* Señales del Screener al celular: las calcula el servidor al empezar cada hora (1h) y cada 4 h, aunque la app esté cerrada */
 let scrSrv = null;
-async function scrStatus() { try { const r = await fetch('https://vortex-push.soobroon.workers.dev/scr/state'); if (r.ok) { scrSrv = await r.json(); renderScrPush(); } } catch {} }
+async function scrStatus() { try { const r = await fetch('https://vortex-push.soobroon.workers.dev/scr/state', {signal: CCT_timed(10000)}); if (r.ok) { scrSrv = await r.json(); renderScrPush(); } } catch {} }
 function renderScrPush() { // pestaña Historial: último análisis del Screener (el interruptor está en Avisos › Qué te avisamos)
   const box = $('#scrPushBox'); if (!box) return; const S = state.scrPush || {};
   const last = tf => { const l = scrSrv && scrSrv.last && scrSrv.last[tf]; return l ? `Último análisis ${new Date(l.at).toLocaleString([], {hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short'})}: ${l.n} con señal de ${l.of}` : 'Se analiza al empezar cada ' + (tf === '1h' ? 'hora' : '4 horas'); };
@@ -1509,13 +1512,13 @@ function openIndAlertDialog() {
     }
   };
   $e('#aiSrc').onchange = fillCond; $e('#aiCond').onchange = condChange; fillCond();
-  const ser = v => v === 'price' ? {price: 1} : v.startsWith('p:') ? {p: +v.slice(2)} : {n: parseFloat(String($e('#aiN').value).replace(',', '.'))};
+  const ser = v => v === 'price' ? {price: 1} : v.startsWith('p:') ? {p: +v.slice(2)} : {n: CCTPrefs.num($e('#aiN').value)};
   el.addEventListener('click', async e => {
     if (e.target === el || e.target.closest('.cfg-x') || e.target.closest('[data-act=cancel]')) return close();
     if (!e.target.closest('[data-act=ok]')) return;
     const src = $e('#aiSrc').value, o = opts[+$e('#aiCond').value]; if (!o) { toast('Elige una condición'); return; }
     const spec = JSON.parse(JSON.stringify(o.spec)); let label = o.label, kind = src.startsWith('pine:') ? 'pine' : src;
-    if (spec.k === 'rsi_up' || spec.k === 'rsi_dn') { const L = parseFloat(String($e('#aiLvl').value).replace(',', '.')); if (!Number.isFinite(L)) { toast('Nivel de RSI inválido'); return; } spec.lvl = L; label += ' ' + L; }
+    if (spec.k === 'rsi_up' || spec.k === 'rsi_dn') { const L = CCTPrefs.num($e('#aiLvl').value); if (!Number.isFinite(L)) { toast('Nivel de RSI inválido'); return; } spec.lvl = L; label += ' ' + L; }
     if (spec.side) { spec.minScore = +$e('#aiScore').value; label += spec.minScore ? ` (★≥${spec.minScore})` : ''; label = 'Nova Nexus · ' + label; }
     if (o.cross) {
       spec.a = ser($e('#aiA').value); spec.b = ser($e('#aiB').value); spec.dir = $e('#aiDir').value;
@@ -2029,6 +2032,7 @@ function pushTrade(p, q, t) {
 }
 function flushTrades() {
   tradeT = 0; const b = tradeBuf; tradeBuf = null; if (!b || !candles.length) return; tradeLastT = b.t || Date.now(); tradeLastP = b.c;
+  if (!wsAlt) { if (b.h > b.c) checkAlerts(state.symbol, b.h, true); if (b.l < b.c) checkAlerts(state.symbol, b.l, true); } // un pico que duró menos de 70 ms también tocó tu nivel
   const n = candles.length, L = liveGlide ? liveGlide.k : candles[n - 1], iv = IV_MS[state.interval];
   if (iv && state.interval !== '1M' && b.t >= L.t + iv) { const t0 = L.t + Math.floor((b.t - L.t) / iv) * iv; applyKline({t: t0, o: b.c, h: b.h, l: b.l, c: b.c, v: b.v}); return; }
   if (b.t && b.t < L.t) return;
@@ -3400,7 +3404,7 @@ function dLevelsHtml(d) {
 }
 function dApplyLevels() {
   const d = curDraw(); if (!d) return; const vals = {};
-  for (const i of document.querySelectorAll('#selPop [data-lvk]')) { const v = parseFloat(String(i.value).replace(',', '.')); if (!Number.isFinite(v) || (!d.pane && v <= 0)) { toast('Escribe un precio válido en «' + (i.previousElementSibling || {}).textContent + '»'); i.focus(); return; } vals[i.dataset.lvk] = v; }
+  for (const i of document.querySelectorAll('#selPop [data-lvk]')) { const v = CCTPrefs.num(i.value); if (!Number.isFinite(v) || (!d.pane && v <= 0)) { toast('Escribe un precio válido en «' + (i.previousElementSibling || {}).textContent + '»'); i.focus(); return; } vals[i.dataset.lvk] = v; }
   if (isPos(d)) { const e = vals.a, s = vals.sp, t = vals.b; if ((s - e) * (t - e) >= 0) { toast(t > e ? 'En un Long el stop va debajo de la entrada' : 'En un Short el stop va encima de la entrada'); return; } patchD({a: {...d.a, p: e}, b: {...d.b, p: t}, sp: s}); toast('Niveles aplicados'); return; }
   const P = {}; if (d.pts && MULTI[d.type]) { const pts = d.pts.map((q, i) => vals['p' + i] != null ? {...q, p: vals['p' + i]} : q); P.pts = pts; P.a = pts[0]; }
   for (const k of ['a', 'b', 'c']) if (vals[k] != null && d[k]) P[k] = {...d[k], p: vals[k]};
@@ -3482,7 +3486,7 @@ function openRisk(d, priceHint, loose) { // loose: plan de la IA que aún no es 
     </div><div class="rk-out" id="rkOut"></div></div>
     <div class="rk-foot"><label class="rk-chk"><input type="checkbox" id="rkShow" ${R.show ? 'checked' : ''}> Mostrar el tamaño en los dibujos Long/Short</label><div class="rk-btns">${q && !loose ? '<button class="rk-b" data-rk="apply" type="button">Aplicar al dibujo</button>' : ''}<button class="rk-b main" data-rk="save" type="button">Guardar</button></div></div></div>`;
   document.body.appendChild(m);
-  const $v = id => parseFloat(String(m.querySelector('#' + id).value).replace(',', '.'));
+  const $v = id => CCTPrefs.num(m.querySelector('#' + id).value);
   const paint = () => {
     m.querySelector('#rkLevV').textContent = 'x' + m.querySelector('#rkLev').value;
     const r = CCTRisk.calc({capital: $v('rkCap'), riskPct: $v('rkPct'), entry: $v('rkE'), stop: $v('rkS'), target: $v('rkT'), leverage: +m.querySelector('#rkLev').value, feePct: $v('rkFee')}), o = m.querySelector('#rkOut');
@@ -3690,7 +3694,7 @@ document.addEventListener('click', e => {
   if (k === 'emo') { const id = selectedId; askEmo().then(c => { if (!c || selectedId !== id) return; setEmo(c); patchD({emo: c}); }); return; }
   if (k === 'txtok') { sbEditText($('#sbTxt').value); return; }
   if (k === 'lvok') { dApplyLevels(); return; }
-  if (k === 'priceok') { const v = parseFloat(String($('#sbPrice').value).replace(',', '.')), d = curDraw(); if (d && v > 0) patchD({a: {...d.a, p: v}}); else toast('Escribe un precio válido'); return; }
+  if (k === 'priceok') { const v = CCTPrefs.num($('#sbPrice').value), d = curDraw(); if (d && v > 0) patchD({a: {...d.a, p: v}}); else toast('Escribe un precio válido'); return; }
   if (k === 'tplsave') { sbSaveTpl(); return; } if (k === 'tplreset') { sbResetStyle(); return; }
   if (k === 'sim') { closePop(); const d = curDraw(); if (d && isPos(d) && window.CCTSim) { if (CCTSim.plan({side: d.type === 'long' ? 1 : -1, e: d.a.p, sl: posStop(d), tp: d.b.p})) { selectedId = null; updateDrawUI(); scheduleRender(); } } return; }
   if (k === 'risk') { closePop(); openRisk(curDraw()); return; }
@@ -6645,7 +6649,7 @@ function openAcctDialog(anchor) {
   document.body.appendChild(m);
   // desde el widget de Saldo (abajo del gráfico) el menú sale de ahí mismo, hacia arriba; desde Configuración o la barra derecha, donde estaba
   if (anchor && anchor.id === 'stAcct' && anchor.getClientRects().length) { const r = anchor.getBoundingClientRect(); m.classList.add('from-anchor'); m.style.right = 'auto'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px'; m.style.bottom = (innerHeight - r.top + 10) + 'px'; }
-  const num = v => { const n = parseFloat(String(v).replace(/[^0-9.,-]/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : NaN; };
+  const num = v => { const n = CCTPrefs.num(v); return Number.isFinite(n) && n >= 0 ? n : NaN; };
   const close = () => { uxOut(m); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); }, away = e => { if (!m.contains(e.target) && !e.target.closest('[data-acct-open]')) close(); }, esc = e => { if (e.key === 'Escape') close(); };
   setTimeout(() => { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc, true); const f = $('#acStart'); if (f) f.focus(); });
   m.onclick = e => {
@@ -7161,7 +7165,7 @@ async function pineSecCandles(sym, itv) {
   const key = sym + '|' + itv, hit = pineSecCache.get(key); if (hit && Date.now() - hit.at < 30000) return hit.data;
   let data = [];
   if (sym.endsWith('@yh')) { // bolsa, índices, divisas y materias primas (NASDAQ:AAPL, TVC:DXY, CBOE:VIX…) desde el servidor de VORTEX
-    try { const tf = /^x(\d+)$/.test(itv) ? (+itv.slice(1) >= 1440 ? '1d' : '1h') : itv, r = await fetch(`https://vortex-push.soobroon.workers.dev/yh?s=${encodeURIComponent(sym.slice(0, -3))}&tf=${encodeURIComponent(tf)}`); if (r.ok) { const j = await r.json(); data = Array.isArray(j.cs) ? j.cs : []; } } catch {}
+    try { const tf = /^x(\d+)$/.test(itv) ? (+itv.slice(1) >= 1440 ? '1d' : '1h') : itv, r = await fetch(`https://vortex-push.soobroon.workers.dev/yh?s=${encodeURIComponent(sym.slice(0, -3))}&tf=${encodeURIComponent(tf)}`, {signal: CCT_timed(15000)}); if (r.ok) { const j = await r.json(); data = Array.isArray(j.cs) ? j.cs : []; } } catch {}
     pineSecCache.set(key, {at: Date.now(), data}); return data;
   }
   if (sym.includes('@')) { try { data = await CCTMarkets.klinesAny(sym, itv, 1000, {closedOnly: false}); } catch {} pineSecCache.set(key, {at: Date.now(), data}); return data; } // otro exchange (BINGX:…, BYBIT:…): sus propias velas

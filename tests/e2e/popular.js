@@ -9,7 +9,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' +
 (async () => {
   const srv = http.createServer((q, r) => { const f = root + (q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(f)] || 'text/plain'); r.end(d); }); });
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
-  const br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']}), page = await br.newPage({viewport: {width: 1300, height: 900}});
+  const br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']}), page = await br.newPage({viewport: {width: 1300, height: 900}});
   const json = (route, body) => route.fulfill({body: JSON.stringify(body), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
   await page.route('**/*', route => { const u = route.request().url();
     if (u.startsWith('http://localhost')) return route.continue();
@@ -18,7 +18,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' +
     if (u.includes('/ticker/24hr')) return json(route, t24);
     if (u.includes('/ticker/price')) return json(route, {price: '1'});
     return route.abort(); });
-  await page.goto(`http://localhost:${port}/`); await page.waitForSelector('#popRows .pop-row');
+  await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForSelector('#popRows .pop-row');
   let names = await page.$$eval('#popRows .pop-row strong:first-of-type', e => e.map(x => x.textContent));
   ok(names[0] === 'BTC' && !names.includes('USDC'), 'Hoy: ordenado por volumen y sin stablecoins');
   await page.click('[data-pop="tend"]'); await page.waitForFunction(() => document.querySelector('#popRows .pop-row small')?.textContent.includes('tendencia'));
@@ -33,7 +33,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' +
   ok(await page.$('[data-padd="PEPEUSDT"]') === null, 'Tras añadir, aparece ✓ en lugar de ＋');
   await page.click('#popRows .pop-row:nth-child(2)'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('cct_mobile_v1') || '{}').symbol) === 'ETHUSDT', 'Tocar una fila abre su gráfico para tradear');
-  await page.goto(`http://localhost:${port}/`); await page.waitForSelector('#popRows .pop-row'); await page.waitForTimeout(400);
+  await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForSelector('#popRows .pop-row'); await page.waitForTimeout(400);
   await page.evaluate(() => document.querySelector('#popSection').scrollIntoView({block: 'start'})); await page.waitForTimeout(200);
   await page.screenshot({path: process.argv[2] || '/tmp/popular.png', fullPage: false});
   await br.close(); srv.close(); process.exit(fail);

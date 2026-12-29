@@ -1,0 +1,16 @@
+name: Órdenes contra contratos reales
+# Baja los mercados y precios PÚBLICOS de cada exchange y revisa el tamaño, el stop y el apalancamiento que VORTEX mandaría. Todo lo privado se detiene antes de salir: no usa cuentas, llaves ni manda órdenes.
+on:
+  workflow_dispatch:
+  push: {branches: ['estabilizacion/**'], paths: ['.github/workflows/pruebas-mercado.yml', 'tests/reales/**', 'exchange.js']}
+permissions: {contents: read}
+jobs:
+  ordenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund ccxt@4.5.92
+      - run: node tests/reales/ordenes-mercado.js

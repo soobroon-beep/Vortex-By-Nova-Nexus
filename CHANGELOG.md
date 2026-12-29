@@ -1,0 +1,33 @@
+# Cambios
+
+Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
+
+## 3.55.0 · 29 dic 2026
+
+Versión de estabilización: no agrega funciones ni cambia el diseño, las estrategias ni los planes.
+
+### Corregido
+- **Operar en tu exchange**: el tamaño de la orden respeta el contrato de cada exchange y las monedas que cotizan por miles; si el exchange tarda en contestar, la orden no se repite y la app te pide revisar; el apalancamiento se aplica en BingX y MEXC o te lo dice antes de enviar; en spot no se multiplica por el apalancamiento; stop y objetivo se validan según el lado.
+- **Stop y objetivo de la orden real**: en Binance, Gate, HTX y MEXC viajaban en un formato que el exchange no reconoce y la entrada podía quedar sin stop. Ahora van como cada exchange los pide; si el stop no queda puesto, la app lo dice en grande, y si no se puede poner, pregunta antes de enviar.
+- **MEXC**: poner o mover el stop desde el gráfico podía cerrar la posición al instante; ahora usa el stop propio de MEXC.
+- **Modo de cobertura**: un cierre podía convertirse en una posición contraria; ahora siempre cierra.
+- **KuCoin**: la orden salía con apalancamiento 1x sin importar el elegido.
+- **Cancelar órdenes que esperan un precio** funciona en los exchanges que las manejan aparte.
+- **Números escritos con comas** («97,500», «86,492.5») se entienden igual en toda la app: alertas, órdenes, simulador y Atlas.
+- **Alertas**: se revisan aunque Binance no responda, también con picos que duran menos que una actualización, y el servidor ya no pierde avisos cuando muchas personas esperan el mismo precio.
+- **Red lenta o que no contesta**: toda petición de datos tiene un tope de tiempo y pasa a otra fuente; la app instalada abre con su copia guardada en vez de quedarse en blanco.
+- **Plan pagado**: si la base de datos falla al registrar el pago, se reintenta.
+- **Nexus Lens**: Sortino y caída máxima en porcentaje bien calculados.
+- **Almacenamiento lleno**: la app avisa en vez de dejar de guardar en silencio.
+- **Pantallas angostas** (celulares de 320 px y paneles de PC): botones, pestañas y filtros completos, sin barras de desplazamiento sobre los botones.
+- **Ventanas legibles**: «Crear alerta» y Ajustes en Clásico, y cinco menús de Espacial claro, dejaban ver el gráfico a través del texto.
+- **Detalles**: la marca de la barra de tablet ya no queda sobre otro icono, y la sugerencia de Nexus Pixel sale siempre dentro de la pantalla.
+
+### Interno
+- Pruebas automáticas en cada Pull Request, búsqueda de credenciales y revisión mensual de las acciones de GitHub.
+- Recorridos en navegador al día, prueba de red mala, de 24 tamaños de pantalla y entorno aislado de carga hasta 1,000 usuarios.
+- Pruebas en Android, iPhone y iPad simulados, Firefox, WebKit, reglas de la base de datos, todos los botones en cada estilo y órdenes contra los contratos reales de cada exchange (sin enviarlas).
+
+## 3.54 y anteriores
+
+Ver `changelog.js`.

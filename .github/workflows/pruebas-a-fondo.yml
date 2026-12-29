@@ -1,0 +1,113 @@
+name: Pruebas a fondo
+# Todo lo que tarda o necesita otro aparato: Android, iPhone y iPad simulados, Firefox y WebKit, todos los botones en cada estilo, reglas de Firestore, sesiones largas y carga.
+# Corre a mano, o al cambiar este archivo en una rama de estabilización. Todo con datos simulados: no publica, no usa secretos y no toca exchanges, avisos ni cuentas.
+# max-parallel deja máquinas libres para el Motor y las demás tareas programadas.
+on:
+  workflow_dispatch:
+  push: {branches: ['estabilizacion/**'], paths: ['.github/workflows/pruebas-a-fondo.yml']}
+permissions: {contents: read}
+concurrency: {group: 'pruebas-a-fondo-${{ github.ref }}', cancel-in-progress: true}
+jobs:
+  reglas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - run: npm install --no-save --no-audit --no-fund firebase@11 @firebase/rules-unit-testing@4 firebase-tools@14
+      - name: Reglas de Firestore en el emulador oficial
+        run: npx firebase emulators:exec --only firestore --project demo-vortex "node --test tests/reglas/firestore.test.mjs"
+  recorridos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, max-parallel: 3, matrix: {parte: [1, 2, 3]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - run: CHROMIUM=$(which google-chrome) PARTE=${{ matrix.parte }}/3 SALIDA=salida node tests/e2e/correr.js completas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'recorridos-${{ matrix.parte }}', path: salida, retention-days: 14}
+  motores:
+    runs-on: ${{ matrix.so }}
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {include: [{so: ubuntu-latest, nav: firefox}, {so: macos-latest, nav: webkit}]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps ${{ matrix.nav }}
+      - run: NAVEGADOR=${{ matrix.nav }} SALIDA=salida node tests/e2e/correr.js motores
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'motores-${{ matrix.nav }}', path: salida, retention-days: 14}
+  botones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, max-parallel: 2, matrix: {aparato: [pc, tab, movil], estilo: [clasico, minimal, espacial, 'clasico claro', 'minimal claro']}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - run: |
+          set -- ${{ matrix.estilo }}
+          CHROMIUM=$(which google-chrome) MAX=50 node tests/e2e/todos-los-botones.js ${{ matrix.aparato }} $1 botones.json $2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'botones-${{ matrix.aparato }}-${{ matrix.estilo }}', path: botones.json, retention-days: 14}
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy: {fail-fast: false, matrix: {include: [{ap: pixel_9_pro_xl, alt: pixel_7_pro, nombre: 'Pixel Pro XL', dev: movil}, {ap: pixel_tablet, alt: pixel_c, nombre: 'Pixel Tablet', dev: tab}]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - name: Abrir el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH; echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          IMG='system-images;android-35;google_apis;x86_64'; yes | sdkmanager --install emulator platform-tools "$IMG" > /dev/null
+          D=${{ matrix.ap }}; avdmanager list device -c | grep -qx "$D" || D=${{ matrix.alt }}; echo "aparato: $D"
+          echo no | avdmanager create avd -n vx -k "$IMG" -d "$D" --force
+          nohup emulator -avd vx -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.txt 2>&1 &
+          timeout 600 adb wait-for-device; for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
+          sleep 25; adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell input keyevent 82; adb shell wm size
+      - run: SHOTS=fotos node tests/aparatos/android.js "${{ matrix.nombre }}" ${{ matrix.dev }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'android-${{ matrix.dev }}', path: "fotos\nemulador.txt", retention-days: 14}
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {aparato: [iPhone, iPad]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Preparar el simulador
+        run: |
+          sudo safaridriver --enable
+          xcrun simctl list devices available | grep -E "iOS|${{ matrix.aparato }}" | head -20
+          U=$(xcrun simctl list devices available | grep -E "^ +${{ matrix.aparato }} " | tail -1 | grep -oE '[0-9A-F-]{36}'); echo "UDID=$U" >> $GITHUB_ENV; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -2; sleep 20
+      - run: SHOTS=fotos node tests/aparatos/iphone.js ${{ matrix.aparato }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'ios-${{ matrix.aparato }}', path: fotos, retention-days: 14}
+  sesion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy: {fail-fast: false, matrix: {aparato: [pc, movil]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - run: CHROMIUM=$(which google-chrome) node tests/e2e/sesion-larga.js 330 ${{ matrix.aparato }}

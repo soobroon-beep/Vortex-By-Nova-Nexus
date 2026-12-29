@@ -1275,7 +1275,7 @@ body.pane #chartView .chart-bar{margin-bottom:0}
 .tr-go button{border:0;border-radius:11px;padding:9px 6px;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px}
 .tr-go b{font-size:14px}.tr-go small{font-size:10px;opacity:.85}
 .tr-buy{background:linear-gradient(135deg,#14a67f,#20bf9f)}.tr-sell{background:linear-gradient(135deg,#d9475a,#f06b79)}
-@media(hover:hover){.tr-go button:hover{filter:brightness(1.1)}}
+@media(hover:hover){.tr-go button:hover{filter:brightness(1.1)}}.tr-go button:disabled{opacity:.5;cursor:default;filter:none}
 .tr-list{display:flex;flex-direction:column;gap:7px}
 .tr-row{border:1px solid rgba(255,255,255,.07);border-radius:11px;padding:8px 9px;display:flex;flex-direction:column;gap:5px}
 .tr-r1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tr-r1 small{color:var(--muted)}

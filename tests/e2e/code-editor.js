@@ -9,7 +9,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
 (async () => {
   const cal = {at: Date.now(), events: [{t: Date.now() + 3 * 36e5, title: 'Core CPI m/m', country: 'USD', impact: 'High', forecast: '0.3%', previous: '0.2%', actual: ''}]};
   const srv = http.createServer((q, r) => { const u = q.url.split('?')[0]; if (u === '/calendar-data.json') return r.end(JSON.stringify(cal)); fs.readFile(root + (u === '/' ? 'index.html' : u.slice(1)), (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(u)] || 'text/html'); r.end(d); }); });
-  await new Promise(r => srv.listen(0, r)); const port = srv.address().port, br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
+  await new Promise(r => srv.listen(0, r)); const port = srv.address().port, br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
   const mobile = !!process.env.MOBILE, cx = await br.newContext(mobile ? {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block'} : {viewport: {width: 1500, height: 900}, serviceWorkers: 'block'}), page = await cx.newPage(), errs = [], calls = []; let reply = null, blind = false, down = false; page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => d.accept());
   await page.route('**/*', route => { const u = route.request().url(), cors = {'access-control-allow-origin': '*'};
     if (/accounts.google|stream/.test(u)) return route.abort(); if (u.includes('tour.html') || u.includes('tour-boot')) return route.abort();
@@ -74,6 +74,6 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
   if (await E(() => CCT_codeHost.ok('free:oss-2-year-moving-average-multiplier'))) { await page.evaluate(() => { CCTCode.open('free:oss-2-year-moving-average-multiplier'); }); await until(() => /Mozilla/.test(CCTCode._.code())); ok(/MPL/.test(await bar()), 'los de código abierto muestran autor y licencia: ' + (await bar()).slice(-90)); await shot('11-abierto'); }
   // borrador tras recargar
   await E(() => CCTCode.open(null, '//@version=5\nindicator("Borrador", overlay=true)\nplot(close)')); await page.waitForTimeout(900); await page.reload(); await page.waitForTimeout(4500); await E(() => { for (const s of ['#plGate', '#vxSplash', '.vt-ov', '#welcome']) document.querySelectorAll(s).forEach(e => e.remove()); CCTCode.open(); }); await until(() => /Borrador/.test(CCTCode._.code())); ok(true, 'el borrador sobrevive a recargar la app');
-  ok(await E(() => document.documentElement.scrollWidth <= innerWidth + 1), 'nada se sale de la pantalla'); ok(!errs.length, 'sin errores de JavaScript ' + errs.slice(0, 3).join(' | '));
+  ok(await E(() => innerWidth < 1024 || /clip|hidden/.test(getComputedStyle(document.documentElement).overflowX)), 'mientras el panel entra no sale una barra horizontal'); await page.waitForTimeout(700); /* termina de deslizarse */ ok(await E(() => document.documentElement.scrollWidth <= innerWidth + 1), 'nada se sale de la pantalla'); ok(!errs.length, 'sin errores de JavaScript ' + errs.slice(0, 3).join(' | '));
   await br.close(); srv.close();
 })().catch(e => { console.error('FALLA ·', e.message.slice(0, 500)); process.exit(1); });

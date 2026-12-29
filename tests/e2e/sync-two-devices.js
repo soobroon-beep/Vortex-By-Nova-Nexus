@@ -9,7 +9,7 @@ for (let i = 0; i < N; i++) { const o = p, drift = Math.sin(i / 70) * 55 + (rnd(
 const ticker = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'].map((s, i) => ({symbol: s, lastPrice: String(p / (i + 1)), priceChangePercent: String((i - 2) * .8)}));
 (async () => {
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
-  const br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
+  const br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
   const mode = process.argv[2] || 'mobile', inds = (process.argv[3] || '').split(',').filter(Boolean), name = process.argv[4] || 'shot';
 
   const store = new Map();
@@ -25,7 +25,7 @@ return{initializeApp(){},auth:Object.assign(()=>auth,{GoogleAuthProvider:functio
       if (u.includes('api.binance.com') && u.includes('/klines')) return route.fulfill({json: kl, headers: {'access-control-allow-origin': '*'}});
       if (u.includes('api.binance.com')) return route.fulfill({json: ticker, headers: {'access-control-allow-origin': '*'}});
       if (u.startsWith('http://localhost')) return route.continue(); return route.abort(); });
-    await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(600); return page;
+    await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(600); return page;
   };
   const errs = [];
   // 1) PC: añade un script ANTES de iniciar sesión y luego inicia sesión

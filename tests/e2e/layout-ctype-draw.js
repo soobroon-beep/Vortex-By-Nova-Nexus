@@ -10,13 +10,13 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
 (async () => {
   const srv = http.createServer((q, r) => { const f = root + (q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(f)] || 'text/plain'); r.end(d); }); });
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
-  const br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
+  const br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
   const mk = async vp => { const ctx = await br.newContext({viewport: vp}); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.route('**/*', route => { const u = route.request().url();
       if (u.includes('api.binance.com') && u.includes('/klines')) return route.fulfill({json: kl, headers: {'access-control-allow-origin': '*'}});
       if (u.includes('api.binance.com')) return route.fulfill({json: ticker, headers: {'access-control-allow-origin': '*'}});
       if (u.startsWith('http://localhost')) return route.continue(); return route.abort(); });
-    await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(1200); return {page, errs}; };
+    await require('./_quieto.js')(page); await page.goto(`http://localhost:${port}/`); await page.waitForTimeout(1200); return {page, errs}; };
   // ── escritorio
   let {page, errs} = await mk({width: 1500, height: 860});
   // tipos de vela

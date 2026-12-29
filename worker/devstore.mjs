@@ -11,7 +11,7 @@ export const MAX_DEVICES_D1 = 50000, MAX_DEVICES_KV = 40, MAX_PER_UID = 10, MAX_
 export function flags(d, now = Date.now()) {
   const sub = !!(d && d.sub);
   const trades = (d.trades || []).some(t => !(t.m && t.m.done)) && now - (d.syncAt || 0) < TRADE_TTL;
-  const active = sub && ((d.alerts || []).some(a => a && a.on) || !!(d.move && d.move.on) || trades || !!d.testAt);
+  const active = sub && ((d.alerts || []).some(a => a && a.on) || !!(d.move && d.move.on) || trades || !!d.testAt || (d.q || []).length > 0); // q: avisos que no cupieron en la ronda anterior
   const s = d.scr || {}, scr = sub && s.on ? (s.h1 !== false ? 1 : 0) | (s.h4 !== false ? 2 : 0) : 0;
   // syms: lo que hay que pedir de precios para este dispositivo (alertas encendidas + trades abiertos); mv: movimientos bruscos
   const syms = !active ? '' : [...new Set([...(d.alerts || []).filter(a => a && a.on && typeof a.symbol === 'string').map(a => a.symbol), ...(trades ? (d.trades || []).filter(t => !(t.m && t.m.done) && typeof t.k === 'string').map(t => t.k) : [])])].join(',').slice(0, 4000);

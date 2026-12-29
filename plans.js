@@ -169,7 +169,7 @@
     return trialOk() ? `<button type="button" class="pl-trial" data-pl-trial>${svg(GIFT, 18)}<span><b>Activar mis 7 días gratis</b><small>Sin tarjeta · al terminar vuelves a Gratis</small></span></button><small class="pl-msg" data-pl-trialmsg></small>` : '';
   }
   const devId = () => { try { return root.CCTUsage && root.CCTUsage.devId ? root.CCTUsage.devId() : localStorage.getItem('vx_dev_id') || ''; } catch { return ''; } };
-  const trialCall = async op => { const r = await fetch(SRV + '/plan/trial', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({idToken: await idToken(), dev: devId(), op})}); return r.json().catch(() => ({})); };
+  const trialCall = async op => { const r = await fetch(SRV + '/plan/trial', {signal: window.CCT_timed && window.CCT_timed(25000), method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({idToken: await idToken(), dev: devId(), op})}); return r.json().catch(() => ({})); };
   async function trialCheck() { // una vez al día por cuenta: también le dice al servidor que hoy usaste VORTEX
     if (!user || isOwn() || ownerUid !== user.uid || paidTier() !== 'free') return; const day = new Date().toLocaleDateString('en-CA'), u = user.uid;
     if (st.offerUid !== u || st.offerDay !== day) { try { const j = await trialCall('check'); if (!j.ok || !user || user.uid !== u) return; st.offer = j.offer || ''; st.offerUid = u; st.offerDay = day; save(st); if (ov && !ov.hidden) render(); } catch { return; } }
@@ -372,7 +372,7 @@
   async function payCall(path, body) {
     const fb = root.firebase, cu = fb && fb.auth && fb.auth().currentUser; if (!cu) throw Error('Inicia sesión con Google primero');
     const token = await cu.getIdToken();
-    const r = await fetch(PAY + path, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(Object.assign({}, body, {token}))});
+    const r = await fetch(PAY + path, {signal: window.CCT_timed && window.CCT_timed(25000), method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(Object.assign({}, body, {token}))});
     const j = await r.json().catch(() => ({})); setPay(j);
     if (!r.ok || j.error) throw Error(j.error || 'El servidor de pagos no respondió');
     return j;
@@ -420,7 +420,7 @@
   async function verifyBingx(uid, quiet) {
     if (!quiet) say('bx', 'Verificando tu cuenta y tu saldo con BingX…');
     try {
-      const r = await fetch(SRV + '/plan/bingx', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({uid, idToken: await idToken()})}); const j = await r.json();
+      const r = await fetch(SRV + '/plan/bingx', {signal: window.CCT_timed && window.CCT_timed(25000), method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({uid, idToken: await idToken()})}); const j = await r.json();
       if (j.invited && j.need) { st = Object.assign(st, {bx: uid, bxNeed: 1, bxBal: j.bal, trialEnd: j.trialEnd || 0}); save(st); grant(j.tier || 'free', {bx: uid}); say('bx', needMsg(j.bal, j.trialEnd), false); if (!quiet) toast(j.trialEnd > Date.now() ? 'Te faltan $' + Math.max(0, 100 - (j.bal || 0)).toFixed(2) + ' en BingX · tienes Plus de prueba' : 'Necesitas $100 en tu cuenta de BingX para Infinity'); return; }
       if (j.invited && j.inactive) { st = Object.assign(st, {bx: uid, bxNeed: 0, refEnd: j.refEnd || 0}); save(st); if (j.tier !== 'infinity') grant(j.tier || 'free', {bx: uid}); else refreshServer(); const m = 'Para renovar Infinity tu cuenta de BingX debe tener al menos una operación en los últimos 7 días.' + (j.refEnd > Date.now() ? ` Tu plan sigue activo hasta el ${fdt(j.refEnd)}.` : ' Haz un trade y vuelve a tocar «Verificar».'); say('bx', m, true); if (!quiet || !(j.refEnd > Date.now())) toast(m); return; }
       if (j.invited) { st = Object.assign(st, {bxNeed: 0, bxBal: j.bal, refEnd: j.refEnd || 0}); grant(j.tier || 'infinity', {bx: uid, bxOk: Date.now()}); if (!quiet) toast(j.renewed ? 'Infinity renovado por un mes más' : 'Infinity activado · bienvenido'); return; }

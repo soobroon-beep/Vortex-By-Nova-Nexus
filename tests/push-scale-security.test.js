@@ -4,7 +4,7 @@
 // · límites por IP y por cuenta, copia automática KV → D1
 // · plan por referido y bóveda de claves verificados en el servidor
 const test = require('node:test'), assert = require('node:assert');
-const {DatabaseSync} = require('node:sqlite');
+const {DatabaseSync} = require('node:sqlite'), limits = require('./cf-limits.js');
 const FB = require('./fb-token-helper.js');
 const W = () => import('../worker/push-alerts.mjs');
 const {subtle} = globalThis.crypto;
@@ -42,7 +42,7 @@ test('con D1 aguanta cientos de celulares (ya no hay tope de 20) y la ronda repa
   globalThis.fetch = async url => { url = String(url); if (url.includes('/ticker/price')) return new Response(JSON.stringify([{symbol: 'BTCUSDT', price: '105'}])); if (url.includes('fcm.googleapis.com')) { pushes.add(url); return new Response('', {status: 201}); } throw new Error('fetch inesperado ' + url); };
   try {
     const r = await w.tick(env, 1e12);
-    assert.strictEqual(r.devices, N); assert.strictEqual(r.sent, N); assert.strictEqual(r.errors, 0); assert.strictEqual(r.batches, Math.ceil(N / 10));
+    assert.strictEqual(r.devices, N); assert.strictEqual(r.sent, N); assert.strictEqual(r.errors, 0); assert.ok(r.batches <= 22, 'pocas tandas: Cloudflare solo permite 32 llamadas por ronda');
     assert.strictEqual(pushes.size, N, 'cada celular recibe su aviso');
     assert.strictEqual(+env.DB.db.prepare('SELECT COUNT(*) AS n FROM devices WHERE active = 1').get().n, 0, 'las alertas «una vez» quedan apagadas y ya no se revisan');
     assert.strictEqual((await w.tick(env, 1e12 + 6e4)).sent, 0);
@@ -62,6 +62,39 @@ test('Screener y radar llegan a todos los suscritos aunque sean cientos (en tand
     assert.strictEqual((await post('/scr/push', {tf: '4h', msg: {title: 't', body: 'b'}})).j.sent, N);
     sent.length = 0; assert.strictEqual((await post('/scr/push', {tf: '1h', msg: {title: 't', body: 'b'}})).j.sent, N / 2);
     assert.strictEqual((await post('/radar/push', {msg: {title: 'r', body: 'b'}})).j.sent, 30);
+  } finally { globalThis.fetch = real; }
+});
+
+/* Con los límites de verdad (32 llamadas por ronda, 50 conexiones por llamada) y todos los celulares avisando a la vez */
+async function crowd(N, extra = {}) {
+  const w = await W(), env = {KV: memKV(), DB: memD1()}, S = (await import('../worker/devstore.mjs')).storeOf(env), L = limits(w, env), sub = await fakeSub(9); env.SELF = L.SELF;
+  await S.putMany(Array.from({length: N}, (_, i) => [devId(i), {sub: {...sub, endpoint: 'https://fcm.googleapis.com/fcm/send/c' + i}, alerts: [{id: 'a', symbol: 'BTCUSDT', on: true, price: 100, dir: 'up', note: '', firedAt: 0}], move: {on: false}, priceOn: true, ...extra}]));
+  const got = new Map(), hook = {st: 201, price: '105'}; const net = L.fetch(async (u, o) => { u = String(u); if (u.includes('ticker/price')) return new Response(JSON.stringify([{symbol: 'BTCUSDT', price: hook.price}])); if (u.includes('fcm.')) { if (hook.st < 300) got.set(u, (got.get(u) || 0) + 1); return new Response('', {status: hook.st}); } return new Response('[]'); });
+  return {w, env, S, L, got, hook, net, tick: m => L.run(() => w.tick(env, 1e12 + m * 6e4))};
+}
+for (const [N, mins] of [[50, 1], [250, 1], [1000, 4]]) test(`${N} celulares con la misma alerta: a todos les llega una vez, en ${mins} min, dentro de los límites de Cloudflare`, async () => {
+  const c = await crowd(N), real = globalThis.fetch; globalThis.fetch = c.net;
+  try { let m = 0; for (; m < mins; m++) await c.tick(m); assert.strictEqual(c.got.size, N); assert.ok([...c.got.values()].every(x => x === 1), 'sin repetidos'); assert.strictEqual(c.L.max.denied, 0); assert.ok(c.L.max.inv <= 28 && c.L.max.ext <= 45, JSON.stringify(c.L.max)); assert.strictEqual((await c.tick(m)).sent, 0); assert.strictEqual((await c.S.activeRows()).length, 0, 'nada queda pendiente'); } finally { globalThis.fetch = real; }
+});
+test('si el servicio de notificaciones falla, el aviso espera en la bandeja y llega en la ronda siguiente; al tercer fallo se descarta', async () => {
+  const c = await crowd(3), real = globalThis.fetch; globalThis.fetch = c.net;
+  try {
+    c.hook.st = 503; assert.strictEqual((await c.tick(0)).sent, 0); assert.strictEqual((await c.S.activeRows()).length, 3); c.hook.price = '90'; c.hook.st = 201; assert.strictEqual((await c.tick(1)).sent, 3, 'aunque el precio ya se haya regresado'); assert.strictEqual((await c.tick(2)).sent, 0);
+    const d = await crowd(1); globalThis.fetch = d.net; d.hook.st = 503; for (let m = 0; m < 3; m++) await d.tick(m); d.hook.st = 201; assert.strictEqual((await d.tick(3)).sent, 0); assert.strictEqual((await d.S.activeRows()).length, 0);
+  } finally { globalThis.fetch = real; }
+});
+test('sincronizar la app no borra los avisos que esperan su turno', async () => {
+  const c = await crowd(1), real = globalThis.fetch; globalThis.fetch = c.net;
+  try { c.hook.st = 503; await c.tick(0); const call = caller(c.w, c.env), sub = (await c.S.get(devId(0))).sub; assert.strictEqual((await call('/sync', {id: devId(0), sub, alerts: [], move: {on: false}})).status, 200); c.hook.st = 201; assert.strictEqual((await c.tick(1)).sent, 1); } finally { globalThis.fetch = real; }
+});
+test('un aviso general (Screener, Radar, Atlas) para 600 celulares: a todos, sin pasarse de los límites', async () => {
+  const c = await crowd(600, {alerts: [], scr: {on: true, h1: true, h4: true}, radar: true, atlas: {on: true, h1: true, h4: true, pr: true, syms: ['BTCUSDT']}}), real = globalThis.fetch; globalThis.fetch = c.net; c.env.KV.m.set('int', 'i'.repeat(32)); c.env.BOT_PUSH_KEY = 'k'.repeat(40);
+  const post = (path, body) => c.L.run(() => c.w.default.fetch(new Request('https://x' + path, {method: 'POST', headers: {'x-vx-int': 'i'.repeat(32)}, body: JSON.stringify(body)}), c.env));
+  try {
+    for (const [path, body] of [['/scr/push', {tf: '4h', msg: {title: 't', body: 'b', tag: 's'}}], ['/radar/push', {msg: {title: 'r', body: 'b', tag: 'r'}}], ['/ext/atlas', {key: 'k'.repeat(40), tf: '4h', slot: Date.now(), news: [{s: 'BTCUSDT', e: 'in', x: 'entrada'}]}]]) {
+      c.got.clear(); const j = await (await post(path, body)).json(); assert.ok(j.sent >= 100, path + ' ' + JSON.stringify(j)); for (let m = 0; m < 3 && c.got.size < 600; m++) await c.L.run(() => c.w.tick(c.env, Date.now())); assert.strictEqual(c.got.size, 600, path); assert.ok([...c.got.values()].every(x => x === 1), path + ' sin repetidos');
+    }
+    assert.strictEqual(c.L.max.denied, 0);
   } finally { globalThis.fetch = real; }
 });
 
