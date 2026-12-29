@@ -2,6 +2,12 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 3.57.0 · en dev, sin publicar
+
+- **Cambio de tema con animación**: al pasar a oscuro, la noche se abre en círculo desde el botón, con una corona de luz y estrellas; al pasar a claro, amanece con un halo cálido. En PC, tablet y celular, también cuando lo pide Nexus Pixel. Respeta «reducir movimiento».
+- **Opacidad con porcentaje a la vista en toda la app**: indicadores, scripts, Aspecto del gráfico, herramientas de dibujo y Atlas. Se arrastra viendo el color real, o se escribe el número; va de 1 en 1 (antes, de 5 en 5).
+- **Volumen**: ya no se pinta de gris cuando las velas tienen una opacidad menor a 100 %.
+
 ## 3.56.1 · 29 dic 2026
 
 - **Panel de desarrollador en el celular**: se abre desde el menú de la cuenta, con botón para regresar. Sigue siendo solo de la cuenta del creador.

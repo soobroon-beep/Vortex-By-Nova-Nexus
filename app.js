@@ -3421,6 +3421,7 @@ let dPpCol = '', dRangeSnap = false; // dPpCol: qué color está desplegado ('o:
 const dOpt = (d, k) => CCTDrawCfg.get(d, k);
 const dLv = d => CCTDrawCfg.levelsOf(d);
 const dLvCol = (d, lv, col) => CCTDrawCfg.levelColor(d, lv, col);
+const dOpaCol = (d, f, base) => f.k === 'fo' ? dOpt(d, 'fc') || base : f.k === 'zo' ? d.gc || '#089981' : base; // color que pinta esa opacidad: fondo, zona de ganancia o línea
 function dCfgHtml(d) {
   const S = CCTDrawCfg.schema(d); if (!S.length) return '';
   const base = d.col || (d.type === 'brush' ? '#e9c36e' : sbDefCol()), chk = on => `<span class="pp-ic">${on ? I('check', 16) : ''}</span>`;
@@ -3429,6 +3430,7 @@ function dCfgHtml(d) {
     if (f.t === 'sec') return `<label class="pp-lbl">${f.n}</label>`;
     if (f.t === 'bool') return `<button class="pp-item${v ? ' on' : ''}" data-oo="${f.k}">${chk(v)}<span>${f.n}</span></button>`;
     if (f.t === 'pick') return `<label class="pp-lbl">${f.n}</label><div class="pp-row">${f.opts.map(([x, n]) => `<button class="pp-lw${v === x ? ' on' : ''}" data-ok="${f.k}" data-ov="${x}"><span>${n}</span></button>`).join('')}</div>`;
+    if (f.t === 'range' && /^Opacidad/.test(f.n) && window.CCTOpa) return `<label class="pp-lbl">${f.n}</label>` + CCTOpa.html({v, min: f.min, max: f.max, step: f.step, c: dOpaCol(d, f, base), label: f.n, attrs: `data-or="${f.k}" data-u="${f.u}"`});
     if (f.t === 'range') return `<label class="pp-lbl">${f.n} <b id="orv_${f.k}">${v}${f.u}</b></label><input class="pp-range" type="range" data-or="${f.k}" data-u="${f.u}" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}">`;
     if (f.t === 'col') { const cur = v || base, open = dPpCol === 'o:' + f.k;
       return `<button class="pp-item${open ? ' open' : ''}" data-ocol="o:${f.k}"><i class="pp-dot" style="background:${cur}"></i><span>${f.n}</span><small>${open ? '▴' : '▾'}</small></button>` + (open ? `<div class="pp-sub">${sbPal('data-opc', cur)}${f.def === '' ? '<button class="pp-item" data-opc="">↺ Igual que el color de línea</button>' : ''}</div>` : ''); }
@@ -5013,7 +5015,7 @@ function renderCore() {
     const vBot = plotTop + plotH, vH = Math.round(plotH * .18); let maxV = 1;
     for (let i = lo; i < hi; i++) if (candles[i]) maxV = Math.max(maxV, candles[i].v);
     maxV = smoothRange('vol', 0, maxV)[1]; // la altura de las barras ya no salta cuando entra o sale una vela de mucho volumen
-    for (let i = lo; i < hi; i++) { const d = candles[i]; if (!d) continue; g.fillStyle = d.c >= d.o ? (sp('volume', 'up') === '#089981aa' ? up + '55' : sp('volume', 'up')) : (sp('volume', 'down') === '#f23645aa' ? down + '55' : sp('volume', 'down')); const bh = Math.max(1, Math.min(vH * 1.2, d.v / maxV * vH)), x0 = Math.round(X(i) * DPX - CB.bw / 2) / DPX, yb = Math.round(vBot * DPY) / DPY, yt = Math.round((vBot - bh) * DPY) / DPY; g.fillRect(x0, Math.min(yt, yb - 1 / DPY), CB.bw / DPX, Math.max(1 / DPY, yb - yt)); }
+    for (let i = lo; i < hi; i++) { const d = candles[i]; if (!d) continue; g.fillStyle = d.c >= d.o ? (sp('volume', 'up') === '#089981aa' ? up.slice(0, 7) + '55' : sp('volume', 'up')) : (sp('volume', 'down') === '#f23645aa' ? down.slice(0, 7) + '55' : sp('volume', 'down')); const bh = Math.max(1, Math.min(vH * 1.2, d.v / maxV * vH)), x0 = Math.round(X(i) * DPX - CB.bw / 2) / DPX, yb = Math.round(vBot * DPY) / DPY, yt = Math.round((vBot - bh) * DPY) / DPY; g.fillRect(x0, Math.min(yt, yb - 1 / DPY), CB.bw / DPX, Math.max(1 / DPY, yb - yt)); }
   };
   const pineBar = pineBars(pr), ct = state.ctype || 'candles';
   g.restore(); toM(0);
@@ -5248,7 +5250,7 @@ function renderCore() {
     maxV = smoothRange('volp', 0, maxV)[1];
     g.strokeStyle = line; g.beginPath(); g.moveTo(left, geo.volTop); g.lineTo(w - right + 2, geo.volTop); g.stroke();
     g.fillStyle = text; legLabel('VOL', left + 4, top + 16, {t: 'std', key: 'volume'});
-    for (let i = lo; i < hi; i++) { const d = candles[i]; g.fillStyle = d.c >= d.o ? (sp('volume', 'up') === '#089981aa' ? up + 'aa' : sp('volume', 'up')) : (sp('volume', 'down') === '#f23645aa' ? down + 'aa' : sp('volume', 'down')); const bh = Math.max(1, Math.min(height, d.v / maxV * height)), x0 = Math.round(X(i) * DPX - CB.bw / 2) / DPX; g.fillRect(x0, top + height - bh, barW, bh); }
+    for (let i = lo; i < hi; i++) { const d = candles[i]; g.fillStyle = d.c >= d.o ? (sp('volume', 'up') === '#089981aa' ? up.slice(0, 7) + 'aa' : sp('volume', 'up')) : (sp('volume', 'down') === '#f23645aa' ? down.slice(0, 7) + 'aa' : sp('volume', 'down')); const bh = Math.max(1, Math.min(height, d.v / maxV * height)), x0 = Math.round(X(i) * DPX - CB.bw / 2) / DPX; g.fillRect(x0, top + height - bh, barW, bh); }
   }
   // RSI
   if (rsiH) {
@@ -6867,7 +6869,7 @@ document.addEventListener('click', e => { const cp = e.target.closest('[data-cur
   if (cv) cv.addEventListener('click', e => {
     if (e.target.closest('[data-vx-pick],[data-vx-perf]')) { setTimeout(renderCustom, 30); return; }
     const b = e.target.closest('[data-cu]'); if (!b) return; const k = b.dataset.cu;
-    if (k === 'theme') { state.light = !state.light; save(); theme(); renderCustom(); }
+    if (k === 'theme') flipTheme(b);
     else if (k === 'style') openChartStyle();
     else if (k === 'updn') { setUpDown(b.dataset.v); renderCustom(); }
     else if (k === 'fav') { setFavBar(!FB.show); renderCustom(); }
@@ -6925,6 +6927,10 @@ renderPrefs();
 /* ───────── Tema, exportar e importar ───────── */
 window.addEventListener('cct-theme', () => { try { updnKey = ''; syncUpDown(); if (typeof render === 'function' && candles) render(); } catch {} });
 function theme() { if (typeof pushPaneTheme === 'function') pushPaneTheme(); document.body.classList.toggle('light', !!state.light); document.documentElement.style.colorScheme = state.light ? 'light' : 'dark'; render(); }
+function flipTheme(el) { // el usuario (o Nexus Pixel) cambió de claro a oscuro: con el amanecer o el eclipse de vx-cielo.js, que nace en el botón. Lo que llega de otro aparato pasa directo por theme()
+  state.light = !state.light; save(); const paint = () => { theme(); try { renderCustom(); } catch (e) { console.warn(e); } };
+  if (window.CCTCielo) CCTCielo.go({el, light: state.light, paint}); else paint();
+}
 const srcBtn = $('#sourceSetting');
 function paintSource() { paintChartEx(); if (srcBtn) srcBtn.textContent = SOURCES[state.source] || 'Binance Spot'; const sl = $('#srcLabel'); if (sl) sl.textContent = (SOURCES[dataSrc || srcOf(state.symbol)] || 'Binance Spot').toUpperCase() + ' ▾'; }
 function setSource(k) { if (!SOURCES[k]) return; state.source = k; save(); paintSource(); closeWS(); candles = []; ind = {}; loadCandles(); }
@@ -6939,7 +6945,7 @@ function pickSource(anchor) { // menú para elegir la fuente de velas (Binance S
 }
 paintSource(); window.__paintSource = paintSource;
 { const sl = $('#srcLabel'); if (sl) sl.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); openSheet(); }); } // el exchange se elige al buscar el activo
-document.querySelectorAll('.theme-sw').forEach(b => b.onclick = () => { state.light = !state.light; save(); theme(); renderCustom(); });
+document.querySelectorAll('.theme-sw').forEach(b => b.onclick = () => flipTheme(b));
 $('#exportData').onclick = () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'}), url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'vortex-config.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 500);
@@ -8578,7 +8584,7 @@ window.CCT_pixel = {
   },
   setCtype(v) { if (!CTYPES.some(c => c[0] === v)) return false; state.ctype = v; save(); syncCtypeBtn(); render(); return CTYPES.find(c => c[0] === v)[1]; },
   setCursor: m => { if (!CURSOR_MODES.includes(m)) return false; setCursorMode(m); return true; },
-  setTheme(light) { if (!!state.light !== !!light) { state.light = !!light; save(); theme(); try { renderCustom(); } catch {} } return true; },
+  setTheme(light) { if (!!state.light !== !!light) flipTheme(null); return true; },
   setAppStyle: v => { if (window.VXTheme) { VXTheme.set(v); try { renderCustom(); } catch {} return true; } return false; },
   fit: () => { try { resetChart(); return true; } catch { return false; } },
   undo: () => { const b = $('#undoDraw'); if (b) { b.click(); return true; } return false; },
