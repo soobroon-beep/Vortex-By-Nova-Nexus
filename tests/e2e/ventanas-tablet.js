@@ -9,6 +9,7 @@ const go = require('./_vx.js'), style = process.argv[2] || 'clasico'; let bad = 
     await click('[data-panel="indicators"]'); await W(900); const r = await p.evaluate(() => { const q = document.querySelector('#sheet').getBoundingClientRect(); return [Math.round(q.left), Math.round(innerWidth - q.right)]; }); ok(n + ': Indicadores centrada', Math.abs(r[0] - r[1]) <= 1, r.join(' / ')); ok(n + ': el simulador no la tapa', await es(false));
     await click('#sheetBackdrop'); await W(900); ok(n + ': al cerrarla regresa', await es(true));
     await click('#moreBtn'); await W(800); ok(n + ': tampoco tapa las herramientas', await es(false)); await click('#moreBtn'); await W(800); ok(n + ': y regresa', await es(true));
+    await p.evaluate(() => CCT_switchView('aiView')); await W(900); ok(n + ': sección que no está en la barra, sin marca encima de otra', await p.evaluate(() => { const b = document.querySelector('#tabDock .td-bub'), o = document.querySelector('#tabDock .td-btn.on'); if (!b || +getComputedStyle(b).opacity < .05) return true; if (!o || !o.getClientRects().length) return false; return Math.abs(b.getBoundingClientRect().top - o.getBoundingClientRect().top) <= 1; }));
     ok(n + ': sin errores', !a.errs.length, a.errs.join(' | ')); await a.close();
   }
   process.exit(bad ? 1 : 0);

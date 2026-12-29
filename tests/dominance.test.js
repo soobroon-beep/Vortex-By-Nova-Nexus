@@ -37,7 +37,7 @@ test('historial reanudable: sigue donde se quedó y solo pide lo que falta', asy
   const mod = budget => { process.env.DOM_CACHE = dir; process.env.DOM_PACE_MS = '1'; process.env.DOM_BUDGET_MIN = String(budget); delete require.cache[require.resolve('../scripts/fetch-dominance.js')]; return require('../scripts/fetch-dominance.js'); };
   const asked = []; globalThis.fetch = async u => { const m = /coins\/([^/]+)\/market_chart.*days=(\d+)/.exec(String(u)); asked.push(m[1] + ':' + m[2]); const c = list.find(x => x.id === m[1]); return new Response(JSON.stringify({market_caps: [[now - 2 * day, c.market_cap], [now - day, c.market_cap], [now, c.market_cap]]}), {status: 200}); };
   try {
-    const r1 = await mod(1e-9).backfill(list); assert.deepEqual(r1, {pending: true}); assert.equal(asked.length, 0, 'sin tiempo: no pide nada y queda pendiente');
+    const r1 = await mod(-1).backfill(list); assert.deepEqual(r1, {pending: true}); assert.equal(asked.length, 0, 'sin tiempo: no pide nada y queda pendiente'); // -1 = el tiempo ya se acabó (con «casi cero» dependía de que cambiara el milisegundo)
     const pg = JSON.parse(fs.readFileSync(path.join(dir, 'dominance-backfill.json'), 'utf8')); // como si la ejecución anterior hubiera bajado 100 monedas
     for (const c of list.slice(0, 100)) { pg.day[c.id] = [[now - day, c.market_cap], [now, c.market_cap]]; pg.hr[c.id] = [[now - day, c.market_cap], [now, c.market_cap]]; }
     fs.writeFileSync(path.join(dir, 'dominance-backfill.json'), JSON.stringify(pg));

@@ -26,6 +26,15 @@ Los servidores **reales** de VORTEX (avisos, pagos y puente) corriendo en local 
 
 Cada nivel duró unos 45–55 s. La versión anterior dio lo mismo en respuesta. Arriba de 750 el límite es la máquina de prueba: repitiendo el nivel de 1,000 dos veces por versión, el p95 quedó entre 783 y 834 ms antes y entre 700 y 937 ms después.
 
+## 1,000 sesiones abiertas a la vez
+No es lo mismo que 1,000 usuarios virtuales entrando y saliendo ni que 1,000 peticiones en el mismo instante: aquí las 1,000 quedaron abiertas juntas durante 5 minutos, cada una con su conexión de precio en vivo.
+
+| Conexiones de precio sostenidas | Peticiones | Fallos | p95 | Datos perdidos |
+| --- | --- | --- | --- | --- |
+| 1,000 | 12,547 | 0 % | 13 ms | 0 |
+
+Entorno aislado y proveedores simulados; mide el servidor de la prueba y el código, no los límites reales de cada exchange.
+
 ## Avisos: donde sí había un cuello de botella
 Con los límites reales del plan gratis de Cloudflare (50 conexiones y 32 llamadas internas por petición) aplicados en la prueba, cuando muchas personas esperan el **mismo** precio:
 

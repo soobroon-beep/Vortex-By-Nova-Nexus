@@ -105,7 +105,7 @@
   }
   /* La burbuja va a la sección abierta: se coloca en su lugar final y solo se anima `transform` desde donde estaba (si iba a medias, sigue desde ahí). */
   function mark(view, instant) {
-    if (!dock) return; cur = view; const key = SUB[view] || view, btns = [...dock.querySelectorAll('.td-btn')], act = btns.find(b => b.dataset.v === key) || null, y = act && act.offsetTop;
+    if (!dock) return; cur = view; const key = SUB[view] || view, btns = [...dock.querySelectorAll('.td-btn')], act = btns.find(b => b.dataset.v === key && b.getClientRects().length) || null, y = act && act.offsetTop;
     const anim = !instant && act && bub.style.opacity === '1' && typeof bub.animate === 'function' && !reduce(), y0 = anim ? new DOMMatrix(getComputedStyle(bub).transform).m42 : 0;
     btns.forEach(b => { b.classList.toggle('on', b === act); if (b === act) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (!act) { bub.style.opacity = '0'; return; }

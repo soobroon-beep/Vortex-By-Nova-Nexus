@@ -6,8 +6,8 @@ Es una versión de estabilidad: la app se ve y funciona igual, pero responde mej
 
 ## Para publicar
 1. Revisar y aprobar el Pull Request.
-2. Pasar la rama a `dev` y usar el sitio de pruebas en un celular real y una PC.
-3. Antes de operar con dinero real, hacer una orden mínima en cada exchange que se vaya a usar: esta parte se probó con un exchange **simulado**, nunca con dinero ni con cuentas reales.
+2. Usar el sitio de pruebas (`dev`, ya tiene esta versión salvo el servidor de pagos) en un celular real y una PC.
+3. Antes de operar con dinero real, hacer una orden mínima **con stop** en cada exchange que se vaya a usar y confirmar en el exchange que el stop quedó puesto. Lo que se envía se revisó contra los contratos reales, pero nunca con dinero ni con cuentas reales.
 4. Pasar a `main`. Se publican la app y dos servidores (`vortex-push` y `vortex-pay`). No hay migración de datos: nadie pierde ajustes, alertas, dibujos ni historial.
 5. Seguir [ROLLBACK.md](ROLLBACK.md) si algo sale mal.
 
