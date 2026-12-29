@@ -1,0 +1,24 @@
+name: Todos los botones
+# Toca uno por uno los controles visibles de cada sección en PC, tablet y celular, en los tres estilos y en claro. Falla con cualquier error de JavaScript; en el registro quedan los que conviene revisar.
+# Datos simulados: no publica, no usa secretos y no toca exchanges, avisos ni cuentas.
+on:
+  workflow_dispatch:
+  push: {branches: ['estabilizacion/**'], paths: ['.github/workflows/pruebas-botones.yml', 'tests/e2e/todos-los-botones.js']}
+permissions: {contents: read}
+concurrency: {group: 'pruebas-botones-${{ github.ref }}', cancel-in-progress: true}
+jobs:
+  botones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, max-parallel: 5, matrix: {aparato: [pc, tab, movil], estilo: [clasico, minimal, espacial, 'clasico claro', 'minimal claro']}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - run: |
+          set -- ${{ matrix.estilo }}
+          CHROMIUM=$(which google-chrome) MAX=50 node tests/e2e/todos-los-botones.js ${{ matrix.aparato }} $1 botones.json $2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'botones-${{ matrix.aparato }}-${{ matrix.estilo }}', path: botones.json, retention-days: 14}
