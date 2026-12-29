@@ -129,7 +129,7 @@
   function foot() {
     if (busy && !at) return 'Leyendo el mercado…'; if (err) return err;
     const per = P.list === 'new' ? '24 h' : P.per === '1h' ? '1 hora' : P.per === '7d' ? '7 días' : '24 h';
-    return `${P.list === 'new' ? 'Listados de Binance Futures de los últimos 45 días · tamaño = volumen' : `Tamaño = ${P.size === 'vol' ? 'volumen 24 h' : 'capitalización'}`} · color = cambio en ${per} · ${src || 'Binance'}${at ? ' · ' + new Date(at).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}) : ''}. Toca una moneda para abrir su gráfico.`;
+    return `${P.list === 'new' ? 'Listados de Binance Futures de los últimos 45 días · tamaño = volumen' : `Tamaño = ${P.size === 'vol' ? 'volumen 24 h' : 'capitalización'}`} · color = cambio en ${per} · ${src || 'Binance'}${at ? ' · ' + new Date(at).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}).replace(/\.$/, '') : ''}. Toca una moneda para abrir su gráfico.`;
   }
   function paint(flash) {
     if (!host) return; if (!host.firstChild) host.innerHTML = shell();

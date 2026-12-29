@@ -9,7 +9,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
 (async () => {
   const cal = {at: Date.now(), events: [{t: Date.now() + 3 * 36e5, title: 'Core CPI m/m', country: 'USD', impact: 'High', forecast: '0.3%', previous: '0.2%', actual: ''}]};
   const srv = http.createServer((q, r) => { const u = q.url.split('?')[0]; if (u === '/calendar-data.json') return r.end(JSON.stringify(cal)); fs.readFile(root + (u === '/' ? 'index.html' : u.slice(1)), (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(u)] || 'text/html'); r.end(d); }); });
-  await new Promise(r => srv.listen(0, r)); const port = srv.address().port, br = await chromium.launch({executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
+  await new Promise(r => srv.listen(0, r)); const port = srv.address().port, br = await chromium.launch({executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox']});
   const mobile = !!process.env.MOBILE, cx = await br.newContext(mobile ? {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block'} : {viewport: {width: 1500, height: 900}, serviceWorkers: 'block'}), page = await cx.newPage(), errs = [], calls = []; let reply = null, blind = false, down = false; page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => d.accept());
   await page.route('**/*', route => { const u = route.request().url(), cors = {'access-control-allow-origin': '*'};
     if (/accounts.google|stream/.test(u)) return route.abort(); if (u.includes('tour.html') || u.includes('tour-boot')) return route.abort();

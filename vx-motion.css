@@ -336,12 +336,15 @@ html.vx-restoring *,html.vx-restoring *::before,html.vx-restoring *::after{trans
 :root.vx-min .pw-btn.pri{background:var(--m-fill2);border:1px solid var(--m-line);color:var(--m-text)}
 /* Seguimiento con el panel angosto: los tres botones caben completos, con su icono */
 @container (max-width:320px){#watchView .head-actions .small-button{padding-inline:8px!important;gap:5px;flex:1 1 auto!important;min-width:max-content}#watchView .head-actions .small-button svg{flex:none;width:13px;height:13px}#watchView .watch-head .head-actions{gap:6px}}
+@container (max-width:288px){#watchView .head-actions .small-button{padding-inline:6px!important;gap:3px;font-size:11px}#watchView .head-actions .small-button svg{width:11px;height:11px}#watchView .watch-head .head-actions{gap:4px}}
 /* Celulares de 320 px: encabezado, barra de abajo y pestañas completos dentro de la pantalla */
 @media(max-width:345px){.topbar{padding-inline:8px!important}.topbar .brand-word{width:80px;height:23px}
   html:not(.vx-tab) body:not(.pane) .bottom-nav.vx-dock button{padding-inline:6px!important}}
-.nw-tabs{container-type:inline-size}@container (max-width:310px){.nw-tabs button{font-size:13px;padding-inline:4px}}
-.nw-chips button{flex:0 0 auto}
+.nw-tabs{container-type:inline-size}@container (max-width:370px){.nw-tabs button{flex:1 0 auto}}@container (max-width:310px){.nw-tabs button{flex:1 0 auto;font-size:13px;padding-inline:4px}.nw-tabs{gap:4px}}
+.nw-chips{scrollbar-width:none}.nw-chips button{flex:0 0 auto}html.vx-pc .nw-chips{flex-wrap:wrap}
 /* PC: mientras un panel entra deslizándose, la página no enseña una barra horizontal por un instante */
 @media(min-width:1024px){html{overflow-x:clip}}
 /* Espacial en paneles angostos: «Tendencia» completa */
 :root.vx-space .pop-tabs{gap:4px}:root.vx-space .pop-tabs button{flex:1 0 auto;padding-inline:8px!important}
+/* Barras de secciones: dejar el dedo encima no selecciona el texto del botón (Safari de iPhone) */
+.bottom-nav,#tabDock,.right-rail{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

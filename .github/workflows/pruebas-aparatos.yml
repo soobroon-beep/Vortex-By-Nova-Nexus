@@ -1,0 +1,77 @@
+name: Pruebas en teléfonos simulados y reglas
+# Chrome en Android (Pixel) y Safari en iPhone y iPad, en los simuladores oficiales, con toques y teclado; y las reglas de Firestore en su emulador.
+# Datos simulados: no publica, no usa secretos y no toca exchanges, avisos ni cuentas. Se pueden repetir sin cancelar «Pruebas a fondo».
+on:
+  workflow_dispatch:
+  push: {branches: ['estabilizacion/**'], paths: ['.github/workflows/pruebas-aparatos.yml', 'tests/aparatos/**', 'tests/reglas/**', 'firestore.rules']}
+permissions: {contents: read}
+concurrency: {group: 'pruebas-aparatos-${{ github.ref }}', cancel-in-progress: true}
+jobs:
+  reglas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - run: npm install --no-save --no-audit --no-fund firebase@11 @firebase/rules-unit-testing@4 firebase-tools@14
+      - name: Reglas de Firestore en el emulador oficial
+        run: npx firebase emulators:exec --only firestore --project demo-vortex "node --test tests/reglas/firestore.test.mjs"
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy: {fail-fast: false, matrix: {include: [{ap: pixel_9_pro_xl, alt: pixel_7_pro, nombre: 'Pixel Pro XL', dev: movil}, {ap: pixel_tablet, alt: pixel_c, nombre: 'Pixel Tablet', dev: tab}]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - name: Abrir el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH; echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> $GITHUB_ENV; df -h / | tail -1
+          IMG='system-images;android-35;google_apis;x86_64'; yes | sdkmanager --install emulator platform-tools "$IMG" > /dev/null
+          D=${{ matrix.ap }}; avdmanager list device -c | grep -qx "$D" || D=${{ matrix.alt }}; echo "aparato: $D"
+          echo no | avdmanager create avd -n vx -k "$IMG" -d "$D" --force
+          nohup emulator -avd vx -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 -partition-size 4096 > emulador.txt 2>&1 &
+          sleep 15; tail -5 emulador.txt; timeout 400 adb wait-for-device || { tail -30 emulador.txt; exit 1; }; for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
+          sleep 25; adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell input keyevent 82; adb shell wm size
+      - run: sudo apt-get install -y -qq imagemagick > /dev/null
+      - run: SHOTS=fotos node tests/aparatos/android.js "${{ matrix.nombre }}" ${{ matrix.dev }}
+      - run: bash tests/aparatos/hoja.sh fotos
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'android-${{ matrix.dev }}', path: "fotos\nemulador.txt", retention-days: 14}
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {parte: [1, 2]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps webkit
+      - run: NAVEGADOR=webkit PARTE=${{ matrix.parte }}/2 node tests/e2e/correr.js motores
+  iphone:
+    runs-on: ${{ matrix.so }}
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {so: [macos-15, macos-latest], aparato: [iPhone, iPad]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Preparar el simulador
+        run: |
+          sudo safaridriver --enable
+          xcrun simctl list devices available | grep -E "iOS|${{ matrix.aparato }}" | head -20
+          U=$(xcrun simctl list devices available | grep -E "^ +${{ matrix.aparato }} " | tail -1 | grep -oE '[0-9A-F-]{36}'); echo "UDID=$U" >> $GITHUB_ENV; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -2; sleep 45; xcrun simctl openurl $U https://example.com || true; sleep 45
+      - run: SHOTS=fotos node tests/aparatos/iphone.js ${{ matrix.aparato }}
+      - run: bash tests/aparatos/hoja.sh fotos
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'ios-${{ matrix.so }}-${{ matrix.aparato }}', path: fotos, retention-days: 14}
