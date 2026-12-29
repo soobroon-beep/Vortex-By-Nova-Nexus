@@ -84,6 +84,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Buzón de ideas (ideas.js): cada cuenta deja hasta 3 mensajes al día. El tope lo da el nombre del documento, uid_día_número: uno que ya existe no se vuelve a escribir.
+    // Cada quien puede leer o borrar los suyos; listarlos todos, marcarlos o borrarlos, solo el creador. Nunca llevan nombre ni correo.
+    function ideaOk(id, d) {
+      return d.keys().hasOnly(['uid', 'd', 'n', 'kind', 'text', 'plan', 'dev', 'ver', 'st', 'at'])
+          && signedAs(d.uid) && d.d is int && d.n in [1, 2, 3] && id == d.uid + '_' + string(d.d) + '_' + string(d.n)
+          && d.d * 86400000 <= request.time.toMillis() + 3600000 && (d.d + 1) * 86400000 >= request.time.toMillis() - 3600000   // el día de hoy (una hora de margen por relojes mal puestos)
+          && d.kind in ['funcion', 'mejora', 'falla'] && d.text is string && d.text.size() >= 10 && d.text.size() <= 600
+          && d.plan is string && d.plan.size() <= 12 && d.dev in ['pc', 'm', 'tab'] && d.ver is string && d.ver.size() <= 12 && d.st == 'nueva' && d.at == request.time;
+    }
+    match /ideas/{id} {
+      allow get: if request.auth != null && id.matches('^' + request.auth.uid + '_[0-9]+_[1-3]$') || isCreator();
+      allow list: if isCreator() || (request.auth != null && resource.data.uid == request.auth.uid);   // los tuyos, para borrarlos junto con tu cuenta
+      allow create: if ideaOk(id, request.resource.data);
+      allow update: if isCreator() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st']) && request.resource.data.st in ['nueva', 'guardada', 'archivada'];
+      allow delete: if isCreator() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+
     // Cualquier otra ruta, bloqueada.
     match /{document=**} {
       allow read, write: if false;

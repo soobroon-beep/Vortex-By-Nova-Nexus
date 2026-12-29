@@ -7861,6 +7861,7 @@ async function deleteMyAccount() {
   try { if (window.CCTExchange && CCTExchange.forget) await CCTExchange.forget(); } catch {}
   try { if (window.VortexPush && VortexPush.on) await VortexPush.disable(); } catch {}
   for (const d of docs) { try { await db.doc(`users/${u}/data/${d}`).delete(); } catch {} }
+  try { for (const d of (await db.collection('ideas').where('uid', '==', u).get()).docs) await d.ref.delete(); } catch {} // lo que escribiste en el buzón de ideas
   try { if (window.CCTVault) await CCTVault.forget(u); } catch {}
   try { wipeDevice(); localStorage.removeItem(`cct_mobile_v1_${u}`); localStorage.removeItem(`cct_sync_base_v1_${u}`); localStorage.removeItem(`cct_scripts_base_v1_${u}`); localStorage.removeItem(`${SCRIPTS_KEY}_${u}`); localStorage.removeItem(`cct_botlab_v1_${u}`); } catch {}
   try { await me.delete(); } catch (e) { // Google pide haber iniciado sesión hace poco: se vuelve a confirmar con tu cuenta y se intenta otra vez
