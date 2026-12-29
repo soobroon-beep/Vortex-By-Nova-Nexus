@@ -22,7 +22,7 @@
   function paint() {
     const box = $('#ideasBox'), b = $('#setIdeas'); if (!box) return; box.hidden = !open; if (b) b.setAttribute('aria-expanded', String(open)); if (!open) return;
     if (done) { box.innerHTML = `<div class="id-ok" role="status"><span class="id-ok-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>Gracias, ya la recibimos</b><small>Cada sugerencia ayuda a decidir qué sigue en VORTEX.</small><button type="button" class="small-button" data-id-otra>Escribir otra</button></div>`; return; }
-    const ses = !!(C() && C().ready());
+    const ses = !!(C() && C().ready()); alto = null;
     box.innerHTML = `<div class="id-h"><b>¿Qué te gustaría ver en VORTEX?</b><small>Cuéntalo con tus palabras. Tu mensaje llega directo a quienes la desarrollan.</small></div>
       <div class="seg id-seg" role="group" aria-label="Tipo de mensaje">${Object.entries(KIND).map(([k, n]) => `<button type="button" data-id-k="${k}" aria-pressed="${k === kind}">${n}</button>`).join('')}</div>
       <div class="id-f"><textarea id="ideaTxt" rows="4" maxlength="${MAX}" aria-label="Escribe tu mensaje" aria-describedby="ideaMsg ideaNota" placeholder="${EJ[kind]}">${esc(text)}</textarea><span class="id-n" aria-hidden="true"></span></div>
@@ -30,11 +30,12 @@
       <div class="id-a"><small id="ideaNota">Llega con tu plan y tu aparato. No escribas contraseñas ni llaves.</small><button type="button" class="primary" data-id-env>${ses ? 'Enviar' : 'Iniciar sesión'}</button></div>`;
     pinta();
   }
+  const pon = (e, t) => { if (e.textContent !== t) e.textContent = t; }; let alto = null; // sin tocar lo que no cambió: si el texto del botón se vuelve a escribir a medio toque, Safari pierde el toque
   function pinta() { // solo lo que cambia al escribir
     const box = $('#ideasBox'), t = $('#ideaTxt'); if (!t) return; const n = text.length, b = $('[data-id-env]', box), ses = !!(C() && C().ready());
-    $('.id-n', box).textContent = `${n}/${MAX}`; $('.id-n', box).classList.toggle('cerca', n > MAX - 60); $('#ideaMsg').textContent = msg; $('#ideaMsg').hidden = !msg;
-    b.disabled = busy || (ses && limpia(text).length < MIN); b.textContent = busy ? 'Enviando…' : ses ? 'Enviar' : 'Iniciar sesión'; b.toggleAttribute('aria-busy', busy);
-    t.style.height = 'auto'; t.style.height = Math.min(260, Math.max(96, t.scrollHeight + 2)) + 'px';
+    pon($('.id-n', box), `${n}/${MAX}`); $('.id-n', box).classList.toggle('cerca', n > MAX - 60); pon($('#ideaMsg'), msg); $('#ideaMsg').hidden = !msg;
+    b.disabled = busy || (ses && limpia(text).length < MIN); pon(b, busy ? 'Enviando…' : ses ? 'Enviar' : 'Iniciar sesión'); b.toggleAttribute('aria-busy', busy);
+    if (alto === text && t.style.height) return; alto = text; t.style.height = 'auto'; t.style.height = Math.min(260, Math.max(96, t.scrollHeight + 2)) + 'px';
   }
   async function enviar() {
     if (busy) return; if (!(C() && C().ready())) { try { sessionStorage.setItem(BORR, JSON.stringify({kind, text})); } catch (e) {} if (window.CCT_signIn) window.CCT_signIn(); return; }
