@@ -45,7 +45,7 @@
 .vxe-card line{stroke:color-mix(in srgb,var(--ink) 16%,transparent);stroke-width:1}
 .vxe-bar .vxe-card.on{background:color-mix(in srgb,var(--accent) 26%,transparent)}
 .vxe-bar .vxe-go{display:inline-flex;align-items:center;gap:7px;height:32px;margin-top:8px;padding:0 11px 0 14px;border-radius:12px;font-size:12.5px;font-weight:700;color:#fff;background:var(--accent);animation:vxeSw .35s var(--e) both}
-.vxe-bar .vxe-here{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;white-space:nowrap;font-size:12.5px;font-weight:650;background:rgba(9,12,19,.86);border:1px solid rgba(255,255,255,.1);animation:vxeSw .35s var(--e) both}
+.vxe-bar .vxe-here{position:absolute;left:0;right:0;width:max-content;margin:0 auto;bottom:calc(100% + 8px);display:flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;white-space:nowrap;font-size:12.5px;font-weight:650;background:rgba(9,12,19,.86);border:1px solid rgba(255,255,255,.1);animation:vxeSw .35s var(--e) both}
 .vxe-trip{display:flex;align-items:center;gap:12px}
 .vxe-bar .vxe-back{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 11px;border-radius:13px;font-size:13px;font-weight:700;color:#fff;background:var(--accent)}
 .vxe-tx{flex:1;min-width:0;line-height:1.3}.vxe-tx b{display:block;font-size:13.5px;font-weight:750}.vxe-tx small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vxe-tx em{font-style:normal;font-weight:750}

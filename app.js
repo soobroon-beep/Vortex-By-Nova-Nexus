@@ -1851,6 +1851,7 @@ async function loadCandles(silent = false) {
     return true;
   } catch (e) {
     if (e.name === 'AbortError') return false;
+    if (!silent && window.CCTEco) CCTEco.close(); // sin velas no hay nada que comparar
     if (!silent && srcOf(sym) === 'yh') { setFeedback(`No se pudieron cargar las velas de ${base(sym)}. No se muestran datos simulados.`); render(); return; }
     if (!silent && srcOf(sym) === 'dom') { setFeedback(e.message || 'Sin datos de dominancia'); render(); return; }
     if (!silent) { setFeedback(`No se pudieron cargar las velas de ${SOURCES[srcOf(sym)] || 'Binance'}${srcOf(sym) !== 'binance' ? ' ni de Binance Spot' : ''}. No se muestran datos simulados.`); render(); }
