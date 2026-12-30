@@ -15,3 +15,6 @@ jobs:
       - run: node tests/reales/ecos-historia.js velas
       - uses: actions/upload-artifact@v4
         with: {name: velas, path: velas, retention-days: 3}
+      - name: Muestra de velas para las pruebas de pantalla
+        run: |
+          node -e "const z=require('zlib'),fs=require('fs');for(const [f,n] of [['BTCUSDT-1h',30000],['BTCUSDT-4h',13000]]){const C=JSON.parse(fs.readFileSync('velas/'+f+'.json')).slice(-n),b=new Float32Array(n*4);C.forEach((c,i)=>{for(let k=0;k<4;k++)b[i*4+k]=c[k+1]});const s=z.brotliCompressSync(Buffer.from(b.buffer)).toString('base64');console.log('VELAS '+f+' '+C[0][0]+' '+C.length+' '+s.length);for(let i=0;i<s.length;i+=3000)console.log('V|'+f+'|'+s.slice(i,i+3000))}"

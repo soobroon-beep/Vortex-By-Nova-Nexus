@@ -14,7 +14,7 @@ const pc = (a, b) => b ? (100 * a / b).toFixed(1) + ' %' : '—';
       const up = S.c[e + R.H] > S.c[e], s = R.sum, b = s.base;
       add(tf + ' mayoría de los ecos', (s.up * 2 > s.n) === up, s.up * 2 > s.n ? b : 1 - b);
       if (s.read === 'up' || s.read === 'dn') add(tf + ' aviso de diferencia clara', (s.read === 'up') === up, s.read === 'up' ? b : 1 - b);
-      if (s.brk && s.brk.up !== s.brk.dn) { const L = R.legs[R.legs.length - 1]; let hi = -1e9, lo = 1e9; for (let i = L.a; i <= L.b; i++) { hi = Math.max(hi, S.h[i]); lo = Math.min(lo, S.l[i]); } let d = 0; for (let i = e + 1; i <= e + R.H; i++) { if (S.c[i] > hi) { d = 1; break; } if (S.c[i] < lo) { d = -1; break; } } if (d) add(tf + ' salida del rango', (s.brk.up > s.brk.dn) === (d > 0), .5); }
+      if (s.brk && s.brk.up !== s.brk.dn) { const L = R.legs[R.legs.length - 1]; let hi = -1e9, lo = 1e9; for (let i = L.a; i <= L.b; i++) { hi = Math.max(hi, S.h[i]); lo = Math.min(lo, S.l[i]); } let d = 0; for (let i = e + 1; i <= e + R.H; i++) { if (S.c[i] > hi) { d = 1; break; } if (S.c[i] < lo) { d = -1; break; } } if (d) { add(tf + ' salida del rango', (s.brk.up > s.brk.dn) === (d > 0), .5); add(tf + ' salida: regla simple (lado más cercano)', (S.c[e] > (hi + lo) / 2) === (d > 0), .5); const f = (S.c[e] - lo) / (hi - lo); if (f > .35 && f < .65) add(tf + ' salida con precio al centro del rango', (s.brk.up > s.brk.dn) === (d > 0), .5); } }
       let inn = S.c[e + R.H] - S.c[e]; add(tf + ' dentro de la franja 25–75 %', inn >= s.q1[R.H] && inn <= s.q3[R.H], .5); }
     ms += Date.now() - t0; runs += k; console.log(sym, tf, C.length, 'velas ·', k, 'momentos ·', Math.round((Date.now() - t0) / Math.max(1, k)), 'ms cada uno');
   }
