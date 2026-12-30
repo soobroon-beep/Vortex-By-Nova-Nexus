@@ -1,5 +1,5 @@
 name: Pruebas a fondo
-# Todo lo que tarda o necesita otro aparato: Android, iPhone y iPad simulados, Firefox y WebKit, todos los botones en cada estilo, reglas de Firestore, sesiones largas y carga.
+# (v1.0.0) Todo lo que tarda o necesita otro aparato: Android, iPhone y iPad simulados, Firefox y WebKit, todos los botones en cada estilo, reglas de Firestore, sesiones largas y carga.
 # Corre a mano, o al cambiar este archivo en una rama de estabilización. Todo con datos simulados: no publica, no usa secretos y no toca exchanges, avisos ni cuentas.
 # max-parallel deja máquinas libres para el Motor y las demás tareas programadas.
 on:
