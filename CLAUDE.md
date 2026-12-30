@@ -59,7 +59,7 @@ Manda sobre cualquier otra regla de este archivo y aplica a cualquier IA o perso
 >
 > La última versión estable aprobada debe permanecer siempre disponible y ser recuperable.
 
-Cómo se cumple aquí: versión estable aprobada, hoy la 3.56.1 (commit `8846346`, rama `restauracion/2026-12-29-v3.56.1`). Punto de restauración (2): rama `restauracion/<fecha>-…`. Rama aparte (3): `funcion/<nombre>`. Regresión (6): `tests/e2e/correr.js completas`. Historial (12): `CHANGELOG.md`. Producción (15): `main`.
+Cómo se cumple aquí: versión estable aprobada, hoy la 1.0.0 (commit `fe6f685`, rama `restauracion/2026-12-29-v1.0.0`; la anterior, 3.56.1, en `restauracion/2026-12-29-v3.56.1`). Punto de restauración (2): rama `restauracion/<fecha>-…`. Rama aparte (3): `funcion/<nombre>`. Regresión (6): `tests/e2e/correr.js completas`. Historial (12): `CHANGELOG.md`. Producción (15): `main`.
 
 ## Diseño
 - Liquid glass oscuro, translúcido, plano y minimalista en TODO menú o ventana; sin reflejos fuertes. Iconos de `icons.js`, nunca emojis (excepción pedida por él: la herramienta de dibujo «Emoji» y los emojis de las listas, que son contenido del usuario).
