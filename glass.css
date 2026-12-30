@@ -2982,3 +2982,15 @@ body.light .ac-pl+.ac-pl{border-color:rgba(20,40,80,.1)}
 .aip-menu b{display:block;font-size:13.5px;font-weight:600}.aip-menu small{display:block;font-size:11.5px;color:var(--muted)}
 .aip-menu em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}.aip-menu i{width:16px;height:16px;color:var(--accent)}
 .aip-menu p{margin:4px 10px 6px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+
+/* ── Barra de arriba del gráfico (PC): botones en píldoras por lo que hacen (los grupos se arman en app.js, GRP) ── */
+.tb-g{display:contents}
+@media(min-width:1024px){
+  .chart-bar .chart-toolbar,:root:root:is(.vx-min,.vx-space) body .chart-bar .chart-toolbar{gap:7px!important}
+  .chart-bar .tb-g{display:inline-flex;flex:0 0 auto;align-items:center;gap:1px;padding:2px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07)}
+  .light .chart-bar .tb-g{background:rgba(20,40,80,.045);border-color:rgba(20,40,80,.08)}
+  .chart-bar .chart-toolbar .tb-g button{display:inline-flex;align-items:center;gap:5px;min-height:28px;border-radius:10px}
+  .chart-bar .chart-toolbar .tb-g button[hidden],#chartView .chart-bar .chart-toolbar>.fav-pill{display:none!important}
+  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#designsBtn,#layoutBtn,#replayBtn,#bookBtn),.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g :is(#ctypeBtn,#tradeBtn,[data-panel=tools]),.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(#liqBtn,#ecoBtn){font-size:0!important;gap:0}
+  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#replayBtn,#bookBtn) .rp-lbl,.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g #tradeBtn .rp-lbl,.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(.prem-lbl,#ecoBtn .rp-lbl){display:none}
+}

@@ -8,10 +8,12 @@ Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora vis
 - **Encima del gráfico**: la franja donde terminó la mitad de los casos, el recorrido típico y, al elegir una fecha, las velas de aquella vez sobre las de hoy con lo que pasó después.
 - **Ir a esa fecha**: el gráfico viaja a ese momento, con la forma de hoy dibujada encima, y se pasa de un eco a otro.
 - **Tu propio tramo**: se arrastran los bordes, o se busca desde cualquier zona del pasado. Filtros: misma tendencia (nube de 100) y misma zona de precio.
+- También en el **clic derecho** sobre el gráfico.
 - Es historia, no una señal: compara siempre contra lo normal de la moneda y dice cuando no hay ventaja o hay pocos casos. No existe en la página oficial.
 
 ## 3.57.0 · en dev, sin publicar
 
+- **Barra de arriba del gráfico por grupos (PC)**: Indicadores, Velas, Plantillas y Diseño; Liquidaciones, Ecos y Libro; Repetición y Operar; Dibujar, Deshacer y Rehacer. Si la ventana es angosta quedan los iconos, siempre completos.
 - **Cambio de tema con animación**: al pasar a oscuro, la noche se abre en círculo desde el botón, con una corona de luz y estrellas; al pasar a claro, amanece con un halo cálido. En PC, tablet y celular, también cuando lo pide Nexus Pixel. Respeta «reducir movimiento».
 - **Opacidad dentro de la paleta**: al elegir un color en indicadores, scripts, Aspecto del gráfico, dibujos, Atlas o Nexus Pixel, debajo sale su opacidad con el porcentaje. Se arrastra o se escribe, de 1 en 1. En la fila queda solo el color.
 - **Más colores con opacidad**: la línea y el texto de cualquier dibujo, el fondo de los textos, las formas de los scripts y las zonas y el SL de Atlas.
