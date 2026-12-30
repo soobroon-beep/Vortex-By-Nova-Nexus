@@ -175,7 +175,7 @@
       onChange: f => { subs.push(f); }
     });
     const hook = () => { const x = X(); if (x && x.onChange) x.onChange(() => refresh()); };
-    hook();
+    hook(); root.addEventListener('cct-prefs', e => { if (!e.detail || !e.detail.includes(LS)) return; C = load(); if (trades.length) refresh(); }); // llegó de otro de tus aparatos: sin recargar (así no repite avisos que ya salieron allá)
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && trades.length) tick(); });
   }
 

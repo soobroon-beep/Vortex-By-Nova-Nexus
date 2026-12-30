@@ -14,6 +14,7 @@
   const H = () => window.CCT_pixel, LLM = () => window.CCTLLM, CMD = window.NexusPixelCmd; // CMD: entiende lo que le pides a la APP (pixel-cmd.js)
   const CFG = () => { try { return (window.CCT_pixel && window.CCT_pixel.cfg && window.CCT_pixel.cfg()) || {}; } catch { return {}; } }; // tu personalización (tarjeta de Pixel en la IA)
   const KEY = 'cct_pixel_v1', ls = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } })(), store = () => { try { localStorage.setItem(KEY, JSON.stringify(ls)); } catch {} };
+  window.addEventListener('cct-prefs', e => { if (!e.detail || !e.detail.includes(KEY)) return; let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {} for (const k of Object.keys(ls)) delete ls[k]; Object.assign(ls, o, {open: !!(open && !hiding)}); }); // cambió en otro de tus aparatos: se toma aquí sin recargar (si está abierto o escondido no cambia de golpe)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mobile = () => window.__vxDev !== 'pc';
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
