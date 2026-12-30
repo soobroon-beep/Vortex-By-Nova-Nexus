@@ -19,7 +19,7 @@
   /* ── Las partes del tramo: expansión o rango ──
      Reparte las velas en tramos rectos (los que mejor explican el precio) y a cada uno le pone nombre por lo que avanzó contra lo que normalmente se mueve. */
   function fitLegs(S, a, b, maxK) {
-    const n = b - a + 1, u = Math.max(1, S.at[b]), at = S.at[b] || 1e-9, mn = Math.max(5, Math.round(n / 12)), y = new Float64Array(n); for (let i = 0; i < n; i++) y[i] = (S.c[a + i] - S.c[a]) / at;
+    const n = b - a + 1, at = S.at[b] || 1e-9, mn = Math.max(5, Math.round(n / 12)), y = new Float64Array(n); for (let i = 0; i < n; i++) y[i] = (S.c[a + i] - S.c[a]) / at;
     const s1 = new Float64Array(n + 1), sx = new Float64Array(n + 1), sy = new Float64Array(n + 1), sxx = new Float64Array(n + 1), sxy = new Float64Array(n + 1), syy = new Float64Array(n + 1);
     for (let i = 0; i < n; i++) { s1[i + 1] = i + 1; sx[i + 1] = sx[i] + i; sy[i + 1] = sy[i] + y[i]; sxx[i + 1] = sxx[i] + i * i; sxy[i + 1] = sxy[i] + i * y[i]; syy[i + 1] = syy[i] + y[i] * y[i]; }
     const cost = (i, j) => { const m = j - i, X = sx[j] - sx[i], Y = sy[j] - sy[i], XX = sxx[j] - sxx[i] - X * X / m, XY = sxy[j] - sxy[i] - X * Y / m, YY = syy[j] - syy[i] - Y * Y / m; return Math.max(0, XX > 0 ? YY - XY * XY / XX : YY); };
@@ -28,8 +28,9 @@
     let best = 1, bv = Infinity; const pen = 3 * Math.log(n) * Math.max(.6, D[K][n] / n); for (let k = 1; k <= K; k++) { const v = D[k][n] + pen * k; if (v < bv) { bv = v; best = k; } }
     const cut = [n]; for (let k = best, j = n; k > 0; k--) { j = P[k][j]; cut.unshift(j); }
     const L = []; for (let i = 0; i < cut.length - 1; i++) { const A = a + cut[i], B = a + cut[i + 1] - 1; L.push(name(S, A, B, at)); }
+    { const big = Math.max(...L.map(x => Math.abs(x.net))); for (const x of L) if (Math.abs(x.net) < big * .25) x.k = 'rg'; } // un vaivén chico dentro del rango no es otra expansión
     for (let i = 1; i < L.length;) { if (L[i].k === L[i - 1].k) { const q = name(S, L[i - 1].a, L[i].b, at); q.k = L[i].k; L.splice(i - 1, 2, q); } else i++; }
-    return L; void u;
+    return L;
   }
   function name(S, a, b, at) { const m = b - a + 1, c0 = S.c[Math.max(0, a - 1)], net = (S.c[b] - c0) / at; let path = 0; for (let i = a; i <= b; i++) path += Math.abs(S.c[i] - S.c[Math.max(0, i - 1)]); const eff = path > 0 ? Math.abs(S.c[b] - c0) / path : 0, k = Math.abs(net) >= 2.6 && Math.abs(net) / Math.sqrt(m) >= .75 && eff >= .2 ? (net > 0 ? 'up' : 'dn') : 'rg'; return {a, b, k, net}; }
   const WORD = {up: 'Expansión alcista', dn: 'Expansión bajista', rg: 'Rango'};
@@ -60,8 +61,8 @@
   /* Busca los ecos del tramo [a, b]. o: {H, same: misma tendencia, zone: misma zona de precio, from: índice más viejo permitido} */
   function find(C, a, b, o) {
     o = o || {}; const S = o.S || prep(C), len = b - a + 1; if (!(len >= MIN && len <= MAX) || b >= S.n) return null; const H = o.H || horizon(len), lo = Math.max(100, o.from || 0);
-    const p0 = new Float64Array(M0), q0 = new Float64Array(M0), p = new Float64Array(M), q = new Float64Array(M), pi = new Float64Array(M), qi = new Float64Array(M), w = new Float64Array(6), w1 = new Float64Array(6), wi = new Float64Array(6);
-    shape(S, a, b, M0, p0); const [, sd] = shape(S, a, b, M, p); if (!(sd > 0)) return null; width(S, a, b, w); const amp = sd / (S.at[b] * Math.sqrt(len)), side = S.c[b] >= S.em[b] ? 1 : -1; void pi; void qi; void wi;
+    const p0 = new Float64Array(M0), q0 = new Float64Array(M0), p = new Float64Array(M), q = new Float64Array(M), w = new Float64Array(6), w1 = new Float64Array(6);
+    shape(S, a, b, M0, p0); const [, sd] = shape(S, a, b, M, p); if (!(sd > 0)) return null; width(S, a, b, w); const amp = sd / (S.at[b] * Math.sqrt(len)), side = S.c[b] >= S.em[b] ? 1 : -1;
     const top = [], CAP = 900; let bar = Infinity, seen = 0; const trim = () => { top.sort((x, y) => x.d - y.d); if (top.length > CAP) top.length = CAP; bar = top.length >= CAP ? top[top.length - 1].d : Infinity; };
     for (const s of SCALES) { const L = Math.round(len * s), Hs = Math.max(4, Math.round(H * s)); if (L < 12) continue; const st = Math.max(1, Math.floor(L / 30));
       for (let e = lo + L - 1; e + Hs < a; e += st) { // lo que pasó después terminó antes de que empezara el tramo de hoy
@@ -92,11 +93,13 @@
     return o;
   }
 
+  function soft(P, w) { const n = P.length, o = Float64Array.from(P); for (let i = 1; i < n - 1; i++) { const r = Math.min(w, i, n - 1 - i); let s = 0; for (let j = i - r; j <= i + r; j++) s += o[j]; P[i] = s / (2 * r + 1); } } // solo para dibujar: el final (lo que se cuenta) queda igual
   /* Resumen: cuántos subieron, lo normal de la moneda y si la diferencia dice algo */
   function sum(S, r, from) {
     const L = r.list, n = L.length, H = r.H, up = L.filter(m => m.up).length; let bu = 0, bn = 0; for (let i = Math.max(100, from || 0); i + H < r.a; i += Math.max(1, Math.floor(H / 4))) { bn++; if (S.c[i + H] > S.c[i]) bu++; }
     const base = bn ? bu / bn : .5, z = n ? (up - n * base) / Math.sqrt(Math.max(1e-9, n * base * (1 - base))) : 0, mid = new Float64Array(H + 1), q1 = new Float64Array(H + 1), q3 = new Float64Array(H + 1);
     for (let k = 1; k <= H; k++) { const a = L.map(m => m.path[k]); mid[k] = med(a); q1[k] = quant(a, .25); q3[k] = quant(a, .75); }
+    for (const P of [mid, q1, q3]) soft(P, Math.max(1, Math.round(H / 14)));
     const read = n < 8 ? 'few' : Math.abs(z) < 1.96 ? 'even' : z > 0 ? 'up' : 'dn';
     return {n, up, dn: n - up, base, z, read, mid, q1, q3, med: n ? Math.exp(mid[H]) - 1 : 0, best: n ? Math.exp(med(L.map(m => m.hi))) - 1 : 0, worst: n ? Math.exp(med(L.map(m => m.lo))) - 1 : 0, brk: breakout(S, r)};
   }

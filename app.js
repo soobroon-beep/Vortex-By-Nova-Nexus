@@ -1625,7 +1625,8 @@ function renderFrames() {
   window.addEventListener('resize', close);
   // celular: en la píldora quedan solo los esenciales; lo demás pasa a «Más» (en escritorio todo vuelve a su lugar)
   // celular: la barra flotante solo lleva la temporalidad actual y la estrella; todo lo demás va en el menú que se despliega
-  const MOVE = [tb.querySelector('[data-panel=indicators]'), $('#liqBtn'), tb.querySelector('[data-panel=tools]'), $('#designsBtn'), $('#tradeBtn'), $('#replayBtn'), $('#bookBtn')].filter(Boolean), UNDO = $('#undoDraw'), REDO = $('#redoDraw');
+  if (!(window.CCTEco && CCTEco.on) && $('#ecoBtn')) $('#ecoBtn').remove(); // Ecos: en prueba, solo en dev
+  const MOVE = [tb.querySelector('[data-panel=indicators]'), $('#liqBtn'), tb.querySelector('[data-panel=tools]'), $('#designsBtn'), $('#tradeBtn'), $('#replayBtn'), $('#ecoBtn'), $('#bookBtn')].filter(Boolean), UNDO = $('#undoDraw'), REDO = $('#redoDraw');
   const ORIG = [...tb.children], firstOwn = $('#layoutBtn'); // orden original de la barra (para volver a escritorio)
   const place = () => {
     const mob = !isDesktop(), grp = $('#moreGroup');
@@ -1832,6 +1833,7 @@ async function loadCandles(silent = false) {
   if (fetchCtl) fetchCtl.abort();
   fetchCtl = new AbortController();
   const sym = state.symbol, tf = state.interval;
+  if (!silent && window.CCTEco) CCTEco.changed(false);
   if (!silent) { candles = []; ind = {}; setFeedback(''); render(); } // sin aviso «Cargando velas de…»: solo se conecta
   try {
     const r = await fetchKlinesAny(sym, tf, fetchCtl.signal);
@@ -1843,7 +1845,7 @@ async function loadCandles(silent = false) {
     candles = keep.length ? keep.concat(r.cs) : r.cs; dataSrc = nsrc; dataSym = r.sym || '';
     recalc(); setTimeout(() => dvRefresh(), 0);
     if (!silent) { stopMotion(); visible = defaultVisible(); pan = 0; const ca = $('#chartArea'); if (ca) { ca.classList.remove('swap-in'); void ca.offsetWidth; ca.classList.add('swap-in'); } }
-    setFeedback(''); updateChartHeader(); render();
+    setFeedback(''); updateChartHeader(); render(); if (!silent && window.CCTEco) CCTEco.changed(true);
     setLive(true); // velas reales y recientes recién llegadas: el gráfico SÍ está al día (antes el aviso seguía en «Conectando…» aunque la vela se movía)
     if (!(silent && wsHealthy())) connectWS(); // la conexión en vivo sigue sana (o se está abriendo): no se corta solo por refrescar velas
     return true;
@@ -1917,8 +1919,23 @@ const RP = CCTReplay.create({
   purge(n) { for (const k of Object.keys(pineRes)) { const r = pineRes[k]; if (r && r.ok && !(r._n <= n)) r._key = ''; } pineKey = ''; }, // resultados de Pine calculados con velas que en la repetición aún no existen: no se dibujan
   pickMode(on) { document.body.classList.toggle('rp-picking', on); if (on) { if (typeof currentView !== 'undefined' && currentView !== 'chartView') switchView('chartView'); if (drawTool) cancelTool(); } },
   sim: {start: (all, k) => window.CCTSim && CCTSim.rpStart(all, k, state.symbol), feed: (all, k, f) => window.CCTSim && CCTSim.rpFeed(all, k, f), end: () => window.CCTSim && CCTSim.rpEnd()}, // Gravedad Cero: operar dentro de la repetición, en una sesión aparte
-  button: on => { const b = $('#replayBtn'); if (b) b.classList.toggle('on', on); }
+  button: on => { const b = $('#replayBtn'); if (b) b.classList.toggle('on', on); if (on && window.CCTEco) CCTEco.close(); }
 });
+/* ───────── Ecos (eco.js + eco-core.js): momentos del pasado con la misma forma; aquí solo se conecta con el gráfico. En prueba: solo dev ───────── */
+if (window.CCTEco && CCTEco.on) {
+  const ecoIv = () => IV_MS[state.interval] || (window.CCTMarkets && CCTMarkets.IVMS[state.interval]) || (candles.length > 2 ? candles[1].t - candles[0].t : 36e5);
+  CCTEco.bind({
+    area: () => $('#chartArea'), geo: () => geo, candles: () => candles, idx: t => Math.max(0, Math.floor(idxOfTime(t) + 1e-6)), render: () => render(), toast, replay: () => RP.on() || RP.picking(), ink: c => txtOn(c),
+    ctx: () => { const src = dataSrc || srcOf(state.symbol); return {key: state.symbol, base: base(state.symbol), src, tf: state.interval, iv: ecoIv(), sym: (dataSym && src !== srcOf(state.symbol) ? dataSym : '') || symOf(state.symbol)}; },
+    closed: () => { const iv = ecoIv(); return candles.filter(c => c.t + iv <= Date.now()); }, before: t => { const c = dataSrc || srcOf(state.symbol); return CCTMarkets.klinesBefore(c, (dataSym && c !== srcOf(state.symbol) ? dataSym : '') || symOf(state.symbol), state.interval, t, 1000); },
+    fade: (c, a) => { const m = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(c); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : c; },
+    older(cs) { // velas más viejas del mismo exchange que Ecos ya bajó: se agregan igual que al desplazarse hacia atrás
+      if (!cs.length || !candles.length || cs[cs.length - 1].t >= candles[0].t) return; const old = `${state.symbol}|${state.interval}|${candles[0].t}`; candles = cs.concat(candles); pineShiftAll(old, cs.length); recalc(); setTimeout(() => dvRefresh(), 0); },
+    view(v, p) { glide({visible: clamp(v, 15, VIS_MAX), pan: p}); }, save: () => { const s = {v: visible, pm: priceMan}; priceMan = null; updateAutoBtn(); return s; }, restore(s) { if (s && s.pm) { priceMan = s.pm; updateAutoBtn(); } glide({visible: s ? s.v : defaultVisible(), pan: 0}); },
+    button: on => { const b = $('#ecoBtn'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } document.body.classList.toggle('eco-on', on); }
+  });
+  $('#ecoBtn').addEventListener('click', () => { if (typeof currentView !== 'undefined' && currentView !== 'chartView') switchView('chartView'); CCTEco.open(); });
+}
 { const b = $('#replayBtn'); if (b) b.addEventListener('click', () => RP.start()); }
 window.__cctReplay = {state: () => RP.state(), rp: RP, bars: () => candles, geo: () => geo, pine: () => candles.length ? Object.values(pineRes).filter(r => r && r.ok && r._key === `${state.symbol}|${state.interval}|${candles[0].t}`).map(r => r._n) : []}; // expuesto para pruebas
 function setLive(on) { $('#liveDot').classList.toggle('on', !!on); connLive(!!on); }
@@ -4907,6 +4924,7 @@ function renderCore() {
   const nn = ind.nn;
   if (nn && state.indicators.nnEma) for (let i = lo; i < hi; i++) { const a = nn.emaTop[i], b = nn.emaBot[i]; if (Number.isFinite(a) && a > max) max = a; if (Number.isFinite(b) && b < min) min = b; }
   if (stdOn('patterns') && ind.pat) for (const q of ind.pat.list) { for (const t of q.pts) if (t.i >= lo && t.i < hi) { if (t.p < min) min = t.p; if (t.p > max) max = t.p; } if (q.prz && q.pts.length && q.pts[q.pts.length - 1].i >= lo) { min = Math.min(min, q.prz.lo); max = Math.max(max, q.prz.hi); } }
+  if (window.CCTEco && CCTEco.isOpen()) [min, max] = CCTEco.fit(min, max, lo, hi, plotTop + plotH, plotH);
   const range = Math.max(max - min, Math.abs(max) * 1e-5), pad = range * (stdOn('patterns') && ind.pat && ind.pat.list.length ? .15 : .08); min -= pad; max += pad; // con patrones, más aire arriba y abajo para las etiquetas
   if (priceMan) { min = priceMan.min; max = priceMan.max; SMR.delete('price'); } else { const sm = autoSmooth(min, max); min = sm[0]; max = sm[1]; }
   { const lb = document.querySelector('.chart-label'); if (lb) lb.style.top = (topH + 8) + 'px'; } // la leyenda del precio baja si hay paneles arriba
@@ -5204,6 +5222,7 @@ function renderCore() {
       g.globalAlpha = .78; g.textAlign = 'left'; g.fillText(tx, w - right + 5, ly + 16.5); g.globalAlpha = 1; g.font = f0;
     }
   }
+  if (window.CCTEco && CCTEco.isOpen()) CCTEco.draw({X, Y, w, left, right: w - right, top: plotTop, h: plotH, head: SH, step: geo.step, up: String(up).slice(0, 7), down: String(down).slice(0, 7), accent: css.getPropertyValue('--accent').trim() || '#6c5ce7', light: document.body.classList.contains('light')});
   // Gravedad Cero (sim.js): entradas, stops, objetivos, órdenes y marcas de la cuenta simulada; en la repetición, las de esa sesión
   if (window.CCTSim && CCTSim.on() && candles.length) trHit.push(...CCTSim.draw({X, Y, idx: idxOfTime, n, t0: candles[0].t, left, right: w - right, w, top: plotTop, h: plotH, up, down, text, bg, step: geo.step, sty: tlSty, ink: txtOn, drag: trDrag, cross: ptrs.size && cross && !trDrag ? null : cross, desk: isDesktop(), last: lastC.c, light: document.body.classList.contains('light')}));
   }; const s2 = lyState(g); f2();

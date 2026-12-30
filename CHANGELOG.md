@@ -2,6 +2,14 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## Ecos · en prueba, solo en dev
+
+- **Ecos** (botón en la barra del gráfico; en celular y tablet, en el menú de la cápsula): toma el tramo actual, por ejemplo «expansión bajista + rango», y busca en 1, 2, 5 años o toda la historia de ese activo los momentos con la misma forma.
+- **Encima del gráfico**: la franja donde terminó la mitad de los casos, el recorrido típico y, al elegir una fecha, las velas de aquella vez sobre las de hoy con lo que pasó después.
+- **Ir a esa fecha**: el gráfico viaja a ese momento, con la forma de hoy dibujada encima, y se pasa de un eco a otro.
+- **Tu propio tramo**: se arrastran los bordes, o se busca desde cualquier zona del pasado. Filtros: misma tendencia (nube de 100) y misma zona de precio.
+- Es historia, no una señal: compara siempre contra lo normal de la moneda y dice cuando no hay ventaja o hay pocos casos. No existe en la página oficial.
+
 ## 3.57.0 · en dev, sin publicar
 
 - **Cambio de tema con animación**: al pasar a oscuro, la noche se abre en círculo desde el botón, con una corona de luz y estrellas; al pasar a claro, amanece con un halo cálido. En PC, tablet y celular, también cuando lo pide Nexus Pixel. Respeta «reducir movimiento».
