@@ -88,6 +88,3 @@ html.vx-lite .vxe-bar{-webkit-backdrop-filter:none;backdrop-filter:none;backgrou
 @media(prefers-reduced-motion:reduce){.vxe-bar,.vxe-bar.out,.vxe-bar.sw>*,.vxe-bar .vxe-go,.vxe-bar .vxe-here,.vxe-load.ind i{animation:none!important}.vxe-bar *{transition:none!important}}
 .light .chart-toolbar #ecoBtn.on{color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 14%,transparent)!important}
 :root.vx-min :is(.vxe-bar .vxe-go,.vxe-bar .vxe-back),:root.vx-min .vxe-bar :is(.vxe-go,.vxe-back){color:var(--m-on-acc)}
-/* con un botón más, la franja de arriba sigue cabiendo igual que antes: Repetición y Libro quedan solo con su icono */
-@media(min-width:1024px) and (max-width:1439px){.chart-toolbar:has(#ecoBtn) :is(#replayBtn,#bookBtn) .rp-lbl{display:none}}
-@media(min-width:1024px){:root.vx-min .chart-toolbar:has(#ecoBtn) :is(#replayBtn,#bookBtn) .rp-lbl{display:none}}
