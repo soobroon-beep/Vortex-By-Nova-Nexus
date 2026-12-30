@@ -178,7 +178,8 @@ function addCopy(b) { // agrega otra copia del indicador con su propio color (y 
 }
 function removeCopy(k) { if (!isCopy(k)) return; delete state.indicators[k]; if (state.stdParams) delete state.stdParams[k]; if (state.stdHide) delete state.stdHide[k]; }
 function bbands(c, bl, bm) { const n = c.length, m = sma(c, bl), up = Array(n).fill(null), lo = Array(n).fill(null); for (let i = bl - 1; i < n; i++) { let s = 0; for (let j = i - bl + 1; j <= i; j++) { const d = c[j] - m[i]; s += d * d; } const sd = Math.sqrt(s / bl); up[i] = m[i] + bm * sd; lo[i] = m[i] - bm * sd; } return {up, lo}; }
-const sp = (key, name) => { const v = state.stdParams && state.stdParams[key] && state.stdParams[key][name]; if (v !== undefined) return v; const e = (STD_SCHEMA[key] || []).find(x => x[0] === name); return e ? e[3] : undefined; };
+const sp = (key, name) => { const q = VXLive.on() && VXLive.get('sp:' + key); return q && name in q ? q[name] : sp0(key, name); };
+const sp0 = (key, name) => { const v = state.stdParams && state.stdParams[key] && state.stdParams[key][name]; if (v !== undefined) return v; const e = (STD_SCHEMA[key] || []).find(x => x[0] === name); return e ? e[3] : undefined; };
 function sanStdParams(p) {
   const o = {}; if (!p || typeof p !== 'object' || Array.isArray(p)) return o;
   for (const key of [...Object.keys(STD_SCHEMA_BASE), ...Object.keys(p).filter(isCopy).slice(0, 40)]) { const src = p[key]; if (!src || typeof src !== 'object') continue; const q = {};
@@ -193,10 +194,16 @@ const DASHES = {'Sólida': [], 'Guiones': [6, 4], 'Puntos': [1.5, 3]};
 const lineSty = key => ({w: sp(key, 'width') || 1.4, d: DASHES[sp(key, 'dash')] || []});
 const OLD_BG = /^#(0d1019|101725|090e19)$/i; // fondos por defecto anteriores: pasan al tema nuevo más oscuro
 const tlSty = k => { const c = cstyle(); return {col: c[k + 'Col'] || CHART_DEF[k + 'Col'] || '', a: (+c[k + 'A'] || CHART_DEF[k + 'A'] || 90) / 100, w: +c[k + 'W'] || 1, d: TL_DASH[c[k + 'S']] || TL_DASH[CHART_DEF[k + 'S']] || []}; }; // estilo de cada línea de tus operaciones (Aspecto del gráfico)
-const cstyle = () => { const o = Object.assign({}, CHART_DEF, state.chartStyle || {}); { const P = UPDN[o.pal], cs = state.chartStyle || {}, lt = document.body.classList.contains('light'); if (P) { if (!cs.up) o.up = lt ? P.upL : P.up; if (!cs.down) o.down = lt ? P.downL : P.down; } } if (OLD_BG.test(o.bg || '')) o.bg = CHART_DEF.bg; if (!(state.chartStyle && state.chartStyle.bg) && document.body.classList.contains('light')) o.bg = ''; return o; }; // fondo por defecto #07090e (el tema claro conserva el suyo)
+const cstyle = () => { const o = cstyle0(), q = VXLive.get('cs'); return q ? Object.assign(o, q) : o; }; // mientras un color se desliza, el que toca en este cuadro (vx-live.js)
+const CS_LIVE = ['bg', 'grid', 'up', 'down', 'upBorder', 'downBorder', 'upWick', 'downWick', 'cross', 'alertCol', 'crossA', 'crossW', 'alertA', 'alertW', ...TL_KINDS.flatMap(k => [k + 'Col', k + 'A', k + 'W'])];
+/* Lo que se ve de las velas, el fondo y las líneas: los bordes y mechas vacíos toman el color de su vela, para que también se deslicen */
+const csShown = c => { const o = {}; for (const k of CS_LIVE) o[k] = c[k]; for (const [a, b] of [['up', 'upBorder'], ['up', 'upWick'], ['down', 'downBorder'], ['down', 'downWick']]) if (!o[b]) o[b] = o[a]; return o; };
+const csGlide = f => { const was = csShown(cstyle()), nada = c => c ? c.slice(0, 7) + '00' : ''; f(); if (!was.bg) was.bg = nada(cstyle0().bg); const g0 = nada(was.bg); VXLive.run('cs', was, () => { const c = csShown(cstyle0()); if (!c.bg) c.bg = g0; return c; }); }; // sin fondo propio (modo claro, Espacial): aparece o se desvanece
+const cstyle0 = () => { const o = Object.assign({}, CHART_DEF, state.chartStyle || {}); { const P = UPDN[o.pal], cs = state.chartStyle || {}, lt = document.body.classList.contains('light'); if (P) { if (!cs.up) o.up = lt ? P.upL : P.up; if (!cs.down) o.down = lt ? P.downL : P.down; } } if (OLD_BG.test(o.bg || '')) o.bg = CHART_DEF.bg; if (!(state.chartStyle && state.chartStyle.bg) && document.body.classList.contains('light')) o.bg = ''; return o; }; // fondo por defecto #07090e (el tema claro conserva el suyo)
 let updnKey = '';
 const txtOn = c => { const m = /^#?([\da-f]{6})/i.exec(String(c)); if (!m) return '#fff'; const n = parseInt(m[1], 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255 > .66 ? '#10151f' : '#fff'; }; // texto legible sobre colores claros (p. ej. velas blancas)
-function syncUpDown() { // los verdes/rojos de la interfaz (--green / --red) siguen a los colores de las velas cuando no son los de siempre
+function syncUpDown() { if (VXLive.on('cs')) return; // al terminar de deslizarse se ponen al día una sola vez
+  // los verdes/rojos de la interfaz (--green / --red) siguen a los colores de las velas cuando no son los de siempre
   const c = cstyle(), up = String(c.up || '').slice(0, 7), dn = String(c.down || '').slice(0, 7), lt = document.body.classList.contains('light'), k = up + dn + lt;
   if (k === updnKey) return; updnKey = k; const def = up.toLowerCase() === CHART_DEF.up && dn.toLowerCase() === CHART_DEF.down;
   for (const el of [document.documentElement, document.body]) for (const [v, col] of [['--green', up], ['--red', dn], ['--up', up], ['--down', dn]]) { if (def && v.length > 4) el.style.removeProperty(v); else if (def) el.style.removeProperty(v); else el.style.setProperty(v, col, 'important'); }
@@ -205,7 +212,7 @@ function syncUpDown() { // los verdes/rojos de la interfaz (--green / --red) sig
 }
 function setUpDown(id) { // elegir una combinación: borra los colores puestos a mano en las velas para que se vea la combinación completa
   if (!UPDN[id]) return; const cs = Object.assign({}, state.chartStyle || {}); for (const k of ['up', 'down', 'upBorder', 'downBorder', 'upWick', 'downWick']) delete cs[k];
-  if (id === 'clasico') delete cs.pal; else cs.pal = id; state.chartStyle = sanChartStyle(cs); save(); syncUpDown(); scheduleRender(); toast('Paleta del mercado: ' + UPDN[id].n);
+  if (id === 'clasico') delete cs.pal; else cs.pal = id; csGlide(() => { state.chartStyle = sanChartStyle(cs); }); save(); syncUpDown(); scheduleRender(); toast('Paleta del mercado: ' + UPDN[id].n);
 }
 const DEVS = ['pc', 'tab', 'movil'], DEV = DEVS.includes(window.__vxDev) ? window.__vxDev : 'pc'; // cada aparato de tu cuenta guarda sus propias medidas
 function sanPaneSizes(p) {
@@ -398,7 +405,7 @@ const save = () => { if (cfgLive || window.__vxAcctSwitch) return; tabTouch(); t
    plantillas, preferencias…) entra al historial. Cada paso guarda solo las partes que cambiaron (antes y después), así deshacer no pisa
    lo demás. No entra la navegación (moneda, temporalidad, pestaña, diseño de ventanas) ni lo que llega solo de la nube o de procesos
    automáticos (eso se toma como el nuevo punto de partida). */
-const HIST_SKIP = new Set(['rev', 'sb', 'kAt', 'listRev', 'tabRev', 'tabs', 'tab', 'symbol', 'interval', 'layout', 'conn', 'plan', 'source', 'novaSaved']);
+const HIST_SKIP = new Set(['rev', 'sb', 'kAt', 'listRev', 'tabRev', 'tabs', 'tab', 'symbol', 'interval', 'layout', 'conn', 'plan', 'source', 'novaSaved', 'lastStyle']); // lastStyle: el recuerdo de cómo dibujaste la última vez; contaba como un paso y el primer Ctrl+Z parecía no hacer nada
 const UH_MAX = 80, UH_ACT_MS = 2500, UH_MERGE_MS = 600;
 const UH = {u: [], r: [], base: {}, tab: '', uid: null, act: 0, mute: false, lastAt: 0};
 const histKeysOf = () => Object.keys(state).filter(k => !HIST_SKIP.has(k));
@@ -1546,7 +1553,7 @@ function openIndAlertDialog() {
 function setFeedback(t) { $('#chartFeedback').textContent = t; }
 function defaultVisible() { const w = $('#chartArea').clientWidth || 360; return clamp(Math.round((w - 70) / (isDesktop() ? 7 : 5.5)), 40, 260); }
 function renderFrames() {
-  $('#timeframes').innerHTML = INTERVALS.map(t => `<button class="${t === state.interval ? 'active' : ''}" data-tf="${t}">${t}</button>`).join('');
+  VXPatch($('#timeframes'), INTERVALS.map(t => `<button class="${t === state.interval ? 'active' : ''}" data-tf="${t}">${t}</button>`).join(''));
   const tfb = $('#tfBtn'); if (tfb) tfb.textContent = state.interval + ' ▾';
 }
 /* Móvil/tablet: la temporalidad y las opciones secundarias van en menús desplegables para dejar más sitio al gráfico (en escritorio siguen en la barra) */
@@ -2355,7 +2362,9 @@ const NOVA_SCHEMA = [
   {key: 'rulesText', title: 'Texto de Reglas', type: 'string', def: '', group: 'REGLAS', tooltip: 'Una regla por línea separada con «|». Vacío = reglas por defecto.'}
 ];
 const novaDef = k => { const e = NOVA_SCHEMA.find(x => x.key === k); return e ? e.def : undefined; };
-function novaP(k) { const v = state.novaParams && state.novaParams[k]; const d = novaDef(k); if (k === 'rulesText') return v ? String(v).split('|').map(x => '• ' + x.trim().replace(/^•\s*/, '')).join('\n') : undefined; return v === undefined ? d : v; }
+function novaP(k) { const q = VXLive.on() && VXLive.get('nova'); return q && k in q ? q[k] : novaP0(k); }
+const novaSee = f => Object.fromEntries(NOVA_SCHEMA.filter(e => e.type === 'color' || /Op$/.test(e.key)).map(e => [e.key, f(e.key)]));
+function novaP0(k) { const v = state.novaParams && state.novaParams[k]; const d = novaDef(k); if (k === 'rulesText') return v ? String(v).split('|').map(x => '• ' + x.trim().replace(/^•\s*/, '')).join('\n') : undefined; return v === undefined ? d : v; }
 /* Ventanas de ajustes con vista previa en vivo: snap() copia lo que se puede cambiar y restore(copia) lo regresa si cancelas */
 function liveCfg(c, snap, restore) {
   const s0 = snap(); let touched = false;
@@ -2369,13 +2378,13 @@ function openNovaDialog() {
   const params = NOVA_SCHEMA.map(e => Object.assign({}, e, {value: state.novaParams[e.key] !== undefined ? state.novaParams[e.key] : e.def}));
   const values = {}; for (const i of mods.concat(params)) values[i.key] = i.value;
   CCTSettings.open(liveCfg({title: 'Nova Nexus', tabs: ['in'], note: 'Estos son los parámetros que el indicador ya permite cambiar. Para tener TODOS los parámetros del Pine original, pega su código en «Scripts de Pine».', inputs: mods.concat(params), values, plots: [], hlines: [], objects: [], shapes: [], onApply: res => {
-    const get = i => res.inputs[i.key] !== undefined ? res.inputs[i.key] : i.def;
+    const get = i => res.inputs[i.key] !== undefined ? res.inputs[i.key] : i.def, was = novaSee(novaP), calc = () => JSON.stringify([state.indicators, NOVA_SCHEMA.filter(e => !(e.key in was)).map(e => novaP0(e.key))]), c0 = calc();
     const prevStrat = state.novaParams.strat, strat = NOVA_STRATS[get(params.find(p => p.key === 'strat'))];
     if (strat) {
       if (!prevStrat || !NOVA_STRATS[prevStrat]) state.novaSaved = Object.fromEntries(mods.map(i => [i.key.slice(4), !!get(i)]));
       for (const k of NN_KEYS) state.indicators[k] = strat.includes(k);
     } else if (prevStrat && NOVA_STRATS[prevStrat] && state.novaSaved) { for (const k of NN_KEYS) state.indicators[k] = !!state.novaSaved[k]; if (!novaOn()) NOVA_DEFAULT.forEach(k => state.indicators[k] = true); state.novaSaved = null; }
-    else { for (const i of mods) state.indicators[i.key.slice(4)] = !!get(i); state.novaSaved = null; } const np = {}; for (const i of params) { const v = get(i); if (JSON.stringify(v) !== JSON.stringify(i.def)) np[i.key] = v; } state.novaParams = np;
+    else { for (const i of mods) state.indicators[i.key.slice(4)] = !!get(i); state.novaSaved = null; } const np = {}; for (const i of params) { const v = get(i); if (JSON.stringify(v) !== JSON.stringify(i.def)) np[i.key] = v; } state.novaParams = np; VXLive.run('nova', was, () => novaSee(novaP0)); if (cfgLive && calc() === c0) { scheduleRender(); return; } // solo cambiaron colores
     save(); renderIndicators(); countIndicators(); calcNova(); calcExtra(); scheduleRender(); toast('Configuración aplicada');
   }}, () => ({ind: jcopy(state.indicators), np: jcopy(state.novaParams), ns: jcopy(state.novaSaved)}),
   s0 => { state.indicators = s0.ind; state.novaParams = s0.np; state.novaSaved = s0.ns; renderIndicators(); countIndicators(); calcNova(); calcExtra(); scheduleRender(); }));
@@ -3264,7 +3273,13 @@ let selPop = '', selPos = null, drawClip = '', pasteN = 0;
 const curDraw = () => selectedId ? getDrawings().find(x => x.id === selectedId) || null : null;
 const newDrawId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const sbDefCol = () => cstyle().draw || '#e9c36e';
-function patchD(props, snap = true) {
+/* Lo que se ve de un dibujo (colores, opacidades y grosor), con sus valores de fábrica ya puestos. Cambia deslizándose (vx-live.js) */
+const D_OP = ['ca', 'ta', 'fo', 'ba', 'zo', 'op'], D_COL = ['fc', 'bc', 'ec', 'uc', 'dc'];
+function dSee(d) { if (!d) return null; const o = {}, c = d.col || (d.type === 'brush' ? '#e9c36e' : sbDefCol()); if (d.type !== 'emoji') o.col = c; if (isPos(d)) { o.gc = d.gc || '#089981'; o.rc = d.rc || '#f23645'; } if (d.tc) o.tc = d.tc; if (d.w) o.w = d.w; if (d.type !== 'brush') o.lw = d.lw || 1.5; for (const k of D_OP) if (CCTDrawCfg.has(d, k)) o['o.' + k] = dOpt(d, k); for (const k of D_COL) if (CCTDrawCfg.has(d, k)) o['o.' + k] = dOpt(d, k) || c; return o; }
+function dNow(d) { const q = d && d.id && VXLive.on() ? VXLive.get('d:' + d.id) : null; if (!q) return d; const n = {...d, o: {...(d.o || {})}}; for (const k in q) if (k[1] === '.') n.o[k.slice(2)] = q[k]; else n[k] = q[k]; return n; }
+function dGlide(d, f) { const id = d.id, was = VXLive.get('d:' + id) || dSee(d); f(); VXLive.run('d:' + id, was, () => dSee(getDrawings().find(x => x.id === id))); }
+function patchD(props, snap = true) { const d = curDraw(); if (d) dGlide(d, () => patchD0(props, snap)); }
+function patchD0(props, snap = true) {
   const d = curDraw(); if (!d) return;
   if (snap) snapDraw();
   let nd = null; setDrawings(getDrawings().map(x => { if (x.id !== d.id) return x; const n = {...x, ...props}; for (const k of Object.keys(props)) if (props[k] == null || props[k] === false) delete n[k]; nd = n; return n; }));
@@ -3401,10 +3416,10 @@ function popHtml(kind, d) {
 function sbMoreNoSel() { return `<button class="pp-item" data-sb="undo"><span class="pp-ic">${I('undo', 16)}</span><span>Deshacer</span></button><button class="pp-item" data-sb="redo"><span class="pp-ic">${I('redo', 16)}</span><span>Rehacer</span></button><button class="pp-item" data-sb="clear"><span class="pp-ic">${I('trash', 16)}</span><span>Borrar todos los dibujos</span></button>`; }
 function closePop() { selPop = ''; dPpCol = ''; const p = $('#selPop'); if (p) uxOut(p); document.querySelectorAll('#selBar [data-sb].open').forEach(b => b.classList.remove('open')); }
 function renderPop() {
-  const old = $('#selPop'), bar = $('#selBar'), keepTop = old && old.dataset.k === selPop ? old.scrollTop : 0, again = !!(old && old.dataset.k === selPop); if (old) { if (again) old.remove(); else uxOut(old); } // al cambiar un ajuste el panel se vuelve a dibujar: conserva por dónde ibas
-  if (!selPop || !bar) return;
-  const d = curDraw(); let html = selPop === 'more' && !d ? sbMoreNoSel() : popHtml(selPop, d); if (!html) { selPop = ''; return; }
-  const pop = document.createElement('div'); pop.id = 'selPop'; pop.className = 'pbar-pop' + (again ? ' ux-still' : ''); pop.dataset.k = selPop; pop.innerHTML = html; pop.addEventListener('wheel', e => e.stopPropagation(), {passive: true}); $('#chartArea').appendChild(pop); pop.scrollTop = keepTop; // la rueda del ratón desplaza el panel (no hace zoom al gráfico)
+  const old = $('#selPop'), bar = $('#selBar'), keepTop = old && old.dataset.k === selPop ? old.scrollTop : 0, again = !!(old && old.dataset.k === selPop); if (old && !again) uxOut(old); // al cambiar un ajuste, el mismo panel se actualiza en su lugar (VXPatch): no parpadea ni pierde por dónde ibas
+  if (!selPop || !bar) { if (again) old.remove(); return; }
+  const d = curDraw(); let html = selPop === 'more' && !d ? sbMoreNoSel() : popHtml(selPop, d); if (!html) { selPop = ''; if (again) old.remove(); return; }
+  const pop = again ? old : document.createElement('div'); if (again) { pop.classList.add('vxp-fijo'); VXPatch(pop, html); } else { pop.id = 'selPop'; pop.className = 'pbar-pop'; pop.dataset.k = selPop; pop.innerHTML = html; pop.addEventListener('wheel', e => e.stopPropagation(), {passive: true}); $('#chartArea').appendChild(pop); } if (pop.scrollTop !== keepTop) pop.scrollTop = keepTop; // la rueda del ratón desplaza el panel (no hace zoom al gráfico)
   const btn = bar.querySelector(`[data-sb="${selPop}"]`); if (btn) btn.classList.add('open');
   const ar = $('#chartArea').getBoundingClientRect(), br = (btn || bar).getBoundingClientRect(), below = br.top - ar.top < ar.height / 2;
   pop.style.left = clamp(br.left - ar.left - 4, 6, Math.max(6, ar.width - pop.offsetWidth - 6)) + 'px';
@@ -3492,7 +3507,7 @@ document.addEventListener('input', e => {
   const i = e.target.closest('#selPop input[data-or]'); if (!i) return; const d = curDraw(); if (!d) { const q = sbBrushO(), L = state.lastStyle = {...(state.lastStyle || {})}, o = CCTDrawCfg.set(q, 'op', +i.value), st = {k: q.k, ...(L[q.k] || {})}; if (o) st.o = o; else delete st.o; L[q.k] = st; return; }
   if (!dRangeSnap) { snapDraw(); dRangeSnap = true; }
   const o = CCTDrawCfg.set(d, i.dataset.or, +i.value);
-  setDrawings(getDrawings().map(x => { if (x.id !== d.id) return x; const n = {...x}; if (o) n.o = o; else delete n.o; return n; }));
+  const lv0 = cfgLive; cfgLive = true; try { dGlide(d, () => setDrawings(getDrawings().map(x => { if (x.id !== d.id) return x; const n = {...x}; if (o) n.o = o; else delete n.o; return n; }))); } finally { cfgLive = lv0; } // se guarda al soltar, no en cada movimiento
   const b = document.getElementById('orv_' + i.dataset.or); if (b) b.textContent = i.value + (i.dataset.u || ''); scheduleRender();
 });
 document.addEventListener('change', e => { const i = e.target.closest('#selPop input[data-or]'); if (!i) return; dRangeSnap = false; const d = curDraw(); if (d) patchD({o: d.o || null}, false); else save(); });
@@ -3674,7 +3689,7 @@ function renderSelBar() {
   const line = d && !brush && !SB_NOSTYLE.has(d.type) && !SB_TEXT.has(d.type), canText = d && !brush && !SB_NOSTYLE.has(d.type);
   const b = (k, ic, tip, extra = '') => `<button data-sb="${k}" title="${tip}" aria-label="${tip}" class="${selPop === k ? 'open' : ''}">${extra || ic}</button>`;
   const ul = c => `<i class="sb-ul" style="background:${c}"></i>`;
-  bar.innerHTML = '<span class="sb-grip" title="Arrastra para mover la barra" aria-label="Mover barra">⋮⋮</span>'
+  VXPatch(bar, '<span class="sb-grip" title="Arrastra para mover la barra" aria-label="Mover barra">⋮⋮</span>'
     + (d ? b('tpl', '', 'Plantillas de estilo', sbIc('tpl')) + '<i class="sb-sep"></i>' : '')
     + (d && d.type === 'emoji' ? `<button data-sb="emo" title="Cambiar emoji" aria-label="Cambiar emoji"><span class="sb-emo">${esc(d.emo || '🚀')}</span></button>` : b('col', '', isPos(d) ? 'Colores del objetivo y del stop' : 'Color', `<span class="sb-st">${sbIc('pen')}${ul(isPos(d) ? (d.gc || '#089981') : col)}</span>`))
     + (canText ? b('txt', '', SB_TEXT.has(d.type) ? 'Editar texto y su color' : 'Añadir texto y cambiar su color', `<span class="sb-st">${sbIc('txt')}${ul(d.tc || (d.type === 'text' && d.col) || '#2962ff')}</span>`) : '')
@@ -3687,7 +3702,7 @@ function renderSelBar() {
     + (isPos(d) && window.CCTSim && !PANE ? b('sim', '', 'Operar esta idea en el simulador', SV('<circle cx="12" cy="12" r="4.6"/><path d="M7.9 14.6C4.7 16.8 2.7 18.6 3.3 19.5c.9 1.4 7.3-1.4 12.300-5.500 3.900-3.200 6.200-6.700 5.200-8-.700-.900-3.100-.100-6 1.600"/>', 20)) : '')
     + (isPos(d) ? b('risk', '', 'Calculadora de riesgo: tamaño de la posición', SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 14h2M12 14h2M8 17h2M12 17h2"/>', 20)) : '')
     + (d ? b('lock', '', d.lock ? 'Desbloquear' : 'Bloquear', sbIc(d.lock ? 'lock' : 'unlock')) + b('del', '', 'Eliminar (Supr)', sbIc('trash')) : '')
-    + b('more', '', 'Más opciones', sbIc('dots'));
+    + b('more', '', 'Más opciones', sbIc('dots')));
   bar.classList.toggle('locked', !!(d && d.lock));
   applyBarPos(bar); renderPop();
 }
@@ -4364,6 +4379,7 @@ function inertia(v) { // v en velas/ms; se frena con fricción
 let uiBusyTo = 0, uiDrawT = 0;
 const uiBusy = () => performance.now() < uiBusyTo && !gest && !pinch, uiHold = ms => { uiBusyTo = Math.max(uiBusyTo, performance.now() + ms); };
 document.addEventListener('scroll', e => { const t = e.target; if (t && t.nodeType === 1 && !(t.closest && t.closest('#chartArea'))) uiHold(160); }, {capture: true, passive: true});
+VXLive.init(() => render()); // cada paso de un color que se desliza es un dibujo completo
 function scheduleRender(lt) { // lt === true: solo se movió el cursor o el precio en vivo (basta con el cuadro ligero, ver LY)
   if (SG.on && !SG.fl) return; // el panel derecho se está moviendo: al terminar se dibuja una vez
   if (lt !== true) rafFull = true;
@@ -4757,8 +4773,9 @@ function openStdDialog(key) {
   const inputs = schema.map(([nm, title, type, def, mn, mx, opts]) => Object.assign({key: nm, title, type, def, min: mn, max: mx, value: sp(key, nm), group: type === 'color' || nm === 'width' || nm === 'dash' ? 'ESTILO' : 'PARÁMETROS'}, opts ? {options: opts} : {}));
   CCTSettings.open(liveCfg({title: cTitle || (meta ? meta[1] : key), tabs: ['in'], note: 'Parámetros del indicador. Las alertas con este indicador siguen usando los valores clásicos.', inputs, values: Object.fromEntries(inputs.map(i => [i.key, i.value])), plots: [], hlines: [], objects: [], shapes: [], onApply: res => {
     const q = {}; for (const i of inputs) { let v = res.inputs[i.key]; if (v === undefined) continue; if (i.type === 'string') { if (!i.options.includes(v) || v === i.def) continue; } else if (i.type !== 'color') { v = +v; if (!Number.isFinite(v)) continue; v = Math.max(i.min, Math.min(i.max, v)); if (i.type === 'int') v = Math.round(v); } if (v !== i.def) q[i.key] = v; }
-    const sps = Object.assign({}, state.stdParams); if (Object.keys(q).length) sps[key] = q; else delete sps[key]; state.stdParams = sanStdParams(sps);
-    save(); if (candles.length) recalc(); scheduleRender(); toast('Configuración aplicada');
+    const LOOK = schema.filter(e => e[2] === 'color' || ['width', 'alpha'].includes(e[0])).map(e => e[0]), see = f => Object.fromEntries(LOOK.map(k => [k, f(key, k)])), was = see(sp), calc = () => JSON.stringify(schema.filter(e => !LOOK.includes(e[0])).map(e => sp0(key, e[0]))), c0 = calc();
+    const sps = Object.assign({}, state.stdParams); if (Object.keys(q).length) sps[key] = q; else delete sps[key]; state.stdParams = sanStdParams(sps); VXLive.run('sp:' + key, was, () => see(sp0));
+    save(); if (candles.length && (!cfgLive || calc() !== c0)) recalc(); /* un color no obliga a recalcular */ scheduleRender(); toast('Configuración aplicada');
   }}, () => jcopy(state.stdParams), s0 => { state.stdParams = s0; if (candles.length) recalc(); scheduleRender(); }));
 }
 function openChartStyle() {
@@ -4779,8 +4796,8 @@ function openChartStyle() {
     const v = res.inputs, mine = new Set(inputs.map(i => i.key)), o = {};
     for (const [k, x] of Object.entries(state.chartStyle || {})) if (!mine.has(k)) o[k] = x; // lo que no está en esta ventana (la paleta de velas de Personalización, etc.) se conserva: antes al cambiar el fondo las velas volvían a los colores de la app
     if (!v.reset) for (const i of inputs) { if (i.key === 'reset') continue; const x = v[i.key]; if (x === undefined) continue; const dflt = i.key === 'bg' ? bgDef : i.key === 'grid' ? lineDef : (i.key === 'upBorder' ? (v.up || CHART_DEF.up) : i.key === 'downBorder' ? (v.down || CHART_DEF.down) : i.key === 'upWick' ? (v.up || CHART_DEF.up) : i.key === 'downWick' ? (v.down || CHART_DEF.down) : i.def); if (x !== dflt) o[i.key] = x; }
-    state.chartStyle = sanChartStyle(o); save(); scheduleRender(); toast(v.reset ? 'Aspecto restablecido' : 'Aspecto aplicado');
-  }}, () => jcopy(state.chartStyle), s0 => { state.chartStyle = s0; scheduleRender(); }));
+    csGlide(() => { state.chartStyle = sanChartStyle(o); }); save(); scheduleRender(); toast(v.reset ? 'Aspecto restablecido' : 'Aspecto aplicado');
+  }}, () => jcopy(state.chartStyle), s0 => { csGlide(() => { state.chartStyle = s0; }); scheduleRender(); }));
 }
 function ctypeLabel() { const c = CTYPES.find(x => x[0] === state.ctype) || CTYPES[0]; return I(c[2], 16) + ' ' + c[1]; }
 function syncCtypeBtn() { const b = $('#ctypeBtn'); if (b) b.innerHTML = ctypeLabel(); }
@@ -4818,11 +4835,11 @@ function renderCore() {
 
   const pineKeyNow = `${state.symbol}|${state.interval}|${candles[0].t}`;
   legRows = []; legN = 0; treeInds = []; legBk = 0;
-  const prAll = activePine().filter(p => pineVisibleOn(p, state.interval)).map(p => ({p, r: pineStyled(pineRes[p.sid], p)})).filter(x => x.r && x.r.ok && x.r._key === pineKeyNow), pr = prAll.filter(x => !x.p.hide), pHid = prAll.filter(x => x.p.hide);
+  const prAll = activePine().filter(p => pineVisibleOn(p, state.interval)).map(p => ({p, r: pineGlide(pineStyled(pineRes[p.sid], p), p)})).filter(x => x.r && x.r.ok && x.r._key === pineKeyNow), pr = prAll.filter(x => !x.p.hide), pHid = prAll.filter(x => x.p.hide);
   const paneOf = x => x.p.pane || (x.r.meta.overlay ? 'main' : 'bottom'); // dónde se dibuja cada script: sobre el precio, en un panel arriba o en un panel abajo
   /* Al cambiar de moneda/temporalidad el script se recalcula (tarda un poco). Antes su panel (p. ej. el oscilador) desaparecía mientras tanto y volvía a aparecer:
      parecía que se cerraba y se abría, y los demás paneles se reacomodaban. Ahora su lugar y su altura se conservan con el panel vacío hasta que llega el resultado nuevo. */
-  const pWait = activePine().filter(p => pineVisibleOn(p, state.interval) && !p.hide && !prAll.some(x => x.p === p)).map(p => ({p, r: pineStyled(pineRes[p.sid], p), stale: true})).filter(x => x.r && x.r.ok && x.r.meta && paneOf(x) !== 'main');
+  const pWait = activePine().filter(p => pineVisibleOn(p, state.interval) && !p.hide && !prAll.some(x => x.p === p)).map(p => ({p, r: pineGlide(pineStyled(pineRes[p.sid], p), p), stale: true})).filter(x => x.r && x.r.ok && x.r.meta && paneOf(x) !== 'main');
   const pOver = pr.filter(x => paneOf(x) === 'main'); let pSub = pr.concat(pWait).filter(x => paneOf(x) === 'bottom'), pTop = pr.concat(pWait).filter(x => paneOf(x) === 'top');
   const pFind = k => pSub.find(x => 'pine:' + x.p.sid === k) || pr.find(x => 'pine:' + x.p.sid === k);
   // Panel expandido (botón de la esquina): solo se dibuja ese panel ocupando todo el alto; «price» = solo el gráfico de precio
@@ -5667,7 +5684,7 @@ function drawVPVR(vp) {
 }
 /* Niveles del dibujo seleccionado en la columna de precios (como TradingView): cada punto de la herramienta se marca
    con un recuadro de su color; Long/Short marca entrada, take profit y stop; también mientras se está dibujando. */
-function drawLevels(d) {
+function drawLevels(d) { d = dNow(d);
   if (!d || d.hide) return [];
   const col = d.col || '', L = [], add = (p, c, k) => { if (Number.isFinite(+p) && +p > 0) L.push({p: +p, c: c || col, k}); };
   if (d.type === 'long' || d.type === 'short') { const q = posBox(d); const G = d.gc || '#089981', R = d.rc || '#f23645', lg = d.type === 'long'; add(q.target, lg ? G : R, 'tp'); add(q.entry, '#5d6b82', 'in'); add(q.stop, lg ? R : G, 'sl'); return L; }
@@ -6216,7 +6233,7 @@ function alMul(k) {
 const fullA = fn => { g.globalAlpha = 1 / DK; fn(); g.globalAlpha = 1; };
 const txtCol = (d, c) => { const a = dOpt(d, 'ta'); return a < 100 && /^#[0-9a-f]{6}$/i.test(c || '') ? c + Math.round(a * 2.55).toString(16).padStart(2, '0') : c; };
 function drawShape(d, selected, col, textCol) {
-  if (d.hide) return; const k = d.type === 'brush' || isPos(d) ? 100 : dOpt(d, 'ca'); if (!(k < 100)) { drawShape0(d, selected, col, textCol); return; }
+  if (d.hide) return; d = dNow(d); const k = d.type === 'brush' || isPos(d) ? 100 : dOpt(d, 'ca'); if (!(k < 100)) { drawShape0(d, selected, col, textCol); return; }
   const un = alMul(k / 100); try { drawShape0(d, selected, col, textCol); } finally { un(); }
 }
 function drawShape0(d, selected, col, textCol) {
@@ -6784,10 +6801,10 @@ function renderPrefs() {
     + (!appOn && !dc ? `<p class="small-note nt-warn">Elige al menos un lugar: así como está no te llegará ningún aviso.</p>` : '')
     + `</div>`;
   const cl = window.CCT_CHANGELOG || [], cur = cl[0] || {v: '—', d: ''};
-  ab.innerHTML = `<div class="about-card"><img data-app-icon class="about-ic" width="52" height="52" alt=""><div class="about-t"><svg class="brand-word wm-sm" viewBox="0 -1 160 45" role="img" aria-label="VORTEX"><g transform="rotate(-7 80 22)" fill="none" stroke-linecap="round"><path class="ring-back" d="M8 22A72 9 0 0 1 152 22"/></g><text x="80" y="29" text-anchor="middle">VORTEX</text><g transform="rotate(-7 80 22)" fill="none" stroke-linecap="round"><path class="ring-gap" d="M152 22A72 9 0 0 1 8 22"/><path class="ring-front" d="M152 22A72 9 0 0 1 8 22"/></g><path class="ring-star" d="M80 .6l1.55 3.75 3.75 1.55-3.75 1.55L80 11.2l-1.55-3.75-3.75-1.55 3.75-1.55z"/></svg><small>Powered by Nova Nexus</small><span class="about-v">Versión ${esc(cur.v)} <span id="buildNo"></span></span></div></div>`
+  ab.innerHTML = `<div class="about-card"><img data-app-icon class="about-ic" width="52" height="52" alt=""><div class="about-t"><svg class="brand-word wm-sm" viewBox="0 -1 160 45" role="img" aria-label="VORTEX"><g transform="rotate(-7 80 22)" fill="none" stroke-linecap="round"><path class="ring-back" d="M8 22A72 9 0 0 1 152 22"/></g><text x="80" y="29" text-anchor="middle">VORTEX</text><g transform="rotate(-7 80 22)" fill="none" stroke-linecap="round"><path class="ring-gap" d="M152 22A72 9 0 0 1 8 22"/><path class="ring-front" d="M152 22A72 9 0 0 1 8 22"/></g><path class="ring-star" d="M80 .6l1.55 3.75 3.75 1.55-3.75 1.55L80 11.2l-1.55-3.75-3.75-1.55 3.75-1.55z"/></svg><small>Powered by Nova Nexus</small><span class="about-v">Versión ${esc(window.CCT_VERSION || cur.v)} <span id="buildNo"></span></span></div></div>`
     + instBtnHtml()
     + `<button type="button" class="about-inst" id="aboutTour" data-vx-tour><span class="ai-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke="none"/></svg></span><span class="ai-t"><b>Ver recorrido</b><small>La guía interactiva de todas las funciones de VORTEX</small></span></button>`
-    + `<div class="sg-label">Novedades</div><div class="cl-list">${cl.map((r, i) => `<details class="cl-ver"${i === 0 ? ' open' : ''}><summary><span class="cl-v">${esc(r.v)}</span><span class="cl-h"><b>${esc(r.t || 'Versión ' + r.v)}</b><small>${esc(r.d)}</small></span>${i === 0 ? '<span class="cl-new">Nuevo</span>' : ''}<svg class="cl-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul>${r.items.map(it => `<li>${esc(it)}</li>`).join('')}</ul>${r.demo ? `<button type="button" class="pref-btn cl-demo" data-nov="${esc(r.demo)}">Ver la demostración</button>` : ''}</details>`).join('')}</div>`;
+    + `<div class="sg-label">Novedades</div>${[cl.filter(r => !r.pre), cl.filter(r => r.pre)].map((l, q) => !l.length ? '' : (q ? '<div class="sg-label">Antes de la 1.0.0</div>' : '') + `<div class="cl-list${q ? ' cl-pre' : ''}">${l.map((r, i) => `<details class="cl-ver"${i === 0 && !q ? ' open' : ''}><summary>${q ? '' : `<span class="cl-v">${esc(r.v)}</span>`}<span class="cl-h"><b>${esc(r.t || 'Versión ' + r.v)}</b><small>${esc(r.d)}</small></span>${i === 0 && !q ? '<span class="cl-new">Nuevo</span>' : ''}<svg class="cl-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul>${r.items.map(it => `<li>${esc(it)}</li>`).join('')}</ul>${r.demo ? `<button type="button" class="pref-btn cl-demo" data-nov="${esc(r.demo)}">Ver la demostración</button>` : ''}</details>`).join('')}</div>`).join('')}`;
   if (window.CCTAppIcons) try { CCTAppIcons.apply(CCTAppIcons.selected); } catch {}
   if (window.caches && caches.keys) caches.keys().then(k => { const m = k.map(x => /^cct-shell-v(\d+)$/.exec(x)).filter(Boolean).map(x => +x[1]).sort((a, b) => b - a)[0]; const e = $('#buildNo'); if (e && m) e.textContent = '· compilación ' + m; }).catch(() => {});
 }
@@ -6956,7 +6973,7 @@ document.addEventListener('click', e => { const cp = e.target.closest('[data-cur
 function openNews() {
   document.querySelectorAll('.news-pop').forEach(x => x.remove());
   const cl = window.CCT_CHANGELOG || [], m = document.createElement('div'); m.className = 'acct-pop news-pop';
-  m.innerHTML = `<b>Novedades</b>${cl.map(r => `<div class="nw-ver"><span>Versión ${esc(r.v)}</span><small>${esc(r.d)}</small></div><ul>${r.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}<div class="acct-act"><button class="small-button" type="button" data-close>Cerrar</button></div>`;
+  m.innerHTML = `<b>Novedades</b>${cl.map(r => `<div class="nw-ver"><span>${r.pre ? esc(r.t) : 'Versión ' + esc(r.v)}</span><small>${esc(r.d)}</small></div><ul>${r.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}<div class="acct-act"><button class="small-button" type="button" data-close>Cerrar</button></div>`;
   document.body.appendChild(m); m.querySelector('[data-close]').onclick = () => m.remove();
 }
 renderPrefs();
@@ -7251,7 +7268,7 @@ window.CCT_atlasHost = {inputs: () => (state.pine.find(x => x.sid === 'cat:nova-
   async candles(key, tf) { const ms = {'1h': 36e5, '4h': 144e5}[tf]; return (await fetchKlinesAny(key, tf, undefined, 1000)).cs.filter(c => c.t + ms <= Date.now()); }, // solo velas cerradas
   redraw: () => scheduleRender(),
   openCfg(group) { openPineDialog('cat:nova-atlas'); if (group && window.CCTAtlasCfg) CCTAtlasCfg.go(group); }, // Ajustes de Atlas, ya en esa sección
-  setInputs(o, quiet) { const p = state.pine.find(x => x.sid === 'cat:nova-atlas'); if (!p) return; const n = Object.assign({}, p.inputs); let calc = false; for (const k of Object.keys(o)) { if (o[k] === undefined) delete n[k]; else n[k] = o[k]; if (!/^vx_/.test(k)) calc = true; } p.inputs = n; clearTimeout(this._st); if (quiet) this._st = setTimeout(save, 400); else save(); if (calc) { pineKey = ''; schedulePine(); } scheduleRender(); }, // vx_*: solo dibujo, no se recalcula el indicador. quiet: mientras arrastras, se guarda al soltar
+  setInputs(o, quiet) { const p = state.pine.find(x => x.sid === 'cat:nova-atlas'); if (!p) return; const n = Object.assign({}, p.inputs); let calc = false; for (const k of Object.keys(o)) { if (o[k] === undefined) delete n[k]; else n[k] = o[k]; if (!/^vx_/.test(k)) calc = true; } const was = window.CCTAtlas && CCTAtlas.see ? CCTAtlas.see(VXLive.get('atlas') ? Object.assign({}, p.inputs, VXLive.get('atlas')) : p.inputs) : null; p.inputs = n; if (was) VXLive.run('atlas', was, () => CCTAtlas.see(this.inputs())); clearTimeout(this._st); if (quiet) this._st = setTimeout(save, 400); else save(); if (calc) { pineKey = ''; schedulePine(); } scheduleRender(); }, // vx_*: solo dibujo, no se recalcula el indicador. quiet: mientras arrastras, se guarda al soltar
   visDialog: () => openPineDialog('cat:nova-atlas', ['vi']),
   risk: () => Object.assign(sanRisk(state.risk), {cap: riskCap()}), openRisk: pl => CCT_aiHost.risk(pl), toast: m => toast(m),
   async plan(key) { // zonas del plan A+ (siempre 4h) y velas de 1h para confirmarlas; el código es privado y se lee con la cuenta
@@ -7268,14 +7285,14 @@ async function pineRunOne(p) {
   if (pineBusy[p.sid]) { pineDirty[p.sid] = true; return; }
   const sc0 = scripts.find(x => x.id === p.sid); if (sc0 && sc0.lazy && !sc0.code) await ossLoad(sc0);
   const code = codeDraft.get(p.sid) || (sc0 || {}).code; if (!code || !candles.length) return; // lo que estás escribiendo en el editor se ve en vivo sin guardarlo
-  const key = `${state.symbol}|${state.interval}|${candles[0].t}`, N0 = candles.length, win = pineWindow(p.sid, N0), cs = win < N0 ? candles.slice(N0 - win) : null; pineBusy[p.sid] = true;
-  let res = await pineRunFull(code, {cs: cs || undefined, inputs: p.inputs, interval: state.interval, symbol: symOf(state.symbol), name: pineName(p.sid), timeLimitMs: pineHeavy.has(p.sid) ? 40000 : 12000}); // un script pesado se recalcula con más tiempo
+  const inp = p.inputs, key = `${state.symbol}|${state.interval}|${candles[0].t}`, N0 = candles.length, win = pineWindow(p.sid, N0), cs = win < N0 ? candles.slice(N0 - win) : null; pineBusy[p.sid] = true;
+  let res = await pineRunFull(code, {cs: cs || undefined, inputs: inp, interval: state.interval, symbol: symOf(state.symbol), name: pineName(p.sid), timeLimitMs: pineHeavy.has(p.sid) ? 40000 : 12000}); // un script pesado se recalcula con más tiempo
   if (res && res.ok && res.stats && res.stats.bars > 0) pineRate[p.sid] = res.stats.ms / res.stats.bars;
   if (cs && res && res.ok) res = pineShift(res, N0 - win); // con mucha historia: el script corrió sobre las últimas velas y se acomoda en su lugar del gráfico
   pineBusy[p.sid] = false;
   { const t0 = +key.split('|').pop(); if (res && res.ok && candles.length && candles[0].t !== t0 && key === `${state.symbol}|${state.interval}|${t0}`) { const j = Math.round(idxOfTime(t0)); if (j > 0 && candles[j] && candles[j].t === t0) { res = pineShift(res, j); res._key = `${state.symbol}|${state.interval}|${candles[0].t}`; } else res._key = key; } else res._key = key; } // llegaron velas viejas mientras corría: se acomoda igual
   if ((codeDraft.get(p.sid) || (sc0 || {}).code) !== code) { pineDirty[p.sid] = false; pineKey = ''; schedulePine(); return; } // el código cambió mientras corría
-  if (res) { res._n = N0; if (RP.on() && N0 > candles.length) { res._key = ''; pineDirty[p.sid] = true; } } // se calculó con velas que en la repetición aún no existen
+  if (res) { res._n = N0; res._in = inp; if (RP.on() && N0 > candles.length) { res._key = ''; pineDirty[p.sid] = true; } } // se calculó con velas que en la repetición aún no existen
   const sg0 = pineSig(p.sid), was = pineRes[p.sid], again = !!(was && was.ok && was._key === res._key && res.ok && !RP.on()); pineRes[p.sid] = res; // again: el mismo gráfico con la vela en vivo
   if (!res.ok && /tard/.test((res.error && res.error.msg) || '') && !pineRetried.has(p.sid)) { pineRetried.add(p.sid); pineHeavy.add(p.sid); setTimeout(() => { pineKey = ''; schedulePine(); }, 3000); } else if (res.ok) pineRetried.delete(p.sid); if (res.stats) pineLastMs = Math.max(pineLastMs * .5, res.stats.ms); // los scripts pesados se recalculan con menos frecuencia
   if (pineDirty[p.sid]) { pineDirty[p.sid] = false; pineKey = ''; schedulePine(); }
@@ -7292,8 +7309,8 @@ function pineVisibleOn(p, iv) {
 function pineStyled(res, p) {
   if (!res || !res.ok || !p.style || !Object.keys(p.style).length) return res;
   const sig = JSON.stringify(p.style); if (res._stSig === sig) return res._st;
-  const st = p.style, pal = res.palette.slice(), idxOf = c => { const k = CCTSettings.hexOf(c.color), a = ((c.op != null ? c.op : k.op) / 100).toFixed(3), col = `rgba(${parseInt(k.hex.slice(1, 3), 16)},${parseInt(k.hex.slice(3, 5), 16)},${parseInt(k.hex.slice(5, 7), 16)},${a})`; let i = pal.indexOf(col); if (i < 0) { pal.push(col); i = pal.length - 1; } return i; };
-  const out = Object.assign({}, res, {palette: pal});
+  const st = p.style, pal = res.palette.slice(), idxOf = c => { const k = CCTSettings.hexOf(c.color), a = ((c.op != null ? c.op : k.op) / 100).toFixed(3), col = `rgba(${parseInt(k.hex.slice(1, 3), 16)},${parseInt(k.hex.slice(3, 5), 16)},${parseInt(k.hex.slice(5, 7), 16)},${a})`; pal.push(col); return pal.length - 1; }; // cada elemento con su propio lugar: así su color se desliza sin mover a otro
+  const out = Object.assign({}, res, {palette: pal, _lv: null, _tb: undefined, _tp: undefined}); // sus copias de colores son de otra paleta
   out.plots = res.plots.map((pl, i) => { const o = (st.plots || {})[pl.id !== undefined ? pl.id : i]; if (!o) return pl; const q = Object.assign({}, pl); if (o.on === false) q.hidden = true; if (o.lw) q.lw = o.lw; if (o.type) q.style = o.type; if (o.dash) q.dash = o.dash; if (o.color) { const ci = idxOf(o); if (pl.cc !== undefined) q.cc = ci; else q.ci = pl.ci.map(x => x === null ? null : ci); } return q; });
   out.hlines = res.hlines.map((h, i) => { const o = (st.hlines || {})[i]; if (!o) return h; const q = Object.assign({}, h); if (o.on === false) q.hidden = true; if (o.lw) q.lw = o.lw; if (o.dash) q.style = o.dash; if (o.color) q.ci = idxOf(o); return q; });
   out.candles = (res.candles || []).map((k, i) => { const o = (st.plots || {})['c' + i]; return o && o.on === false ? Object.assign({}, k, {hidden: true}) : k; });
@@ -7302,6 +7319,33 @@ function pineStyled(res, p) {
   out.fills = res.fills.map((f, i) => { const o = (st.fills || {})[i]; if (!o) return f; const q = Object.assign({}, f); if (o.on === false) q.hidden = true; if (o.color) { delete q.ci; q.cc = idxOf(o); } return q; });
   const G = st.general && st.general.g; if (G) { if (typeof G.prec === 'number') out._prec = G.prec; if (G.vals === false) out._noVals = true; } res._stSig = sig; res._st = out; return out;
 }
+/* Colores de un script en vivo. Cambiar un color de sus entradas obliga a recalcularlo; mientras tanto, lo que salía de ese color ya se ve con el nuevo y el cálculo llega después, sin salto.
+   r._in = las entradas con las que se calculó lo que está en pantalla. Se pinta una copia de la paleta: el resultado del script nunca se toca. */
+function pineTint(r, b) { // [[color calculado, color de ahora]…], o null si cambió algo más que colores reconocibles
+  const a = r._in || {}; b = b || {}; if (a === b) return []; const I = r.inputs || [], L = [], val = (o, i) => o[i.key] !== undefined ? o[i.key] : i.def, col = I.filter(i => i.type === 'color'); let all = true;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { if (JSON.stringify(a[k]) === JSON.stringify(b[k])) continue; const i = col.find(i => i.key === k); if (!i) { all = false; continue; } const x = VXLive.parse(val(a, i)), y = VXLive.parse(val(b, i)); if (!x || !y) { all = false; continue; }
+    const same = c => c && c[0] === x[0] && c[1] === x[1] && c[2] === x[2]; if (col.some(q => q !== i && same(VXLive.parse(val(a, q)))) || !(r.palette || []).some(c => same(VXLive.parse(c)))) { all = false; continue; } L.push([x, y]); } // dos entradas del mismo color: no se sabe cuál es cuál y se espera el cálculo
+  L.all = all; return L;
+}
+function pineTo(r, p) { // paleta con los colores de ahora
+  const b = p.inputs; if (!('_in' in r) || r._in === b || !r.palette) return r.palette; if (r._tb === b && r._tb) return r._tp; const L = pineTint(r, b); r._tb = b;
+  return r._tp = !L.length ? r.palette : r.palette.map(c => { const q = VXLive.parse(c), e = q && L.find(e => e[0][0] === q[0] && e[0][1] === q[1] && e[0][2] === q[2]); return e ? VXLive.rgba([e[1][0], e[1][1], e[1][2], Math.abs(q[3] - e[0][3]) < .012 ? e[1][3] : q[3]]) : c; });
+}
+function pineGlide(r, p) { // lo que toca pintar en este cuadro
+  if (!r || !r.palette) return r; const q = VXLive.on() ? VXLive.get('p:' + p.sid) : null, to = pineTo(r, p); if (!q && to === r.palette) return r;
+  const c = r._lv || (r._lv = Object.assign({}, r)); if (!q) { c.palette = to; return c; }
+  const P = c.palette = to.slice(), E = pineEls(r); for (const k in q) { const i = k[0] === '#' ? +k.slice(1) : E[k]; if (i >= 0 && i < P.length) P[i] = q[k]; } return c;
+}
+/* Lugar en la paleta del color de cada elemento: al cambiar el estilo, el lugar es otro */
+const pineEls = r => { const o = {}, f = v => Array.isArray(v) ? v.find(x => x !== null && x !== undefined) : v; r.plots.forEach((x, i) => { o['p' + i] = x.cc !== undefined ? x.cc : f(x.ci); }); r.hlines.forEach((x, i) => { o['h' + i] = x.ci; }); r.fills.forEach((x, i) => { o['f' + i] = x.cc !== undefined ? x.cc : f(x.ci); }); (r.shapes || []).forEach((x, i) => { const a = x && x.pts && x.pts[0]; if (a) { o['s' + i] = a[2]; o['t' + i] = a[3]; } }); return o; };
+function pineSlide(p, f) { // f cambia los ajustes; el gráfico se desliza de lo que se veía a lo nuevo
+  const at = pineRes[p.sid], r0 = at && at.ok ? pineStyled(at, p) : null, v0 = r0 && pineGlide(r0, p), pal0 = v0 && v0.palette.slice(), e0 = v0 && pineEls(v0); f(); if (!v0) return;
+  /* pistas: «#3» = lugar 3 de la paleta (solo mientras siga el mismo resultado) · «p0», «h1»… = un elemento, que sigue siendo el mismo aunque el precio en vivo traiga un resultado nuevo */
+  const r1 = pineStyled(at, p), e1 = pineEls(r1), n0 = at.palette.length, to = pineTo(r1, p), was = {}; for (let i = 0; i < n0; i++) if (pal0[i] !== to[i]) was['#' + i] = pal0[i];
+  for (const k in e1) { const a = e0[k], b = e1[k]; if (a >= 0 && b >= 0 && pal0[a] && pal0[a] !== to[b]) was[k] = pal0[a]; }
+  const id = 'p:' + p.sid, ks = Object.keys(was); VXLive.stop(id); if (ks.length) VXLive.run(id, was, () => { const r = pineRes[p.sid]; if (!r || !r.ok) return null; const x = pineStyled(r, p), t = pineTo(x, p), E = pineEls(x), o = {}; for (const k of ks) { const i = k[0] !== '#' ? E[k] : r === at ? +k.slice(1) : -1; if (i >= 0 && t[i]) o[k] = t[i]; } return o; });
+}
+const pcolT = new Map(); // recálculo en espera mientras se arrastra un color
 function pineDialogData(p, r) {
   const colorOf = ci => ci === null || ci === undefined || ci < 0 ? null : r.palette[ci];
   const toHex = c => { const m = /rgba?\((\d+),(\d+),(\d+)(?:,([\d.]+))?/.exec(c || ''); return m ? '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join('') + (m[4] !== undefined && +m[4] < 1 ? Math.round(+m[4] * 255).toString(16).padStart(2, '0') : '') : '#2962ff'; };
@@ -7316,10 +7360,12 @@ function openPineDialog(sid, tabs) {
   if (!r || !r.ok) { toast(r ? 'Error del script: ' + ((r.error && r.error.msg) || 'desconocido') + (r.error && r.error.line ? ' (línea ' + r.error.line + ')' : '') : 'Espera a que termine de calcularse'); return; }
   CCTSettings.open(liveCfg(Object.assign(pineDialogData(p0, r), tabs ? {tabs} : {}, {onApply: res => {
     const p = cur(); if (!p) return; const inChanged = JSON.stringify(res.inputs) !== JSON.stringify(p.inputs || {});
-    p.inputs = res.inputs; p.style = res.style; p.vis = res.vis; if (!Object.keys(p.style).length) delete p.style; if (!Object.keys(p.vis).length) delete p.vis;
-    save(); if (inChanged) { pineKey = ''; schedulePine(); } renderIndicators(); scheduleRender(); toast('Configuración aplicada');
+    const vis0 = JSON.stringify(p.vis || {});
+    pineSlide(p, () => { if (inChanged) p.inputs = res.inputs; p.style = res.style; p.vis = res.vis; if (!Object.keys(p.style).length) delete p.style; if (!Object.keys(p.vis).length) delete p.vis; });
+    save(); { const R = pineRes[sid], calc = () => { pcolT.delete(sid); pineKey = ''; schedulePine(); }, falta = R && '_in' in R && JSON.stringify(R._in || {}) !== JSON.stringify(p.inputs || {}); clearTimeout(pcolT.get(sid)); if (inChanged || falta) { const L = cfgLive && R && R.ok && '_in' in R ? pineTint(R, p.inputs) : null; if (L && L.all) pcolT.set(sid, setTimeout(calc, 320)); else calc(); } } // mientras solo se arrastra un color, se recalcula hasta que se detiene
+    if (cfgLive && vis0 === JSON.stringify(p.vis || {})) { scheduleRender(); return; } renderIndicators(); scheduleRender(); toast('Configuración aplicada');
   }}), () => ({inputs: jcopy(p0.inputs), style: jcopy(p0.style), vis: jcopy(p0.vis)}),
-  s0 => { const p = cur(); if (!p) return; const inCh = JSON.stringify(s0.inputs || {}) !== JSON.stringify(p.inputs || {}); for (const k of ['inputs', 'style', 'vis']) { if (s0[k] === undefined) delete p[k]; else p[k] = s0[k]; } if (inCh) { pineKey = ''; schedulePine(); } renderIndicators(); scheduleRender(); }));
+  s0 => { const p = cur(); if (!p) return; const inCh = JSON.stringify(s0.inputs || {}) !== JSON.stringify(p.inputs || {}); pineSlide(p, () => { for (const k of ['inputs', 'style', 'vis']) { if (s0[k] === undefined) delete p[k]; else p[k] = s0[k]; } }); clearTimeout(pcolT.get(sid)); if (inCh || (pineRes[sid] && '_in' in pineRes[sid] && pineRes[sid]._in !== p.inputs)) { pineKey = ''; schedulePine(); } renderIndicators(); scheduleRender(); }));
 }
 /* ───────── Imagen de referencia de cada script que subes (se genera sola, en este dispositivo) ───────── */
 const PREV_KEY = 'cct_prev_v1', prevBusy = new Set();

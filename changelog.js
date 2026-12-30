@@ -1,8 +1,19 @@
 /* Novedades de VORTEX (la más reciente primero).
    SOLO hitos grandes: lanzamiento, IA, Nova Bot Lab, publicación con planes y un resumen de mejoras.
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
+/* Versión que se ve en la app. La oficial (main) empezó en 1.0.0 el 29 dic 2026 y solo cambia al publicar un conjunto grande de mejoras ya aprobadas (1.1.0, 1.2.0…; 1.0.1 si es un arreglo urgente).
+   En pruebas (dev) lleva la siguiente con su avance: 1.1.0-dev.1, -dev.2… (máximo 12 letras: lo revisan las reglas de la base de datos). */
+window.CCT_VERSION = '1.1.0-dev.1';
 window.CCT_CHANGELOG = [
-  {v: '3.54', d: '25 dic 2026', t: 'Gravedad Cero: simulador de trading', demo: 'gz', items: [
+  {v: '1.0.0', d: '29 dic 2026', t: 'Primera versión oficial', items: [
+    'VORTEX llega a su versión 1.0.0: revisada función por función en computadora, tablet y celular.',
+    'Al cambiar entre modo claro y oscuro, la noche o el amanecer se abren desde el botón que tocaste.',
+    'Colores y opacidad en un solo lugar: al elegir un color aparece su opacidad con el porcentaje, en indicadores, dibujos y aspecto del gráfico.',
+    'Lo que ajustas se ve en vivo: velas, fondo, líneas y dibujos cambian de forma gradual mientras eliges.',
+    'Ventanas y menús más estables: se actualizan sin recargarse.',
+    'Órdenes, stop, alertas y sincronización entre dispositivos reforzados.'
+  ]},
+  {pre: true, v: '3.54', d: '25 dic 2026', t: 'Gravedad Cero: simulador de trading', demo: 'gz', items: [
     'Opera con el precio real y dinero simulado, gratis en todos los planes. En PC está en la barra de abajo del gráfico; en celular y tablet, en el menú del gráfico.',
     'Órdenes a mercado, límite, stop y stop límite, con tamaño por riesgo, hasta 3 objetivos, stop a la entrada y stop dinámico. Todo se mueve arrastrando las líneas.',
     'Practica dentro de la Repetición en una sesión aparte: si retrocedes se deshace lo que pasó después, y al salir ves tu resumen.',
@@ -10,25 +21,25 @@ window.CCT_CHANGELOG = [
     'Cobra comisión, deslizamiento y financiación. Si una vela toca el stop y el objetivo, cuenta el stop.',
     'Sustituye a la cuenta demo de Operar: si la usabas, tu saldo y tu historial aparecen como la cuenta «Demo anterior».'
   ]},
-  {v: '3.53', d: '23 dic 2026', t: 'Crea tu propio screener', items: [
+  {pre: true, v: '3.53', d: '23 dic 2026', t: 'Crea tu propio screener', items: [
     'Arma tu screener con tus reglas o con un indicador que ya marque señales, y las monedas salen en el panel derecho.',
     'Con Infinity puedes decirle a la IA qué quieres encontrar y ella prepara las reglas.',
     'Guarda varios en tu cuenta y cambia entre ellos. El de Nova Nexus sigue por defecto.',
     'Avisos con la app cerrada cuando nace una señal nueva, en 1h y 4h.'
   ]},
-  {v: '3.52', d: '22 dic 2026', t: 'Radar Atlas', items: [
+  {pre: true, v: '3.52', d: '22 dic 2026', t: 'Radar Atlas', items: [
     'El plan de Atlas para todas tus monedas en una sola lista: cuáles tienen entrada, cuáles están por darla y cuáles conviene esperar.',
     'Avisos de Atlas con la app cerrada, solo de tus monedas y en las temporalidades que elijas.',
     'Marcador en vivo: cada entrada queda guardada con su resultado, ya con comisiones.',
     'Atlas explica en palabras qué marcó en el gráfico y por qué, con una vista nueva para celular.'
   ]},
-  {v: '3.51', d: '1 dic 2026', t: 'Seguridad reforzada', items: [
+  {pre: true, v: '3.51', d: '1 dic 2026', t: 'Seguridad reforzada', items: [
     'Nueva sección Configuración › Seguridad y privacidad: 10 capas de protección con su estado en vivo, qué datos usamos y para qué, exportar tus datos y eliminar tu cuenta.',
     'Bóveda cifrada por cuenta (AES-256-GCM): webhooks, tokens y la clave de «Tu IA» ya no se guardan legibles en la nube.',
     'Página blindada con una política de seguridad estricta: un código inyectado ya no puede ejecutarse.',
     'Límites anti-abuso en los servidores y reglas más estrictas en la base de datos.'
   ]},
-  {v: '3.50', d: '1 dic 2026', t: 'Versión estable', items: [
+  {pre: true, v: '3.50', d: '1 dic 2026', t: 'Versión estable', items: [
     'Tu posición real del exchange solo sale en el gráfico del mismo exchange y la misma moneda donde la abriste.',
     'Cada pestaña de gráficos guarda sus propios dibujos e indicadores (el aspecto del gráfico se comparte).',
     'Nuevo botón Rehacer junto a Deshacer (también Ctrl+Y).',
@@ -39,7 +50,7 @@ window.CCT_CHANGELOG = [
     'La paleta de velas se respeta al cambiar el fondo del gráfico; el ícono y la personalización son de tu cuenta, no del dispositivo.',
     'Nova Bot Lab: confirmación antes de apagar un bot, interruptores de Claudio, Felipe y Claudia arreglados, y limpieza de los bots que iban peor (archivados).'
   ]},
-  {v: '3.43', d: '19 nov 2026', t: 'Mejoras del gráfico', items: [
+  {pre: true, v: '3.43', d: '19 nov 2026', t: 'Mejoras del gráfico', items: [
     'Recorrido de bienvenida interactivo: la primera vez que abres VORTEX te guía paso a paso por todas las funciones (gráfico, dibujo, IA y Nexus Pixel, Screener, Nexus Lens, Nova Bot Lab, estilos y planes), con su propia versión para celular. Puedes saltarlo y volver a verlo en Configuración › Acerca de.',
     'Diseño: hasta 10 gráficos en la misma pantalla. Primero eliges la moneda de cada gráfico, se abren con los indicadores de tu gráfico principal y luego eliges su plantilla (como el principal, una de tus plantillas o desde cero).',
     'Configuración › Acerca de: botón «Instalar aplicación en PC» o «en celular» según tu dispositivo.',
@@ -80,31 +91,31 @@ window.CCT_CHANGELOG = [
     'Tu exchange, Tu IA y tu historial de Nexus Lens son solo de tu cuenta: otra cuenta en el mismo navegador ya no los ve.',
     'Nexus Lens integrado con el mismo estilo de VORTEX, modo Ligero, zoom más suave y monedas más compactas en Mi seguimiento.'
   ]},
-  {v: '3.39', d: '17 nov 2026', t: 'VORTEX publicada: planes y precios', items: [
+  {pre: true, v: '3.39', d: '17 nov 2026', t: 'VORTEX publicada: planes y precios', items: [
     'Página oficial pública de VORTEX.',
     'Tres planes: Gratis (todo el gráfico, dibujos, indicadores gratuitos, noticias y alertas), Plus e Infinity.',
     'Infinity con BingX: cuenta con el código YCXE5W y al menos $100 para activarlo (ese dinero es tuyo, para operar). Mientras recargas, 7 días de Plus. Para renovar cada mes basta con haber operado en los últimos 7 días.',
     'Pago seguro dentro de la app y precios en la moneda de tu país. Infinity también se activa gratis con tu cuenta de BingX y el código YCXE5W.',
     'Tu plan y la opción de mejorarlo están en tu perfil.'
   ]},
-  {v: '3.20', d: '11 nov 2026', t: 'Herramientas de trader profesional', items: [
+  {pre: true, v: '3.20', d: '11 nov 2026', t: 'Herramientas de trader profesional', items: [
     'Operar desde el gráfico, repetición de mercado, calculadora de riesgo, diario de trading, libro de órdenes, derivados en vivo y panel macro.',
     'Cada herramienta de dibujo con sus propios ajustes y plantillas, varias copias de un indicador y pestañas de gráficos independientes.',
     'Conecta tu exchange una sola vez y ve tus posiciones reales en el gráfico.',
     'Estilos Clásico, Minimal y Espacial.'
   ]},
-  {v: '3.4', d: '8 nov 2026', t: 'Nova Bot Lab', items: [
+  {pre: true, v: '3.4', d: '8 nov 2026', t: 'Nova Bot Lab', items: [
     'Crea bots con lenguaje natural, con un constructor visual o con tus indicadores, y pruébalos con backtest y paper trading.',
     'Varios bots encendidos a la vez, cada uno con su color, icono, curva de capital y operaciones en el gráfico.',
     'Agentes autónomos que aprenden solos y bots que se reentrenan cada noche.'
   ]},
-  {v: '2.4', d: '7 nov 2026', t: 'Inteligencia artificial', items: [
+  {pre: true, v: '2.4', d: '7 nov 2026', t: 'Inteligencia artificial', items: [
     'Nexus Pixel: tu asistente con IA dentro del gráfico. Conversa contigo, dibuja canales, soportes y rangos, y te ayuda en toda la app.',
     'Analizar gráfico con IA: lee tu gráfico y todos tus indicadores, y puedes seguir preguntándole.',
     'Briefing del día con noticias, calendario económico y tus indicadores.',
     'Laboratorio de indicadores: describe un indicador con tus palabras y la IA lo programa, lo valida y lo prueba.'
   ]},
-  {v: '1.0', d: '16 oct 2026', t: 'Lanzamiento de VORTEX', items: [
+  {pre: true, v: '1.0', d: '16 oct 2026', t: 'Lanzamiento de VORTEX', items: [
     'Gráfico en vivo, indicadores, herramientas de dibujo y tu indicador Nova Nexus.',
     'Mi seguimiento, noticias, Screener, alertas y Nexus Lens.',
     'Tus propios scripts de Pine Script en «Mis indicadores».',

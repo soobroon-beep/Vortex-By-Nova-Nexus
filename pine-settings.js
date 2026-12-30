@@ -138,7 +138,10 @@
     };
     // vista previa en vivo: cada cambio se ve en el gráfico detrás de la ventana; «Aceptar» lo guarda y «Cancelar» lo regresa
     const preview = () => { if (!cfg.onPreview || !dlg) return; dlg.touched = true; clearTimeout(dlg.pvT); dlg.pvT = setTimeout(() => { if (dlg && dlg.el === el) try { cfg.onPreview(result()); } catch (e) {} }, 140); };
-    el.addEventListener('input', e => { onEdit(e); preview(); }); el.addEventListener('change', e => { onEdit(e); preview(); });
+    /* Un color o su opacidad se aplica en el siguiente cuadro: el gráfico lo sigue mientras se arrastra (vx-live.js). Lo demás espera a que se termine de escribir */
+    const now = () => { if (!cfg.onPreview || !dlg || dlg.pvR) return; dlg.touched = true; clearTimeout(dlg.pvT); dlg.pvR = requestAnimationFrame(() => { if (dlg && dlg.el === el) { dlg.pvR = 0; try { cfg.onPreview(result()); } catch (e) {} } }); };
+    const edit = e => { onEdit(e); if (/^(color|range)$/.test(e.target.type)) now(); else preview(); };
+    el.addEventListener('input', edit); el.addEventListener('change', edit);
     el.addEventListener('click', e => {
       const t = e.target;
       if (t === el || t.closest('.cfg-x') || t.dataset.act === 'cancel') return close();
