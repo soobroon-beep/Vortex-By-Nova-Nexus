@@ -15,4 +15,4 @@ jobs:
       - run: |
           [ ${{ matrix.codigo }} = antes ] && git fetch -q --depth=1 origin restauracion/2026-12-30-antes-de-barra-safari && git show FETCH_HEAD:app.js > app.js
           export NAVEGADOR=webkit; r=0
-          for k in "ecos.js pc" "ecos.js movil" "simulador.js pc" "barra-grupos.js" "tema-opacidad.js pc" "herramientas-dibujo.js pc" "ecos-plan.js pc" "vivo.js pc" "ecos.js pc" "ecos.js movil"; do echo "== $k"; timeout 240 node tests/e2e/$k | grep -E "FALLA|cabe" || true; [ ${PIPESTATUS[0]} = 0 ] || { echo "MAL $k"; r=1; }; done; exit $r
+          for k in "vivo.js pc" "ecos.js movil" "ecos.js movil" "ecos.js movil" "ecos.js movil" "ecos.js movil" "ecos.js movil" "vivo.js pc"; do echo "== $k"; timeout 240 node tests/e2e/$k | grep -E "FALLA|cabe|viaja a" || true; [ ${PIPESTATUS[0]} = 0 ] || { echo "MAL $k"; r=1; }; done; exit $r
