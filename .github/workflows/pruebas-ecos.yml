@@ -1,0 +1,17 @@
+name: Ecos contra velas reales
+# Mide la búsqueda de patrones parecidos (Ecos) con velas PÚBLICAS de Binance. No usa cuentas ni secretos y no publica nada.
+on:
+  workflow_dispatch:
+  push: {branches: ['funcion/ecos'], paths: ['.github/workflows/pruebas-ecos.yml', 'tests/reales/ecos-historia.js', 'eco-core.js']}
+permissions: {contents: read}
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node tests/reales/ecos-historia.js velas
+      - uses: actions/upload-artifact@v4
+        with: {name: velas, path: velas, retention-days: 3}
