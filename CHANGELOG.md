@@ -2,6 +2,10 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.4 · en dev
+
+- **Barra de arriba del gráfico en Safari (PC)**: al cambiar el ancho de la ventana, los botones se acomodan siempre; a veces se quedaban con los nombres completos y no cabían.
+
 ## 1.1.0-dev.3 · en dev
 
 - **Aviso de conexión**: «Sin conexión · reintentando» ya no sale cada 20 segundos. En BingX, acciones, forex y dominancia la app se marcaba como desconectada aunque los precios siguieran llegando. Ahora solo avisa si de verdad no llega ningún precio por ningún camino, una sola vez, y se quita solo.

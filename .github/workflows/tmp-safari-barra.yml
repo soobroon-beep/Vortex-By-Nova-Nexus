@@ -1,0 +1,18 @@
+name: Prueba temporal Safari barra
+on: {push: {branches: ['funcion/barra-safari']}}
+permissions: {contents: read}
+jobs:
+  safari:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: {fail-fast: false, matrix: {codigo: [antes, despues]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 3}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps webkit >/dev/null
+      - run: |
+          [ ${{ matrix.codigo }} = antes ] && git fetch -q --depth=1 origin restauracion/2026-12-30-antes-de-barra-safari && git show FETCH_HEAD:app.js > app.js
+          export NAVEGADOR=webkit; r=0
+          for k in "barra-grupos.js" "tema-opacidad.js pc" "barra-grupos.js" "tema-opacidad.js pc" "barra-grupos.js espacial claro" "vivo.js pc" "vivo.js movil" "tema-opacidad.js pc espacial" "tema-opacidad.js movil"; do echo "== $k"; timeout 240 node tests/e2e/$k | grep -E "FALLA|cabe" || true; [ ${PIPESTATUS[0]} = 0 ] || { echo "MAL $k"; r=1; }; done; exit $r

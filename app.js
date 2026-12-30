@@ -8383,7 +8383,7 @@ async function initCloud() {
   const tb = document.querySelector('.chart-bar .chart-toolbar'); if (!tb || DEV !== 'pc') return;
   const fitTb = () => { for (const n of [0, 1, 2, 3]) { tb.dataset.fit = n; if (tb.scrollWidth <= tb.clientWidth + 1) break; } cut(); }; // si no caben todos los nombres, se guardan de menos a más usados y queda el icono (su nombre sale al pasar el cursor)
   const cut = () => { const m = tb.scrollWidth - tb.clientWidth, x = tb.scrollLeft; tb.classList.toggle('cut-l', m > 2 && x > 2); tb.classList.toggle('cut-r', m > 2 && x < m - 2); };
-  tb.addEventListener('scroll', cut, {passive: true}); if (window.ResizeObserver) { const ro = new ResizeObserver(fitTb); for (const e of [tb.parentNode, tb, ...tb.querySelectorAll('.tb-g')]) ro.observe(e); } setTimeout(fitTb, 1200); // cambia el ancho de la franja, el nombre de un botón o el estilo de la app
+  tb.addEventListener('scroll', cut, {passive: true}); let fitF = 0; const fitSoon = () => { if (!fitF) fitF = requestAnimationFrame(() => { fitF = 0; fitTb(); }); }; /* acomodar cambia el tamaño de lo mismo que se vigila: dentro del aviso, Safari corta el ciclo y la barra se queda sin acomodar */ if (window.ResizeObserver) { const ro = new ResizeObserver(fitSoon); for (const e of [tb.parentNode, tb, ...tb.querySelectorAll('.tb-g')]) ro.observe(e); } setTimeout(fitTb, 1200); // cambia el ancho de la franja, el nombre de un botón o el estilo de la app
   tb.addEventListener('wheel', e => { if (tb.scrollWidth <= tb.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); tb.scrollLeft += e.deltaY; }, {passive: false});
 })();
 
