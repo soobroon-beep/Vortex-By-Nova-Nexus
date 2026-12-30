@@ -36,7 +36,7 @@ jobs:
   motores:
     runs-on: ${{ matrix.so }}
     timeout-minutes: 60
-    strategy: {fail-fast: false, matrix: {include: [{so: ubuntu-latest, nav: firefox}, {so: macos-latest, nav: webkit}]}}
+    strategy: {fail-fast: false, matrix: {include: [{so: ubuntu-latest, nav: firefox}, {so: ubuntu-latest, nav: webkit}]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
