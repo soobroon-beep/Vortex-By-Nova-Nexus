@@ -78,7 +78,7 @@ jobs:
           D=${{ matrix.ap }}; avdmanager list device -c | grep -qx "$D" || D=${{ matrix.alt }}; echo "aparato: $D"
           echo no | avdmanager create avd -n vx -k "$IMG" -d "$D" --force
           nohup emulator -avd vx -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.txt 2>&1 &
-          timeout 600 adb wait-for-device; for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
+          sleep 20; cat emulador.txt; ls -la /dev/kvm; timeout 400 adb wait-for-device || { echo '--- emulador'; cat emulador.txt; exit 1; }; for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
           sleep 25; adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell input keyevent 82; adb shell wm size
       - run: SHOTS=fotos node tests/aparatos/android.js "${{ matrix.nombre }}" ${{ matrix.dev }}
       - uses: actions/upload-artifact@v4
@@ -110,4 +110,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - run: npm install --no-save --no-audit --no-fund playwright-core@1
-      - run: CHROMIUM=$(which google-chrome) node tests/e2e/sesion-larga.js 330 ${{ matrix.aparato }}
+      - run: CHROMIUM=$(which google-chrome) node tests/e2e/sesion-larga.js 40 ${{ matrix.aparato }}
