@@ -2,6 +2,13 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.3 · en dev
+
+- **Aviso de conexión**: «Sin conexión · reintentando» ya no sale cada 20 segundos. En BingX, acciones, forex y dominancia la app se marcaba como desconectada aunque los precios siguieran llegando. Ahora solo avisa si de verdad no llega ningún precio por ningún camino, una sola vez, y se quita solo.
+- **Conexión**: un mercado con pocas operaciones ya no se corta y se reabre cada 12 s; el respaldo entra aunque el tiempo real falle rápido; en PC la conexión se mantiene con la ventana minimizada, y en celular se rehace al volver.
+- **Menos consumo**: las fuentes sin tiempo real ya no vuelven a bajar todas las velas cada 20 s.
+- **Colores**: al elegir un color, grosor o estilo de un dibujo el panel se queda abierto; se cierra al tocar el gráfico o el mismo botón. También el color de cada moneda en Mi seguimiento.
+
 ## Ecos · en prueba, solo en dev
 
 - **Ecos** (botón en la barra del gráfico; en celular y tablet, en el menú de la cápsula): toma el tramo actual, por ejemplo «expansión bajista + rango», y busca en 1, 2, 5 años o toda la historia de ese activo los momentos con la misma forma.

@@ -791,6 +791,7 @@ function sparkSVG(s, change, soft) {
 /* Colores para clasificar monedas (en vez de banderitas): se guardan por activo en la cuenta */
 const tagOf = k => (state.symColor && state.symColor[k]) || '';
 function setTag(k, c) { if (!state.symColor) state.symColor = {}; if (c) state.symColor[k] = c; else delete state.symColor[k]; save(); renderWatch(); }
+const tagMark = (m, k) => m.querySelectorAll('[data-tagc]').forEach(b => { const v = b.dataset.tagc; if (v) b.classList.toggle('on', v === tagOf(k)); else b.hidden = !tagOf(k); }); // marca el color elegido sin rehacer el menú
 function openTagPop(k, x, y) {
   $$('.tag-pop').forEach(m => m.remove());
   const m = document.createElement('div'); m.className = 'tag-pop'; m.setAttribute('role', 'menu');
@@ -798,7 +799,7 @@ function openTagPop(k, x, y) {
   document.body.appendChild(m);
   const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
   const close = () => { uxOut(m); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', onKey, true); }, away = ev => { if (!m.contains(ev.target)) close(); }, onKey = ev => { if (ev.key === 'Escape') close(); };
-  m.addEventListener('click', ev => { const b = ev.target.closest('[data-tagc]'); if (!b) return; close(); setTag(k, b.dataset.tagc); });
+  m.addEventListener('click', ev => { const b = ev.target.closest('[data-tagc]'); if (!b) return; setTag(k, b.dataset.tagc); tagMark(m, k); }); // se queda abierto: se cierra al tocar afuera
   setTimeout(() => { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', onKey, true); });
 }
 /* Menú de tres puntos de cada moneda en Mi seguimiento: abrir, color, mover a sección, alerta y quitar */
@@ -809,7 +810,7 @@ function openRowMenu(k, x, y) {
   const secs = state.groups.length ? `<button type="button" class="rm-it" data-rm="sec" aria-expanded="false">${ic('<path d="M4 7h16M4 12h10M4 17h6"/>')}<span>Mover a sección</span><i class="rm-car">›</i></button><div class="rm-sub" hidden><button type="button" class="rm-it ${grpOf(k) ? '' : 'on'}" data-rm-sec="">Sin sección</button>${state.groups.map(g => `<button type="button" class="rm-it ${grpOf(k) === g.id ? 'on' : ''}" data-rm-sec="${g.id}">${esc(g.name)}</button>`).join('')}</div>` : '';
   m.innerHTML = `<div class="rm-head"><b>${esc(base(k))}</b><small>${esc(meta(k)[0])}</small></div>
     <button type="button" class="rm-it" data-rm="open">${ic('<path d="M4 18l5-6 4 3 7-9"/>')}<span>Abrir en el gráfico</span></button>
-    <div class="rm-color"><small>Color</small><div class="tag-grid">${TAGS.map(([c, n]) => `<button type="button" data-tagc="${c}" style="--c:${c}" class="${tagOf(k) === c ? 'on' : ''}" aria-label="${n}" title="${n}"></button>`).join('')}</div>${tagOf(k) ? '<button type="button" class="tag-none" data-tagc="">Sin color</button>' : ''}</div>
+    <div class="rm-color"><small>Color</small><div class="tag-grid">${TAGS.map(([c, n]) => `<button type="button" data-tagc="${c}" style="--c:${c}" class="${tagOf(k) === c ? 'on' : ''}" aria-label="${n}" title="${n}"></button>`).join('')}</div><button type="button" class="tag-none" data-tagc=""${tagOf(k) ? '' : ' hidden'}>Sin color</button></div>
     ${secs}
     <button type="button" class="rm-it" data-rm="alert">${ic('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>')}<span>Añadir alerta…</span></button>
     <button type="button" class="rm-it danger" data-rm="del">${ic('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}<span>Quitar de la lista</span></button>`;
@@ -817,7 +818,7 @@ function openRowMenu(k, x, y) {
   const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
   const close = () => { uxOut(m); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', onKey, true); }, away = ev => { if (!m.contains(ev.target)) close(); }, onKey = ev => { if (ev.key === 'Escape') close(); };
   m.addEventListener('click', ev => {
-    const c = ev.target.closest('[data-tagc]'); if (c) { close(); setTag(k, c.dataset.tagc); return; }
+    const c = ev.target.closest('[data-tagc]'); if (c) { setTag(k, c.dataset.tagc); tagMark(m, k); return; }
     const sc = ev.target.closest('[data-rm-sec]'); if (sc) { close(); if (sc.dataset.rmSec) state.symGroup[k] = sc.dataset.rmSec; else delete state.symGroup[k]; save(); renderWatch(); return; }
     const b = ev.target.closest('[data-rm]'); if (!b) return;
     if (b.dataset.rm === 'sec') { const sub = m.querySelector('.rm-sub'); sub.hidden = !sub.hidden; b.setAttribute('aria-expanded', String(!sub.hidden)); const r = m.getBoundingClientRect(); if (r.bottom > innerHeight - 8) m.style.top = Math.max(8, innerHeight - 8 - r.height) + 'px'; return; }
@@ -1857,7 +1858,7 @@ async function loadCandles(silent = false) {
     recalc(); setTimeout(() => dvRefresh(), 0);
     if (!silent) { stopMotion(); visible = defaultVisible(); pan = 0; const ca = $('#chartArea'); if (ca) { ca.classList.remove('swap-in'); void ca.offsetWidth; ca.classList.add('swap-in'); } }
     setFeedback(''); updateChartHeader(); render(); if (!silent && window.CCTEco) CCTEco.changed(true);
-    setLive(true); // velas reales y recientes recién llegadas: el gráfico SÍ está al día (antes el aviso seguía en «Conectando…» aunque la vela se movía)
+    feedAt = Date.now(); setLive(true); // velas reales y recientes recién llegadas: el gráfico SÍ está al día (antes el aviso seguía en «Conectando…» aunque la vela se movía)
     if (!(silent && wsHealthy())) connectWS(); // la conexión en vivo sigue sana (o se está abriendo): no se corta solo por refrescar velas
     return true;
   } catch (e) {
@@ -1953,10 +1954,14 @@ if (window.CCTEco && CCTEco.on) {
 window.__cctReplay = {state: () => RP.state(), rp: RP, bars: () => candles, geo: () => geo, pine: () => candles.length ? Object.values(pineRes).filter(r => r && r.ok && r._key === `${state.symbol}|${state.interval}|${candles[0].t}`).map(r => r._n) : []}; // expuesto para pruebas
 function setLive(on) { $('#liveDot').classList.toggle('on', !!on); connLive(!!on); }
 /* ───────── Aviso de conexión en vivo ─────────
-   Solo sale en dos casos: al ABRIR la app («Conectando…» → «En vivo» un momento y se va) y cuando, ya conectado, pasan más de 8 s seguidos
-   sin precio en vivo («Sin conexión · reintentando»). Un corte corto del flujo (cambiar de moneda, volver a la app, un parpadeo del exchange
-   o del internet) ya no muestra nada: se reconecta en silencio. (Se puede apagar en Ajustes) */
-const CONN = {st: '', live: false, waitT: 0, offT: 0, hideT: 0, seen: false, ever: false}, CONN_GRACE = 8000;
+   Una sola verdad: ¿hace cuánto llegó el último precio REAL, por el camino que sea (tiempo real, consulta o respaldo)? → feedAge().
+   Mientras sigan llegando precios no hay aviso, aunque la conexión se cierre y se vuelva a abrir por dentro. Sale solo al ABRIR la app
+   («Conectando…» → «En vivo») y cuando de verdad no llega nada por ningún lado en CONN.max («Sin conexión · reintentando»); al volver se quita
+   sin decir nada. Si hubo un aviso hace menos de 10 min, el siguiente espera 60 s: una red inestable no lo prende y apaga. (Se puede apagar en Ajustes)
+   Prueba: node tests/e2e/conexion.js */
+const CONN = {st: '', live: false, waitT: 0, offT: 0, hideT: 0, seen: false, ever: false, max: 20000, since: Date.now(), shownAt: 0}; // max: lo normal sin precio nuevo, según la fuente · since: desde cuándo cuenta la espera (abrir, volver a la app, despertar)
+let feedAt = 0; const feedAge = () => Date.now() - Math.max(feedAt, CONN.since); window.CCT_feedAge = feedAge;
+function fed() { feedAt = Date.now(); if (!CONN.live) setLive(true); } // llegó un precio real
 function connEl() {
   let el = $('#connPill'); if (el) return el; const ca = $('#chartArea'); if (!ca) return null;
   el = document.createElement('div'); el.id = 'connPill'; el.hidden = true; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.innerHTML = '<i></i><span></span>'; ca.appendChild(el); return el;
@@ -1967,24 +1972,25 @@ function connShow(st) {
   const el = connEl(); if (!el) return; clearTimeout(CONN.hideT); CONN.st = st;
   if (PR.conn === 'off') { el.hidden = true; return; }
   const txt = {wait: '<span class="cp-dots">Conectando</span>', live: 'En vivo', off: navigator.onLine === false ? 'Sin internet · reconectando' : 'Sin conexión · reintentando'}[st];
-  el.className = st; el.querySelector('span').outerHTML = `<span>${txt}</span>`; el.hidden = false; CONN.seen = true;
+  el.className = st; el.querySelector('span').outerHTML = `<span>${txt}</span>`; el.hidden = false; CONN.seen = true; if (st === 'off') CONN.shownAt = Date.now();
   if (st === 'live') CONN.hideT = setTimeout(() => { el.hidden = true; CONN.st = ''; }, 1700);
 }
-function connArmOff() { clearTimeout(CONN.offT); CONN.offT = setTimeout(() => { if (CONN.live) return; if (document.hidden) { CONN.offT = 0; return; } connShow('off'); }, CONN.ever ? CONN_GRACE : 14000); } // ya conectado antes: 8 s de gracia
+function connArmOff(ms) { // vuelve a mirar cuando se cumpla la espera
+  clearTimeout(CONN.offT); const w = ms || Math.max(6000, connGrace() - feedAge()), due = Date.now() + w;
+  CONN.offT = setTimeout(() => { CONN.offT = 0; if (CONN.live || document.hidden) return; if (Date.now() - due > 5000) CONN.since = Date.now(); // el equipo estuvo dormido: la espera empieza al despertar
+    if (feedAge() < connGrace()) { connArmOff(); return; } const b = $('#pwaOffline'); if (b && !b.hidden) { connArmOff(10000); return; } connShow('off'); }, w); // sin internet ya lo dice la franja de arriba: no salen dos avisos
+}
+const connGrace = () => CONN.shownAt && Date.now() - CONN.shownAt < 6e5 ? Math.max(CONN.max, 60000) : CONN.max;
 function connLive(on) {
   clearTimeout(CONN.waitT);
-  if (on) { clearTimeout(CONN.offT); const was = CONN.live; CONN.live = true; const first = !CONN.ever; CONN.ever = true;
-    if (!was && (first || CONN.st === 'off' || CONN.st === 'wait')) connShow('live'); else if (CONN.st && CONN.st !== 'live') connHide(); return; } // «En vivo» solo al abrir o al volver tras el aviso de sin conexión
-  if (CONN.live || !CONN.offT) { CONN.live = false; if (!CONN.ever) CONN.waitT = setTimeout(() => { if (!CONN.live) connShow('wait'); }, 1500); connArmOff(); } // al abrir: «Conectando…»; después: nada hasta 8 s sin datos
+  if (on) { clearTimeout(CONN.offT); CONN.offT = 0; const first = !CONN.ever; CONN.live = CONN.ever = true; if (first) connShow('live'); else if (CONN.st && CONN.st !== 'live') connHide(); return; } // «En vivo» solo al abrir
+  CONN.live = false; if (CONN.st === 'off' || CONN.offT) return; if (!CONN.ever) CONN.waitT = setTimeout(() => { if (!CONN.live) connShow('wait'); }, 1500); connArmOff();
 }
 function connPaint() { const el = $('#connPill'); if (!el) return; if (PR.conn === 'off') el.hidden = true; else if (!CONN.live && CONN.st) connShow(CONN.st); }
-addEventListener('offline', () => { if (!CONN.live && CONN.st === 'off') return; CONN.live = false; connArmOff(); }); // sin internet: también se espera la gracia
-addEventListener('online', () => { if (CONN.st === 'off' && !CONN.live) { /* sigue el aviso hasta que llegue el precio */ } });
+addEventListener('offline', () => connLive(false)); // sin internet: también se espera
 setTimeout(() => { if (!CONN.live && !CONN.st) connLive(false); }, 0); // al abrir la app: «Conectando…» hasta que llegue el primer precio real
-function closeWS(quiet) { wsGen++; wsOpen = false; clearInterval(wsPing); clearTimeout(wsQuietT); if (ws) { ws.onclose = ws.onmessage = ws.onopen = ws.onerror = null; try { ws.close(); } catch {} } ws = null; wsFor = ''; if (!quiet) setLive(false); }
-/* Reconexión «silenciosa»: al cambiar de moneda o al refrescar, el aviso no pasa a «Conectando…» si el nuevo flujo llega en menos de 8 s
-   (antes cada vuelta a la app, cada recarga de respaldo y cada cambio de moneda cerraba la conexión y el aviso parpadeaba). */
-let wsQuietT = 0, wsFor = '', wsStartAt = 0;
+function closeWS(quiet) { wsGen++; wsOpen = false; clearInterval(wsPing); if (ws) { ws.onclose = ws.onmessage = ws.onopen = ws.onerror = null; try { ws.close(); } catch {} } ws = null; wsFor = ''; if (!quiet) setLive(false); }
+let wsFor = '', wsStartAt = 0, wsGot = false, sockAt = 0; // wsGot: este socket ya mandó algo · sockAt: último dato del tiempo real (o mercado quieto comprobado)
 /* Binance Spot: el puerto 9443 lo bloquean muchas redes móviles y Wi-Fi públicas (el socket nunca abre y la app se quedaba «reintentando»).
    Ahora se usa el 443 (el mismo de cualquier página web) y, si no abre, se prueba el servidor solo-datos de Binance y al final el 9443.
    El que funcione se recuerda para la próxima vez que abras la app. */
@@ -2012,19 +2018,25 @@ function wsFailed(src0, tf) { // un intento sin datos: tras 2 seguidos se cambia
   wsAltT = setTimeout(() => { wsAlt = ''; wsAltI = -1; wsFails = 0; if (!document.hidden && candles.length && !RP.on()) connectWS(); }, 10 * 6e4);
 }
 function keepVol(k) { const L = candles[candles.length - 1]; return L && L.t === k.t ? Object.assign({}, k, {v: L.v}) : k; } // dato de otro exchange: el volumen no se mezcla
+/* Fuentes sin WebSocket (BingX, bolsa, forex, dominancia…): se consultan cada «every» ms. Mientras contesten, están conectadas. Con la ventana
+   minimizada, en PC se sigue consultando, más despacio; en celular el sistema congela la app y se pone al día al volver. */
+function pollFeed(src, sym, tf, every) {
+  const gen = wsGen; let busy = false, at = Date.now(); CONN.max = Math.max(20000, every * 2.5); if (feedAge() < CONN.max) setLive(true);
+  wsPing = setInterval(async () => {
+    if (gen !== wsGen || busy || (document.hidden && (!isDesktop() || Date.now() - at < 28000))) return; busy = true; at = Date.now();
+    try { const cs = await SRC_FETCH[src].get(sym, tf, 3), n = candles.length; if (gen !== wsGen) return; fed(); if (n && cs.length && cs[0].t > candles[n - 1].t && !RP.on()) loadCandles(true); /* faltan velas en medio: se bajan completas */ else cs.forEach(applyKline); } catch {} finally { busy = false; }
+  }, every);
+}
 function connectWS() {
-  const wasLive = CONN.live; closeWS(wasLive); wsLast = Date.now();
-  if (wasLive) { const g0 = wsGen; wsQuietT = setTimeout(() => { if (g0 === wsGen && Date.now() - wsLast > 7000) setLive(false); }, 8000); }
+  closeWS(CONN.live); wsLast = Date.now(); wsGot = false; CONN.max = 20000;
   if (typeof WebSocket === 'undefined') return;
   const gen = wsGen, src0 = dataSrc || 'binance', sym = (dataSym && src0 !== srcOf(state.symbol) ? dataSym : '') || symOf(state.symbol), tf = state.interval;
   if (wsAlt && !(WS_ALT[src0] || []).includes(wsAlt)) { wsAlt = ''; wsAltI = -1; } // cambiaste a otro exchange: el respaldo ya no aplica
   const src = wsAlt && wsAltOk(wsAlt, tf) ? wsAlt : src0, foreign = src !== src0, canAlt = !!WS_ALT[src0];
   const put = k => applyKline(foreign ? keepVol(k) : k);
-  if (src === 'yh') { setLive(true); wsPing = setInterval(async () => { if (gen !== wsGen || document.hidden) return; try { const cs = await SRC_FETCH.yh.get(sym, tf, 3); if (gen === wsGen) cs.forEach(applyKline); } catch {} }, 20000); return; } // bolsa y forex: se consultan cada 20 s
-  if (src === 'dom') { setLive(true); wsPing = setInterval(async () => { if (gen !== wsGen || document.hidden) return; try { const cs = await SRC_FETCH.dom.get(sym, tf, 3); if (gen === wsGen) cs.forEach(applyKline); } catch {} }, 60000); return; }
-  if (SRC_FETCH[src] && !(window.CCTMarkets ? CCTMarkets.LIVE_WS : ['binance', 'binancef', 'bybit', 'okx']).includes(src)) { // Coinbase, BingX, KuCoin, Gate, MEXC, Bitget, HTX, Kraken: sin WebSocket público sencillo, se consulta cada 8 s
-    setLive(true); wsPing = setInterval(async () => { if (gen !== wsGen || document.hidden) return; try { const cs = await SRC_FETCH[src].get(sym, tf, 3); if (gen === wsGen) cs.forEach(applyKline); } catch {} }, 8000); return;
-  }
+  if (src === 'yh') return pollFeed(src, sym, tf, 20000); // bolsa y forex: cada 20 s
+  if (src === 'dom') return pollFeed(src, sym, tf, 60000);
+  if (SRC_FETCH[src] && !(window.CCTMarkets ? CCTMarkets.LIVE_WS : ['binance', 'binancef', 'bybit', 'okx']).includes(src)) return pollFeed(src, sym, tf, 8000); // Coinbase, BingX, KuCoin, Gate, MEXC, Bitget, HTX, Kraken: sin WebSocket público sencillo, se consulta cada 8 s
   const by = (src === 'bybit' || src === 'bybitf') && BY_IV[tf], ok = (src === 'okx' || src === 'okxf') && OKX_BAR[tf];
   const ls = sym.toLowerCase(), url = by ? `wss://stream.bybit.com/v5/public/${src === 'bybitf' ? 'linear' : 'spot'}` : ok ? 'wss://ws.okx.com:8443/ws/v5/business' : src === 'binancef' ? `wss://fstream.binance.com/market/stream?streams=${ls}@kline_${tf}/${ls}@aggTrade` : `${BN_WS[bnHost]}/stream?streams=${ls}@kline_${tf}/${ls}@aggTrade`; // vela + cada operación (aggTrade): el precio se mueve en vivo, no cada 2 s
   tradeBuf = null; tradeLastT = 0; tradeLastP = 0;
@@ -2035,9 +2047,9 @@ function connectWS() {
   ws.onopen = () => { clearTimeout(openT); if (gen === wsGen) { wsOpen = true; wsRetry = 0; if (spot) try { localStorage.setItem('vx.bnws', bnHost); } catch {} $('#liveDot').classList.add('on');
     if (by) { ws.send(JSON.stringify({op: 'subscribe', args: [`kline.${BY_IV[tf]}.${sym}`, `publicTrade.${sym}`]})); clearInterval(wsPing); wsPing = setInterval(() => { try { ws.send(JSON.stringify({op: 'ping'})); } catch {} }, 20000); }
     if (ok) { ws.send(JSON.stringify({op: 'subscribe', args: [{channel: 'candle' + OKX_BAR[tf], instId: dashPair(sym) + (src === 'okxf' ? '-SWAP' : '')}]})); clearInterval(wsPing); wsPing = setInterval(() => { try { ws.send('ping'); } catch {} }, 20000); }
-    if (canAlt) quietT = setTimeout(() => { if (gen === wsGen && !got && ws === sock) try { sock.close(); } catch {} }, 10000); } }; // abrió pero no manda nada: cuenta como fallo
+    if (canAlt) quietT = setTimeout(() => { if (gen === wsGen && !got && ws === sock && Date.now() - wsLast > 8000) try { sock.close(); } catch {} }, 10000); } }; // abrió pero no manda nada (y el precio sí se mueve): cuenta como fallo
   ws.onmessage = e => {
-    if (gen !== wsGen) return; wsLast = Date.now(); if (!got) { got = true; clearTimeout(quietT); wsFails = 0; } if (!CONN.live) setLive(true); // llegó el primer precio real
+    if (gen !== wsGen) return; wsLast = sockAt = Date.now(); if (!got) { got = wsGot = true; clearTimeout(quietT); wsFails = 0; } fed();
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (by) { if (m && typeof m.topic === 'string' && m.topic.startsWith('publicTrade.') && Array.isArray(m.data)) { for (const q of m.data) pushTrade(+q.p, foreign ? 0 : +q.v, +q.T); return; } const d = m && typeof m.topic === 'string' && m.topic.startsWith('kline.') && Array.isArray(m.data) ? m.data[0] : null; if (d) put({t: +d.start, o: +d.open, h: +d.high, l: +d.low, c: +d.close, v: +d.volume}); return; }
     if (ok) { const d = m && m.arg && /^candle/.test(m.arg.channel || '') && Array.isArray(m.data) ? m.data[0] : null; if (d) put({t: +d[0], o: +d[1], h: +d[2], l: +d[3], c: +d[4], v: +d[5]}); return; }
@@ -2052,7 +2064,7 @@ function connectWS() {
     clearTimeout(openT); clearTimeout(quietT); if (!wsOpen && spot && Date.now() - wsStartAt < 4900) bnHost = (bnHost + 1) % BN_WS.length; // ni siquiera abrió: otro servidor
     if (!got) wsFailed(src0, tf); // no llegó ni un precio: tras 2 así, se pasa al respaldo
     wsOpen = false; setLive(false);
-    setTimeout(() => { if (gen === wsGen && !document.hidden) connectWS(); }, ++wsRetry <= 10 ? Math.min(2, wsRetry) * 1000 : 15000); // reintentos rápidos (1 s y luego cada 2 s; tras 10 fallos, cada 15 s): un corte corto se recupera antes de los 8 s del aviso
+    setTimeout(() => { if (gen === wsGen && (!document.hidden || isDesktop())) connectWS(); }, ++wsRetry <= 10 ? Math.min(2, wsRetry) * 1000 : 15000); // reintentos rápidos (1 s y luego cada 2 s; tras 10 fallos, cada 15 s): un corte corto se recupera sin que se note · en PC también con la ventana minimizada
   };
 }
 /* Operaciones en vivo (aggTrade / publicTrade): se juntan y se aplican a la última vela cada ~70 ms; entre medio el precio se desliza
@@ -2111,25 +2123,30 @@ function applyKline(k) {
    no se arma ningún aviso; al volver se reabre el tiempo real AL INSTANTE (en paralelo con las velas) y solo se avisa si de verdad no llega nada. */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(CONN.offT); clearTimeout(CONN.waitT); CONN.offT = 0; if (CONN.st && CONN.st !== 'live') connHide(); return; }
-  CONN.pend = ''; if (CONN.st === 'off') connHide();
-  if (!CONN.live) connArmOff(); // nueva gracia completa desde que vuelves
+  CONN.pend = ''; CONN.since = Date.now(); if (CONN.st === 'off') connHide(); // la espera del aviso empieza al volver
+  if (!CONN.live) connArmOff();
   fetchTicker();
   if (chartOn() && candles.length && !RP.on()) { if (!(wsOpen && Date.now() - wsLast < 5000)) connectWS(); wsReloadAt = Date.now(); loadCandles(true); }
 });
 /* Vigilante del tiempo real: si la conexión se queda «colgada» sin avisar (la compu durmió, cambió la red, el exchange la soltó),
    a los 20 s sin datos se bajan las velas recientes y se reconecta solo. Así el gráfico abierto nunca se queda congelado. */
-function liveKick(why) { if (document.hidden || RP.on() || !candles.length || !chartOn()) return; wsReloadAt = Date.now(); fetchTicker(); loadCandles(true); }
+function liveKick(why) { if ((document.hidden && why !== 'sin datos') || RP.on() || !candles.length || !chartOn()) return; wsReloadAt = Date.now(); fetchTicker(); loadCandles(true); }
+let watchAt = Date.now();
 setInterval(() => {
-  if (document.hidden || RP.on() || !candles.length || !chartOn() || !ws) return; // (las fuentes sin WebSocket ya se consultan solas cada pocos segundos)
-  const now = Date.now(); if (now - wsLast > 12000 && now - wsReloadAt > 12000) liveKick('sin datos');
+  const now = Date.now(), slept = now - watchAt > 30000, hid = document.hidden; watchAt = now; if (slept) { CONN.since = now; return; } // el equipo estuvo dormido
+  if (RP.on() || !candles.length || !chartOn() || (hid && !isDesktop())) return;
+  if (!hid && CONN.live && feedAge() > CONN.max) setLive(false); // de verdad no llega nada por ningún camino
+  if (!ws) return; // (las fuentes sin WebSocket ya se consultan solas cada pocos segundos)
+  const lim = hid ? 60000 : 12000; if (now - wsLast > lim && now - wsReloadAt > lim) { if (wsOpen && !wsGot) wsFailed(dataSrc || 'binance', state.interval); liveKick('sin datos'); }
 }, 3000);
 /* Respaldo: si el tiempo real lleva más de 4 s callado, la última vela se pide directo al exchange cada 2 s mientras se reconecta.
-   La vela se sigue moviendo aunque la conexión en vivo falle. */
+   La vela se sigue moviendo aunque la conexión en vivo falle. Si la consulta trae exactamente lo mismo que ya se ve, el mercado está quieto y la
+   conexión está sana: no se corta (antes se reabría cada 12 s en monedas con pocas operaciones). */
 let restBusy = false;
 setInterval(async () => {
-  if (document.hidden || RP.on() || !candles.length || !chartOn() || !ws || restBusy || Date.now() - wsLast < 4000) return;
+  if (document.hidden || RP.on() || !candles.length || !chartOn() || !ws || restBusy || Date.now() - sockAt < 4000) return;
   const sym = state.symbol, tf = state.interval, gen = wsGen; restBusy = true;
-  try { const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 5000), r = await fetchKlinesAny(sym, tf, ctl.signal, 3); clearTimeout(to); if (gen === wsGen && sym === state.symbol && tf === state.interval && r.cs.length) { const fx = r.src !== (dataSrc || 'binance'); r.cs.forEach(k => applyKline(fx ? keepVol(k) : k)); setLive(true); } } catch {} // de Binance o de cualquier exchange de respaldo: la vela nunca se queda parada // la vela se movió por el respaldo: no se avisa «sin conexión»
+  try { const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 5000), r = await fetchKlinesAny(sym, tf, ctl.signal, 3); clearTimeout(to); if (gen === wsGen && sym === state.symbol && tf === state.interval && r.cs.length) { const fx = r.src !== (dataSrc || 'binance'), L = liveGlide ? liveGlide.k : candles[candles.length - 1], k = r.cs[r.cs.length - 1]; if (wsOpen && !wsAlt && !fx && L && L.t === k.t && L.c === k.c && Math.abs(L.v - k.v) <= k.v * 1e-6) wsLast = sockAt = Date.now(); r.cs.forEach(k => applyKline(fx ? keepVol(k) : k)); fed(); } } catch {} // de Binance o de cualquier exchange de respaldo: la vela nunca se queda parada // la vela se movió por el respaldo: no se avisa «sin conexión»
   restBusy = false;
 }, 2000);
 window.addEventListener('online', () => liveKick('red'));
@@ -3424,7 +3441,7 @@ function renderPop() {
   const old = $('#selPop'), bar = $('#selBar'), keepTop = old && old.dataset.k === selPop ? old.scrollTop : 0, again = !!(old && old.dataset.k === selPop); if (old && !again) uxOut(old); // al cambiar un ajuste, el mismo panel se actualiza en su lugar (VXPatch): no parpadea ni pierde por dónde ibas
   if (!selPop || !bar) { if (again) old.remove(); return; }
   const d = curDraw(); let html = selPop === 'more' && !d ? sbMoreNoSel() : popHtml(selPop, d); if (!html) { selPop = ''; if (again) old.remove(); return; }
-  const pop = again ? old : document.createElement('div'); if (again) { pop.classList.add('vxp-fijo'); VXPatch(pop, html); } else { pop.id = 'selPop'; pop.className = 'pbar-pop'; pop.dataset.k = selPop; pop.innerHTML = html; pop.addEventListener('wheel', e => e.stopPropagation(), {passive: true}); $('#chartArea').appendChild(pop); } if (pop.scrollTop !== keepTop) pop.scrollTop = keepTop; // la rueda del ratón desplaza el panel (no hace zoom al gráfico)
+  const pop = again ? old : document.createElement('div'); if (again) { pop.classList.add('vxp-fijo'); pop.classList.remove('vxm-stagger'); /* si aún estaba entrando, se queda completo: no repite la entrada */ VXPatch(pop, html); } else { pop.id = 'selPop'; pop.className = 'pbar-pop'; pop.dataset.k = selPop; pop.innerHTML = html; pop.addEventListener('wheel', e => e.stopPropagation(), {passive: true}); $('#chartArea').appendChild(pop); } if (pop.scrollTop !== keepTop) pop.scrollTop = keepTop; // la rueda del ratón desplaza el panel (no hace zoom al gráfico)
   const btn = bar.querySelector(`[data-sb="${selPop}"]`); if (btn) btn.classList.add('open');
   const ar = $('#chartArea').getBoundingClientRect(), br = (btn || bar).getBoundingClientRect(), below = br.top - ar.top < ar.height / 2;
   pop.style.left = clamp(br.left - ar.left - 4, 6, Math.max(6, ar.width - pop.offsetWidth - 6)) + 'px';
@@ -3722,16 +3739,16 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointerdown', e => { if (selPop && !e.target.closest('.pbar, .pbar-pop')) closePop(); }, true);
 document.addEventListener('click', e => {
   const t = e.target.closest('#selBar [data-sb], #selPop [data-sb], #selPop [data-pc], #selPop [data-ptc], #selPop [data-pgc], #selPop [data-prc], #selPop [data-ptog], #selPop [data-pw], #selPop [data-pd], #selPop [data-pts], #selPop [data-ptpl], #selPop [data-ptpl-del], #selPop [data-psm]'); if (!t) return;
-  const D = t.dataset, keep = selPop === 'set' || selPop === 'txt' || selPop === 'smart' || selPop === 'chk' || (selPop === 'col' && isPos(curDraw())), done = () => { if (!keep) closePop(); }; // color, grosor, estilo y plantilla se cierran al elegir; Texto y Ajustes siguen abiertos
-  if (D.pc) { sbSetColor(D.pc); done(); return; }
+  const D = t.dataset; // elegir color, grosor o estilo NO cierra el panel (él lo pidió, 29 dic 2026): se cierra al tocar el gráfico o el mismo botón. Prueba: tests/e2e/paleta-abierta.js
+  if (D.pc) { sbSetColor(D.pc); return; }
   if (D.ptc) { patchD({tc: D.ptc}); return; }
   if (D.pgc) { patchD({gc: D.pgc}); return; } if (D.prc) { patchD({rc: D.prc}); return; }
   if (D.ptog) { const d = curDraw(); if (d) patchD({[D.ptog]: !d[D.ptog]}); return; }
-  if (D.pw) { sbSetWidth(+D.pw); done(); return; }
-  if (D.pd !== undefined) { patchD({ds: D.pd || null}); done(); return; }
+  if (D.pw) { sbSetWidth(+D.pw); return; }
+  if (D.pd !== undefined) { patchD({ds: D.pd || null}); return; }
   if (D.pts) { patchD({ts: +D.pts}); return; }
   if (D.psm) { smartToggle(D.psm); return; }
-  if (D.ptpl !== undefined) { sbApplyTpl(+D.ptpl); done(); return; }
+  if (D.ptpl !== undefined) { sbApplyTpl(+D.ptpl); closePop(); return; }
   if (D.ptplDel !== undefined) { state.drawTpl = (state.drawTpl || []).filter((_, i) => i !== +D.ptplDel); save(); renderSelBar(); return; }
   const k = D.sb;
   if (k === 'smapply') { smartApply(); return; }
@@ -6902,7 +6919,7 @@ function renderGenPrefs() {
     + row(ic('#9fb4ff', '<path d="M12 3c.6 4.6 1.4 5.4 6 6-4.6.6-5.4 1.4-6 6-.6-4.6-1.4-5.4-6-6 4.6-.6 5.4-1.4 6-6z"/>'), 'Cursor', `${CURSOR_TXT[cur][0]}${!cursorPicked() && vx === 'espacial' ? ' (el del estilo Espacial)' : ''} · ${CURSOR_TXT[cur][1]}`, '', 'cur-row')
     + `<div class="cur-grid" role="radiogroup" aria-label="Cursor">${CURSOR_MODES.map(k => `<button type="button" class="cur-opt${cur === k ? ' on' : ''}" data-cur-pick="${k}" role="radio" aria-checked="${cur === k}" title="${esc(CURSOR_TXT[k][1])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CURSOR_IC[k]}</svg>${esc(CURSOR_TXT[k][0])}</button>`).join('')}</div>`
     + row(ic('#f6d27a', '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4"/>'), 'Cuenta atrás de la vela', 'Dentro de la etiqueta del precio', sw2('cd', PR.cd !== 'off', 'Cuenta atrás de la vela'))
-    + row(ic('#20bf9f', '<path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a5.5 5.5 0 0 1 8 0"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor"/>'), 'Aviso de conexión', 'Naranja al conectar, verde en vivo, rojo sin conexión', sw2('conn', PR.conn !== 'off', 'Aviso de conexión'))
+    + row(ic('#20bf9f', '<path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a5.5 5.5 0 0 1 8 0"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor"/>'), 'Aviso de conexión', 'Solo al abrir la app o si de verdad dejan de llegar precios', sw2('conn', PR.conn !== 'off', 'Aviso de conexión'))
     + row(ic('#f06b79', '<path d="M4 7h16M4 7v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7M9 11h6"/>'), 'Confirmar antes de borrar', 'Pregunta antes de borrar alertas', sw2('conf', PR.conf !== 'off', 'Confirmar antes de borrar'))
     + ('wakeLock' in navigator ? row(ic('#f5b942', '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2"/>'), 'Pantalla siempre encendida', 'Con el gráfico abierto no se apaga ni se bloquea', sw2('wake', PR.wake === 'on', 'Pantalla siempre encendida')) : '')
     + (desk ? row(ic('#548fff', '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9h17M7 7h.01"/>'), 'Precio en la pestaña', 'El precio en vivo en el título de la ventana', sw2('tabPx', PR.tabPx === 'on', 'Precio en la pestaña')) : '')
@@ -8864,5 +8881,5 @@ setInterval(fetchTicker, 30000);
 setInterval(() => { if (!document.hidden && !PANE) refreshPop(); }, 120000);
 setInterval(() => checkAlertsPoll(), 10000); // sigue revisando con la app minimizada (el navegador lo hace más lento, pero a tiempo)
 setInterval(movePoll, 15000); setTimeout(movePoll, 3000);
-setInterval(() => { if (chartOn() && !wsOpen && candles.length && !document.hidden) loadCandles(true); }, 20000);
+setInterval(() => { if (chartOn() && !wsOpen && candles.length && !document.hidden && feedAge() > CONN.max) loadCandles(true); }, 20000); // solo si de verdad no llega nada: antes recargaba cada 20 s las fuentes sin WebSocket (BingX, bolsa…) y el aviso salía y se quitaba sin parar
 })();

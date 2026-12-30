@@ -56,7 +56,7 @@
   document.addEventListener('click', e => { const b = e.target instanceof Element && e.target.closest('.vxv button'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (target === b && pop) close(); else open(b, true); }, true);
   document.addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && e.target !== target) close(); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop) { e.stopImmediatePropagation(); e.preventDefault(); close(); } }, true);
-  addEventListener('resize', () => close()); document.addEventListener('scroll', e => { if (pop && !pop.contains(e.target)) place(); }, true);
+  addEventListener('resize', () => { if (pop && target && target.isConnected) place(); else close(); }); // en el celular la barra del navegador y «Otro color» cambian el alto: la paleta se acomoda, no se cierra document.addEventListener('scroll', e => { if (pop && !pop.contains(e.target)) place(); }, true);
 
   // «+ Guardar» de la paleta de los dibujos: guarda el color actual y redibuja «Mis colores» ahí mismo
   document.addEventListener('click', e => {
