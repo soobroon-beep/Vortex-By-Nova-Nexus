@@ -32,17 +32,18 @@
   const PV_LS = 'cct_plan_view'; // vista previa TEMPORAL: ver la app como Gratis, Plus o Infinity (solo en este dispositivo)
   let pv = (() => { try { const v = localStorage.getItem(PV_LS) || ''; return ['free', 'plus', 'infinity'].includes(v) ? v : ''; } catch { return ''; } })();
 
+  const eco = () => !!(root.CCTEco && root.CCTEco.on); // Ecos (Plus) sigue en prueba: mientras no exista en la oficial, sus tarjetas tampoco la anuncian ahí
   const TIERS = {
     free: {n: 'Gratis', c: 'free', sub: 'Para todos · con o sin cuenta', ic: '<path d="M12 3.5 14.6 9l6 .7-4.5 4.1 1.2 5.9L12 16.8 6.7 19.7l1.2-5.9L3.4 9.7l6-.7z"/>',
       f: ['Gráfico completo con todas las herramientas de dibujo', 'Hasta 5 indicadores a la vez en el gráfico', 'Indicadores gratuitos y Nova LITE · Smart Money Concepts', 'Pega tus indicadores de Pine Script', 'Repetición del mercado y calculadora de riesgo', 'Gravedad Cero: simulador de trading con precio real y dinero simulado', 'Mi seguimiento, noticias, calendario y panel macro', 'Alertas de precio y de indicador', 'Hasta 3 alertas activas a la vez', 'Un solo gráfico en pantalla', 'Comunidad de Discord Nova Nexus (señales del Screener en #vortex)', 'Con tu cuenta de Google: todo guardado en todos tus dispositivos']},
-    plus: {n: 'Plus', c: 'plus', sub: 'Screener, liquidaciones y más gráficos', ic: '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
-      f: ['Todo lo de Gratis', 'Hasta 10 indicadores a la vez en el gráfico', 'Hasta 10 alertas activas a la vez', 'Screener de señales (1h y 4h)', 'Mapa de calor de liquidaciones', 'VPVR, Figuras dinámicas (triángulos, banderas, cuñas, canales), patrones y Fibonacci automático', 'Varios gráficos a la vez en una pantalla', 'Tus avisos en tu propio canal de Discord']},
+    plus: {n: 'Plus', c: 'plus', get sub() { return eco() ? 'Screener, liquidaciones y Ecos' : 'Screener, liquidaciones y más gráficos'; }, ic: '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
+      get f() { return ['Todo lo de Gratis', 'Hasta 10 indicadores a la vez en el gráfico', 'Hasta 10 alertas activas a la vez', 'Screener de señales (1h y 4h)', 'Mapa de calor de liquidaciones', ...(eco() ? ['Ecos: encuentra en la historia del activo la misma forma del precio y mira qué pasó después'] : []), 'VPVR, Figuras dinámicas (triángulos, banderas, cuñas, canales), patrones y Fibonacci automático', 'Varios gráficos a la vez en una pantalla', 'Tus avisos en tu propio canal de Discord']; }},
     infinity: {n: 'Infinity', c: 'inf', sub: 'Todo VORTEX desbloqueado', ic: '<path d="M6.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 7.5-7 11-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-7.5-7-11-7z"/>',
       f: ['Todo lo de Plus', 'Indicadores y alertas sin límite de plan', 'IA: análisis del gráfico, briefing del día y laboratorio de indicadores (hasta 40 consultas al día)', 'Todos los indicadores Nova Nexus (Señales, Cloud, Screener…)', 'Nexus Pixel, tu asistente dentro del gráfico', 'Nexus Lens: tu cuenta del exchange analizada', 'Nova Bot Lab: crea y prueba tus propios bots', 'Todas las herramientas nuevas']}
   };
   // qué plan necesita cada herramienta
-  const RANK = {free: 0, plus: 1, infinity: 2};
-  const FEATURES = {chart: 'free', drawings: 'free', freeInd: 'free', replay: 'free', risk: 'free', trade: 'free', watch: 'free', news: 'free', alerts: 'free', layouts: 'plus', novaLite: 'free', aiChart: 'infinity', aiBrief: 'infinity', aiLab: 'infinity', screener: 'plus', discord: 'plus', novaNexus: 'infinity', proInd: 'plus', liq: 'plus', pixel: 'infinity', lens: 'infinity', botlab: 'infinity'};
+  const api = {}, RANK = {free: 0, plus: 1, infinity: 2};
+  const FEATURES = {chart: 'free', drawings: 'free', freeInd: 'free', replay: 'free', risk: 'free', trade: 'free', watch: 'free', news: 'free', alerts: 'free', layouts: 'plus', novaLite: 'free', aiChart: 'infinity', aiBrief: 'infinity', aiLab: 'infinity', screener: 'plus', discord: 'plus', novaNexus: 'infinity', proInd: 'plus', liq: 'plus', eco: 'plus', pixel: 'infinity', lens: 'infinity', botlab: 'infinity'};
   const can = f => RANK[current()] >= RANK[FEATURES[f] || 'free'];
   const lastUid = () => { try { return localStorage.getItem('cct_last_uid') || ''; } catch { return ''; } };
   const paidTier = () => (user && pay && pay.uid === user.uid && TIERS[pay.tier] && pay.end > Date.now() - 864e5 ? pay.tier : 'free'); // plan pagado vigente (1 día de gracia por el horario del cobro)
@@ -54,7 +55,7 @@
 
   /* Qué botón necesita qué función: [lo que se bloquea al tocar, función, lo que lleva el fondo de galaxia (si es otro)].
      Bloqueado = fondo de galaxia (clase gx-lock) y al tocarlo se abren los planes. Desbloqueado = se ve normal. */
-  const GATE = [['#liqBtn', 'liq'], ['button[data-side="screenerView"], .bottom-nav [data-view="screenerView"], #tabDock [data-v="screenerView"], #scrOpen', 'screener'], ['#alDiscord', 'discord'],
+  const GATE = [['#liqBtn', 'liq'], ['#ecoBtn', 'eco'], ['button[data-side="screenerView"], .bottom-nav [data-view="screenerView"], #tabDock [data-v="screenerView"], #scrOpen', 'screener'], ['#alDiscord', 'discord'],
     ['button[data-side="lensView"], .bottom-nav [data-view="lensView"], #tabDock [data-v="lensView"]', 'lens'], ['#rrBotLab, button[data-side="botLabView"], .bottom-nav [data-view="botLabView"], #tabDock [data-v="botLabView"]', 'botlab'], ['button[data-side="aiView"], .bottom-nav [data-view="aiView"], #tabDock [data-v="aiView"]', 'aiChart'], ['#layoutBtn', 'layouts'], ['[data-scr-ai]', 'aiLab'],
     ['.ib-card[data-pl="plus"] .ib-act', 'proInd', '.ib-card[data-pl="plus"]'],
     ['#railFly [data-rtool="rangevp"], .sheet-item[data-tool="rangevp"]', 'proInd'], // perfil de rango fijo: mismo plan que el VPVR
@@ -83,11 +84,15 @@
         let hit = null; try { hit = e.target.closest(sel); } catch {}
         if (!hit || can(f)) continue;
         e.preventDefault(); e.stopImmediatePropagation();
-        const need = TIERS[FEATURES[f]];
-        if (!user) { toast(`Inicia sesión con Google · se desbloquea con el plan ${need.n}`); if (root.CCT_showWelcome) root.CCT_showWelcome(true); return; } // sin sesión: primero tu cuenta (la ventana de iniciar sesión) (nada premium se abre sin sesión)
-        toast(`Se desbloquea con el plan ${need.n}`); open(FEATURES[f]); return;
+        ask(f); return;
       }
     }, true);
+    function ask(f) { // pide lo que falta para usar una función: tu cuenta o su plan
+        const need = TIERS[FEATURES[f]];
+        if (!user) { toast(`Inicia sesión con Google · se desbloquea con el plan ${need.n}`); if (root.CCT_showWelcome) root.CCT_showWelcome(true); return; } // sin sesión: primero tu cuenta (la ventana de iniciar sesión) (nada premium se abre sin sesión)
+        toast(`Se desbloquea con el plan ${need.n}`); open(FEATURES[f]);
+    }
+    api.ask = ask;
     const watch = () => { try { new MutationObserver(queueLocks).observe(document.body, {childList: true, subtree: true}); } catch {} queueLocks(); };
     if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
   }
@@ -194,7 +199,7 @@
   }
   function showGift(kind) {
     if (gift) return; const K = {
-      offer: {h: '7 días de Infinity gratis', p: {suerte: 'Tu cuenta salió en la sorpresa de bienvenida.', uso: 'Por usar VORTEX estos días.', inicio: 'Por estar en VORTEX desde el principio.'}[st.offer] || 'Por usar VORTEX estos días.', l: ['Todos los indicadores Nova Nexus', 'IA en tu gráfico y Nexus Pixel', 'Screener, liquidaciones y tus propios bots'], a: 'Activar mis 7 días', b: 'Ahora no', n: 'Sin tarjeta y sin cobros. Al terminar vuelves a Gratis y conservas lo tuyo.'},
+      offer: {h: '7 días de Infinity gratis', p: {suerte: 'Tu cuenta salió en la sorpresa de bienvenida.', uso: 'Por usar VORTEX estos días.', inicio: 'Por estar en VORTEX desde el principio.'}[st.offer] || 'Por usar VORTEX estos días.', l: ['Todos los indicadores Nova Nexus', 'IA en tu gráfico y Nexus Pixel', eco() ? 'Screener, liquidaciones, Ecos y tus propios bots' : 'Screener, liquidaciones y tus propios bots'], a: 'Activar mis 7 días', b: 'Ahora no', n: 'Sin tarjeta y sin cobros. Al terminar vuelves a Gratis y conservas lo tuyo.'},
       last: {h: (new Date(st.trialEnd).toDateString() === new Date().toDateString() ? 'Hoy' : 'Mañana') + ' terminan tus 7 días', p: `Tu Infinity de prueba llega hasta el ${fdate(st.trialEnd)}.`, l: ['Puedes seguir con Plus o Infinity', 'Infinity también es gratis con mi código de BingX', 'Si no haces nada, vuelves a Gratis y no se te cobra'], a: 'Ver planes', b: 'Cerrar', n: ''},
       end: {h: 'Terminaron tus 7 días', p: 'Ya estás de vuelta en el plan Gratis. No se te cobró nada.', l: ['Se apagó lo de Plus e Infinity; se queda todo lo gratis', 'Tus dibujos, indicadores y bots siguen guardados', 'Infinity también es gratis con mi código de BingX'], a: 'Ver planes', b: 'Seguir en Gratis', n: ''}}[kind];
     const own = kind === 'offer' && !trialDemo(); if (own) st.offerSeen = user.uid; if (kind !== 'offer') st['gift_' + kind] = st.trialEnd; save(st);
@@ -452,5 +457,5 @@
   payReturn();
   document.addEventListener('click', e => { if (e.target.closest('[data-plans-open]')) open(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', badge); else badge();
-  root.CCTPlans = {badge, open, close, current, real, paid: () => paidTier(), can, setPreview, importSaved, refreshPay, refreshServer, fitSoon, get user() { return user; }, get owner() { return isOwn(); }, /* ya se comprobó si esta cuenta es o no la del creador */ get ownerKnown() { return !!user && ownerUid === user.uid; }, get dev() { return isOwn() && !pv; }, get previewOn() { return pvOn(); }, /* dev: herramientas de desarrollador (no en la vista previa de Gratis/Plus/Infinity) */ get preview() { return pvOn(); }, FEATURES, setUser, TIERS, showGift: k => { if (isOwn()) showGift(k || 'offer'); }, get prices() { return Object.assign({}, PRICE); }, links: {bingx: BX, code: BX_CODE}};
+  root.CCTPlans = {ask: f => api.ask && api.ask(f), badge, open, close, current, real, paid: () => paidTier(), can, setPreview, importSaved, refreshPay, refreshServer, fitSoon, get user() { return user; }, get owner() { return isOwn(); }, /* ya se comprobó si esta cuenta es o no la del creador */ get ownerKnown() { return !!user && ownerUid === user.uid; }, get dev() { return isOwn() && !pv; }, get previewOn() { return pvOn(); }, /* dev: herramientas de desarrollador (no en la vista previa de Gratis/Plus/Infinity) */ get preview() { return pvOn(); }, FEATURES, setUser, TIERS, showGift: k => { if (isOwn()) showGift(k || 'offer'); }, get prices() { return Object.assign({}, PRICE); }, links: {bingx: BX, code: BX_CODE}};
 })(typeof self !== 'undefined' ? self : this);

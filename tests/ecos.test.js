@@ -33,3 +33,10 @@ test('en prueba: solo existe en dev y en local, nunca en la página oficial', ()
   for (const h of ['dev.vortex-nexus.pages.dev', 'localhost', '127.0.0.1']) assert.ok(re.test(h), h); for (const h of ['vortex-nexus.pages.dev', 'soobroon-beep.github.io', 'x.localhost.com']) assert.ok(!re.test(h), h);
   const a = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8'); assert.match(a, /if \(!\(window\.CCTEco && CCTEco\.on\) && \$\('#ecoBtn'\)\) \$\('#ecoBtn'\)\.remove\(\)/);
 });
+test('plan: Ecos es de Plus en adelante y solo se anuncia donde existe', () => {
+  const load = on => { const w = {}; w.window = w; if (on) w.CCTEco = {on: true}; const any = new Proxy(function () {}, {get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'forEach' ? () => {} : any), apply: () => any, construct: () => any, set: () => true}); new Function('self', 'window', 'localStorage', 'document', 'addEventListener', 'MutationObserver', 'setTimeout', 'setInterval', 'fetch', fs.readFileSync(path.join(__dirname, '../plans.js'), 'utf8'))(w, w, {getItem: () => null, setItem() {}, removeItem() {}}, any, () => {}, any, () => 0, () => 0, () => new Promise(() => {})); return w.CCTPlans; };
+  const D = load(true), O = load(false); assert.equal(D.FEATURES.eco, 'plus'); assert.ok(!D.can('eco'), 'Gratis no la tiene'); const n = P => ['free', 'plus', 'infinity'].map(k => P.TIERS[k].f.filter(x => /Ecos/.test(x)).length);
+  assert.deepEqual(n(D), [0, 1, 0]); assert.deepEqual(n(O), [0, 0, 0], 'la oficial no la anuncia'); assert.ok(!/Ecos/.test(O.TIERS.plus.sub));
+  const log = host => { const w = {}; new Function('window', 'location', fs.readFileSync(path.join(__dirname, '../changelog.js'), 'utf8'))(w, {hostname: host}); return w.CCT_CHANGELOG; };
+  assert.equal(log('dev.vortex-nexus.pages.dev')[0].demo, 'eco'); assert.ok(!log('vortex-nexus.pages.dev').some(r => /Ecos/.test(JSON.stringify(r)))); assert.ok(log('vortex-nexus.pages.dev')[0].v === '1.0.0');
+});

@@ -9,6 +9,8 @@ Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora vis
 - **Ir a esa fecha**: el gráfico viaja a ese momento, con la forma de hoy dibujada encima, y se pasa de un eco a otro.
 - **Tu propio tramo**: se arrastran los bordes, o se busca desde cualquier zona del pasado. Filtros: misma tendencia (nube de 100) y misma zona de precio.
 - También en el **clic derecho** sobre el gráfico.
+- **Plan Plus en adelante**: en Gratis sale bloqueado y abre los planes; sin sesión no sale; si el plan termina, se cierra. Está en la tarjeta de Plus, en el recorrido, en Novedades y en lo que sabe Nexus Pixel.
+- **Novedad con demostración**: una ventana que se puede tocar, una vez por cuenta y con velas de ejemplo.
 - Es historia, no una señal: compara siempre contra lo normal de la moneda y dice cuando no hay ventaja o hay pocos casos. No existe en la página oficial.
 
 ## 1.0.0 · 29 dic 2026 · primera versión oficial

@@ -1,6 +1,6 @@
 /* VORTEX · Ecos: busca en la historia del activo los momentos con la misma forma que el tramo elegido, los pone encima del gráfico y te lleva a cada uno.
    El cálculo vive en eco-core.js (proceso aparte); aquí están la capa del gráfico (#ecoLayer), la barra de abajo y el viaje a cada fecha. app.js solo lo conecta.
-   EN PRUEBA: solo existe en dev y en local (CCTEco.on); en la página oficial no hay botón ni descarga nada.
+   Plan Plus en adelante (FEATURES.eco en plans.js). EN PRUEBA: solo existe en dev y en local (CCTEco.on); en la página oficial no hay botón ni descarga nada.
    No es una señal: medido con velas reales, la mayoría de los ecos acierta la dirección 51–54 % de las veces. Lo que sí describe bien es cuánto se movió (la franja).
    Ningún texto debe prometer lo contrario (tests/reales/ecos-historia.js). */
 (function (root) {
@@ -48,7 +48,7 @@
   function home() { U.trip = false; U.at = now(); paint(); camera(); redraw(); }
   const pick = i => { U.sel = i; if (U.trip) { if (i < 0) return home(); return trip(i); } U.at = now(); cards(); redraw(); camera(); };
 
-  function open() { if (!on || !H) return; if (U.open) return close(); if (H.replay()) return H.toast('Sal de la repetición para buscar ecos'); if (!NC().length) return; U.open = true; U.view = H.save(); U.mine = false; U.end = 0; H.button(true); build(); search(); }
+  function open() { if (!on || !H) return; if (U.open) return close(); if (!H.allowed()) return H.ask(); if (H.replay()) return H.toast('Sal de la repetición para buscar ecos'); if (!NC().length) return; U.open = true; U.view = H.save(); U.mine = false; U.end = 0; H.button(true); build(); search(); }
   function close() { if (!U.open) return; U.open = false; job++; stop(); D = null; R = null; U.busy = false; U.prog = null; U.trip = false; H.button(false); const b = bar; bar = null; lift(); if (b) { b.classList.add('out'); b.inert = true; setTimeout(() => b.remove(), RED ? 0 : 230); } layer(null); hands(null); H.restore(U.view); }
   function changed(done) { if (!U.open) return; job++; R = null; U.trip = false; U.mine = false; U.end = 0; layer(null); hands(null); if (done) search(); else { D = null; U.busy = true; paint(); } }
 
@@ -153,5 +153,5 @@
     if (bar && plotH > 80) { const ar = H.area().getBoundingClientRect(), br = bar.getBoundingClientRect(), over = clamp(bottom - (br.top - ar.top) + 8, 0, plotH * .5), q = over / plotH; if (q > 0) min -= (max - min) * q / (1 - q); max += (max - min) * .06; }
     return [min, max];
   }
-  root.CCTEco = {on, bind(h) { H = h; }, open, close, changed, draw, fit, isOpen: () => U.open, trip, pick, state: () => ({open: U.open, busy: U.busy, err: U.err, sel: U.sel, trip: U.trip, n: R ? R.list.length : -1, title: R && R.title, len: R && R.len, tA: U.tA, tB: U.tB, bars: D ? D.C.length : 0, list: R ? R.list.map(m => ({t: D.C[m.b].t, a: D.C[m.a].t, real: m.real, sim: m.sim})) : []})};
+  root.CCTEco = {on, allowed: () => !!H && H.allowed(), plan() { if (U.open && !H.allowed()) close(); }, bind(h) { H = h; }, open, close, changed, draw, fit, isOpen: () => U.open, trip, pick, state: () => ({open: U.open, busy: U.busy, err: U.err, sel: U.sel, trip: U.trip, n: R ? R.list.length : -1, title: R && R.title, len: R && R.len, tA: U.tA, tB: U.tB, bars: D ? D.C.length : 0, list: R ? R.list.map(m => ({t: D.C[m.b].t, a: D.C[m.a].t, real: m.real, sim: m.sim})) : []})};
 })(window);

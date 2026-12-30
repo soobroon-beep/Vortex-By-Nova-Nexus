@@ -88,3 +88,10 @@ html.vx-lite .vxe-bar{-webkit-backdrop-filter:none;backdrop-filter:none;backgrou
 @media(prefers-reduced-motion:reduce){.vxe-bar,.vxe-bar.out,.vxe-bar.sw>*,.vxe-bar .vxe-go,.vxe-bar .vxe-here,.vxe-load.ind i{animation:none!important}.vxe-bar *{transition:none!important}}
 .light .chart-toolbar #ecoBtn.on{color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 14%,transparent)!important}
 :root.vx-min :is(.vxe-bar .vxe-go,.vxe-bar .vxe-back),:root.vx-min .vxe-bar :is(.vxe-go,.vxe-back){color:var(--m-on-acc)}
+/* novedad con demostración (eco-intro.js) */
+.vxe-chips{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:15px;background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid var(--gl)}
+.vxe-chips button{min-width:62px;height:32px;padding:0 12px;border:0;border-radius:11px;background:none;font-size:12.5px;font-weight:650;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.vxe-chips [aria-pressed=true]{color:var(--text);background:color-mix(in srgb,var(--accent) 34%,transparent)}
+.vxe-chips button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(hover:hover){.vxe-chips button:not([aria-pressed=true]):hover{background:var(--gf)}}
+@media(max-width:620px){.vxe-chips button{min-width:54px;padding:0 9px}.eco-nov .gz-nex{left:auto;right:12px;bottom:auto;top:36px}}
