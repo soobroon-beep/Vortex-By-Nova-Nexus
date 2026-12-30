@@ -121,7 +121,7 @@
         if (m) { // las velas de aquella vez, llevadas al tamaño y al precio de hoy
           const pe = Math.log(D.C[m.b].c), st = C.step / m.s, bw = Math.max(1, st * .62), last = m.b + m.Hs, cut = m.a + (last - m.a) * k, V = v => C.Y(Math.exp(p0 + (Math.log(v) - pe) * m.f));
           for (let j = m.a; j <= last && j <= cut; j++) { const c = D.C[j], x = xe + (j - m.b) * st; if (x < C.left - st || x > C.right + st) continue; const fut = j > m.b, up = c.c >= c.o, y1 = V(c.o), y2 = V(c.c), col = fut ? (up ? C.up : C.down) : C.light ? '#5b6fd6' : '#a9b8ff'; g.globalAlpha = fut ? .82 : .42; g.fillStyle = col; g.fillRect(x - .5, V(c.h), 1, Math.max(1, V(c.l) - V(c.h))); if (up || fut) g.fillRect(x - bw / 2, Math.min(y1, y2), bw, Math.max(1, Math.abs(y2 - y1))); else { g.fillRect(x - bw / 2, Math.min(y1, y2), bw, Math.max(1, Math.abs(y2 - y1))); } }
-          g.globalAlpha = ease((k - .7) / .3); const col = m.up ? C.up : C.down; tag(g, C, xx(Hh) + 4, yy(m.end) - 10, pct(Math.exp(m.end) - 1), col, H.ink(col), 'r'); g.globalAlpha = 1;
+          g.globalAlpha = ease((k - .7) / .3); const col = m.up ? C.up : C.down; tag(g, C, xx(Hh) + 4, yy(m.end) - 10, pct(m.real), col, H.ink(col), 'r'); g.globalAlpha = 1;
         } else {
           const s = R.sum, q = Hh * k, lim = Math.floor(q), pathOf = (P, move) => { for (let i = 0; i <= lim; i++) { const x = xx(i), y = yy(P[i]); i || !move ? g.lineTo(x, y) : g.moveTo(x, y); } };
           g.lineWidth = 1; g.strokeStyle = `rgba(${ink},${C.light ? .16 : .13})`; for (const z of R.list) { g.beginPath(); pathOf(z.path, true); g.stroke(); }
