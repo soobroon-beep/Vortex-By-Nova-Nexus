@@ -5,6 +5,7 @@ Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora vis
 ## 1.1.0-dev.4 · en dev
 
 - **Barra de arriba del gráfico en Safari (PC)**: al cambiar el ancho de la ventana, los botones se acomodan siempre; a veces se quedaban con los nombres completos y no cabían.
+- **Gravedad Cero (PC)**: el aviso de un objetivo fuera de la vista («↑ TP») ya no queda encima de la columna de precios, donde la mitad no respondía al clic.
 
 ## 1.1.0-dev.3 · en dev
 
