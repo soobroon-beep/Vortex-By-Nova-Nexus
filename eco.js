@@ -33,7 +33,7 @@
   async function search() {
     if (!U.open) return; const id = ++job, c = H.ctx(), key = [c.key, c.tf, c.src, P.days].join('|'), dead = () => id !== job || !U.open; U.err = ''; U.busy = true; R = null; U.sel = -1; U.trip = false; paint();
     try {
-      if (!D || D.key !== key) { U.prog = 0; paint(); const q = await candles(f => { if (dead()) return false; if (f != null && f - (U.prog || 0) > .02) { U.prog = f; const el = bar && bar.querySelector('.vxe-load i'); if (el) el.style.transform = `scaleX(${f})`; } }); if (dead()) return; D = {key, C: q.C, days: q.days, iv: c.iv}; U.prog = null; }
+      if (!D || D.key !== key) { U.prog = 0; paint(); const q = await candles(f => { if (dead()) return false; if (f != null && f - (U.prog || 0) > .02) { U.prog = f; const el = bar && bar.querySelector('.vxe-load i'); if (el) el.style.transform = `scaleX(${f})`; } }); if (dead()) return; D = {key, C: q.C, days: q.days, iv: c.iv}; U.prog = null; paint(); }
       if (D.C.length < 220) throw new Error('Esta moneda tiene muy poca historia en esta temporalidad. Prueba con una menor.');
       await send(); if (dead()) return; let a, b; if (!U.mine) { const A = await call({op: 'auto', key, end: U.end ? idx(U.end) : D.C.length - 1}); if (dead()) return; if (!A) throw new Error('No hay velas suficientes en esta zona.'); a = A.a; b = A.b; U.tA = D.C[a].t; U.tB = D.C[b].t; } else { a = idx(U.tA); b = idx(U.tB); }
       const r = await call({op: 'run', key, a, b, o: {same: P.same, zone: P.zone}}); if (dead()) return; if (!r) throw new Error('Este tramo no se puede comparar. Mueve sus bordes.');
