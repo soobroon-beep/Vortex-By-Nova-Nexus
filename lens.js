@@ -565,7 +565,7 @@ Reglas:
   function visible() { return !!(host && host.offsetParent !== null); }
   function paint() {
     if (!host) return; const sc = host.closest('.view') || host, top = sc.scrollTop;
-    charts = []; host.innerHTML = shell(); mountCharts(); sc.scrollTop = top; lastW = host.clientWidth;
+    charts = []; { const h = shell(), k = P.tab + '|' + demo; if (host._k === k && host.firstChild && root.VXPatch) root.VXPatch(host, h); else host.innerHTML = h; host._k = k; } mountCharts(); // en la misma pestaña solo cambia lo que cambió (sin parpadeo) sc.scrollTop = top; lastW = host.clientWidth;
     const tb = host.querySelector('.ln-tabs'), on = tb && tb.querySelector('[aria-selected=true]'); if (tb && on && tb.scrollWidth > tb.clientWidth) tb.scrollLeft = Math.max(0, on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2);
     const inp = host.querySelector('[data-ln-form] input'); if (inp && pendingInput) { inp.value = pendingInput; pendingInput = ''; }
   }

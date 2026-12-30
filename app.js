@@ -1553,7 +1553,7 @@ function openIndAlertDialog() {
 function setFeedback(t) { $('#chartFeedback').textContent = t; }
 function defaultVisible() { const w = $('#chartArea').clientWidth || 360; return clamp(Math.round((w - 70) / (isDesktop() ? 7 : 5.5)), 40, 260); }
 function renderFrames() {
-  $('#timeframes').innerHTML = INTERVALS.map(t => `<button class="${t === state.interval ? 'active' : ''}" data-tf="${t}">${t}</button>`).join('');
+  VXPatch($('#timeframes'), INTERVALS.map(t => `<button class="${t === state.interval ? 'active' : ''}" data-tf="${t}">${t}</button>`).join(''));
   const tfb = $('#tfBtn'); if (tfb) tfb.textContent = state.interval + ' ▾';
 }
 /* Móvil/tablet: la temporalidad y las opciones secundarias van en menús desplegables para dejar más sitio al gráfico (en escritorio siguen en la barra) */
@@ -7313,15 +7313,17 @@ function pineTo(r, p) { // paleta con los colores de ahora
 }
 function pineGlide(r, p) { // lo que toca pintar en este cuadro
   if (!r || !r.palette) return r; const q = VXLive.on() ? VXLive.get('p:' + p.sid) : null, to = pineTo(r, p); if (!q && to === r.palette) return r;
-  const c = r._lv || (r._lv = Object.assign({}, r)); c.palette = q ? to.map((x, i) => i in q ? q[i] : x) : to; return c;
+  const c = r._lv || (r._lv = Object.assign({}, r)); if (!q) { c.palette = to; return c; }
+  const P = c.palette = to.slice(), E = pineEls(r); for (const k in q) { const i = k[0] === '#' ? +k.slice(1) : E[k]; if (i >= 0 && i < P.length) P[i] = q[k]; } return c;
 }
 /* Lugar en la paleta del color de cada elemento: al cambiar el estilo, el lugar es otro */
 const pineEls = r => { const o = {}, f = v => Array.isArray(v) ? v.find(x => x !== null && x !== undefined) : v; r.plots.forEach((x, i) => { o['p' + i] = x.cc !== undefined ? x.cc : f(x.ci); }); r.hlines.forEach((x, i) => { o['h' + i] = x.ci; }); r.fills.forEach((x, i) => { o['f' + i] = x.cc !== undefined ? x.cc : f(x.ci); }); (r.shapes || []).forEach((x, i) => { const a = x && x.pts && x.pts[0]; if (a) { o['s' + i] = a[2]; o['t' + i] = a[3]; } }); return o; };
 function pineSlide(p, f) { // f cambia los ajustes; el gráfico se desliza de lo que se veía a lo nuevo
   const at = pineRes[p.sid], r0 = at && at.ok ? pineStyled(at, p) : null, v0 = r0 && pineGlide(r0, p), pal0 = v0 && v0.palette.slice(), e0 = v0 && pineEls(v0); f(); if (!v0) return;
-  const r1 = pineStyled(at, p), e1 = pineEls(r1), n0 = at.palette.length, to = pineTo(r1, p), was = {}; for (let i = 0; i < n0; i++) if (pal0[i] !== to[i]) was[i] = pal0[i];
-  for (const k in e1) { const a = e0[k], b = e1[k]; if (b >= n0 && a >= 0 && pal0[a] && pal0[a] !== to[b]) was[b] = pal0[a]; }
-  const id = 'p:' + p.sid, ks = Object.keys(was); VXLive.stop(id); if (ks.length) VXLive.run(id, was, () => { if (pineRes[p.sid] !== at) return null; const t = pineTo(pineStyled(at, p), p); return Object.fromEntries(ks.map(k => [k, t[k]])); });
+  /* pistas: «#3» = lugar 3 de la paleta (solo mientras siga el mismo resultado) · «p0», «h1»… = un elemento, que sigue siendo el mismo aunque el precio en vivo traiga un resultado nuevo */
+  const r1 = pineStyled(at, p), e1 = pineEls(r1), n0 = at.palette.length, to = pineTo(r1, p), was = {}; for (let i = 0; i < n0; i++) if (pal0[i] !== to[i]) was['#' + i] = pal0[i];
+  for (const k in e1) { const a = e0[k], b = e1[k]; if (a >= 0 && b >= 0 && pal0[a] && pal0[a] !== to[b]) was[k] = pal0[a]; }
+  const id = 'p:' + p.sid, ks = Object.keys(was); VXLive.stop(id); if (ks.length) VXLive.run(id, was, () => { const r = pineRes[p.sid]; if (!r || !r.ok) return null; const x = pineStyled(r, p), t = pineTo(x, p), E = pineEls(x), o = {}; for (const k of ks) { const i = k[0] !== '#' ? E[k] : r === at ? +k.slice(1) : -1; if (i >= 0 && t[i]) o[k] = t[i]; } return o; });
 }
 const pcolT = new Map(); // recálculo en espera mientras se arrastra un color
 function pineDialogData(p, r) {
