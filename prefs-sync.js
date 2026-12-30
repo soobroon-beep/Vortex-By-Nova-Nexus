@@ -9,7 +9,6 @@
   if (typeof window === 'undefined' || !window.localStorage || /[?&]pane=/.test(location.search)) return;
   const KEYS = ['cct_pixel_v1', 'cct_trade_v1', 'cct_trade_ui_v1', 'cct_tw_v1', 'cct_book_ui_v1', 'cct_news_filter', 'cct_news_tab', 'cct_railLast_v1', 'cct_legOpen_v1', 'cct_pill_pos_v1', 'cct_claudio_local_v1', 'cct_llm_v1', 'vx-style', 'vx-perf', 'cct_app_icon_v1', 'cct_bot_up_seen_v1', 'cct_sim_v1', 'cct_nov_gz', 'cct_nov_eco', 'vx_eco', 'cct_ai_pick']; // el ícono de la app también es de tu cuenta (antes era del dispositivo y otra cuenta en el mismo navegador veía el tuyo)
   const SEAL = ['cct_llm_v1'], remBox = {}; // llevan claves de IA: viajan cifrados con la llave de tu cuenta (vault.js)
-  const RELOAD = ['cct_pixel_v1', 'cct_trade_v1', 'cct_tw_v1', 'cct_claudio_local_v1', 'cct_llm_v1']; // los únicos que necesitan recargar para aplicarse
   const MERGE = {cct_sim_v1: (l, r) => (window.CCTSimEngine ? CCTSimEngine.mergeStr(l, r) : r)}; // Gravedad Cero: dos aparatos pueden operar a la vez; se mezclan, ninguno pisa al otro
   const META = 'cct_prefs_at', MAX_VAL = 250000, LS = window.localStorage, t0 = Date.now();
   const C = () => window.CCTCloudPriv;
@@ -18,7 +17,7 @@
   let applying = false, busy = false, pulled = false, timer = 0, uidSeen = '';
   const set0 = Storage.prototype.setItem, rem0 = Storage.prototype.removeItem;
   const mark = k => { at[k] = Date.now(); try { set0.call(LS, META, JSON.stringify(at)); } catch {} clearTimeout(timer); timer = setTimeout(push, MERGE[k] ? 400 : 2000); };
-  Storage.prototype.setItem = function (k, v) { set0.call(this, k, v); if (this === LS && !applying && KEYS.includes(k)) mark(k); };
+  Storage.prototype.setItem = function (k, v) { const mine = this === LS && !applying && KEYS.includes(k), same = mine && at[k] && LS.getItem(k) === String(v); set0.call(this, k, v); if (mine && !same) mark(k); }; // volver a guardar lo mismo no es un cambio (los avisos de trades lo hacen a cada rato)
   Storage.prototype.removeItem = function (k) { rem0.call(this, k); if (this === LS && !applying && KEYS.includes(k)) mark(k); };
 
   /* En vivo: lo que haces en Gravedad Cero en un aparato llega a los demás sin recargar. Solo las claves de MERGE; el resto se aplica al abrir. */
@@ -56,7 +55,7 @@
     for (const k of SEAL) if (window.CCTVault && CCTVault.isBox(rv[k])) { remBox[k] = {box: rv[k], at: +ra[k] || 0}; const pt = await CCTVault.open(rv[k]); if (pt == null) skip.add(k); else rv[k] = pt; } // no se pudo abrir: ese ajuste se deja como está aquí
     applying = true;
     try { if (other) for (const k of KEYS) if (!(+ra[k] > 0) && LS.getItem(k) != null) { LS.removeItem(k); changed.push(k); } } catch {} // la personalización es POR CUENTA: lo que dejó la otra cuenta en este navegador no se hereda
-    try { for (const k of KEYS) { if (skip.has(k)) continue; const t = +ra[k] || 0; if (MERGE[k] && !other && rv[k] && LS.getItem(k) && LS.getItem(k) !== rv[k]) { const m = MERGE[k](LS.getItem(k), rv[k]); if (m !== LS.getItem(k)) { LS.setItem(k, m); changed.push(k); } at[k] = m === rv[k] ? t : Math.max(t, at[k] || 0) + 1; continue; } if (t > (at[k] || 0)) { if (rv[k] == null) LS.removeItem(k); else LS.setItem(k, rv[k]); at[k] = t; changed.push(k); } } }
+    try { for (const k of KEYS) { if (skip.has(k)) continue; const t = +ra[k] || 0; if (MERGE[k] && !other && rv[k] && LS.getItem(k) && LS.getItem(k) !== rv[k]) { const m = MERGE[k](LS.getItem(k), rv[k]); if (m !== LS.getItem(k)) { LS.setItem(k, m); changed.push(k); } at[k] = m === rv[k] ? t : Math.max(t, at[k] || 0) + 1; continue; } if (t > (at[k] || 0)) { if ((rv[k] == null ? null : String(rv[k])) === LS.getItem(k)) { at[k] = t; continue; } if (rv[k] == null) LS.removeItem(k); else LS.setItem(k, rv[k]); at[k] = t; changed.push(k); } } }
     finally { applying = false; }
     try { set0.call(LS, META, JSON.stringify(at)); } catch {}
     listen();
@@ -65,18 +64,10 @@
     if (changed.includes('vx-style') && window.VXTheme && window.VXTheme.refresh) window.VXTheme.refresh(); // el estilo se aplica al momento
     if (changed.includes('cct_app_icon_v1') && window.CCTAppIcons && CCTAppIcons.adopt) { applying = true; try { CCTAppIcons.adopt(LS.getItem('cct_app_icon_v1') || 'i01'); } finally { applying = false; } } // ícono de tu cuenta, sin pedirte «preparar instalación»
     if (changed.includes('vx-perf') && window.VXTheme && window.VXTheme.refreshPerf) window.VXTheme.refreshPerf(); // modo ligero/completo: al momento
-    // Solo los ajustes que un módulo guarda en memoria al abrir (y podría volver a escribir con su copia vieja) piden recargar.
-    // Lo visual (leyenda abierta, posición de la cápsula, filtros de noticias, última herramienta…) se aplica la próxima vez que abras, sin recargar:
-    // antes cualquier cambio en otro dispositivo hacía que la app cargara dos veces (y la animación de apertura saliera dos veces).
-    if (changed.some(k => RELOAD.includes(k))) {
-      let once = false; try { once = sessionStorage.getItem('cct_prefs_rl') === '1'; } catch {}
-      if (Date.now() - t0 < 25000 && !once) {
-        try { sessionStorage.setItem('cct_prefs_rl', '1'); if (document.getElementById('vxSplash')) sessionStorage.setItem('vx_splash_resume', String(Date.now())); } catch {} // la animación de apertura sigue donde iba, sin empezar de nuevo
-        location.reload();
-      }
-    }
+    /* Nunca se recarga la app por un ajuste que llegó de otro aparato: se reiniciaba sola a medio abrir (en el celular, casi siempre después de usar la PC).
+       Los módulos que guardan copia en memoria (Nexus Pixel y los avisos de tus trades) la vuelven a leer con el aviso «cct-prefs»; los demás leen lo guardado al momento. */
   }
-  // Al abrir se revisa seguido (en cuanto la sesión esté lista) para que, si hay que recargar, sea durante la animación de apertura y no después.
+  // Al abrir se revisa seguido, para aplicar lo de tu cuenta en cuanto la sesión esté lista.
   const early = setInterval(() => { if (pulled || Date.now() - t0 > 15000) { clearInterval(early); return; } pull(); }, 250);
   setInterval(() => { pull(); if (pulled) listen(); }, 3000); window.addEventListener('online', () => push());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') push(); else if (pulled) { pulled = false; uidSeen = ''; pull(); } });

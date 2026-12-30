@@ -50,3 +50,13 @@ test('con una red que no contesta se abre lo guardado, completo y de la misma ve
  w.setHang(false);assert.equal(await (await w.request(base+'app.js')).text(),'fresh','los archivos salen de la misma versión que la página');
  w.setHang(true);w.timers.length=0;const other=w.request(base+'glass.css');await new Promise(r=>setImmediate(r));w.timers.forEach(x=>x[1]());let done=false;other.then(()=>{done=true;});await new Promise(r=>setImmediate(r));assert.equal(done,false,'sin copia guardada sigue esperando a la red');
 });
+test('la portada guardada con redirección (Cloudflare: /index.html → /) se entrega limpia: si no, el navegador no abre la app',async()=>{
+ const w=worker(),r=new Response('portada',{headers:{'content-security-policy':"script-src 'self'"}});Object.defineProperty(r,'redirected',{value:true});r.clone=()=>r;w.records.set(base+'index.html',r);w.setHang(true);w.timers.length=0;
+ const nav=w.request(base,'navigate');await new Promise(r=>setImmediate(r));w.timers.forEach(x=>x[1]());const out=await nav;
+ assert.equal(out.redirected,false);assert.equal(out.headers.get('content-security-policy'),"script-src 'self'");assert.equal(await out.text(),'portada');
+});
+test('un archivo que no llega no hace esperar a los demás, y lo que llega tarde no se guarda suelto',async()=>{
+ const w=worker();await w.request(base+'index.html','navigate');await w.request(base+'app.js');await w.request(base+'glass.css');w.setHang(true);w.timers.length=0;
+ const a=w.request(base+'app.js');await new Promise(r=>setImmediate(r));w.timers.forEach(x=>x[1]());assert.equal(await (await a).text(),'fresh');
+ w.setHang(false);w.setBody('otra version');assert.equal(await (await w.request(base+'glass.css')).text(),'fresh');
+});

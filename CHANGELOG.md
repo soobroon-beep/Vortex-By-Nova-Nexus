@@ -2,6 +2,12 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.5 · en dev
+
+- **Abrir VORTEX en el celular y la tablet**: con la red del aparato apenas despertando, la primera apertura después de una versión nueva fallaba y no abría nada; había que cerrarla y volver a abrirla. La copia guardada ya sirve desde la primera vez.
+- **Ya no se reinicia sola al abrir**: cuando otro aparato (casi siempre la PC) cambiaba un ajuste, la app se recargaba a medio abrir. Ahora lo toma sin recargar.
+- **Red lenta**: si un archivo tarda más de 4 s, todos salen de lo guardado; antes la pantalla podía quedarse vacía hasta 20 s.
+
 ## 1.1.0-dev.4 · en dev
 
 - **Barra de arriba del gráfico en Safari (PC)**: al cambiar el ancho de la ventana, los botones se acomodan siempre; a veces se quedaban con los nombres completos y no cabían.
