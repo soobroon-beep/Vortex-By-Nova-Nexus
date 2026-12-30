@@ -2,12 +2,18 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## 3.57.0 · en dev, sin publicar
+## 1.0.0 · 29 dic 2026 · primera versión oficial
+
+Con ella empieza la numeración pública: la oficial solo cambia cuando se junta un conjunto grande de mejoras aprobadas; el trabajo diario va en dev como 1.1.0-dev.N. Lo anterior (3.x) queda abajo como historial interno.
 
 - **Cambio de tema con animación**: al pasar a oscuro, la noche se abre en círculo desde el botón, con una corona de luz y estrellas; al pasar a claro, amanece con un halo cálido. En PC, tablet y celular, también cuando lo pide Nexus Pixel. Respeta «reducir movimiento».
 - **Opacidad dentro de la paleta**: al elegir un color en indicadores, scripts, Aspecto del gráfico, dibujos, Atlas o Nexus Pixel, debajo sale su opacidad con el porcentaje. Se arrastra o se escribe, de 1 en 1. En la fila queda solo el color.
 - **Más colores con opacidad**: la línea y el texto de cualquier dibujo, el fondo de los textos, las formas de los scripts y las zonas y el SL de Atlas.
 - **Volumen**: ya no se pinta de gris cuando las velas tienen una opacidad menor a 100 %.
+- **Nada parpadea**: al elegir un color o una opción, la misma cajita se actualiza en su lugar en vez de cerrarse y volverse a abrir (dibujos, paleta de colores).
+- **Cambios en vivo**: color, opacidad y grosor se deslizan en el gráfico mientras se eligen, sin esperar a soltar: velas, fondo, cuadrícula, cursor, líneas, indicadores, scripts, dibujos y Atlas. Con la paleta abierta, la ventana de ajustes deja ver el gráfico nítido. Cancelar también regresa deslizándose.
+- **Deshacer**: el primer Ctrl+Z después de cambiar algo de un dibujo ya no se pierde.
+- **Menos trabajo al arrastrar**: mover la opacidad de un dibujo se guarda al soltar, y cambiar el color de un indicador ya no lo recalcula.
 
 ## 3.56.1 · 29 dic 2026
 

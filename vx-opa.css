@@ -42,6 +42,13 @@ body.light .vxs-b{--ck:rgba(20,40,80,.2);box-shadow:inset 0 0 0 1px rgba(20,40,8
 .cp-op{margin-top:10px;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--text) 9%,transparent)}.cp-op>span:first-child{display:block;margin-bottom:7px;font-size:12px;font-weight:600;color:var(--muted)}
 .cp-solo .cp-op{margin:0;padding:0;border:0}.pp-op{margin:10px 0 8px}.pp-op .pp-lbl{margin-top:0}
 @media(pointer:coarse){.vxs-b{width:40px;height:28px;border-radius:9px}.ac-w .vxs-b{width:34px;height:34px}.vxv button{height:38px}.vxo{height:40px;border-radius:12px}:is(#_,body) :is(#_,.vxo) .vxo-n input[type=text]{font-size:16px}.vxo .vxo-n{margin-left:7px}.vxo-k{height:22px;margin-top:-11px}}
+/* ── Nada parpadea: un color, un borde o una selección pasan de un estado a otro ── */
+.vxs-b,.sb-ul,.pp-dot,.cp-prev,.pp-lvc{transition:background-color .24s,box-shadow .18s,scale .18s}.pp-sw,.cp-sw{transition:outline-color .16s,transform .14s;outline:2px solid transparent;outline-offset:1px}
+.pp-item,.pp-lw,.pp-lv,.pp-lv button{transition:background-color .18s,border-color .18s,color .18s,opacity .18s}
+.pbar-pop.vxp-fijo{animation:none;transition:top .24s cubic-bezier(.22,1,.36,1)}
+.vxp-in{animation:vxpIn .3s cubic-bezier(.22,1,.36,1) both}@keyframes vxpIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+body .cfg-overlay.cfg-live{transition:background-color .28s}
+@media(prefers-reduced-motion:reduce){.vxp-in{animation:none}.pbar-pop.vxp-fijo{transition:none}}
 /* Minimal: sin campo · Espacial: el cursor toma la luz del color */
 :root.vx-min .vxo{border-color:transparent;background:none;padding-left:4px}:root.vx-min .vxo:has(input:focus-visible){border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
 :root.vx-space body:not(.light) .vxo-k{box-shadow:0 0 0 1.5px rgba(5,6,10,.5),0 0 10px color-mix(in srgb,var(--cc) 60%,transparent)}

@@ -21,7 +21,7 @@
         ${mine.length ? `<div class="cp-grid">${mine.map(c => sw(c, cur, true)).join('')}</div>` : '<small class="cp-empty">Guarda hasta 20 colores: aparecerán aquí en todas las paletas de la app.</small>'}</div>
       <label class="cp-other"><span class="cp-prev" style="background:${esc(hex(cur) ? cur : '#000000')}"></span><span>Otro color</span><input type="color" data-native value="${esc(hex(cur) ? cur : '#e9c36e')}"><b>${esc(cur.toUpperCase())}</b></label>${opa()}`;
   }
-  function paint() { if (pop) pop.innerHTML = html(); }
+  function paint() { if (pop) VXPatch(pop, html()); } // solo cambia lo que cambió: la paleta no parpadea
   function place() {
     if (!pop || !target) return; const r = target.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, m = 8;
     if (vxW() <= 640) { pop.style.left = Math.max(m, (innerWidth - w) / 2) + 'px'; pop.style.top = Math.max(m, innerHeight - h - m - 12) + 'px'; return; }
@@ -31,12 +31,14 @@
   function open(inp, only) {
     close(); target = inp; edit = false; solo = !!only;
     pop = document.createElement('div'); pop.className = 'cp-pop' + (solo ? ' cp-solo' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', solo ? 'Opacidad' : 'Paleta de colores');
-    pop.innerHTML = html(); document.body.appendChild(pop); place(); requestAnimationFrame(() => pop && pop.classList.add('open'));
+    pop.innerHTML = html(); document.body.appendChild(pop); place(); requestAnimationFrame(() => pop && pop.classList.add('open')); ver(true);
     pop.addEventListener('click', onClick); pop.addEventListener('input', onNative);
     for (const ev of ['input', 'change']) pop.addEventListener(ev, e => { if (e.target.type !== 'range') return; const i = src(); if (i) O().put(i, e.target.value, ev === 'change'); }); // la regla mueve la opacidad guardada en la fila
     pop.addEventListener('change', e => { if (e.target.matches('[data-native]') && hex(e.target.value) && C() && !C().has(e.target.value)) { if (C().add(e.target.value) === true) paint(); } }); // «Otro color» se guarda solo en Mis colores
   }
-  function close() { if (!pop) return; const p = pop; pop = null; target = null; p.classList.remove('open'); setTimeout(() => p.remove(), 140); }
+  /* Con la paleta abierta, la ventana de ajustes deja ver el gráfico nítido: ahí se está viendo el cambio */
+  const ver = on => document.querySelectorAll('.cfg-overlay.cfg-live').forEach(x => x.classList.toggle('cfg-nitido', on));
+  function close() { if (!pop) return; ver(false); const p = pop; pop = null; target = null; p.classList.remove('open'); setTimeout(() => p.remove(), 140); }
   function apply(c) { if (!target || !hex(c)) return; target.value = c; target.dispatchEvent(new Event('input', {bubbles: true})); target.dispatchEvent(new Event('change', {bubbles: true})); }
   function toast(m) { const t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 2200); }
   function save(c) { const r = C() && C().add(c); if (r === 'full') toast('Ya tienes 20 colores: quita uno con «Editar» para guardar otro'); else if (r) toast('Color guardado en tu paleta'); return r; }

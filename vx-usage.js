@@ -21,7 +21,7 @@
   const devType = () => { const w = Math.min(screen.width, screen.height), touch = matchMedia('(pointer:coarse)').matches; return !touch ? 'pc' : w >= 700 ? 'tab' : 'm'; };
   const pwa = () => !!(matchMedia('(display-mode: standalone)').matches || navigator.standalone);
   const planNow = () => { try { const p = P(); if (!p || !p.user) return ''; if (p.owner) return 'dev'; return String(p.real ? p.real() : '').slice(0, 12); } catch (e) { return ''; } };
-  const ver = () => { try { return String((window.CCT_CHANGELOG && CCT_CHANGELOG[0] && CCT_CHANGELOG[0].v) || '').slice(0, 12); } catch (e) { return ''; } };
+  const ver = () => { try { return String(window.CCT_VERSION || (window.CCT_CHANGELOG && CCT_CHANGELOG[0] && CCT_CHANGELOG[0].v) || '').slice(0, 12); } catch (e) { return ''; } };
   const srcHost = () => { try { const r = document.referrer && new URL(document.referrer).hostname; return r && r !== location.hostname ? r.slice(0, 60) : ''; } catch (e) { return ''; } };
   const sv = v => typeof v === 'boolean' ? {booleanValue: v} : typeof v === 'number' ? {integerValue: String(v)} : {stringValue: String(v)};
   /* Recorrido: qué secciones abrió este dispositivo, cuál fue la última, cuántos minutos y días la ha usado. Nunca qué escribió, qué moneda vio ni montos. */

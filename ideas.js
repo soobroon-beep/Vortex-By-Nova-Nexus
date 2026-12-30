@@ -18,7 +18,7 @@
   const BORR = 'vx_idea_borrador'; let open = false, kind = 'funcion', text = '', busy = false, done = false, msg = '';
   const dev = () => { const c = document.documentElement.classList; return c.contains('vx-pc') ? 'pc' : c.contains('vx-tab') ? 'tab' : 'm'; };
   const plan = () => { try { const p = P(); return String(p && p.real ? p.real() : 'free').slice(0, 12) || 'free'; } catch (e) { return 'free'; } };
-  const ver = () => { try { return String(window.CCT_CHANGELOG[0].v).slice(0, 12); } catch (e) { return ''; } };
+  const ver = () => { try { return String(window.CCT_VERSION || window.CCT_CHANGELOG[0].v).slice(0, 12); } catch (e) { return ''; } };
   function paint() {
     const box = $('#ideasBox'), b = $('#setIdeas'); if (!box) return; box.hidden = !open; if (b) b.setAttribute('aria-expanded', String(open)); if (!open) return;
     if (done) { box.innerHTML = `<div class="id-ok" role="status"><span class="id-ok-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>Gracias, ya la recibimos</b><small>Cada sugerencia ayuda a decidir qué sigue en VORTEX.</small><button type="button" class="small-button" data-id-otra>Escribir otra</button></div>`; return; }
