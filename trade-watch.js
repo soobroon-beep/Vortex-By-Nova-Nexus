@@ -103,7 +103,7 @@
     return `${base}${q === 'USD' ? 'USDT' : q}@binancef`;
   }
 
-  const api = {san, evalTrade, merge, keyFor, roe, movePct, progress, idOf, stripBase, STEPS, DEF_STEP, MAX_TRADES};
+  const api = {sideTxt, san, evalTrade, merge, keyFor, roe, movePct, progress, idOf, stripBase, STEPS, DEF_STEP, MAX_TRADES};
 
   /* ───────── En la app (navegador) ───────── */
   if (typeof document !== 'undefined' && typeof localStorage !== 'undefined') {
@@ -128,11 +128,16 @@
         return t;
       }).filter(Boolean).slice(0, MAX_TRADES);
     }
+    const fresh = x => { const s = x && x.connected() ? x.snap() : null; return !!(s && s.at && Date.now() - s.at < 18e4 && Array.isArray(s.positions) && !s.err && !s.posErr); }; // lista de posiciones recién leída del exchange
+    let knew = false; // ¿ya se conocía la lista? (al abrir la app no se anuncia lo que ya tenías)
+    const inTxt = t => { const f = H && H.fmt ? H.fmt : fmt0; return `${t.b} ${sideTxt(t)} · entrada ${f(t.entry)}${t.sl ? ' · SL ' + f(t.sl) : ''}${t.tp ? ' · TP ' + f(t.tp) : ''}`; };
     function refresh() {
       const prev = trades, x = X(), ok = !!(x && x.connected() && !(x.snap() || {}).err); trades = build();
-      const ids = new Set(trades.map(t => t.id));
+      const ids = new Set(trades.map(t => t.id)), now = fresh(x);
+      if (now && knew && on() && H) for (const t of trades) if (!prev.some(n => n.b === t.b && n.side === t.side)) H.notify('VORTEX · Trade abierto', inTxt(t), 'tw-' + t.id + '-open', 'open'); // entraste a un trade
+      knew = now;
       if (ok) for (const t of prev) if (!ids.has(t.id) && !trades.some(n => n.b === t.b && n.side === t.side)) { // se cerró (o lo cerraste): un último aviso
-        const m = C.mem[t.id]; if (on() && m && m.i && !m.done && H) H.notify('VORTEX · Trade cerrado', `Tu ${t.b} ${t.side > 0 ? 'LONG' : 'SHORT'} ya no está abierto en tu exchange`, 'tw-' + t.id + '-closed');
+        const m = C.mem[t.id]; if (now && on() && !(m && m.done) && H) H.notify('VORTEX · Trade cerrado', `Tu ${t.b} ${t.side > 0 ? 'LONG' : 'SHORT'} ya no está abierto en tu exchange`, 'tw-' + t.id + '-closed', 'closed');
       }
       for (const id of Object.keys(C.mem)) if (!ids.has(id)) delete C.mem[id];
       for (const id of Object.keys(live)) if (!ids.has(id)) delete live[id];
@@ -171,6 +176,8 @@
       of(base, key) { // con «key» (la moneda de Mi seguimiento con su exchange) solo cuenta si ESA es la moneda de tu posición: mismo exchange y mercado (p. ej. ADA en BingX perpetuos, no en Binance ni Bybit)
         const b = stripBase(base); const t = trades.find(x => x.b === b); if (!t) return null;
         if (key) { const x = X(); let hit = false; try { hit = !!(x && x.onChart && ((x.snap() || {}).positions || []).some(p => x.onChart(p, key) && stripBase(x.baseOf ? x.baseOf(p.symbol) : '') === b)); } catch {} if (!hit && t.k !== key) return null; } const p = live[t.id]; return {side: t.side, lev: t.lev, roe: p > 0 ? roe(t, p) : NaN, entry: t.entry}; },
+      /* ¿Se puede confiar en la lista? 1 = sí (recién leída del exchange) · 2 = avisos de trades apagados · 0 = conectado pero aún cargando o con error · -1 = sin exchange en este dispositivo */
+      sure: () => { if (!on()) return 2; const x = X(); return !x || !x.connected() ? -1 : fresh(x) ? 1 : 0; },
       payload: () => on() ? trades.map(t => Object.assign({}, t)) : [],
       onChange: f => { subs.push(f); }
     });

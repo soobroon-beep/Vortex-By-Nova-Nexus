@@ -13,6 +13,10 @@
   const DEF = {on: false, min: 70, w: Object.fromEntries(FEATS.map(f => [f, 1])), log: [], last: {}, seen: {}};
   const load = () => { try { const o = JSON.parse(localStorage.getItem(LS) || 'null'); return o ? Object.assign({}, DEF, o, {w: Object.assign({}, DEF.w, o.w || {})}) : JSON.parse(JSON.stringify(DEF)); } catch { return JSON.parse(JSON.stringify(DEF)); } };
   let S = typeof localStorage !== 'undefined' ? load() : JSON.parse(JSON.stringify(DEF)), busy = false, timer = 0, status = '';
+  let cloudOk = ''; // de qué cuenta ya se leyó lo guardado
+  const cUid = () => { const C = root.CCTCloudPriv; return (C && C.uid && C.uid()) || ''; };
+  /* Encendido o apagado es de la CUENTA: gana el último cambio, venga del dispositivo que venga */
+  const adopt = o => { if (!o) return false; const a = +o.onAt || 0, b = +S.onAt || 0; if (!(a > b || (a === b && o.on && !S.on))) return false; const ch = !!o.on !== !!S.on; S.on = !!o.on; S.onAt = a; return ch; };
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} cloudSave(); };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const base = s => String(s).split('@')[0].replace(/(USDT|USDC|FDUSD)$/, '');
@@ -149,15 +153,15 @@ Aprendizaje previo: ${lessons(st)}`};
       + LOG.slice(0, 10).map(o => `<div class="setting-row move-row ${o.side === 'buy' ? 'up' : 'down'}"><div><b>${esc(base(o.symbol))} ${o.side === 'buy' ? 'LONG' : 'SHORT'} · ${esc(o.tf)} · IA ${o.ai}%${o.res ? ` · <span class="${o.res === 'win' || o.res === 'exp+' ? 'positive' : 'negative'}">${lbl[o.res]}</span>` : ' · en curso'}</b><small>${new Date(o.at).toLocaleString('es-MX', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'})} · entrada ${fmt(o.entry)} · stop ${fmt(o.stop)} · objetivo ${fmt(o.target)} · ${o.src ? esc(o.src) + '. ' : ''}${esc(o.why)}</small></div></div>`).join('')
       + (S.on ? `<button type="button" class="small-button" data-radar-now ${busy ? 'disabled' : ''}>${busy ? 'Revisando…' : 'Revisar ahora'}</button>` : '');
   }
-  async function cloudSave() { const C = root.CCTCloudPriv; if (!C || !C.ready()) return; clearTimeout(cloudSave.t); cloudSave.t = setTimeout(() => C.set('radar', {s: JSON.stringify({on: S.on, min: S.min, w: S.w, log: S.log.slice(0, 60)}), at: Date.now()}).catch(() => {}), 3000); }
-  async function cloudLoad() { const C = root.CCTCloudPriv; if (!C || !C.ready()) return; try { const d = await C.get('radar'), o = d && d.s ? JSON.parse(d.s) : null; if (o && Array.isArray(o.log) && o.log.length >= S.log.length) { S = Object.assign(S, {min: o.min || S.min, w: Object.assign({}, S.w, o.w), log: o.log}); if (o.on && !S.on) S.on = true; localStorage.setItem(LS, JSON.stringify(S)); paint(); emit(); start(); } } catch {} }
+  async function cloudSave() { const C = root.CCTCloudPriv; if (!C || !C.ready()) return; clearTimeout(cloudSave.t); cloudSave.t = setTimeout(async () => { try { const d = await C.get('radar'); if (d && d.s && adopt(JSON.parse(d.s))) { localStorage.setItem(LS, JSON.stringify(S)); paint(); emit(); start(); } } catch {} C.set('radar', {s: JSON.stringify({on: S.on, onAt: +S.onAt || 0, min: S.min, w: S.w, log: S.log.slice(0, 60)}), at: Date.now()}).catch(() => {}); }, 3000); }
+  async function cloudLoad() { const C = root.CCTCloudPriv; if (!C || !C.ready()) return; const u = cUid(); try { const d = await C.get('radar'), o = d && d.s ? JSON.parse(d.s) : null; if (u !== cUid()) return; const first = cloudOk !== u, ch = adopt(o); cloudOk = u; if (ch) { localStorage.setItem(LS, JSON.stringify(S)); paint(); emit(); start(); } if ((ch || first) && root.VortexPush) root.VortexPush.sync(); if (o && Array.isArray(o.log) && o.log.length >= S.log.length) { S = Object.assign(S, {min: o.min || S.min, w: Object.assign({}, S.w, o.w), log: o.log}); localStorage.setItem(LS, JSON.stringify(S)); paint(); emit(); start(); } } catch {} }
   function start() { clearInterval(timer); if (!S.on) return; timer = setInterval(() => run(false), 5 * 60e3); setTimeout(() => run(false), 20e3); }
-  function setOn(on) { S.on = !!on; save(); start(); paint(); emit(); try { root.VortexPush && root.VortexPush.sync(true); } catch {} if (on) setTimeout(() => run(true), 1500); }
-  if (typeof document !== 'undefined') { document.addEventListener('click', e => { if (e.target.closest('[data-radar-now]')) run(true); }); setTimeout(() => { paint(); start(); }, 4000); }
+  function setOn(on) { S.on = !!on; S.onAt = Date.now(); save(); start(); paint(); emit(); try { root.VortexPush && root.VortexPush.sync(true); } catch {} if (on) setTimeout(() => run(true), 1500); }
+  if (typeof document !== 'undefined') { document.addEventListener('click', e => { if (e.target.closest('[data-radar-now]')) run(true); }); setTimeout(() => { paint(); start(); }, 4000); let seenAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden || Date.now() - seenAt < 6e4) return; seenAt = Date.now(); cloudLoad(); }); } // al volver: ¿lo encendiste o apagaste en otro dispositivo?
   // Lo que Pixel encontró en este dispositivo y en el servidor (con las notificaciones activadas el radar trabaja allá).
   const mark = (symbol, tf, side) => S.on ? markFor([].concat((serverMode() && srv && srv.log) || [], mine, S.log), symbol, tf, side, Date.now()) : null;
   const refresh = () => { if (S.on) pullMine(); if (S.on && serverMode()) pullServer(); };
-  const api = {mark, markFor, refresh, on: () => !!S.on, setOn, run, paint, cloudLoad, evaluate, scoreOf, resolve, learn, lessons, parseAI, buildPrompt, ema, FEATS, HTF, DEF, _state: () => S};
+  const api = {onAt: () => +S.onAt || 0, sure: () => !!cloudOk && cloudOk === cUid(), mark, markFor, refresh, on: () => !!S.on, setOn, run, paint, cloudLoad, evaluate, scoreOf, resolve, learn, lessons, parseAI, buildPrompt, ema, FEATS, HTF, DEF, _state: () => S};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTRadar = api;
 })(typeof self !== 'undefined' ? self : this);

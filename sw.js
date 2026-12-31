@@ -1,6 +1,6 @@
 'use strict';
 // Bump this version when changing cached application files. No API responses or account data are cached.
-const CACHE = 'cct-shell-v431';
+const CACHE = 'cct-shell-v432';
 const ROOT = new URL('./', self.location.href);
 const SHELL = ['index.html', 'vendor/firebase/firebase-app-compat.js', 'vendor/firebase/firebase-auth-compat.js', 'vendor/firebase/firebase-firestore-compat.js', 'splash.css', 'splash.js', 'tour-boot.js', 'style.css', 'glass.css', 'pwa.css', 'pwa-icons.js', 'pwa.js', 'icons.js',
   'star-cursor.js', 'data-src.js', 'replay.js', 'replay.css', 'sim-engine.js', 'sim.js', 'sim.css', 'sim-intro.js', 'vx-patch.js', 'vx-live.js', 'vx-opa.js', 'vx-opa.css', 'vx-cielo.js', 'vx-cielo.css', 'app.js', 'colorpick.js', 'scr-core.js', 'scr-maker.js', 'screener.js', 'firebase-config.js', 'vault.js', 'security.js', 'prefs-sync.js', 'sync-core.js', 'tradfi.js', 'markets.js', 'wl-live.js', 'ex-logos.js', 'indicators.js', 'patterns.js', 'channels.js', 'discord-format.js', 'discord.js', 'vigia-panel.js', 'ideas.js', 'ideas.css', 'nova-nexus.js', 'catalog.js', 'free-ind.js', 'free-ind-oss.js', 'free-ind-lib.js', 'pine-convert.js', 'risk.js', 'draw-cfg.js', 'pine.js',
@@ -48,7 +48,7 @@ self.addEventListener('push', event => {
   // Sin «icon» grande: la notificación muestra solo el icono de la app que tienes instalado y el texto (antes salía también el icono viejo de colores).
   const badge = new URL('icons/notif-badge-96.png', ROOT).href; // badge: V blanca sobre transparente (Android solo usa la silueta en la barra de estado)
   event.waitUntil((async () => {
-    const tag = d.tag || 'vortex'; let same = false; try { same = (await self.registration.getNotifications({tag})).some(n => n.body === (d.body || '') && n.title === (d.title || 'VORTEX')); } catch {} // el mismo aviso ya está en pantalla: no vuelve a sonar
+    const tag = d.tag || 'vortex'; let same = false; try { same = (await self.registration.getNotifications({tag})).some(n => (n.body === (d.body || '') && n.title === (d.title || 'VORTEX')) || (/^((al|in)-|tw-.*-(open|closed)$)/.test(tag) && n.timestamp && Date.now() - n.timestamp < 12e4)); } catch {} // el mismo aviso ya está en pantalla: no vuelve a sonar
     await self.registration.showNotification(d.title || 'VORTEX', {body: d.body || '', tag, renotify: !same, silent: same, badge, ...(same ? {} : {vibrate: [200, 100, 200]}), data: {url: d.url || ROOT.href}});
   })());
 });

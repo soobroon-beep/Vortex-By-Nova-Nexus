@@ -11,7 +11,7 @@
   const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
   const store = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} };
-  let cfg = load(), lastSig = '', busy = false, lastErr = '', lastMaster = null, srv = null, srvNow = 0;
+  let cfg = load(), lastSig = '', lastShared = '', shareAt = 0, shareBad = 0, renews = 0, links = 0, nDev = -1, busy = false, more = false, lastErr = '', lastMaster = null, srv = null, srvNow = 0;
   if (!cfg.id) { const r = new Uint8Array(18); crypto.getRandomValues(r); cfg.id = 'd_' + Array.from(r, b => b.toString(16).padStart(2, '0')).join(''); store(cfg); }
   const url = () => String(cfg.url || DEF_URL).replace(/\/+$/, '');
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -28,7 +28,19 @@
      Cada tipo de aviso apagado arriba («Qué te avisamos») no llega a ningún lado. */
   const N = () => ((B.prefs() || {}).n) || {}, appOn = () => N().app !== false, kOn = k => N()[k] !== false;
   const planCan = f => !!(window.CCTPlans && CCTPlans.can(f)); // sin el plan, el servidor deja de mandar las señales del Screener y el radar
-  const payload = () => ({alerts: priceAlerts(), move: {on: !!(st().moveAlerts || {}).on && appOn(), pct: (st().moveAlerts || {}).pct || 2}, scr: {on: !!(st().scrPush || {}).on && appOn() && planCan('screener'), h1: (st().scrPush || {}).h1 !== false, h4: (st().scrPush || {}).h4 !== false}, radar: !!(window.CCTRadar && CCTRadar.on()) && planCan('pixel'), atlas: (() => { try { const a = window.CCTAtlasRadar && CCTAtlasRadar.push(); return a && a.on && appOn() && planCan('novaNexus') ? a : {on: false}; } catch { return {on: false}; } })(), mine: !!(window.CCTScrMine && CCTScrMine.wants()) && appOn() && planCan('screener'), priceOn: kOn('price') && appOn(), dc: (() => { try { const on = !!N().discord && !!(window.CCTPlans && CCTPlans.can('discord')), sw = (window.CCT_discordStore && CCT_discordStore.get().on) || {}; return {on, price: on && kOn('price') && sw.price !== false, ind: on && kOn('ind') && sw.ind !== false}; } catch { return {on: false, price: false, ind: false}; } })(), dcUrl: (() => { try { return N().discord && window.CCTPlans && CCTPlans.can('discord') && window.CCT_discordStore ? String(CCT_discordStore.get().url || '') : ''; } catch { return ''; } })(), trades: appOn() && window.CCTTradeWatch && CCTTradeWatch.payload ? CCTTradeWatch.payload() : [], tradeStep: window.CCTTradeWatch && CCTTradeWatch.step ? CCTTradeWatch.step() : 10, ind: B.indAlerts ? B.indAlerts() : undefined, indOn: kOn('ind') && appOn(), smartOn: kOn('smart') && appOn(), uid: B.uid ? B.uid() : '', bots: kOn('bots') && appOn(), cx: window.CCTConn ? CCTConn.serverCfg() : {}}); // cx: Telegram y webhook con la app cerrada
+  /* Lo que se enciende para toda la CUENTA (Screener, Nexus Pixel, tus screeners, Atlas): va con la hora de su último cambio y gana el más nuevo.
+     Solo se manda lo que este dispositivo ya leyó de tu cuenta y con el plan confirmado; mientras tanto el servidor conserva lo que tenía
+     (antes, al abrir la app, por un momento se mandaba todo apagado). no = tu plan no lo incluye. */
+  const isTel = window.__vxDev === 'movil';
+  function acctOn() {
+    const P = window.CCTPlans, o = {}; if (!P || !P.sure || !(B.uid && B.uid())) return o; const S = st().scrPush || {}, put = (k, f, v, at) => { o[k] = {v, at, ...(planCan(f) ? {} : {no: 1})}; };
+    put('scr', 'screener', {on: !!S.on, h1: S.h1 !== false, h4: S.h4 !== false}, 0); // su versión es la de la cuenta (arev): con cambios sin subir el servidor no lo toma
+    try { const R = window.CCTRadar; if (R && R.sure()) put('radar', 'pixel', R.on(), R.onAt()); } catch {}
+    try { const M = window.CCTScrMine; if (M && M.sure()) put('mine', 'screener', M.wants(), M.at()); } catch {}
+    try { const A = window.CCTAtlasRadar, h = window.CCT_atlasHost; if (A && ((h && h.can()) || !planCan('novaNexus')) && !(window.CCTPrefsSync && CCTPrefsSync.waiting())) put('atlas', 'novaNexus', A.push(), A.at()); } catch {} // con el indicador aún cargando, Atlas no se manda
+    return o;
+  }
+  const payload = () => ({ex: acctOn(), app: appOn(), ph: isTel, alerts: priceAlerts(), move: {on: !!(st().moveAlerts || {}).on && appOn(), pct: (st().moveAlerts || {}).pct || 2}, scr: {on: !!(st().scrPush || {}).on && appOn() && planCan('screener'), h1: (st().scrPush || {}).h1 !== false, h4: (st().scrPush || {}).h4 !== false}, radar: !!(window.CCTRadar && CCTRadar.on()) && planCan('pixel'), atlas: (() => { try { const a = window.CCTAtlasRadar && CCTAtlasRadar.push(); return a && a.on && appOn() && planCan('novaNexus') ? a : {on: false}; } catch { return {on: false}; } })(), mine: !!(window.CCTScrMine && CCTScrMine.wants()) && appOn() && planCan('screener'), priceOn: kOn('price') && appOn(), dc: (() => { try { const on = !!N().discord && !!(window.CCTPlans && CCTPlans.can('discord')), sw = (window.CCT_discordStore && CCT_discordStore.get().on) || {}; return {on, price: on && kOn('price') && sw.price !== false, ind: on && kOn('ind') && sw.ind !== false}; } catch { return {on: false, price: false, ind: false}; } })(), dcUrl: (() => { try { return N().discord && window.CCTPlans && CCTPlans.can('discord') && window.CCT_discordStore ? String(CCT_discordStore.get().url || '') : ''; } catch { return ''; } })(), trOk: !appOn() ? 2 : window.CCTTradeWatch && CCTTradeWatch.sure ? CCTTradeWatch.sure() : -1, trades: appOn() && window.CCTTradeWatch && CCTTradeWatch.payload ? CCTTradeWatch.payload() : [], tradeStep: window.CCTTradeWatch && CCTTradeWatch.step ? CCTTradeWatch.step() : 10, ind: B.indAlerts ? B.indAlerts() : undefined, indOn: kOn('ind') && appOn(), smartOn: kOn('smart') && appOn(), uid: B.uid ? B.uid() : '', bots: kOn('bots') && appOn(), cx: window.CCTConn ? CCTConn.serverCfg() : {}}); // cx: Telegram y webhook con la app cerrada
 
   /* Token de sesión de Firebase: el servidor solo liga este celular a tu cuenta (avisos de tus bots, alertas con tus indicadores) si lo verifica */
   const lastTok = {t: '', at: 0};
@@ -38,7 +50,7 @@
   const who = () => window.CCT_authReady ? {uid: (B.uid && B.uid()) || ''} : {uid: undefined};
   /* El último token guardado solo vale para la MISMA cuenta: antes, al cerrar sesión, el aviso de «saliste de la app» mandaba el token
      de la cuenta anterior (sigue vigente ~1 h) y el servidor volvía a ligar este dispositivo a esa cuenta: te seguían llegando sus avisos. */
-  document.addEventListener('vx:account', () => { lastTok.t = ''; lastTok.at = 0; lastTok.u = ''; });
+  document.addEventListener('vx:account', () => { lastTok.t = ''; lastTok.at = 0; lastTok.u = ''; lastShared = ''; nDev = -1; links = 0; shareBad = 0; });
   function applyBack(back) { // alertas que el servidor disparó mientras la app estaba cerrada
     let ch = false;
     for (const s of back || []) {
@@ -49,18 +61,37 @@
     }
     if (ch) { try { B.save(); B.renderAlerts(); B.scheduleRender(); } catch {} }
   }
+  /* arev: versión de tu cuenta que ya tiene este dispositivo (0 = hay cambios sin subir o aún no carga). Con ella el servidor sabe que tus
+     alertas son las últimas y las pasa a tus otros dispositivos aunque tengan VORTEX cerrada. */
+  function arev() { return (B.rev && B.uid && B.uid() && B.rev()) || 0; }
   async function sync(force) {
-    if (!cfg.on || busy) return; const p = payload(), sig = JSON.stringify(p);
-    if (!force && sig === lastSig && Date.now() - (cfg.at || 0) < 6 * 3600e3) return;
-    busy = true;
+    if (!cfg.on) return share(force);
+    if (busy) { more = true; return; } const p = payload(), sig = JSON.stringify(p), av = arev();
+    if (!force && sig === lastSig && !(av && sig !== lastShared) && Date.now() - (cfg.at || 0) < 6 * 3600e3) return;
+    busy = true; let again = false;
     try {
       const reg = await navigator.serviceWorker.ready, sub = await ensureSub(reg);
       if (!sub) { lastErr = Notification.permission === 'denied' ? 'El celular bloqueó las notificaciones de VORTEX: actívalas en Ajustes del sistema → Apps → VORTEX/Chrome → Notificaciones. El interruptor sigue encendido y se reanuda solo.' : 'Esperando el permiso de notificaciones del celular.'; return; } // NUNCA se apaga solo: solo tú lo apagas
-      const j = await api('/sync', {id: cfg.id, sub: sub.toJSON(), since: cfg.since || 0, ...p, ...who(), idToken: await idTok()});
-      applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); cfg.since = j.now || Date.now(); cfg.at = Date.now(); store(cfg); srv = j.srv || null; srvNow = j.now || Date.now();
-      lastSig = JSON.stringify(payload()); lastErr = '';
+      const j = await api('/sync', {id: cfg.id, sub: sub.toJSON(), since: cfg.since || 0, ...p, ...who(), arev: av, had: !!cfg.at, idToken: await idTok()});
+      if (j.renew) { // el servidor dio de baja esta suscripción porque caducó: se saca una nueva y se registra otra vez
+        if (renews++ > 2) { lastErr = 'No se pudo renovar el registro de avisos: apaga y enciende el interruptor.'; return; }
+        try { await sub.unsubscribe(); } catch {} cfg.at = 0; cfg.key = (await api('/vapid')).key; store(cfg); meta(true); again = true; return;
+      }
+      if (j.n != null) nDev = j.n; applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); if (!j.hold && (av || (window.CCT_authReady && !(B.uid && B.uid())))) cfg.since = j.now || Date.now(); cfg.at = Date.now(); /* mientras no haya leído tu cuenta, no se da por enterado de lo que ya se disparó: si no, parecería que volviste a encender esas alertas */ store(cfg); srv = j.srv || null; srvNow = j.now || Date.now();
+      lastSig = sig; if (av) lastShared = sig; lastErr = ''; // lo que se MANDÓ: si algo cambió mientras tanto, sale en la siguiente
+      if (j.linked === false && B.uid && B.uid() && links++ < 12) lastSig = ''; // la sesión aún no estaba lista: se vuelve a mandar para quedar ligado a tu cuenta
     } catch (e) { lastErr = e.message || 'Sin conexión con el servidor de avisos'; }
     finally { busy = false; render(); }
+    if (again) return sync(true); next();
+  }
+  const next = () => { if (more) { more = false; setTimeout(sync, 50); } }; // cambió algo mientras se enviaba: va enseguida, sin esperar la siguiente vuelta
+  /* Este dispositivo no recibe avisos con la app cerrada (Brave en PC los bloquea, o el interruptor está apagado), pero lo que cambies aquí
+     sí debe llegar a los que sí los reciben: solo se comparten las alertas de tu cuenta, sin registrar este dispositivo. */
+  async function share(force) {
+    if (busy) { more = true; return; } const av = arev(); if (!av || Date.now() < shareBad) return; const {alerts, ind, move, priceOn, indOn, smartOn, bots, trades, trOk, ex, app} = payload(), p = {alerts, ind, move, priceOn, indOn, smartOn, bots, trades, trOk, ex, app}, sig = JSON.stringify(p);
+    if (sig === lastShared && Date.now() - shareAt < (force ? 6e4 : 6 * 3600e3)) return; busy = true;
+    try { const t = await idTok(); if (!t) return; const j = await api('/acct', {since: cfg.since || 0, ...p, arev: av, idToken: t}); nDev = j.n; applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); if (!j.stale) { cfg.since = j.now; store(cfg); } lastShared = sig; shareAt = Date.now(); }
+    catch { shareBad = Date.now() + 3e5; } finally { busy = false; render(); next(); }
   }
   /* Si el navegador renovó o perdió la suscripción (pasa al salir de la app, al actualizarse o tras días sin uso),
      se crea otra sola —sin preguntarte— mientras el permiso siga concedido. Así el interruptor se queda encendido para siempre. */
@@ -95,7 +126,7 @@
     render(); return !!cfg.on || !!cfg.noPush;
   }
   async function disable() {
-    cfg.on = false; store(cfg); meta(false);
+    cfg.on = false; cfg.at = 0; store(cfg); meta(false); lastShared = '';
     try { await api('/sync', {id: cfg.id, off: true}); } catch {}
     try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch {}
     render(); toast('Notificaciones desactivadas');
@@ -113,7 +144,7 @@
     return a + b;
   }
   async function testPush() {
-    try { await sync(true); const j = await api('/test', {id: cfg.id}); toast(j.ok ? 'Prueba enviada: cierra la app y mira tu celular' : 'El servicio push respondió ' + j.status); }
+    try { await sync(true); const j = await api('/test', {id: cfg.id, all: true}); toast(j.n > 1 ? `Prueba enviada a tus ${j.n} dispositivos` : j.ok ? 'Prueba enviada a este dispositivo' : 'El servicio push respondió ' + j.status); }
     catch (e) { toast('No se pudo enviar la prueba: ' + e.message); }
   }
 
@@ -135,6 +166,11 @@
     if (ok && cfg.on) { await disable(); return; }
     render(); toast('Notificaciones desactivadas');
   }
+  /* Cuántos dispositivos de tu cuenta reciben avisos con la app cerrada */
+  function devLine() {
+    if (nDev < 0 || !(B.uid && B.uid())) return '';
+    return nDev > 1 ? `Tus avisos llegan a ${nDev} dispositivos de tu cuenta.` : nDev === 1 ? (cfg.on ? 'Solo este dispositivo de tu cuenta recibe avisos. Para recibirlos en otro, abre VORTEX ahí y activa las notificaciones.' : 'Un dispositivo de tu cuenta recibe tus avisos con la app cerrada.') : 'Ningún dispositivo de tu cuenta recibe avisos con la app cerrada. Abre VORTEX en tu celular y activa las notificaciones ahí.';
+  }
   function render() {
     const box = document.getElementById('pushBox'); if (!box) return;
     const on = master(), n = priceAlerts().filter(a => a.on).length, mv = !!(st().moveAlerts || {}).on;
@@ -146,6 +182,7 @@
       + (on && cfg.noPush ? `<div class="setting-row"><div><b>Avisos con la app cerrada</b><small>Bloqueados por el navegador</small></div><button class="small-button" id="pushRetry" type="button">Reintentar</button></div>` : '')
       + (on && ok && cfg.on ? `<div class="setting-row nt-test"><div><b>Probar</b><small>Ahora, o cierra VORTEX y espera 1 minuto. Si con la app cerrada no llega, quita a VORTEX/Chrome del ahorro de batería del celular.</small></div><div class="nt-test-b"><button class="small-button" id="pushTest" type="button">Ahora</button><button class="small-button" id="pushLater" type="button">App cerrada</button></div></div>
         ${srvLine() ? `<p class="small-note nt-srv">${srvLine()}</p>` : ''}` : '');
+    { const l = devLine(); if (l) box.insertAdjacentHTML('beforeend', `<p class="small-note nt-srv">${l}</p>`); }
     if (on !== lastMaster) { lastMaster = on; if (B.renderPrefs) try { B.renderPrefs(); } catch {} } // «Qué te avisamos» cambia según esté encendido
   }
   document.addEventListener('click', e => {
@@ -157,10 +194,10 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(true); else flush(); });
   window.addEventListener('pagehide', () => flush());
   function flush() { // sin esperar: usa la suscripción que el servidor ya tiene
-    if (!cfg.on) return; const p = payload(), sig = JSON.stringify(p); if (sig === lastSig) return;
-    try { fetch(url() + '/sync', {method: 'POST', keepalive: true, headers: {'content-type': 'application/json'}, body: JSON.stringify({id: cfg.id, since: cfg.since || 0, ...p, ...who(), idToken: lastTok.t && Date.now() - lastTok.at < 50 * 6e4 && lastTok.u && lastTok.u === ((B.uid && B.uid()) || '') ? lastTok.t : ''})}).then(() => { lastSig = sig; }).catch(() => {}); } catch {}
+    if (!cfg.on) { share(); return; } const p = payload(), sig = JSON.stringify(p); if (sig === lastSig) return;
+    try { fetch(url() + '/sync', {method: 'POST', keepalive: true, headers: {'content-type': 'application/json'}, body: JSON.stringify({id: cfg.id, since: cfg.since || 0, ...p, ...who(), arev: arev(), idToken: lastTok.t && Date.now() - lastTok.at < 50 * 6e4 && lastTok.u && lastTok.u === ((B.uid && B.uid()) || '') ? lastTok.t : ''})}).then(() => { lastSig = sig; }).catch(() => {}); } catch {}
   } // al volver a la app trae lo que disparó el servidor
-  window.CCTPushSync = () => { lastSig = ''; return sync(true); };
+  window.CCTPushSync = () => { lastSig = ''; lastShared = ''; return sync(true); };
   setInterval(() => sync(false), 10000); // si cambian tus alertas, se mandan al servidor en ≤10 s
   window.addEventListener('pageshow', () => { if (cfg.on) sync(true); }); // al volver desde otra app (Android puede congelar la página)
   render(); if (cfg.on) { meta(true); sync(true); }
