@@ -7,9 +7,10 @@
 (function () {
   'use strict';
   if (typeof window === 'undefined' || !window.localStorage || /[?&]pane=/.test(location.search)) return;
-  const KEYS = ['cct_pixel_v1', 'cct_trade_v1', 'cct_trade_ui_v1', 'cct_tw_v1', 'cct_book_ui_v1', 'cct_news_filter', 'cct_news_tab', 'cct_railLast_v1', 'cct_legOpen_v1', 'cct_pill_pos_v1', 'cct_claudio_local_v1', 'cct_llm_v1', 'vx-style', 'vx-perf', 'cct_app_icon_v1', 'cct_bot_up_seen_v1', 'cct_sim_v1', 'cct_nov_gz', 'cct_nov_eco', 'vx_eco', 'cct_ai_pick']; // el ícono de la app también es de tu cuenta (antes era del dispositivo y otra cuenta en el mismo navegador veía el tuyo)
+  const KEYS = ['cct_pixel_v1', 'cct_trade_v1', 'cct_trade_ui_v1', 'cct_tw_v1', 'cct_book_ui_v1', 'cct_news_filter', 'cct_news_tab', 'cct_railLast_v1', 'cct_legOpen_v1', 'cct_pill_pos_v1', 'cct_claudio_local_v1', 'cct_llm_v1', 'vx-style', 'vx-perf', 'cct_app_icon_v1', 'cct_bot_up_seen_v1', 'cct_sim_v1', 'cct_nov_gz', 'cct_nov_eco', 'vx_eco', 'cct_ai_pick', 'vx_atlas_av']; // el ícono de la app también es de tu cuenta (antes era del dispositivo y otra cuenta en el mismo navegador veía el tuyo)
   const SEAL = ['cct_llm_v1'], remBox = {}; // llevan claves de IA: viajan cifrados con la llave de tu cuenta (vault.js)
-  const MERGE = {cct_sim_v1: (l, r) => (window.CCTSimEngine ? CCTSimEngine.mergeStr(l, r) : r)}; // Gravedad Cero: dos aparatos pueden operar a la vez; se mezclan, ninguno pisa al otro
+  const MERGE = {cct_sim_v1: (l, r) => (window.CCTSimEngine ? CCTSimEngine.mergeStr(l, r) : r),
+    vx_atlas_av: (l, r) => { const p = s => { try { return JSON.parse(s) || {}; } catch { return {}; } }, a = p(l), b = p(r), d = (+a.at || 0) - (+b.at || 0); return d > 0 ? l : d < 0 ? r : !!a.on !== !!b.on ? (a.on ? l : r) : l > r ? l : r; }}; // avisos de Atlas: gana el último cambio (mismo resultado en los dos lados) // Gravedad Cero: dos aparatos pueden operar a la vez; se mezclan, ninguno pisa al otro
   const META = 'cct_prefs_at', MAX_VAL = 250000, LS = window.localStorage, t0 = Date.now();
   const C = () => window.CCTCloudPriv;
   let at = {}; try { at = JSON.parse(LS.getItem(META) || '{}') || {}; } catch {}

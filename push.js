@@ -28,7 +28,19 @@
      Cada tipo de aviso apagado arriba («Qué te avisamos») no llega a ningún lado. */
   const N = () => ((B.prefs() || {}).n) || {}, appOn = () => N().app !== false, kOn = k => N()[k] !== false;
   const planCan = f => !!(window.CCTPlans && CCTPlans.can(f)); // sin el plan, el servidor deja de mandar las señales del Screener y el radar
-  const payload = () => ({alerts: priceAlerts(), move: {on: !!(st().moveAlerts || {}).on && appOn(), pct: (st().moveAlerts || {}).pct || 2}, scr: {on: !!(st().scrPush || {}).on && appOn() && planCan('screener'), h1: (st().scrPush || {}).h1 !== false, h4: (st().scrPush || {}).h4 !== false}, radar: !!(window.CCTRadar && CCTRadar.on()) && planCan('pixel'), atlas: (() => { try { const a = window.CCTAtlasRadar && CCTAtlasRadar.push(); return a && a.on && appOn() && planCan('novaNexus') ? a : {on: false}; } catch { return {on: false}; } })(), mine: !!(window.CCTScrMine && CCTScrMine.wants()) && appOn() && planCan('screener'), priceOn: kOn('price') && appOn(), dc: (() => { try { const on = !!N().discord && !!(window.CCTPlans && CCTPlans.can('discord')), sw = (window.CCT_discordStore && CCT_discordStore.get().on) || {}; return {on, price: on && kOn('price') && sw.price !== false, ind: on && kOn('ind') && sw.ind !== false}; } catch { return {on: false, price: false, ind: false}; } })(), dcUrl: (() => { try { return N().discord && window.CCTPlans && CCTPlans.can('discord') && window.CCT_discordStore ? String(CCT_discordStore.get().url || '') : ''; } catch { return ''; } })(), trOk: !appOn() ? 1 : window.CCTTradeWatch && CCTTradeWatch.sure ? CCTTradeWatch.sure() : -1, trades: appOn() && window.CCTTradeWatch && CCTTradeWatch.payload ? CCTTradeWatch.payload() : [], tradeStep: window.CCTTradeWatch && CCTTradeWatch.step ? CCTTradeWatch.step() : 10, ind: B.indAlerts ? B.indAlerts() : undefined, indOn: kOn('ind') && appOn(), smartOn: kOn('smart') && appOn(), uid: B.uid ? B.uid() : '', bots: kOn('bots') && appOn(), cx: window.CCTConn ? CCTConn.serverCfg() : {}}); // cx: Telegram y webhook con la app cerrada
+  /* Lo que se enciende para toda la CUENTA (Screener, Nexus Pixel, tus screeners, Atlas): va con la hora de su último cambio y gana el más nuevo.
+     Solo se manda lo que este dispositivo ya leyó de tu cuenta y con el plan confirmado; mientras tanto el servidor conserva lo que tenía
+     (antes, al abrir la app, por un momento se mandaba todo apagado). no = tu plan no lo incluye. */
+  const isTel = window.__vxDev === 'movil';
+  function acctOn() {
+    const P = window.CCTPlans, o = {}; if (!P || !P.sure || !(B.uid && B.uid())) return o; const S = st().scrPush || {}, put = (k, f, v, at) => { o[k] = {v, at, ...(planCan(f) ? {} : {no: 1})}; };
+    put('scr', 'screener', {on: !!S.on, h1: S.h1 !== false, h4: S.h4 !== false}, 0); // su versión es la de la cuenta (arev): con cambios sin subir el servidor no lo toma
+    try { const R = window.CCTRadar; if (R && R.sure()) put('radar', 'pixel', R.on(), R.onAt()); } catch {}
+    try { const M = window.CCTScrMine; if (M && M.sure()) put('mine', 'screener', M.wants(), M.at()); } catch {}
+    try { const A = window.CCTAtlasRadar, h = window.CCT_atlasHost; if (A && ((h && h.can()) || !planCan('novaNexus')) && !(window.CCTPrefsSync && CCTPrefsSync.waiting())) put('atlas', 'novaNexus', A.push(), A.at()); } catch {} // con el indicador aún cargando, Atlas no se manda
+    return o;
+  }
+  const payload = () => ({ex: acctOn(), app: appOn(), ph: isTel, alerts: priceAlerts(), move: {on: !!(st().moveAlerts || {}).on && appOn(), pct: (st().moveAlerts || {}).pct || 2}, scr: {on: !!(st().scrPush || {}).on && appOn() && planCan('screener'), h1: (st().scrPush || {}).h1 !== false, h4: (st().scrPush || {}).h4 !== false}, radar: !!(window.CCTRadar && CCTRadar.on()) && planCan('pixel'), atlas: (() => { try { const a = window.CCTAtlasRadar && CCTAtlasRadar.push(); return a && a.on && appOn() && planCan('novaNexus') ? a : {on: false}; } catch { return {on: false}; } })(), mine: !!(window.CCTScrMine && CCTScrMine.wants()) && appOn() && planCan('screener'), priceOn: kOn('price') && appOn(), dc: (() => { try { const on = !!N().discord && !!(window.CCTPlans && CCTPlans.can('discord')), sw = (window.CCT_discordStore && CCT_discordStore.get().on) || {}; return {on, price: on && kOn('price') && sw.price !== false, ind: on && kOn('ind') && sw.ind !== false}; } catch { return {on: false, price: false, ind: false}; } })(), dcUrl: (() => { try { return N().discord && window.CCTPlans && CCTPlans.can('discord') && window.CCT_discordStore ? String(CCT_discordStore.get().url || '') : ''; } catch { return ''; } })(), trOk: !appOn() ? 2 : window.CCTTradeWatch && CCTTradeWatch.sure ? CCTTradeWatch.sure() : -1, trades: appOn() && window.CCTTradeWatch && CCTTradeWatch.payload ? CCTTradeWatch.payload() : [], tradeStep: window.CCTTradeWatch && CCTTradeWatch.step ? CCTTradeWatch.step() : 10, ind: B.indAlerts ? B.indAlerts() : undefined, indOn: kOn('ind') && appOn(), smartOn: kOn('smart') && appOn(), uid: B.uid ? B.uid() : '', bots: kOn('bots') && appOn(), cx: window.CCTConn ? CCTConn.serverCfg() : {}}); // cx: Telegram y webhook con la app cerrada
 
   /* Token de sesión de Firebase: el servidor solo liga este celular a tu cuenta (avisos de tus bots, alertas con tus indicadores) si lo verifica */
   const lastTok = {t: '', at: 0};
@@ -51,7 +63,7 @@
   }
   /* arev: versión de tu cuenta que ya tiene este dispositivo (0 = hay cambios sin subir o aún no carga). Con ella el servidor sabe que tus
      alertas son las últimas y las pasa a tus otros dispositivos aunque tengan VORTEX cerrada. */
-  const arev = () => (B.rev && B.uid && B.uid() && B.rev()) || 0;
+  function arev() { return (B.rev && B.uid && B.uid() && B.rev()) || 0; }
   async function sync(force) {
     if (!cfg.on) return share(force);
     if (busy) { more = true; return; } const p = payload(), sig = JSON.stringify(p), av = arev();
@@ -76,7 +88,7 @@
   /* Este dispositivo no recibe avisos con la app cerrada (Brave en PC los bloquea, o el interruptor está apagado), pero lo que cambies aquí
      sí debe llegar a los que sí los reciben: solo se comparten las alertas de tu cuenta, sin registrar este dispositivo. */
   async function share(force) {
-    if (busy) { more = true; return; } const av = arev(); if (!av || Date.now() < shareBad) return; const {alerts, ind, move, priceOn, indOn, smartOn, bots, trades, trOk} = payload(), p = {alerts, ind, move, priceOn, indOn, smartOn, bots, trades, trOk}, sig = JSON.stringify(p);
+    if (busy) { more = true; return; } const av = arev(); if (!av || Date.now() < shareBad) return; const {alerts, ind, move, priceOn, indOn, smartOn, bots, trades, trOk, ex, app} = payload(), p = {alerts, ind, move, priceOn, indOn, smartOn, bots, trades, trOk, ex, app}, sig = JSON.stringify(p);
     if (sig === lastShared && Date.now() - shareAt < (force ? 6e4 : 6 * 3600e3)) return; busy = true;
     try { const t = await idTok(); if (!t) return; const j = await api('/acct', {since: cfg.since || 0, ...p, arev: av, idToken: t}); nDev = j.n; applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); if (!j.stale) { cfg.since = j.now; store(cfg); } lastShared = sig; shareAt = Date.now(); }
     catch { shareBad = Date.now() + 3e5; } finally { busy = false; render(); next(); }

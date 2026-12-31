@@ -1468,7 +1468,7 @@ if (window.CCTTradeWatch && CCTTradeWatch.host) CCTTradeWatch.host({
   },
   notify(title, body, tag, kind) {
     extSend('trade', String(title).replace(/^VORTEX · /, ''), body);
-    appAlert(body, title, body, tag, {vib: kind === 'liqN' || kind === 'liq' || kind === 'sl' ? [120, 60, 120, 60, 120] : [200, 100, 200], noSys: !!(window.VortexPush && VortexPush.on)}); // con los avisos de app cerrada encendidos la notificación del sistema la manda el servidor (misma etiqueta, sin duplicados)
+    appAlert(body, title, body, tag, {vib: kind === 'liqN' || kind === 'liq' || kind === 'sl' ? [120, 60, 120, 60, 120] : [200, 100, 200], noSys: kind !== 'open' && kind !== 'closed' && !!(window.VortexPush && VortexPush.on)}); // (entrar y salir de un trade lo detecta la app: el servidor lo pasa a tus otros dispositivos) con los avisos de app cerrada encendidos la notificación del sistema la manda el servidor (misma etiqueta, sin duplicados)
   }
 });
 if (window.CCTTradeWatch && CCTTradeWatch.onChange) CCTTradeWatch.onChange(() => renderWatch());
@@ -6796,7 +6796,7 @@ function renderPrefs() {
     + (PR.n.trade !== false ? irow('<span class="sg-ic pref-ind" aria-hidden="true"></span>', 'Avisar cada', 'Escalón de ganancia o pérdida (ROE)', `<select id="tradeStep" class="pref-sel" aria-label="Avisar cada">${(window.CCTTradeWatch ? CCTTradeWatch.STEPS : [10]).map(v => `<option value="${v}" ${(window.CCTTradeWatch ? CCTTradeWatch.step() : 10) === v ? 'selected' : ''}>±${v} %</option>`).join('')}</select>`, sub + ' nt-in') : '')
     + irow(ico('#548fff', '<path d="M12 3 5 6v5.5c0 4.4 3 7.7 7 9.5 4-1.8 7-5.1 7-9.5V6z"/><path d="M9 12.5l2 2 4-4.5"/>'), 'Caja inteligente', 'Cuándo mover el stop o el objetivo de tus cajas Long/Short y de tu posición real', tg('smart', PR.n.smart !== false, 'Caja inteligente'))
     + (PR.n.smart !== false ? irow('<span class="sg-ic pref-ind" aria-hidden="true"></span>', 'Mover el stop en mi exchange solo', window.CCTExchange && CCTExchange.connected() ? (CCTExchange.canTrade() ? 'VORTEX mueve el stop loss de tu posición real por ti' : 'Necesita «Permitir operar en vivo» en tu exchange conectado; si no, solo te avisa') : 'Conecta tu exchange (con permiso de operar); si no, solo te avisa', tg('smartEx', !!PR.n.smartEx, 'Mover el stop en mi exchange'), sub + ' nt-in') : '')
-    + irow(ico('#7c87ff', '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>'), 'Mis bots', 'Cuando un bot de Nova Bot Lab compra, vende o cierra', tg('bots', PR.n.bots !== false, 'Mis bots'))
+    + irow(ico('#7c87ff', '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>'), 'Mis bots', DEV === 'movil' ? 'Te avisan en tu PC, tu tablet y Discord; en el celular no' : 'Cuando un bot de Nova Bot Lab compra, vende o cierra', tg('bots', PR.n.bots !== false, 'Mis bots'))
     + irow(ico('#f06b79', '<path d="M3 12h4l2-6 4 12 2-6h6"/>'), 'Movimientos bruscos', 'Sube o cae fuerte en minutos · BTC, ETH, BNB, XRP y SOL', tg('move', !!M.on, 'Movimientos bruscos'))
     + (M.on ? irow('<span class="sg-ic pref-ind" aria-hidden="true"></span>', 'Sensibilidad', `También avisa si pasa ±${(M.pct * 2.5).toFixed(M.pct * 2.5 % 1 ? 1 : 0)} % en 1 hora`, `<select id="moveLvl" class="pref-sel" aria-label="Sensibilidad">${MOVE_LEVELS.map(l => `<option value="${l[0]}" ${l[0] === near[0] ? 'selected' : ''}>${l[1]}</option>`).join('')}</select>`, sub + ' nt-in') : '')
     + irow(ico('#c084fc', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/>'), 'Grandes oportunidades', 'Nexus Pixel revisa el Screener, lo confirma con IA y te avisa', tg('radar', !!(window.CCTRadar && CCTRadar.on()), 'Grandes oportunidades'))
@@ -7109,7 +7109,7 @@ function convertPine(code, name) { // convertidor profesional (pasos + correcci�
   else addScript(code, name);
 }
 window.CCT_toast = t => toast(t);
-window.CCT_botNotify = (title, body, tag) => { if (PR.n.bots === false) return; extSend('bots', String(title).replace(/^VORTEX · /, ''), body); appAlert(title.replace(/^VORTEX · /, '') + ' · ' + body, title, body, tag, {vib: [120, 60, 120], noSys: !!(window.VortexPush && VortexPush.on)}); }; // avisos de tus bots de Nova Bot Lab
+window.CCT_botNotify = (title, body, tag) => { if (PR.n.bots === false || DEV === 'movil') return; extSend('bots', String(title).replace(/^VORTEX · /, ''), body); appAlert(title.replace(/^VORTEX · /, '') + ' · ' + body, title, body, tag, {vib: [120, 60, 120], noSys: !!(window.VortexPush && VortexPush.on)}); }; // avisos de tus bots de Nova Bot Lab
 function addScript(code, fallbackName, quiet) {
   code = String(code || '').replace(/\r\n?/g, '\n');
   if (!code.trim()) { toast('El script está vacío'); return false; }

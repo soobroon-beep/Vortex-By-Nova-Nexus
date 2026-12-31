@@ -31,7 +31,7 @@ const PUSH = (name, key, auth) => `(() => { const mk = n => ({endpoint: 'https:/
   const store = new Map(), get = p => store.get(p) || {d: null, v: 0}, put = (p, d, m) => { const c = get(p); store.set(p, {d: m ? {...(c.d || {}), ...d} : d, v: c.v + 1}); }, errs = [], b64 = x => Buffer.from(x).toString('base64url');
   const json = (rt, body, st = 200) => rt.fulfill({status: st, body: JSON.stringify(body), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
   const mk = async (name, vp, mobile) => {
-    const kp = await subtle.generateKey({name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveBits']), ctx = await br.newContext({viewport: vp, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block'});
+    const kp = await subtle.generateKey({name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveBits']), ctx = await br.newContext({viewport: vp, screen: vp, isMobile: mobile, hasTouch: mobile, ...(mobile ? {userAgent: `Mozilla/5.0 (Linux; Android 16; ${vp.width > 600 ? 'Tablet' : 'Pixel'}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 ${vp.width > 600 ? '' : 'Mobile '}Safari/537.36`} : {}), serviceWorkers: 'block'});
     await ctx.addInitScript(PUSH(name, b64(await subtle.exportKey('raw', kp.publicKey)), b64(globalThis.crypto.getRandomValues(new Uint8Array(16)))));
     await ctx.addInitScript(u => { try { localStorage.setItem('vortex_tour_done', '1'); localStorage.setItem('cct_last_uid', u); localStorage.setItem('cct_dev_acct', u); } catch {} }, UID);
     const D = {name, ctx, tokOk: true, page: null};
@@ -47,6 +47,7 @@ const PUSH = (name, key, auth) => `(() => { const mk = n => ({endpoint: 'https:/
   };
   const fetchSync = async (D, o) => { const id = await D.ctx.storageState().then(s => JSON.parse(s.origins[0].localStorage.find(x => x.name === 'cct_push_v1').value).id); return (await w.default.fetch(new Request('https://x.workers.dev/sync', {method: 'POST', headers: {origin: 'https://vortex-nexus.pages.dev', 'cf-connecting-ip': '1.1.1.1'}, body: JSON.stringify({id, since: Date.now(), move: {on: false}, uid: UID, ...o})}), env)).json(); };
   const alert = (D, id, p, dir) => D.page.evaluate(([i, p, d]) => { const S = CCT_DEBUG.state; S.alerts.unshift({id: i, symbol: 'BTCUSDT', on: true, price: p, dir: d, created: Date.now(), firedAt: 0, firedPrice: null, notify: 'app'}); CCT_DEBUG.save(); }, [id, p, dir]);
+  put('plans/' + UID, {by: 'creador'}); // con todo desbloqueado
   put(CLOUD, {state: JSON.stringify({rev: Date.now() - 1e6, symbols: ['BTCUSDT'], symbol: 'BTCUSDT', interval: '1h', alerts: [], moveAlerts: {on: false, pct: 2}}), stateZ: '', updatedAt: 'TS'});
   const PC = await mk('pc', {width: 1440, height: 900}, false), CEL = await mk('cel', {width: 412, height: 860}, true); await PC.open(); await CEL.open();
 
@@ -87,6 +88,19 @@ const PUSH = (name, key, auth) => `(() => { const mk = n => ({endpoint: 'https:/
   // 8) «Probar» llega a todos y se ve cuántos son
   const p0 = [recv('pc'), recv('cel'), recv('tab')]; await PC.page.evaluate(() => VortexPush.sync(true)); await PC.page.evaluate(() => { const b = document.createElement('button'); b.id = 'pushTest'; document.body.append(b); b.click(); b.remove(); }); await wait(1200);
   ok(recv('pc') === p0[0] + 1 && recv('cel') === p0[1] + 1 && recv('tab') === p0[2] + 1, 'la prueba llega a los 3 dispositivos'); const txt = await PC.page.evaluate(() => { VortexPush.render(); return (document.getElementById('pushBox') || {}).textContent || ''; }); ok(/a 3 dispositivos de tu cuenta/.test(txt), 'Avisos dice cuántos dispositivos los reciben');
+  // 10) lo que se enciende para la cuenta: Nexus Pixel, Screener y Atlas, con el celular cerrado
+  const on = n => { const d = of(n).d; return [d.scr.on, d.radar, d.atlas.on].join(); }, scr = v => { const S = CCT_DEBUG.state; S.scrPush = {...S.scrPush, on: v, h1: true, h4: true}; CCT_DEBUG.save(); };
+  ok(await PC.page.evaluate(() => CCTPlans.sure && CCTRadar.sure()), 'la PC ya confirmó plan y cuenta'); ok(on('cel') === 'false,false,false', 'todo empieza apagado · ' + on('cel'));
+  await PC.page.evaluate(scr, true); await PC.page.evaluate(() => { CCT_atlasHost.can = () => true; CCTRadar.setOn(true); localStorage.setItem('vx_atlas_av', JSON.stringify({on: true, h1: true, h4: true, pr: true, at: Date.now()})); dispatchEvent(new CustomEvent('cct-prefs', {detail: ['vx_atlas_av']})); }); await wait(5500);
+  ok(on('cel') === 'true,true,true', 'encendidos en la PC, el celular cerrado los recibe · ' + on('cel'));
+  const flips = []; const spy = setInterval(() => { const x = on('cel'); if (x !== 'true,true,true' && flips[flips.length - 1] !== x) flips.push(x); }, 15); await CEL.open(); await wait(6000); clearInterval(spy);
+  ok(!flips.length && on('cel') === 'true,true,true', 'abrir el celular nunca los apaga, ni por un momento · ' + (flips.join(' / ') || on('cel'))); ok(await CEL.page.evaluate(() => CCTRadar.on() && CCTAtlasRadar.on() && CCT_DEBUG.state.scrPush.on), 'y en el celular se ven encendidos');
+  ok(await CEL.page.evaluate(() => window.__vxDev) === 'movil' && of('cel').d.ph === true && !of('pc').d.ph, 'el servidor sabe cuál es el celular (ahí no avisan los bots)');
+  await CEL.page.evaluate(() => CCTRadar.setOn(false)); await wait(4500); ok(!of('pc').d.radar && !of('tab').d.radar, 'apagar a Nexus Pixel en el celular lo apaga en todos'); await PC.page.evaluate(() => { CCT_DEBUG.save(); return VortexPush.sync(true); }); await wait(2500); ok(!of('cel').d.radar, 'y la PC no lo vuelve a encender'); await CEL.close();
+  // 11) entrar y salir de un trade con el celular cerrado
+  const pos = l => PC.page.evaluate(l => { window.__pos = l.map(([b, e]) => ({symbol: b + '/USDT:USDT', side: 'long', entryPrice: e, leverage: 5, contracts: 1, markPrice: e})); Object.assign(CCTExchange, {connected: () => true, info: () => ({id: 'bingx', name: 'BingX', market: 'swap'}), protections: () => ({}), snap: () => ({positions: window.__pos, orders: [], at: Date.now(), err: ''})}); CCTTradeWatch.refresh(); }, l), loc = k => PC.page.evaluate(k => window.__local.filter(x => new RegExp('^tw-.*-' + k + '$').test(x.tag)).length, k);
+  await pos([['ETH', 50]]); await wait(3000); const t0 = recv('cel'); ok(await loc('open') === 0, 'lo que ya tenías abierto no se anuncia'); await pos([['ETH', 50], ['BTC', 1300]]); await wait(3000); ok(recv('cel') === t0 + 1 && await loc('open') === 1, `entras a un trade: avisa en la PC (${await loc('open')}) y en el celular cerrado (${recv('cel') - t0})`);
+  await pos([['ETH', 50]]); await wait(3000); ok(recv('cel') === t0 + 2 && await loc('closed') === 1, `sales del trade: igual · PC ${await loc('closed')} · celular ${recv('cel') - t0 - 1}`);
   // 9) otra cuenta no recibe ni ve nada
   ok(rows().every(r => r.uid === UID) && rows().length === 3, 'solo quedan registrados los 3 de esta cuenta');
   ok(errs.length === 0, 'sin errores de página · ' + errs.slice(0, 3).join(' | '));

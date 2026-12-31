@@ -155,20 +155,33 @@ export function sanCx(cx) {
    última versión de la cuenta (arev), lo que trae pasa a los demás dispositivos de la misma cuenta VERIFICADA.
    · arev más viejo que el de la cuenta = dispositivo que apenas despierta: no pisa nada.
    · Si una alerta se disparó en la app abierta (un pico que el servidor no vio), a los demás se les avisa aquí. */
+/* ex = lo que se enciende para toda la cuenta: {scr, radar, mine, atlas} → {v, at, no}. Gana el último cambio (at); a igual hora, lo encendido.
+   no = el plan ya no lo incluye: se apaga en toda la cuenta. Lo que un dispositivo todavía no leyó no viene, y se conserva lo de la cuenta. */
+const EX = {scr: sanScr, radar: v => v === true, mine: v => v === true, atlas: v => sanAtlas(v)}, exOn = v => (typeof v === 'object' ? !!(v && v.on) : v === true), eqJ = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export function sanEx(ex, arev = 0) { const o = {}; if (!ex || typeof ex !== 'object') return o; for (const k of Object.keys(EX)) { const e = ex[k]; if (!e || typeof e !== 'object') continue; if (k === 'scr' && !(arev > 0)) continue; o[k] = {v: EX[k](e.no ? undefined : e.v), at: k === 'scr' ? arev : Math.max(0, +e.at || 0), ...(e.no ? {no: 1} : {})}; } return o; }
+const exNewer = (a, b) => !b ? a : !a ? b : a.at > b.at || (a.at === b.at && exOn(a.v) && !exOn(b.v)) ? a : b;
+export function joinEx(inc, regs) { // lo que trae este dispositivo + lo guardado en los de la cuenta → el valor de la cuenta
+  const o = {}; for (const k of Object.keys(EX)) { let c; for (const r of regs) if (r) c = exNewer(r[k], c); const i = inc && inc[k]; const x = i && i.no ? (c && c.no ? c : i) : i && c && c.no ? i : exNewer(i, c) ; if (!x) continue; o[k] = c && x !== c && eqJ(x.v, c.v) && !x.no === !c.no ? c : x; } return o; }
+export function applyEx(d) { const e = d.ex || {}, app = d.app !== false; if (e.scr) d.scr = {...e.scr.v, on: e.scr.v.on && app}; if (e.radar) d.radar = e.radar.v; if (e.mine) { if (e.mine.v && app) d.mine = true; else delete d.mine; } if (e.atlas) d.atlas = {...e.atlas.v, on: e.atlas.v.on && app}; return d; } // «En la app» apagado: solo Discord
 const RELAY_NEW = 15 * 6e4, RELAY_SAME = 2 * 6e4; // solo disparos recientes; dos disparos a menos de 2 min son el mismo
 const relayOk = (a, x, now) => a.firedAt > 0 && a.firedAt <= now + 5 * 6e4 && now - a.firedAt < RELAY_NEW && (!x || a.firedAt > (x.firedAt || 0) + RELAY_SAME);
 const cloneJ = o => JSON.parse(JSON.stringify(o));
 export function shareTo(s, src, since, now = Date.now()) { // s = registro de otro dispositivo; src = {alerts, ind, move, priceOn, indOn, smartOn, bots, trades?, arev} ya limpio → {d, changed, back, backInd}
   const n = {...s}, msgs = [], had = new Map((s.alerts || []).map(a => [a.id, a])), hadI = new Map((s.ind || []).map(a => [a.id, a]));
-  for (const k of ['move', 'priceOn', 'indOn', 'smartOn', 'bots']) if (src[k] !== undefined) n[k] = src[k];
+  if (src.ex) n.ex = src.ex; if (!src.alerts) { applyEx(n); return {d: n, changed: JSON.stringify(n) !== JSON.stringify(s), back: [], backInd: []}; } // aún no lee tu cuenta: solo pasa lo que se enciende para todos
+  for (const k of ['move', 'priceOn', 'indOn', 'smartOn', 'bots', 'app']) if (src[k] !== undefined) n[k] = src[k]; if (n.ex) applyEx(n);
   const m = mergeAlerts(cloneJ(src.alerts), s.alerts, since), mi = src.ind ? mergeInd(cloneJ(src.ind), s.ind, since) : {ind: s.ind || [], back: []}; n.alerts = m.alerts; n.ind = mi.ind;
   for (const a of n.alerts) { const x = had.get(a.id); if (n.priceOn === false || a.notify === 'discord' || a.expired || (x && !x.on) || !relayOk(a, x, now)) continue;
     msgs.push({title: 'VORTEX · Alerta', body: alertTxt(a, x ? x.dir : a.repeat === 'every' && !a.cond ? (a.dir === 'up' ? 'down' : 'up') : a.dir, a.firedPrice == null ? a.price : a.firedPrice), tag: 'al-' + a.id, url: APP_URL + '#alerts'}); }
   for (const a of n.ind) { const x = hadI.get(a.id); if (n.indOn === false || a.src === 'smart' || a.notify === 'discord' || (x && (!x.on || !(a.lastBar > (x.lastBar || 0)))) || !relayOk(a, x, now)) continue; // esa vela ya la había revisado el servidor
     msgs.push({title: 'VORTEX · Alerta', body: indTxt(a), tag: 'in-' + a.id, url: APP_URL + '#alerts'}); }
-  if (src.trades) { n.trades = TW.merge(cloneJ(src.trades), s.trades); if (n.trades.length) n.syncAt = now - (s.syncAt || 0) > 12 * 3600e3 ? now : s.syncAt; }
+  if (src.trades) { n.trades = TW.merge(cloneJ(src.trades), s.trades); const same = (a, l) => l.some(x => x.b === a.b && x.side === a.side), old = s.trades || [], who = t => `${t.b} ${TW.sideTxt(t)}`;
+    if (src.trOk === 1 && s.tk) { // entraste o saliste de un trade: lo vio la app en otro dispositivo
+      for (const t of n.trades) if (!same(t, old)) msgs.push({title: 'VORTEX · Trade abierto', body: `${who(t)} · entrada ${fmt(t.entry)}${t.sl ? ' · SL ' + fmt(t.sl) : ''}${t.tp ? ' · TP ' + fmt(t.tp) : ''}`, tag: 'tw-' + t.id + '-open', url: APP_URL});
+      for (const t of old) if (!(t.m && t.m.done) && !same(t, n.trades)) msgs.push({title: 'VORTEX · Trade cerrado', body: `Tu ${who(t)} ya no está abierto en tu exchange`, tag: 'tw-' + t.id + '-closed', url: APP_URL}); }
+    if (src.trOk === 1) n.tk = 1; else delete n.tk; if (n.trades.length) n.syncAt = now - (s.syncAt || 0) > 12 * 3600e3 ? now : s.syncAt; }
   enq(n, msgs.slice(0, 8).map(x => ({k: 'p', m: x})), now); const cmp = x => JSON.stringify({...x, arev: 0});
-  const changed = cmp(n) !== cmp(s); n.arev = Math.max(+s.arev || 0, src.arev); return {d: n, changed, back: m.back, backInd: mi.back};
+  const changed = cmp(n) !== cmp(s); n.arev = Math.max(+s.arev || 0, src.arev || 0); return {d: n, changed, back: m.back, backInd: mi.back};
 }
 /* Lo que ya se disparó en otro dispositivo de la cuenta y este todavía no sabe: se toma antes de guardar, para que no se vuelva a encender */
 export function foldFired(alerts, ind, sibs, since) {
@@ -185,7 +198,7 @@ async function shareAll(env, S, sibs, src, since, now) { // guarda y avisa; → 
 }
 const siblings = async (S, uid, id) => uid ? (await S.getMany((await S.ids('uid', uid)).filter(x => x !== id))).filter(([, s]) => s && s.sub && s.uid === uid) : [];
 const alertsOf = b => (Array.isArray(b.alerts) ? b.alerts : []).map(sanAlert).filter(Boolean).slice(0, MAX_ALERTS);
-const acctSrc = (b, alerts, ind, arev) => ({alerts, ind, arev, move: sanMove(b.move), priceOn: b.priceOn !== false, indOn: b.indOn !== false, smartOn: b.smartOn !== false, bots: b.bots !== false, ...(b.trOk === 1 ? {trades: Array.isArray(b.trades) ? b.trades : []} : {})});
+const acctSrc = (b, alerts, ind, arev) => ({alerts, ind, arev, move: sanMove(b.move), priceOn: b.priceOn !== false, indOn: b.indOn !== false, smartOn: b.smartOn !== false, bots: b.bots !== false, ...(b.app === undefined ? {} : {app: b.app !== false}), ...(b.trOk === 1 || b.trOk === 2 ? {trOk: b.trOk, trades: Array.isArray(b.trades) ? b.trades : []} : {})});
 const joinBack = (a, b) => [...new Map([...a, ...b].map(x => [x.id, x])).values()];
 const hEsc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
 export async function cxSend(cx, items) { // items: [{kind, title, text}] (como mucho 4 por vuelta)
@@ -812,7 +825,8 @@ export default {
     if (path === '/acct') { // dispositivo SIN avisos con la app cerrada (Brave en PC, interruptor apagado): no se registra, pero sus alertas sí llegan a los demás de la cuenta
       const who = typeof b.idToken === 'string' && b.idToken ? await verifyIdToken(b.idToken) : null; if (!who) return json({error: 'Sesión no verificada'}, 401);
       const S = storeOf(env), now = Date.now(), arev = +b.arev || 0, sibs = await siblings(S, who.uid, ''), top = sibs.reduce((a, [, s]) => Math.max(a, +s.arev || 0), 0);
-      const f = foldFired(alertsOf(b), Array.isArray(b.ind) ? b.ind.map(sanInd).filter(Boolean) : undefined, sibs, b.since), r = arev > 0 && arev >= top ? await shareAll(env, S, sibs, acctSrc(b, f.alerts, f.ind, arev), b.since, now) : null;
+      const f = foldFired(alertsOf(b), Array.isArray(b.ind) ? b.ind.map(sanInd).filter(Boolean) : undefined, sibs, b.since), inc = sanEx(b.ex, arev), ex = joinEx(inc, sibs.map(([, s]) => s.ex)), fresh = arev > 0 && arev >= top;
+      const r = fresh ? await shareAll(env, S, sibs, {...acctSrc(b, f.alerts, f.ind, arev), ex}, b.since, now) : null; if (!r && Object.keys(inc).length) await shareAll(env, S, sibs, {ex}, b.since, now);
       return json({ok: true, now, stale: !r, n: sibs.length - (r ? r.gone : 0), back: r ? joinBack(f.back, r.back) : [], backInd: r ? joinBack(f.backInd, r.backInd) : []});
     }
     if (path === '/plan/bingx' || path === '/plan/trial') return planRoute(req, env, path, b, json);
@@ -846,17 +860,20 @@ export default {
       const stale = !!uid && b.arev !== undefined && top > 0 && arev < top, best = stale && mineRev < top ? sibs.find(([, s]) => (+s.arev || 0) === top)[1] : cur; // apenas despierta (o aún no lee tu cuenta) y puede traer alertas viejas: se queda lo último de la cuenta
       const d = {sub, lastPush: cur.sub && cur.sub.endpoint !== sub.endpoint ? undefined : cur.lastPush, alerts: stale ? cloneJ(best.alerts || []) : m.alerts, move: sanMove(b.move), scr: b.scr ? sanScr(b.scr) : sanScr(cur.scr), atlas: sanAtlas(b.atlas || cur.atlas), radar: b.radar == null ? !!cur.radar : b.radar === true, priceOn: b.priceOn !== false, dc: sanDc(b.dc, b.dcUrl), dcUrl: typeof b.dcUrl === 'string' && b.dcUrl.length < 300 && /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[\w/-]+$/.test(b.dcUrl) ? b.dcUrl : '', moveLast: cur.moveLast || {}, updated: cur.updated || Date.now(), cx: b.cx === undefined ? cur.cx || {} : sanCx(b.cx),
         uid, bots: b.bots == null ? cur.bots !== false : b.bots !== false, ...((b.mine == null ? cur.mine === true : b.mine === true) ? {mine: true} : {}), // mine: avisos de los screeners que creaste
-        trades: b.trOk === 0 ? cur.trades || [] : TW.merge(b.trades, cur.trades), indOn: b.indOn == null ? cur.indOn !== false : b.indOn !== false, smartOn: b.smartOn == null ? cur.smartOn !== false : b.smartOn !== false, tradeStep: TW.STEPS.includes(+b.tradeStep) ? +b.tradeStep : TW.DEF_STEP, syncAt: cur.syncAt || 0};
+        trades: b.trOk === 0 ? cur.trades || [] : TW.merge(b.trades, cur.trades), ...(b.trOk === 1 || (b.trOk === 0 && cur.tk) ? {tk: 1} : {}), ...(b.app === undefined ? {} : {app: b.app !== false}), indOn: b.indOn == null ? cur.indOn !== false : b.indOn !== false, smartOn: b.smartOn == null ? cur.smartOn !== false : b.smartOn !== false, tradeStep: TW.STEPS.includes(+b.tradeStep) ? +b.tradeStep : TW.DEF_STEP, syncAt: cur.syncAt || 0};
       if (cur.q) d.q = cur.q; // avisos que esperan su turno
       if (cur.testAt) d.testAt = cur.testAt; // una prueba «con la app cerrada» pendiente no se pierde al sincronizar
       const mi = b.ind === undefined ? {ind: cur.ind || [], back: []} : mergeInd(b.ind, cur.ind, b.since); d.ind = stale ? cloneJ(best.ind || []) : mi.ind; const ff = foldFired(alertsOf(b), (Array.isArray(b.ind) ? b.ind : []).map(sanInd).filter(Boolean), sibs, b.since); if (!stale) { const f2 = foldFired(d.alerts, d.ind, sibs, b.since); d.alerts = f2.alerts; d.ind = f2.ind; } // se le dice SIEMPRE lo que ya se disparó en los otros: si no, al sincronizar parecería que la volviste a encender
-      if (uid) { d.arev = stale ? top : arev || mineRev; if (b.arev === 0 && !stale && (cur.ap || JSON.stringify(d.alerts) !== JSON.stringify(cur.alerts || []))) d.ap = 1; } if (stale) for (const k of ['move', 'priceOn', 'indOn', 'smartOn', 'bots']) if (best[k] !== undefined) d[k] = best[k];
+      if (uid) { d.arev = stale ? top : arev || mineRev; if (b.arev === 0 && !stale && (cur.ap || JSON.stringify(d.alerts) !== JSON.stringify(cur.alerts || []))) d.ap = 1; } if (stale) for (const k of ['move', 'priceOn', 'indOn', 'smartOn', 'bots', 'app']) if (best[k] !== undefined) d[k] = best[k];
+      if (b.ph === true) d.ph = true; const inc = uid && b.ex !== undefined ? sanEx(b.ex, arev) : null; // app anterior (sin ex): como siempre, cada dispositivo lo suyo
+      if (inc) { d.ex = joinEx(inc, [cur.uid === uid ? cur.ex : null, ...sibs.map(([, s]) => s.ex)]); if (cur.uid === uid) { d.scr = cur.scr ? sanScr(cur.scr) : d.scr; d.radar = !!cur.radar; d.atlas = sanAtlas(cur.atlas); if (cur.mine) d.mine = true; else delete d.mine; } applyEx(d); }
       // (arriba) trOk 0: tu exchange aún está cargando, no se borra lo que ya se seguía
       if (d.trades.length && now - d.syncAt > 12 * 3600e3) d.syncAt = now; // la app sigue viendo esos trades abiertos (se renueva cada 12 h para no gastar escrituras)
       const noBar = x => ({...x, updated: 0, arev: 0, ind: (x.ind || []).map(a => ({...a, lastBar: 0}))}), barMoved = (d.ind || []).some(a => { const c = (cur.ind || []).find(y => y.id === a.id); return !c || a.lastBar - (c.lastBar || 0) > 6 * 3600e3; });
       const same = prev && !barMoved && !(arev > 0 && !mineRev) && JSON.stringify(noBar(d)) === JSON.stringify(noBar(cur)); // la vela revisada de las alertas con indicador cambia a cada rato: solo se guarda si cambió algo más
       if (!same) { d.updated = now; await S.put(id, d, {iph}); if (!prev && S.noteIp) S.noteIp(iph); }
-      const sh = arev > 0 && !stale && sibs.length ? await shareAll(env, S, sibs, acctSrc(b, d.alerts, d.ind, arev), b.since, now) : {back: [], backInd: [], gone: 0};
+      const sh = arev > 0 && !stale && sibs.length ? await shareAll(env, S, sibs, {...acctSrc(b, d.alerts, d.ind, arev), ...(inc ? {ex: d.ex} : {})}, b.since, now) : {back: [], backInd: [], gone: 0};
+      if (inc && Object.keys(inc).length && !(arev > 0 && !stale) && sibs.length) await shareAll(env, S, sibs, {ex: d.ex}, b.since, now);
       const hb = (await env.KV.get('hb', 'json')) || {};
       return json({ok: true, back: joinBack(joinBack(m.back, ff.back), sh.back), backInd: joinBack(joinBack(mi.back, ff.backInd), sh.backInd), now, verified: !!who, linked: !!uid, hold: stale || (!uid && !!b.uid), n: sibs.length - sh.gone + 1, srv: {hb: hb.at || 0, lastPush: cur.lastPush || null}});
     }
@@ -995,7 +1012,8 @@ async function botPush(req, env) {
   if (!msgs.length) return J({ok: true, sent: 0});
   const S = storeOf(env); let sent = 0, devices = 0;
   for (const [id, d] of await S.getMany(await S.ids('uid', uid))) { // solo los celulares donde esa cuenta inició sesión (uid verificado)
-    if (!d || !d.sub || d.uid !== uid || (b.kind === 'scr' ? d.mine !== true : b.kind === 'radar' ? d.radar !== true : d.bots === false)) continue; devices++; // kind «scr»: avisos de tu propio screener
+    if (!d || !d.sub || d.uid !== uid || (b.kind === 'scr' ? d.mine !== true : b.kind === 'radar' ? d.radar !== true : d.bots === false || d.ph === true)) continue; devices++; // los bots no salen en el celular: ahí tampoco avisan
+     // kind «scr»: avisos de tu propio screener
     try { const sts = (await self(env, '/int/push', {id, sub: d.sub, msgs})).sts || []; if (sts.some(x => x === 404 || x === 410)) { await S.del(id); continue; } sent += sts.filter(x => x >= 200 && x < 300).length; } catch (e) { console.warn('bot-push', e.message); }
   }
   return J({ok: true, devices, sent});

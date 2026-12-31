@@ -64,3 +64,36 @@ test('una suscripción caducada o rechazada pide una nueva; la prueba llega a to
     X.st.e1 = 403; X.price = 90; await X.sync(1, A, {arev: 12, alerts: [al('r', 100)]}); X.price = 101; await X.tick(); assert.ok(await X.dev(1), 'un 403 no borra el registro'); assert.strictEqual((await X.sync(1, A, {arev: 12, had: true})).renew, true); const n = await X.sync(1, A, {arev: 12, had: false, sub: X.sub('e1b')}); assert.ok(!n.renew); assert.ok(!(await X.sync(1, A, {arev: 12, had: true, sub: X.sub('e1b')})).renew, 'renovada: no lo vuelve a pedir');
   } finally { X.end(); }
 });
+test('Screener, Nexus Pixel, tus screeners y Atlas se encienden para toda la cuenta; gana el último cambio', async () => {
+  const X = await world(), S1 = {on: true, h1: true, h4: false}, AT = {on: true, h1: false, h4: true, pr: true, syms: ['BTCUSDT']}; try {
+    const F = {on: false, h1: true, h4: true}, off = {scr: {v: F, at: 0}, radar: {v: false, at: 0}, mine: {v: false, at: 0}, atlas: {v: {on: false, syms: []}, at: 0}};
+    await X.sync(1, A, {arev: 10, ex: off}); await X.sync(2, A, {arev: 10, ex: off}); await X.sync(9, Z, {arev: 10, ex: off});
+    await X.sync(1, A, {arev: 11, ex: {scr: {v: S1, at: 0}, radar: {v: true, at: 50}, mine: {v: true, at: 50}, atlas: {v: AT, at: 50}}});
+    const on = async n => { const d = await X.dev(n); return [d.scr.on, d.radar, !!d.mine, d.atlas.on].join(); }; assert.strictEqual(await on(2), 'true,true,true,true'); assert.strictEqual((await X.dev(2)).scr.h4, false); assert.strictEqual(await on(9), 'false,false,false,false', 'otra cuenta no');
+    await X.sync(2, A, {arev: 0, ex: {}, scr: {on: false}, radar: false}); assert.strictEqual(await on(2), 'true,true,true,true', 'al abrir, antes de leer cuenta y plan, no apaga nada');
+    await X.sync(2, A, {arev: 10, ex: off}); for (const n of [1, 2]) assert.strictEqual(await on(n), 'true,true,true,true', 'un dispositivo con datos viejos tampoco');
+    await X.sync(3, A, {arev: 11, ex: {}}); assert.strictEqual(await on(3), 'true,true,true,true', 'un dispositivo nuevo recibe lo que ya estaba encendido');
+    await X.sync(2, A, {arev: 11, ex: {radar: {v: false, at: 60}}}); assert.strictEqual(await on(1), 'true,false,true,true', 'apagarlo en uno lo apaga en todos'); await X.sync(1, A, {arev: 11, ex: {radar: {v: true, at: 50}}}); assert.strictEqual(await on(2), 'true,false,true,true');
+    await X.sync(1, A, {arev: 12, app: false, ex: {}}); assert.strictEqual(await on(2), 'false,false,false,false', '«En la app» apagado'); await X.sync(1, A, {arev: 13, app: true, ex: {}}); assert.strictEqual(await on(2), 'true,false,true,true');
+    const r = await X.call('/acct', {arev: 14, idToken: await FB.mint(A), move: {on: false}, ex: {radar: {v: true, at: 70}}}); assert.strictEqual(r.n, 3); assert.strictEqual(await on(3), 'true,true,true,true', 'también desde un navegador sin avisos');
+    await X.sync(1, A, {arev: 15, ex: {radar: {v: true, at: 70, no: 1}, mine: {v: true, at: 50, no: 1}, atlas: {v: AT, at: 50, no: 1}, scr: {v: S1, at: 0, no: 1}}}); for (const n of [1, 2, 3]) assert.strictEqual(await on(n), 'false,false,false,false', 'terminó el plan: se apaga en todos'); await X.sync(2, A, {arev: 15, ex: {radar: {v: true, at: 70}}}); assert.strictEqual((await X.dev(1)).radar, true, 'y vuelve al renovar');
+  } finally { X.end(); }
+});
+test('cada tipo de señal llega a todos los dispositivos de la cuenta; los bots, a todos menos al celular', async () => {
+  const X = await world(); try {
+    X.env.BOT_PUSH_KEY = 'k'.repeat(64); X.env.KV.m.set('int', 'i'.repeat(32)); const ex = {scr: {v: {on: true, h1: true, h4: true}, at: 0}, radar: {v: true, at: 5}, mine: {v: true, at: 5}, atlas: {v: {on: true, h1: true, h4: true, syms: ['BTCUSDT']}, at: 5}};
+    await X.sync(1, A, {arev: 10, ph: false, ex}); await X.sync(2, A, {arev: 10, ph: true, ex: {}}); await X.sync(9, Z, {arev: 10, ph: false, ex: {}});
+    const int = async (path, b) => { X.got.length = 0; const r = await X.w.default.fetch(new Request('https://x' + path, {method: 'POST', headers: {'x-vx-int': 'i'.repeat(32)}, body: JSON.stringify(b)}), X.env); assert.strictEqual(r.status, 200, path); return X.got.sort().join(); }, bot = async kind => { X.got.length = 0; const r = await X.call('/bot-push', {key: X.env.BOT_PUSH_KEY, uid: A, kind, msgs: [{title: 't', body: 'b'}]}); assert.strictEqual(r.ok, true, JSON.stringify(r)); return X.got.sort().join(); }, msg = {title: 't', body: 'b', tag: 'x'};
+    assert.strictEqual(await int('/scr/push', {tf: '1h', msg}), 'e1,e2', 'Screener'); assert.strictEqual(await int('/radar/push', {msg}), 'e1,e2', 'Nexus Pixel'); assert.strictEqual(await bot('radar'), 'e1,e2', 'Nexus Pixel en Atlas y en tus screeners'); assert.strictEqual(await bot('scr'), 'e1,e2', 'tus screeners');
+    X.got.length = 0; const at = await X.call('/ext/atlas', {key: X.env.BOT_PUSH_KEY, tf: '4h', slot: 7, news: [{s: 'BTCUSDT', e: 'in', x: 'entrada'}]}); assert.strictEqual(at.sent, 2, 'Atlas'); assert.strictEqual(await bot(undefined), 'e1', 'bots: en el celular no');
+    await X.sync(1, A, {arev: 11, move: {on: true, pct: 3}, ex: {}}); assert.deepStrictEqual((await X.dev(2)).move, {on: true, pct: 3}, 'movimientos bruscos');
+  } finally { X.end(); }
+});
+test('entrar y salir de un trade se avisa en los demás dispositivos, una vez', async () => {
+  const X = await world(), t = (b, e) => ({k: b + 'USDT@binancef', b, side: 1, entry: e, lev: 5, sl: e * .9}), f = X.w.sendPush; try {
+    await X.sync(1, A, {arev: 10, trOk: 1, trades: [t('ETH', 50)]}); await X.sync(2, A, {arev: 10, trOk: -1, trades: []}); await X.sync(1, A, {arev: 10, trOk: 1, trades: [t('ETH', 50)]}); assert.deepStrictEqual(X.got, [], 'lo que ya tenías abierto no se anuncia');
+    const two = [t('ETH', 50), t('BTC', 100)]; await X.sync(1, A, {arev: 11, trOk: 1, trades: two}); assert.deepStrictEqual(X.got, ['e2'], 'entraste'); await X.sync(1, A, {arev: 11, trOk: 1, trades: two}); await X.sync(1, A, {arev: 12, trOk: 1, trades: [t('ETH', 50), t('BTC', 98)]}); assert.strictEqual(X.got.length, 1, 'aumentar la posición no es otro trade');
+    await X.sync(1, A, {arev: 13, trOk: 0, trades: []}); assert.strictEqual(X.got.length, 1, 'el exchange aún carga'); await X.sync(1, A, {arev: 13, trOk: 1, trades: [t('ETH', 50)]}); assert.deepStrictEqual(X.got, ['e2', 'e2'], 'saliste');
+    await X.sync(1, A, {arev: 14, trOk: 2, trades: []}); assert.strictEqual(X.got.length, 2, 'apagar el aviso no es cerrar'); assert.strictEqual((await X.dev(2)).trades.length, 0);
+  } finally { X.end(); }
+});

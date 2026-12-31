@@ -132,5 +132,5 @@
     const t = e.target, D = t.dataset; if (D.smF === 'ai') ai.txt = t.value; else if (D.smF === 'name') d.name = t.value; else if (D.smF === 'q') { ind.q = t.value; el.querySelector('.sm-il').innerHTML = indList(); } else if (D.smN) { const k = D.smN.split('.'), q = k.pop(); at(k.join('.'))[q] = t.value === '' ? NaN : +t.value; check(); } }
 
   document.addEventListener('click', e => { if (e.target.closest('[data-scr-new]')) open(); else { const b = e.target.closest('[data-scr-edit]'); if (b) open(b.dataset.scrEdit); } });
-  window.CCTScrMine = {first, max: C.MAX, list, get, cur, sel: () => own().sel, setSel, save, del, pull, push, open, close, wants};
+  window.CCTScrMine = {first, max: C.MAX, list, get, /* ya se leyeron los de tu cuenta, y cuándo cambió el último */ sure: () => { own(); return !!uid() && pulled === uid(); }, at: () => own().items.reduce((a, x) => Math.max(a, +x.at || 0), 0), cur, sel: () => own().sel, setSel, save, del, pull, push, open, close, wants};
 })();

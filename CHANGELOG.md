@@ -2,6 +2,13 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.11 · en dev
+
+- **Todas las señales, en todos tus dispositivos**: Screener, grandes oportunidades de Nexus Pixel, tus propios screeners y Atlas se encienden para tu cuenta. Lo que enciendes o apagas en uno vale en todos; gana el último cambio.
+- **Abrir la app ya no apaga avisos**: por un momento, antes de leer tu cuenta y tu plan, se le decía al servidor que todo estaba apagado.
+- **Aviso nuevo al entrar y al salir de un trade** de tu exchange conectado, también en los dispositivos con VORTEX cerrada (lo detecta la app abierta en cualquiera de ellos).
+- **Los bots no avisan en el celular**, porque ahí no sale Nova Bot Lab. En PC, tablet y Discord sigue igual.
+
 ## 1.1.0-dev.10 · en dev
 
 - **Los avisos llegan a todos los dispositivos de tu cuenta** que tengan las notificaciones activadas, aunque VORTEX esté cerrada en ellos. Antes cada dispositivo solo conocía las alertas que tenía la última vez que se abrió: una alerta creada en la PC no avisaba en el celular.
