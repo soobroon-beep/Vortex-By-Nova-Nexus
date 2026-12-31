@@ -24,51 +24,64 @@
   function classes(s) { D.classList.toggle('vx-min', s === 'minimal'); D.classList.toggle('vx-space', s === 'espacial'); D.setAttribute('data-vx-style', s); }
   classes(cur);
 
-  /* ───── Fondo de estrellas ───── */
-  var cv, ctx, stars = [], raf = 0, last = 0, W = 0, H = 0, DPR = 1, still = false;
+  /* ───── Cielo de estrellas, sin principio ni fin ─────
+     El cielo es un cuadro más grande que la pantalla que da la vuelta sobre sí mismo: cada estrella sale por un lado y vuelve a entrar por el otro, siempre
+     fuera de la vista. Su lugar depende solo del reloj del cielo (sky), que nunca regresa a cero: cambiar el tamaño de la ventana, girar el celular, cambiar de
+     diseño o volver a abrir la app no lo reinicia. No vuelvas a sortear las estrellas en «resize». */
+  var cv, ctx, stars = [], raf = 0, last = 0, W = 0, H = 0, DPR = 1, still = false, S = 0, sky = 0, pace = 0, SKY = 'vx-sky';
   function mk() {
     if (cv) return;
     cv = document.createElement('canvas'); cv.id = 'vxStars'; cv.setAttribute('aria-hidden', 'true');
     document.body.insertBefore(cv, document.body.firstChild);
-    ctx = cv.getContext('2d', { alpha: true, desynchronized: true });
+    ctx = cv.getContext('2d', { alpha: true });
     try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    addEventListener('resize', size);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (cur === 'espacial') go(); });
+    try { sky = Math.max(0, +localStorage.getItem(SKY) || 0); } catch (e) {} // sigue donde iba la última vez (de este aparato)
+    addEventListener('resize', function () { if (cur === 'espacial' && fit()) draw(0); });
+    addEventListener('pagehide', keep);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { stop(); keep(); } else if (cur === 'espacial') go(); });
   }
-  function size() {
-    if (!cv) return;
+  function keep() { try { if (cv && window === window.top) localStorage.setItem(SKY, sky.toFixed(1)); } catch (e) {} }
+  /* Ajusta el lienzo a la ventana. Las estrellas no se tocan, salvo que la ventana ya no quepa en el cielo (otro monitor más grande) */
+  function fit() {
     // las estrellas son puntitos: con 1–1.25 píxeles por punto se ven igual y la tarjeta gráfica mueve 2–4 veces menos píxeles
-    DPR = Math.min(window.devicePixelRatio || 1, 1.25); W = innerWidth; H = innerHeight;
-    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    var n = Math.round(Math.min(340, W * H / 3600)); stars = [];
+    var d = Math.min(window.devicePixelRatio || 1, 1.25), w = innerWidth, h = innerHeight;
+    if (w === W && h === H && d === DPR && stars.length) return false;
+    DPR = d; W = w; H = h; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    if (!stars.length || Math.max(W, H) + 48 > S) seed();
+    return true;
+  }
+  function seed() {
+    var sw = Math.max(W, (window.screen && screen.width) || 0), sh = Math.max(H, (window.screen && screen.height) || 0), rnd = 20261231;
+    function R() { rnd = (rnd + 0x6D2B79F5) | 0; var t = Math.imul(rnd ^ (rnd >>> 15), 1 | rnd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; } // siempre el mismo cielo
+    S = Math.ceil((Math.max(sw, sh) + 48) / 64) * 64; stars = [];
+    var n = Math.round(S * S * Math.min(1 / 3600, 340 / (sw * sh)));
     for (var i = 0; i < n; i++) {
-      var z = Math.random(); // profundidad: las lejanas son más chicas, tenues y lentas
-      var c = Math.random(), tint = c < .68 ? 0 : c < .8 ? 1 : c < .9 ? 2 : 3; // blancas y algunas moradas, azules y rosas
-      stars.push({ x: Math.random() * W, y: Math.random() * H, r: .45 + z * z * 1.15, a: .3 + z * .6, v: 1.2 + z * 5.5, t: Math.random() * 6.28, f: .4 + Math.random() * 1.2, c: tint });
+      var z = R(), c = R(), tint = c < .68 ? 0 : c < .8 ? 1 : c < .9 ? 2 : 3; // z = profundidad: las lejanas son más chicas, tenues y lentas; blancas y algunas moradas, azules y rosas
+      stars.push({ x: R() * S, y: R() * S, r: .45 + z * z * 1.15, a: .3 + z * .6, v: 1.2 + z * 5.5, t: R() * 6.28, f: .4 + R() * 1.2, c: tint });
     }
-    sprites = {}; draw(0);
   }
   var TINT_D = ['255,255,255', '196,181,253', '147,197,253', '249,168,212'], TINT_L = ['40,50,110', '109,40,217', '37,99,235', '219,39,119'];
-  /* Cada estrella se pinta copiando una «calcomanía» ya dibujada (con su halo) en vez de trazar círculos y armar colores en cada cuadro */
+  /* Cada estrella se pinta copiando una «calcomanía» ya dibujada en vez de trazar círculos en cada cuadro. Las chicas van con orilla suave: así se deslizan entre
+     un pixel y otro sin brincos */
   var sprites = {};
   function sprite(light, c, big) {
     var k = (light ? 'l' : 'd') + c + (big ? 'b' : 's'); if (sprites[k]) return sprites[k];
-    var S = big ? 24 : 6, o = document.createElement('canvas'); o.width = o.height = S; var x = o.getContext('2d'), T = (light ? TINT_L : TINT_D)[c], h = S / 2;
-    if (big) { var gr = x.createRadialGradient(h, h, 0, h, h, h); gr.addColorStop(0, 'rgba(' + T + ',1)'); gr.addColorStop(.12, 'rgba(' + T + ',1)'); gr.addColorStop(.16, 'rgba(' + T + ',.16)'); gr.addColorStop(1, 'rgba(' + T + ',0)'); x.fillStyle = gr; x.fillRect(0, 0, S, S); }
-    else { x.fillStyle = 'rgba(' + T + ',1)'; x.beginPath(); x.arc(h, h, h, 0, 6.2832); x.fill(); }
-    return (sprites[k] = o);
+    var Z = big ? 48 : 16, o = document.createElement('canvas'); o.width = o.height = Z; var x = o.getContext('2d'), T = (light ? TINT_L : TINT_D)[c], h = Z / 2, gr = x.createRadialGradient(h, h, 0, h, h, h);
+    if (big) { gr.addColorStop(0, 'rgba(' + T + ',1)'); gr.addColorStop(.1, 'rgba(' + T + ',1)'); gr.addColorStop(.18, 'rgba(' + T + ',.16)'); gr.addColorStop(1, 'rgba(' + T + ',0)'); }
+    else { gr.addColorStop(0, 'rgba(' + T + ',1)'); gr.addColorStop(.4, 'rgba(' + T + ',.85)'); gr.addColorStop(1, 'rgba(' + T + ',0)'); }
+    x.fillStyle = gr; x.fillRect(0, 0, Z, Z); return (sprites[k] = o);
   }
+  function wrap(v) { return ((v % S) + S) % S - 24; } // −24…S−24: la vuelta pasa siempre fuera de la pantalla (el halo más grande mide 12)
   var shoot = null, nextShoot = 4;
   function draw(dt) {
     var light = document.body.classList.contains('light'), T = light ? TINT_L : TINT_D, k = light ? .6 : 1;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    sky += dt; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
     for (var i = 0; i < stars.length; i++) {
-      var s = stars[i];
-      if (dt) { s.x -= s.v * dt; s.y += s.v * .18 * dt; s.t += s.f * dt; if (s.x < -2) { s.x = W + 2; s.y = Math.random() * H; } if (s.y > H + 2) s.y = -2; }
-      var a = s.a * k * (.65 + .35 * Math.sin(s.t)), big = s.r > 1.15 && !light;
-      ctx.globalAlpha = a;
-      if (big) { var R = s.r / .14; ctx.drawImage(sprite(light, s.c, true), s.x - R, s.y - R, R * 2, R * 2); } // núcleo + halo suave en una sola copia
-      else ctx.drawImage(sprite(light, s.c, false), s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
+      var s = stars[i], x = wrap(s.x - s.v * sky), y = wrap(s.y + s.v * .18 * sky), big = s.r > 1.15 && !light, R = big ? s.r / .14 : s.r * 1.6;
+      if (x - R > W || y - R > H) continue;
+      // dos ondas de distinto ritmo: el brillo sube y baja sin que se note una repetición
+      ctx.globalAlpha = s.a * k * (.66 + .24 * Math.sin(s.t + s.f * sky) + .1 * Math.sin(s.t * 2.3 + s.f * 1.618 * sky));
+      ctx.drawImage(sprite(light, s.c, big), x - R, y - R, R * 2, R * 2);
     }
     ctx.globalAlpha = 1;
     // estrella fugaz de vez en cuando (cada 7–16 s), muy sutil
@@ -85,13 +98,15 @@
   }
   var busyUntil = 0; // mientras mueves o haces zoom al gráfico el fondo se queda quieto: así el gráfico tiene toda la potencia
   /* Las estrellas se mueven MUY despacio (1–7 px por segundo): con 30 cuadros por segundo se ven idénticas y así el gráfico, los menús y
-     el desplazamiento corren a la frecuencia completa de tu pantalla (60, 90, 120 o 144 Hz) sin competir con el fondo. */
+     el desplazamiento corren a la frecuencia completa de tu pantalla (60, 90, 120 o 144 Hz) sin competir con el fondo.
+     Solo la estrella fugaz, que cruza rápido, va a la frecuencia completa mientras dura (cerca de 1 s). Al reanudar, el cielo toma velocidad poco a poco. */
   function loop(t) {
     raf = requestAnimationFrame(loop);
-    if (t - last < 32 || t < busyUntil) return;
-    var dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; draw(dt);
+    if (t < busyUntil) { last = 0; pace = 0; return; }
+    if (last && t - last < (shoot ? 7 : 32)) return;
+    var dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; pace = Math.min(1, pace + dt / .7); draw(dt * pace * (2 - pace));
   }
-  function go() { if (!cv) { mk(); size(); } if (still || isLite()) { stop(); draw(0); return; } if (!raf) { last = 0; raf = requestAnimationFrame(loop); } }
+  function go() { mk(); fit(); if (still || isLite()) { stop(); draw(0); return; } if (!raf) { last = 0; pace = 0; raf = requestAnimationFrame(loop); } }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
   /* ───── Iconos espaciales ───── */
@@ -151,13 +166,13 @@
   /* ───── Selector en Configuración → Personalización ───── */
   var NAMES = { clasico: 'Clásico', minimal: 'Minimal', espacial: 'Espacial' };
   function paint() {
-    document.querySelectorAll('[data-vx-pick]').forEach(function (b) { var on = b.getAttribute('data-vx-pick') === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    document.querySelectorAll('[data-vx-pick]').forEach(function (b) { var on = b.getAttribute('data-vx-pick') === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
     var ex = document.getElementById('cuStyleEx'); if (ex) ex.textContent = NAMES[cur] + (cur === 'clasico' ? ' · el estilo de siempre' : cur === 'minimal' ? ' · limpio y plano' : ' · galaxia y estrellas');
   }
   function apply(s) {
     cur = s; classes(s);
     if (!document.body) return;
-    if (s === 'espacial') go(); else stop();
+    if (s === 'espacial') go(); else { stop(); keep(); }
     icons(s === 'espacial'); paint();
     if (window.CCTStarCursor) starCursor(s === 'espacial');
   }

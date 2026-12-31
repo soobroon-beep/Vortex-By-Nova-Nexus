@@ -2,6 +2,12 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.12 · en dev
+
+- **Tema Espacial, cielo infinito**: las estrellas ya no se reinician. Antes se volvían a acomodar todas cada vez que cambiaba el tamaño de la ventana, se giraba el celular o se movía el diseño de gráficos; ahora siguen su camino, también al cerrar y volver a abrir. Se deslizan más suave y su brillo no se repite.
+- **Estilo de la app**: Clásico, Minimal y Espacial se eligen con una miniatura de la app en cada estilo, en claro u oscuro según el tema.
+- **Avisos, «Dónde te avisamos»**: logos oficiales de VORTEX y de Discord, más grandes.
+
 ## 1.1.0-dev.11 · en dev
 
 - **Todas las señales, en todos tus dispositivos**: Screener, grandes oportunidades de Nexus Pixel, tus propios screeners y Atlas se encienden para tu cuenta. Lo que enciendes o apagas en uno vale en todos; gana el último cambio.

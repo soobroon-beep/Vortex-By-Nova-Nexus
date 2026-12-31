@@ -1,0 +1,38 @@
+/* VORTEX · Selector de estilo (Personalización) y tarjetas «Dónde te avisamos» */
+/* ── Selector: cada estilo es una miniatura de la app (stylePic en app.js); sus colores salen de aquí y siguen al tema claro u oscuro ── */
+.stv-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:6px 18px 16px}
+body:not(#_) #customView .stv{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;height:auto;overflow:visible!important;padding:0!important;margin:0;border:0!important;border-radius:20px!important;background:none!important;box-shadow:none!important;filter:none!important;animation:none!important;transform:none;color:var(--muted)!important;cursor:pointer}
+.stv-p{position:relative;display:block;width:100%;max-width:132px;border-radius:18px;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .3s}
+.stv-p svg{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 0 0 1px var(--stv-line,rgba(255,255,255,.13)),0 10px 24px -14px rgba(0,0,0,.7)}
+/* anillo del elegido: se abre desde la miniatura */
+.stv-p::after{content:"";position:absolute;inset:-4px;border-radius:22px;border:2px solid var(--sw-on);opacity:0;transform:scale(.94);transition:opacity .25s,transform .4s cubic-bezier(.22,1.3,.36,1);pointer-events:none}
+.stv.on .stv-p::after{opacity:1;transform:none}
+.stv:active .stv-p{transform:scale(.97)}
+@media(hover:hover){.stv:not(.on):hover .stv-p{transform:translateY(-3px)}body:not(#_) #customView .stv:hover{color:var(--text)!important}}
+.stv:focus-visible{outline:none}.stv:focus-visible .stv-p::after{opacity:.6;transform:none}
+.stv-n{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;transition:color .25s}
+body:not(#_) #customView .stv.on{color:var(--text)!important}
+.stv-n i{position:relative;top:-1px;box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;opacity:.55;transition:border-width .25s cubic-bezier(.22,1.3,.36,1),opacity .2s,border-color .2s}
+.stv.on .stv-n i{border-width:4.5px;border-color:var(--sw-on);opacity:1}
+/* colores de cada miniatura */
+.stv{--b:#080c14;--g:rgba(255,255,255,.05);--t:#e8eefa;--t2:#64748f;--u:#20bf9f;--d:#f06b79;--c:rgba(255,255,255,.07);--cl:rgba(255,255,255,.1);--ic:#7f8da6;--on:#fff;--ac:#548fff}
+body.light .stv{--b:#f6f8fc;--g:rgba(20,40,80,.07);--t:#0f1a2e;--t2:#9aa7bd;--c:#fff;--cl:rgba(20,40,80,.13);--ic:#8291ab;--u:#0f9f83;--d:#e2566a;--stv-line:rgba(20,40,80,.16)}
+.stv[data-vx-pick=minimal]{--b:#0a0a0c;--t:#f4f4f5;--t2:#55555e;--u:#f4f4f5;--d:#5e5e68;--ic:#4a4a53;--on:#f4f4f5;--cl:rgba(255,255,255,.1)}
+body.light .stv[data-vx-pick=minimal]{--b:#fff;--t:#111114;--t2:#c3c3ca;--u:#111114;--d:#b4b4bd;--ic:#c9c9d0;--on:#111114;--cl:rgba(0,0,0,.1)}
+.stv[data-vx-pick=espacial]{--b:#000;--t2:#5c5f86;--u:#4fd1a8;--d:#f0808c;--c:rgba(255,255,255,.06);--ic:#a78bfa;--st:#fff;--rg:#d9d0ff}
+body.light .stv[data-vx-pick=espacial]{--b:#eceaff;--t:#141833;--t2:#a3a3cf;--u:#13906c;--d:#d24a5a;--c:rgba(255,255,255,.75);--ic:#7c6cf0;--st:#5a4fd0;--rg:#6f5bd8}
+.stv .bg{fill:var(--b)}.stv .grid{stroke:var(--g);stroke-width:1;fill:none}.stv .t{fill:var(--t)}.stv .t2{fill:var(--t2)}.stv .coin{fill:#f0a92e}.stv .chip{fill:color-mix(in srgb,var(--u) 30%,transparent)}
+.stv :is(.card,.dock){fill:var(--c);stroke:var(--cl);stroke-width:.8}.stv .cloud{fill:var(--ac);opacity:.3}.stv .pill{fill:var(--ac)}
+.stv .up{color:var(--u)}.stv .dn{color:var(--d)}.stv .i{fill:var(--ic)}.stv .i.on{fill:var(--on)}.stv .hair{stroke:var(--cl);stroke-width:.8}
+.stv .ring{fill:none;stroke:var(--rg);stroke-width:1.5;stroke-linecap:round}
+.stv .stars circle{fill:var(--st);animation:stvTw 5s ease-in-out infinite}
+@keyframes stvTw{0%,100%{opacity:.95}50%{opacity:.25}}
+:root.vx-lite .stv .stars circle{animation:none}
+@media(prefers-reduced-motion:reduce){.stv .stars circle{animation:none}.stv-p,.stv-p::after,.stv-n i{transition:none}}
+
+/* ── Dónde te avisamos: el logo oficial de VORTEX (icons/vortex-mark.png) y el de Discord ── */
+.nt-card-ic{display:grid;place-items:center;flex:none;width:56px;height:56px;margin-bottom:9px;border-radius:16px;color:#fff;transition:filter .3s,opacity .3s}
+.nt-card-ic.vx{background:#05070c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.nt-card-ic.vx i{width:42px;height:42px;background:currentColor;-webkit-mask:url(icons/vortex-mark.png) center/contain no-repeat;mask:url(icons/vortex-mark.png) center/contain no-repeat}
+.nt-card-ic.ds{background:#5865f2}.nt-card-ic.ds svg{width:36px;height:36px;fill:currentColor}
+.nt-card:not(.on) .nt-card-ic{filter:grayscale(1);opacity:.5}
