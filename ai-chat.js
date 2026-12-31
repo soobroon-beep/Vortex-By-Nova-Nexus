@@ -166,7 +166,7 @@
     const key = cv.key; H().mtf(key).then(r => { const b = $('#tcMtf', root); if (!b || !cur || cur.key !== key) return; const l = $('#tcLog', root), end = l.scrollHeight - l.scrollTop - l.clientHeight < 60; b.innerHTML = mtfCard(r, T.verdict(r)); if (end && cur.msgs.length) bottom(); });
   }
   function paintAtts() {
-    const b = $('#tcAtts', root); if (!b) return; b.hidden = !atts.length; b.innerHTML = atts.map((a, i) => `<span><img alt="Captura ${i + 1}" src="${a.th}"><button type="button" data-tc="unclip" data-i="${i}" aria-label="Quitar captura ${i + 1}">${ic(I.x, 12)}</button></span>`).join('') + (atts.length ? `<label><input type="checkbox" id="tcUse" ${useChart ? 'checked' : ''}> Comparar con mi gráfico</label>` : '');
+    const b = $('#tcAtts', root); if (!b) return; b.hidden = !atts.length; b.innerHTML = atts.map((a, i) => `<span><img alt="Captura ${i + 1}" src="${a.th}"><button type="button" data-tc="unclip" data-i="${i}" aria-label="Quitar captura ${i + 1}">${ic(I.x, 12)}</button></span>`).join('') + (atts.length ? `<label><input type="checkbox" class="toggle" id="tcUse" ${useChart ? 'checked' : ''}> Comparar con mi gráfico</label>` : '');
   }
   const grow = i => { i.style.height = 'auto'; i.style.height = Math.min(120, i.scrollHeight + 2) + 'px'; };
   const when = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'}) : d.toLocaleDateString('es', {day: 'numeric', month: 'short'}); };

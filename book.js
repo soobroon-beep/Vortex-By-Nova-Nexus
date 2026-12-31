@@ -68,7 +68,7 @@
   function shell() {
     panel = document.createElement('div'); panel.className = 'bk-panel'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Libro de órdenes');
     panel.innerHTML = `<div class="bk-head"><div><b>Libro de órdenes</b><small data-bk-src></small></div><button type="button" class="bk-x" data-bk-close aria-label="Cerrar">✕</button></div>
-      <div class="bk-tools"><label>Agrupar <select data-bk-step></select></label><label class="bk-ov"><input type="checkbox" data-bk-ov> En el gráfico</label></div>
+      <div class="bk-tools"><label>Agrupar <select data-bk-step></select></label><label class="bk-ov"><input type="checkbox" class="toggle" data-bk-ov> En el gráfico</label></div>
       <div class="bk-imb" data-bk-imb></div><svg class="bk-depth" data-bk-depth viewBox="0 0 280 70" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="bk-cols"><span>Precio</span><span>Cantidad</span><span>Total</span></div>
       <div class="bk-asks" data-bk-asks></div><div class="bk-mid" data-bk-mid></div><div class="bk-bids" data-bk-bids></div>

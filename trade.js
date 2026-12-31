@@ -60,8 +60,8 @@
         <div class="tr-pcts">${[10, 25, 50, 100].map(v => `<button type="button" data-tr-pct="${v}">${v}%</button>`).join('')}</div>
         <div class="tr-lev"><span>Apalancamiento</span><input type="range" min="1" max="125" step="1" data-tr-lev><b data-tr-levv></b></div>
         <div class="tr-tpsl">
-          <label class="tr-chk"><input type="checkbox" data-tr-on="tp"> TP</label><input type="text" inputmode="decimal" data-tr-in="tp" placeholder="Precio objetivo" autocomplete="off">
-          <label class="tr-chk"><input type="checkbox" data-tr-on="sl"> SL</label><input type="text" inputmode="decimal" data-tr-in="sl" placeholder="Precio de stop" autocomplete="off">
+          <label class="tr-chk"><input type="checkbox" class="toggle" data-tr-on="tp"> TP</label><input type="text" inputmode="decimal" data-tr-in="tp" placeholder="Precio objetivo" autocomplete="off">
+          <label class="tr-chk"><input type="checkbox" class="toggle" data-tr-on="sl"> SL</label><input type="text" inputmode="decimal" data-tr-in="sl" placeholder="Precio de stop" autocomplete="off">
         </div>
         <div class="tr-calc" data-tr-calc></div>
         <p class="tr-err" data-tr-err hidden></p>

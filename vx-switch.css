@@ -1,0 +1,46 @@
+/* From Uiverse.io by alexruix - https://uiverse.io/alexruix/silent-otter-72
+   MIT License, Copyright (c) alexruix (Alex Ruiz) */
+/* VORTEX · Interruptor: el único control de activar o desactivar de toda la app. Se usa con la clase «toggle» en:
+   - un botón:          <button class="toggle on" role="switch" aria-checked="true">
+   - una casilla:       <input type="checkbox" class="toggle">
+   - un adorno:         <i class="toggle"> justo después de su casilla, o dentro de un botón con aria-pressed
+   El tamaño sale de --sw (el alto); los colores, de las variables --sw-*. Animación al volver a armarse la caja: vx-switch.js */
+@property --swa{syntax:'<color>';inherits:false;initial-value:#b0b0b0}
+@property --swb{syntax:'<color>';inherits:false;initial-value:#b0b0b0}
+body{--sw-off:#566076;--sw-off-kn:#fff;--sw-on:var(--accent);--sw-on2:var(--sw-on);--sw-ring:color-mix(in srgb,var(--sw-on) 86%,#000);--sw-on-kn:#fff;--sw-ck:#222;--sw-rim:transparent}
+body.light{--sw-off:#b0b0b0;--sw-rim:#b0b0b0;--sw-on:#222;--sw-ring:#181818}
+:root.vx-min body:not(.light){--sw-off:#4b4b54;--sw-on:#ececee;--sw-ring:#ececee;--sw-on-kn:#111114;--sw-ck:#f4f4f5}
+:root.vx-space body{--sw-rim:transparent;--sw-on:#8b5cf6;--sw-on2:#3b82f6;--sw-ring:#7a55ee}
+:root.vx-space body:not(.light){--sw-off:#50577a}
+
+.toggle{margin:0}
+body:not(#_) .toggle{--p:0;--kn:var(--sw-off-kn);--rg:var(--sw-off);--swa:var(--sw-off);--swb:var(--sw-off);
+  -webkit-appearance:none;appearance:none;box-sizing:border-box;position:relative;display:inline-block;flex:none;vertical-align:middle;width:calc(var(--sw,24px)*1.75);height:var(--sw,24px);min-width:0;min-height:0;padding:0;
+  border:0;border-radius:var(--sw,24px);background:linear-gradient(120deg,var(--swa),var(--swb));box-shadow:inset 0 0 0 max(.75px,calc(var(--sw,24px)*.0294)) var(--sw-rim);cursor:pointer;transform:none;transition:--swa .4s,--swb .4s,opacity .2s}
+/* bolita y palomita: solo se mueven con transform y opacity */
+body:not(#_) .toggle::before{content:'';position:absolute;inset:auto auto 0 0;margin:0;width:calc(var(--sw,24px)*.9412);height:calc(var(--sw,24px)*.9412);border:0;border-radius:50%;background:var(--kn);box-shadow:0 0 0 calc(var(--sw,24px)*.0588) var(--rg);opacity:1;scale:none;transform:translateX(calc(var(--p)*var(--sw,24px)*.75));transition:transform .25s ease-in-out}
+body:not(#_) .toggle::after{content:'';position:absolute;inset:31.2% 60% auto auto;margin:0;width:calc(var(--sw,24px)*.353);height:calc(var(--sw,24px)*.353);border:0;border-radius:0;background:var(--sw-ck);box-shadow:none;opacity:var(--p);scale:none;transform:translateX(calc(var(--p)*var(--sw,24px)*.7));transition:transform .3s ease-in-out,opacity .15s ease-in-out;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='%23000' stroke-width='8' d='m4 16.5 8 8 16-16'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='%23000' stroke-width='8' d='m4 16.5 8 8 16-16'/%3E%3C/svg%3E") center/contain no-repeat}
+body:not(#_) .toggle:is(.on,[aria-checked=true],[aria-pressed=true],:checked):not([data-was="0"]),body:not(#_) :checked+.toggle:not([data-was="0"]),body:not(#_) [aria-pressed=true]>i.toggle:not([data-was="0"]),body:not(#_) .toggle[data-was="1"]{--p:1;--kn:var(--sw-on-kn);--rg:var(--sw-ring);--swa:var(--sw-on);--swb:var(--sw-on2)}
+body:not(#_) .toggle[data-was],body:not(#_) .toggle[data-was]::before,body:not(#_) .toggle[data-was]::after{transition:none!important}
+body:not(#_) .toggle:active{transform:none}
+body:not(#_) .toggle:focus-visible,body:not(#_) :focus-visible+.toggle,body:not(#_) :focus-visible>i.toggle{outline:2px solid var(--accent);outline-offset:3px}
+body:not(#_) .toggle:disabled{opacity:.45;cursor:default}
+body:not(#_) i.toggle{pointer-events:none}
+
+/* tamaños */
+:is(.cfg-bool,.rk-chk,.ac-chk,.aiv-chk,.nw-hi,.bl-chk,.tc-atts label)>.toggle{--sw:20px}
+:is(.bk-ov,.tr-chk)>.toggle{--sw:17px}
+.gz-sw{--sw:19px}.gz-sheet .gz-sw{--sw:24px}
+.bl-tg{--sw:23px}
+.ac-sw>.toggle{--sw:25px}
+.pp-tg>.toggle{--sw:19px;margin-left:auto}
+.dv-tg>.toggle,.nt-chip>.toggle,.ac-vis .toggle,.at-tg .toggle{--sw:15px}
+:is(.dv-tg,.nt-chip,.at-tg button){display:inline-flex;align-items:center;gap:8px}
+.bl-chk:has(>.toggle){gap:10px;margin:4px 0}
+/* donde antes había otro control */
+.pp-item.pp-tg{gap:12px}.pp-item.pp-tg>span{min-width:0}
+body:not(#_) .nt-check.toggle{position:absolute;top:14px;right:14px;--sw:21px}
+.pxc-l.pxc-sw{flex-direction:row;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}
+.bl-tg.err.on{--sw-on:#ff9f43;--sw-on2:#ff9f43;--sw-ring:#e58a30}
+@media(prefers-reduced-motion:reduce){body:not(#_) .toggle,body:not(#_) .toggle::before,body:not(#_) .toggle::after{transition:none!important}}

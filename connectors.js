@@ -62,7 +62,7 @@
   }
 
   /* ── Panel ── */
-  const chips = (sec, k) => `<div class="cx-chips">${KINDS.map(([id, n]) => `<button type="button" class="nt-chip${(k || {})[id] !== false ? ' on' : ''}" data-cx-k="${sec}:${id}" aria-pressed="${(k || {})[id] !== false}">${n}</button>`).join('')}</div>`;
+  const chips = (sec, k) => `<div class="cx-chips">${KINDS.map(([id, n]) => `<button type="button" class="nt-chip${(k || {})[id] !== false ? ' on' : ''}" data-cx-k="${sec}:${id}" aria-pressed="${(k || {})[id] !== false}"><i class="toggle" aria-hidden="true"></i>${n}</button>`).join('')}</div>`;
   const msg = m => m.t ? `<p class="cx-msg ${m.c}">${esc(m.t)}</p>` : '';
   const sw = (id, on) => `<button type="button" class="toggle${on ? ' on' : ''}" data-cx-on="${id}" role="switch" aria-checked="${!!on}" aria-label="Activar"></button>`;
   let sel = '', shown = ''; // conector abierto (solo uno a la vez): '' = solo la fila de iconos

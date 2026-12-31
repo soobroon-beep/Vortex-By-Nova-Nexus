@@ -280,14 +280,14 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
       <div class="pxc-l pxc-cols"><label>Color de soportes${CCTOpa.swatch({v: c.opSup, min: 5, c: c.colSup || '#20bf9f', attrs: 'id="pxOpSup"'}, 'id="pxColSup"')}</label><label>Color de resistencias${CCTOpa.swatch({v: c.opRes, min: 5, c: c.colRes || '#f06b79', attrs: 'id="pxOpRes"'}, 'id="pxColRes"')}</label></div>
       <div class="pxc-l">Color de su luz${chips('color', O.color.map(x => [x, '']), c.color)}</div>
       <div class="pxc-l">Avisos de tus reglas (mira el gráfico, te recuerda tus reglas y te dice su lectura)${chips('vigia', [['0', 'No'], ['5', 'Cada 5 min'], ['15', 'Cada 15 min'], ['30', 'Cada 30 min']], String(c.vigia == null ? 15 : c.vigia))}</div>
-      <div class="pxc-l">Sugerencias (se asoma de vez en cuando a ofrecerte ayuda)${chips('tips', [['on', 'Sí'], ['off', 'No']], c.tips === false ? 'off' : 'on')}</div>
+      <label class="pxc-l pxc-sw"><span>Sugerencias (se asoma de vez en cuando a ofrecerte ayuda)</span><input type="checkbox" class="toggle" id="pxTips" ${c.tips === false ? '' : 'checked'}></label>
       <div class="aiv-actions"><button class="aiv-btn" type="button" data-act="pxsave">Guardar</button></div><p class="aiv-dim" id="pxMsg"></p></div>`;
     root.querySelectorAll('[data-pxk="color"]').forEach(b => { b.style.background = PXC[b.dataset.v]; b.setAttribute('aria-label', b.dataset.v); });
     const r = $('#pxSr'); if (r) r.oninput = () => { $('#pxSrN').textContent = r.value; };
   }
   function pixelSave() {
     const B = window.CCT_pixel; if (!B) return; const on = k => [...root.querySelectorAll(`[data-pxk="${k}"].on`)].map(b => b.dataset.v), one = k => on(k)[0];
-    const c = B.setCfg({nombre: $('#pxNombre').value.trim(), estilo: one('estilo'), riesgo: one('riesgo'), tono: one('tono'), trato: one('trato'), color: one('color'), tfs: on('tfs'), completo: on('completo'), reglas: $('#pxReglas').value.trim(), notas: $('#pxNotas').value.trim(), sr: +$('#pxSr').value, colSup: $('#pxColSup').value, colRes: $('#pxColRes').value, opSup: +$('#pxOpSup').value, opRes: +$('#pxOpRes').value, tips: one('tips') !== 'off', vigia: +one('vigia')});
+    const c = B.setCfg({nombre: $('#pxNombre').value.trim(), estilo: one('estilo'), riesgo: one('riesgo'), tono: one('tono'), trato: one('trato'), color: one('color'), tfs: on('tfs'), completo: on('completo'), reglas: $('#pxReglas').value.trim(), notas: $('#pxNotas').value.trim(), sr: +$('#pxSr').value, colSup: $('#pxColSup').value, colRes: $('#pxColRes').value, opSup: +$('#pxOpSup').value, opRes: +$('#pxOpRes').value, tips: $('#pxTips').checked, vigia: +one('vigia')});
     const ok = `Guardado. Pixel ya te conoce${c.nombre ? ', ' + c.nombre : ''}.`; try { window.CCT_toast && window.CCT_toast(ok); } catch {}
     const btn = root.querySelector('[data-act="pxsave"]'); if (btn) { btn.textContent = '✓ Guardado'; btn.classList.add('ok'); setTimeout(() => { if (btn.isConnected) { btn.textContent = 'Guardar'; btn.classList.remove('ok'); } }, 1800); }
     const m = $('#pxMsg'); if (m) { m.textContent = '✓ ' + ok + ' Se guardó en tu cuenta (PC y celular).'; m.className = 'aiv-dim ok'; }
@@ -303,7 +303,7 @@ Cierra con «Análisis educativo, no asesoría financiera.»`;
       <div id="cfCompat"><label>URL compatible con OpenAI<input id="cfUrl" value="${esc(c.compat.url)}" autocomplete="off" spellcheck="false" placeholder="http://localhost:11434/v1"></label>
         <label>Modelo<input id="cfModel" value="${esc(c.compat.model)}" autocomplete="off" spellcheck="false" placeholder="qwen2.5vl:7b"></label>
         <label>Clave (opcional)<input id="cfKey" type="password" value="${esc(c.compat.key)}" autocomplete="off" placeholder="solo si el servicio la pide"></label>
-        <label class="aiv-chk"><input id="cfVis" type="checkbox" ${c.compat.vision ? 'checked' : ''}> El modelo entiende imágenes (necesario para analizar la captura)</label>
+        <label class="aiv-chk"><input id="cfVis" type="checkbox" class="toggle" ${c.compat.vision ? 'checked' : ''}> El modelo entiende imágenes (necesario para analizar la captura)</label>
         <p class="aiv-dim">Ejemplos gratuitos: <b>Ollama</b> en tu computadora (<code>http://localhost:11434/v1</code>, modelo <code>qwen2.5vl</code> o <code>llama3.2-vision</code>; para usarlo desde esta web ejecuta Ollama con <code>OLLAMA_ORIGINS=*</code>), <b>LM Studio</b>, o los planes gratuitos de Groq / OpenRouter con su clave.</p></div>
       <p class="aiv-dim" id="cfNote"></p>
       <div class="aiv-actions"><button class="aiv-btn" data-act="cfsave">Guardar</button><button class="aiv-btn ghost" data-act="cftest">Probar conexión</button></div><div id="cfOut"></div></div>`;

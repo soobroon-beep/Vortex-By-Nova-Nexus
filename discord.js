@@ -81,7 +81,7 @@
     else if (id === 'dcBack') { if (window.CCT_switchView) CCT_switchView(window.CCT_dcBack || 'settingsView'); window.CCT_dcBack = ''; }
     else if (e.target.closest('#dcOpenFromSettings')) { window.CCT_dcBack = ''; if (window.CCT_switchView) CCT_switchView('discordView'); paint(); }
   });
-  document.addEventListener('click', e => { const t = e.target.closest('[data-dc]'); if (!t || !store()) return; const k = t.dataset.dc, on = !t.classList.contains('on'); store().set({on: {[k]: on}}); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); try { window.CCTBotLabSave && CCTBotLabSave(); } catch {} try { window.CCTPushSync && CCTPushSync(); } catch {} });
+  document.addEventListener('click', e => { const t = e.target.closest('[data-dc]'); if (!t || !store()) return; const k = t.dataset.dc, on = !t.classList.contains('on'); store().set({on: {[k]: on}}); t.classList.toggle('on', on); t.setAttribute(t.hasAttribute('aria-pressed') ? 'aria-pressed' : 'aria-checked', on); try { window.CCTBotLabSave && CCTBotLabSave(); } catch {} try { window.CCTPushSync && CCTPushSync(); } catch {} });
   document.addEventListener('click', e => { if (e.target.closest('#rrDiscord, [data-view=discordView]')) setTimeout(paint, 0); });
   window.CCTDiscord = {alert, sendSignals, send, sendTo, paint, signalEmbeds, HOOK, SW};
   /* Enlace de configuración personal: abrir …/#dcwebhook=<url> guarda el webhook en esta cuenta (el # nunca viaja al servidor) y borra el enlace de la barra */

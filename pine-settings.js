@@ -31,7 +31,7 @@
   function cell(i, v, near) { // near: el color de su grupo (pinta la regla de una opacidad suelta) · i.opa: opacidad que va en otro ajuste (opaDe) y sale dentro de la paleta de este color
     const id = 'cfg_' + i.key, tip = i.tooltip ? `<span class="cfg-tip-btn" data-tip="${esc(i.tooltip)}" title="${esc(i.tooltip)}" tabindex="0">i</span>` : '', lab = i.title ? `<label for="${id}" class="cfg-lab">${esc(i.title)}</label>` : '';
     let ctl;
-    if (i.type === 'bool') return `<div class="cfg-cell cfg-bool"><input type="checkbox" id="${id}" data-k="${i.key}" data-t="bool" ${v ? 'checked' : ''}>${lab}${tip}</div>`;
+    if (i.type === 'bool') return `<div class="cfg-cell cfg-bool"><input type="checkbox" class="toggle" id="${id}" data-k="${i.key}" data-t="bool" ${v ? 'checked' : ''}>${lab}${tip}</div>`;
     if (i.type === 'color') { const c = hexOf(v), q = i.opa; ctl = opa().swatch(q ? {v: q.v, min: q.min, max: q.max, c: c.hex, label: 'Opacidad', attrs: `data-k="${q.key}" data-t="int"`} : {v: i.noOp ? null : c.op, c: c.hex, attrs: `data-k="${i.key}" data-t="color" data-part="o"`}, `id="${id}" data-k="${i.key}" data-t="color" data-part="c"`); }
     else if (i.type === 'source') ctl = `<select id="${id}" data-k="${i.key}" data-t="source">${(i.options || []).map(o => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(SRC_LABEL[o] || o)}</option>`).join('')}</select>`;
     else if (i.options && i.options.length) ctl = `<select id="${id}" data-k="${i.key}" data-t="${i.type}">${i.options.map(o => `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
@@ -55,7 +55,7 @@
   const sel = (key, prop, opts, cur, title) => `<select data-sk="${key}" data-sp="${prop}" title="${title}">${opts.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   function styleTab(cfg, st) {
     const out = [], g = (grp, key) => ((st[grp] || {})[key]) || {};
-    const row = (key, label, ctls, on) => `<div class="cfg-row sty"><div class="cfg-cell cfg-bool"><input type="checkbox" data-sk="${key}" data-sp="on" ${on !== false ? 'checked' : ''} id="s_${key}"><label for="s_${key}" class="cfg-lab">${esc(label)}</label></div><div class="cfg-ctls">${ctls}</div></div>`;
+    const row = (key, label, ctls, on) => `<div class="cfg-row sty"><div class="cfg-cell cfg-bool"><input type="checkbox" class="toggle" data-sk="${key}" data-sp="on" ${on !== false ? 'checked' : ''} id="s_${key}"><label for="s_${key}" class="cfg-lab">${esc(label)}</label></div><div class="cfg-ctls">${ctls}</div></div>`;
     const colorCtl = (key, hex, op, dyn, prop = 'color', tip = 'Color') => (dyn ? '<span class="cfg-dyn" title="El script cambia este color según las condiciones; si eliges uno aquí, reemplaza todos">dinámico</span>' : '') + opa().swatch({v: op, c: hex, label: 'Opacidad', attrs: `data-sk="${key}" data-sp="${prop === 'color' ? 'op' : 'top'}"`}, `data-sk="${key}" data-sp="${prop}" title="${tip}"`);
     const widthCtl = (key, w) => sel(key, 'lw', [1, 2, 3, 4, 5, 6].map(n => [n, n + ' px']), w, 'Grosor');
     if (cfg.plots.length) {
@@ -82,7 +82,7 @@
     if (objs.length) { out.push('<section class="cfg-sec"><h4>Objetos dibujados por el script</h4>'); for (const x of objs) out.push(row('objs.' + x.key, `${x.label} (${x.count})`, '', (st.objs || {})[x.key] && st.objs[x.key].on)); out.push('</section>'); }
     if (cfg.plots.length || cfg.hlines.length) {
       const G = g('general', 'g');
-      out.push(`<section class="cfg-sec"><h4>Escala y leyenda</h4><div class="cfg-row sty"><label class="cfg-lab">Precisión (decimales)</label><div class="cfg-ctls"><select data-sk="general.g" data-sp="prec"><option value="">Por defecto</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${G.prec === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div><div class="cfg-row sty"><div class="cfg-cell cfg-bool"><input type="checkbox" id="s_vals" data-sk="general.g" data-sp="vals" ${G.vals !== false ? 'checked' : ''}><label for="s_vals" class="cfg-lab">Mostrar valores en la leyenda</label></div></div></section>`);
+      out.push(`<section class="cfg-sec"><h4>Escala y leyenda</h4><div class="cfg-row sty"><label class="cfg-lab">Precisión (decimales)</label><div class="cfg-ctls"><select data-sk="general.g" data-sp="prec"><option value="">Por defecto</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${G.prec === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div><div class="cfg-row sty"><div class="cfg-cell cfg-bool"><input type="checkbox" class="toggle" id="s_vals" data-sk="general.g" data-sp="vals" ${G.vals !== false ? 'checked' : ''}><label for="s_vals" class="cfg-lab">Mostrar valores en la leyenda</label></div></div></section>`);
     }
     return out.length ? out.join('') : '<p class="cfg-empty">Este script no dibuja nada que se pueda ajustar aquí.</p>';
   }
@@ -90,7 +90,7 @@
   function visTab(vis) {
     return '<section class="cfg-sec"><h4>Mostrar en estas temporalidades</h4>' + UNITS.map(([u, name, lo, hi]) => {
       const v = (vis || {})[u] || {}, on = v.on !== false;
-      return `<div class="cfg-row sty"><div class="cfg-cell cfg-bool"><input type="checkbox" id="v_${u}" data-vu="${u}" data-vp="on" ${on ? 'checked' : ''}><label for="v_${u}" class="cfg-lab">${name}</label></div><div class="cfg-cell"><input type="number" data-vu="${u}" data-vp="min" min="${lo}" max="${hi}" value="${v.min != null ? v.min : lo}"><span class="cfg-dash">—</span><input type="number" data-vu="${u}" data-vp="max" min="${lo}" max="${hi}" value="${v.max != null ? v.max : hi}"></div></div>`;
+      return `<div class="cfg-row sty"><div class="cfg-cell cfg-bool"><input type="checkbox" class="toggle" id="v_${u}" data-vu="${u}" data-vp="on" ${on ? 'checked' : ''}><label for="v_${u}" class="cfg-lab">${name}</label></div><div class="cfg-cell"><input type="number" data-vu="${u}" data-vp="min" min="${lo}" max="${hi}" value="${v.min != null ? v.min : lo}"><span class="cfg-dash">—</span><input type="number" data-vu="${u}" data-vp="max" min="${lo}" max="${hi}" value="${v.max != null ? v.max : hi}"></div></div>`;
     }).join('') + '</section>';
   }
 

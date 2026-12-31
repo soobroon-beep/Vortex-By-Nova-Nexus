@@ -197,7 +197,7 @@
       <div id="nwMacro" class="mc-box" hidden></div>
       <div id="nwNews">
         <div class="nw-bar"><div class="nw-chips" id="nwChips"></div></div>
-        <div class="nw-tools"><label class="nw-hi"><input type="checkbox" id="nwHi"> Solo alto impacto</label><span class="nw-sp"></span><button class="nw-ref" id="nwRefresh" aria-label="Actualizar noticias" title="Actualizar ahora">↻ Actualizar</button></div>
+        <div class="nw-tools"><label class="nw-hi"><input type="checkbox" class="toggle" id="nwHi"> Solo alto impacto</label><span class="nw-sp"></span><button class="nw-ref" id="nwRefresh" aria-label="Actualizar noticias" title="Actualizar ahora">↻ Actualizar</button></div>
         <div class="nw-status" id="nwStatus"></div>
         <div class="nw-list" id="nwList"></div>
       </div>

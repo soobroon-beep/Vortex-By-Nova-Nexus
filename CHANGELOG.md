@@ -2,6 +2,13 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.6 · en dev
+
+- **Interruptor nuevo en toda la app**: indicadores, ajustes de cada indicador, Avisos, Personalización, dibujos, Caja inteligente, Atlas, Screener, bots, exchange, Operar, Gravedad Cero, noticias, libro, riesgo y Nexus Pixel usan el mismo botón: la bolita se desliza y aparece una palomita. Antes había siete diseños distintos.
+- **Se adapta a cada tema**: en claro, gris y negro; en Clásico oscuro, azul; en Minimal oscuro, blanco; en Espacial, morado y azul.
+- **Se ve deslizarse siempre**, también en las secciones que se vuelven a armar al tocarlo. En «En el gráfico», el indicador apagado sale de la lista después de deslizarse.
+- Respeta «reducir movimiento». Diseño basado en un interruptor de alexruix (Uiverse.io, licencia MIT).
+
 ## 1.1.0-dev.5 · en dev
 
 - **Abrir VORTEX en el celular y la tablet**: con la red del aparato apenas despertando, la primera apertura después de una versión nueva fallaba y no abría nada; había que cerrarla y volver a abrirla. La copia guardada ya sirve desde la primera vez.
