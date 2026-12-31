@@ -1449,7 +1449,7 @@ async function indAlertTick(force) {
   if (changed) { save(); renderAlerts(); }
 }
 window.CCTAlerts = {stdHit, pineHit, STD_CONDS}; // expuesto para pruebas
-window.CCTPushBridge = {state: () => state, prefs: () => PR, save: () => save(), setSound: on => setPref('sound', on ? 'on' : 'off'), renderPrefs: () => renderPrefs(), renderAlerts: () => renderAlerts(), scheduleRender: () => scheduleRender(), toast: m => toast(m), uid: () => (fbUser && fbUser.uid) || '',
+window.CCTPushBridge = {rev: () => { try { return syncReady && uid && fbUser && !syncPend && !lsGet(dirtyKey()) ? remoteRev : 0; } catch { return 0; } }, state: () => state, prefs: () => PR, save: () => save(), setSound: on => setPref('sound', on ? 'on' : 'off'), renderPrefs: () => renderPrefs(), renderAlerts: () => renderAlerts(), scheduleRender: () => scheduleRender(), toast: m => toast(m), uid: () => (fbUser && fbUser.uid) || '',
   indAlerts: () => state.alerts.filter(a => a.kind === 'ind').map(a => Object.assign({id: a.id, symbol: a.symbol, interval: a.interval, src: a.src, sid: a.sid, spec: a.spec, label: a.label, note: a.note, notify: a.notify, repeat: a.repeat, on: a.on, lastBar: a.lastBar || 0, firedAt: a.firedAt || 0, firedInfo: a.firedInfo || ''},
     a.src === 'pine' ? {inputs: (state.pine.find(p => p.sid === a.sid) || {}).inputs || {}} : {}, a.src === 'nova' ? {nopt: novaOpts()} : {})).concat(smartJobs()), // el servidor las revisa con la app cerrada (scripts/ind-alerts.js); las cajas inteligentes también
   applyInd: back => { let ch = false; smartBack((back || []).filter(s => /^sm/.test(s.id) && s.spec)); for (const s of back || []) { const a = state.alerts.find(x => x.id === s.id && x.kind === 'ind'); if (!a || !(s.firedAt > (a.firedAt || 0))) continue; a.on = s.on; a.firedAt = s.firedAt; a.firedInfo = s.firedInfo || ''; a.lastBar = Math.max(a.lastBar || 0, s.lastBar || 0); ch = true; } if (ch) { save(); renderAlerts(); } }}; // para push.js (avisos con la app cerrada)
@@ -8239,6 +8239,7 @@ async function cloudPushOne(force) {
     });
     if (uid !== mine) return;
     if (res.rev >= remoteRev) { lastRemote = res.str; remoteRev = res.rev; syncQueue(res.st, sl); } // lo que cambiaste mientras se subía se conserva
+    if (window.VortexPush) VortexPush.sync(); // si cambiaste una alerta, el servidor la pasa ya a tus otros dispositivos
     syncStatus = 'Guardado en tu cuenta · ' + syncSummary();
   } catch (e) {
     if (uid !== mine) return;

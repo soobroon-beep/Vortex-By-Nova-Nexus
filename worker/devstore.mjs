@@ -72,13 +72,13 @@ function d1Store(db, kv) {
       await init();
       const q = what === 'active' ? 'SELECT id FROM devices WHERE active = 1' : what === 'radar' ? 'SELECT id FROM devices WHERE radar = 1'
         : what === 'atlas' ? `SELECT id FROM devices WHERE data LIKE '%"atlas":{"on":true%'`
-        : what === 'scr' ? 'SELECT id FROM devices WHERE scr > 0 AND (scr & ?) <> 0' : what === 'ind' ? 'SELECT id FROM devices WHERE ind = 1'
+        : what === 'scr' ? 'SELECT id FROM devices WHERE scr > 0 AND (scr & ?) <> 0' : what === 'ind' ? 'SELECT id FROM devices WHERE ind = 1 ORDER BY uid'
         : what === 'uid' ? 'SELECT id FROM devices WHERE uid = ? ORDER BY updated ASC' : 'SELECT id FROM devices';
       const st = db.prepare(q), r = await (what === 'scr' ? st.bind(arg === '4h' ? 2 : 1) : what === 'uid' ? st.bind(String(arg || '')) : st).all();
       return (r.results || []).map(x => x.id);
     },
     /* para la ronda de cada minuto: solo id + monedas a revisar (sin leer los datos completos) */
-    async activeRows() { await init(); const r = await db.prepare('SELECT id, syms, mv FROM devices WHERE active = 1').all(); return (r.results || []).map(x => ({id: x.id, syms: x.syms ? String(x.syms).split(',') : [], mv: !!x.mv})); },
+    async activeRows() { await init(); const r = await db.prepare('SELECT id, uid, syms, mv FROM devices WHERE active = 1').all(); return (r.results || []).map(x => ({id: x.id, uid: x.uid || '', syms: x.syms ? String(x.syms).split(',') : [], mv: !!x.mv})); },
     async any(what) { await init(); const r = await db.prepare(what === 'radar' ? 'SELECT id FROM devices WHERE radar = 1 LIMIT 1' : 'SELECT id FROM devices LIMIT 1').first(); return !!r; },
     async count() { await init(); const r = await db.prepare('SELECT COUNT(*) AS n FROM devices').first(); return r ? +r.n : 0; },
     async newFromIp(iph, since) { await init(); if (!iph) return 0; const r = await db.prepare('SELECT COUNT(*) AS n FROM devices WHERE iph = ? AND created > ?').bind(iph, since).first(); return r ? +r.n : 0; },
@@ -109,7 +109,7 @@ function kvStore(kv) {
         .sort((a, b) => (a[1].updated || 0) - (b[1].updated || 0)).map(([id]) => id);
     },
     async any(what) { return (await this.ids(what)).length > 0; },
-    async activeRows() { const now = Date.now(); return (await all()).map(([id, d]) => [id, flags(d, now)]).filter(([, f]) => f.active).map(([id, f]) => ({id, syms: f.syms ? f.syms.split(',') : [], mv: !!f.mv})); },
+    async activeRows() { const now = Date.now(); return (await all()).map(([id, d]) => [id, flags(d, now)]).filter(([, f]) => f.active).map(([id, f]) => ({id, uid: f.uid, syms: f.syms ? f.syms.split(',') : [], mv: !!f.mv})); },
     async count() { return (await list()).length; },
     async newFromIp(iph, since) { const h = (mem.get(iph) || []).filter(t => t > since); mem.set(iph, h); return h.length; },
     noteIp(iph) { if (iph) mem.set(iph, [...(mem.get(iph) || []), Date.now()]); },

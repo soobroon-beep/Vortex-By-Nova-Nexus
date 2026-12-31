@@ -2,6 +2,17 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.10 · en dev
+
+- **Los avisos llegan a todos los dispositivos de tu cuenta** que tengan las notificaciones activadas, aunque VORTEX esté cerrada en ellos. Antes cada dispositivo solo conocía las alertas que tenía la última vez que se abrió: una alerta creada en la PC no avisaba en el celular.
+- **También desde Brave en PC**: aunque ese navegador bloquee los avisos con la app cerrada, las alertas que creas ahí ya llegan a tus otros dispositivos.
+- **Un pico que solo vio la app abierta** también se avisa en los demás, una sola vez.
+- **El registro que caduca se renueva solo** al abrir la app. Antes se volvía a mandar el mismo, ya muerto, y los avisos no regresaban.
+- **Un dispositivo que se registra antes de tener la sesión lista** se liga solo a tu cuenta.
+- Discord, Telegram y el webhook salen una vez por cuenta, no una por dispositivo.
+- En Avisos se ve cuántos dispositivos de tu cuenta los reciben, y «Probar › Ahora» manda la prueba a todos.
+- El servidor de avisos se publica desde `main`: hasta entonces, en dev solo cambia la app.
+
 ## 1.1.0-dev.9 · en dev
 
 - **Interruptor nuevo en toda la app**: indicadores, ajustes de cada indicador, Avisos, Personalización, dibujos, Caja inteligente, Atlas, Screener, bots, exchange, Operar, Gravedad Cero, noticias, libro, riesgo y Nexus Pixel usan el mismo botón: la bolita se desliza y aparece una palomita. Antes había siete diseños distintos.
