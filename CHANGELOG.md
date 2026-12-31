@@ -7,6 +7,7 @@ Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora vis
 - **Interruptor nuevo en toda la app**: indicadores, ajustes de cada indicador, Avisos, Personalización, dibujos, Caja inteligente, Atlas, Screener, bots, exchange, Operar, Gravedad Cero, noticias, libro, riesgo y Nexus Pixel usan el mismo botón: la bolita se desliza y aparece una palomita. Antes había siete diseños distintos.
 - **Se adapta a cada tema**: en claro, gris y negro; en Clásico oscuro, azul; en Minimal oscuro, blanco; en Espacial, morado y azul.
 - **Se ve deslizarse siempre**, también en las secciones que se vuelven a armar al tocarlo. En «En el gráfico», el indicador apagado sale de la lista después de deslizarse.
+- En modo claro ya se lee el texto de «Enviar a Discord solo…» (era blanco sobre azul pálido).
 - Respeta «reducir movimiento». Diseño basado en un interruptor de alexruix (Uiverse.io, licencia MIT).
 
 ## 1.1.0-dev.8 · en dev

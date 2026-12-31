@@ -37,6 +37,7 @@ body:not(#_) i.toggle{pointer-events:none}
 .pp-tg>.toggle{--sw:19px;margin-left:auto}
 .dv-tg>.toggle,.nt-chip>.toggle,.ac-vis .toggle,.at-tg .toggle{--sw:15px}
 :is(.dv-tg,.nt-chip,.at-tg button){display:inline-flex;align-items:center;gap:8px}
+body.light :is(.nt-chip,.dv-tg).on{color:var(--text)}
 .bl-chk:has(>.toggle){gap:10px;margin:4px 0}
 /* donde antes había otro control */
 .pp-item.pp-tg{gap:12px}.pp-item.pp-tg.on:not(:hover){background:transparent}.pp-item.pp-tg.on{border-color:transparent}.pp-item.pp-tg>span{min-width:0}
