@@ -3391,7 +3391,7 @@ const sbOpa = (d, k, c, n = 'Opacidad') => { const f = CCTDrawCfg.field(d, k); r
 const sbBrushO = () => { const k = drawTool === 'highlighter' ? 'highlighter' : 'brush'; return {type: 'brush', hl: k === 'highlighter', k, o: ((state.lastStyle || {})[k] || {}).o}; }; // pincel en la mano, sin dibujo elegido: su última opacidad
 const sbMainOpa = (d, c) => sbOpa(d || sbBrushO(), !d || d.type === 'brush' ? 'op' : 'ca', c);
 const posColors = d => `<label class="pp-lbl">Objetivo (ganancia)</label>${sbPal('data-pgc', d.gc || '#089981')}${sbOpa(d, 'zo', d.gc || '#089981', 'Opacidad de las zonas')}<label class="pp-lbl">Stop (pérdida)</label>${sbPal('data-prc', d.rc || '#f23645')}${sbOpa(d, 'zo', d.rc || '#f23645', 'Opacidad de las zonas')}`;
-const posToggles = d => `<label class="pp-lbl">Textos que se muestran</label><div class="pp-col">${[['nt', 'Título (Long / Short)'], ['no', 'Texto del objetivo'], ['ns', 'Texto del stop'], ['nr', 'Tamaño y riesgo (calculadora)']].map(([k, n]) => `<button class="pp-item pp-tg" data-ptog="${k}" role="switch" aria-checked="${!d[k]}"><span>${n}</span><i class="toggle${d[k] ? '' : ' on'}" aria-hidden="true"></i></button>`).join('')}</div>`;
+const posToggles = d => `<label class="pp-lbl">Textos que se muestran</label><div class="pp-col">${[['nt', 'Título (Long / Short)'], ['no', 'Texto del objetivo'], ['ns', 'Texto del stop'], ['nr', 'Tamaño y riesgo (calculadora)']].map(([k, n]) => `<button class="pp-item pp-tg${d[k] ? '' : ' on'}" data-ptog="${k}" role="switch" aria-checked="${!d[k]}"><span>${n}</span><i class="toggle${d[k] ? '' : ' on'}" aria-hidden="true"></i></button>`).join('')}</div>`;
 const sbSw = (attr, c, cur) => `<button class="pp-sw${String(cur || '').toLowerCase() === c ? ' on' : ''}" ${attr}="${c}" style="background:${c}" aria-label="${c}"></button>`;
 function selPopMineRefresh() { setTimeout(() => { try { if (selPop) renderPop(); } catch {} }, 0); }
 const sbMine = (attr, cur) => { const m = window.CCTColors ? CCTColors.get() : []; const ok = /^#[0-9a-f]{6}$/i.test(cur || ''); return `<div class="pp-mine"><div class="pp-mine-h"><span>Mis colores</span>${ok ? `<button type="button" class="pp-mine-add" data-mycol-add="${String(cur).toLowerCase()}" title="Guardar el color actual en Mis colores" aria-label="Guardar el color actual en Mis colores">+</button>` : ''}</div>${m.length ? `<div class="pp-grid">${m.map(c => sbSw(attr, c, cur)).join('')}</div>` : '<small class="pp-mine-e">Guarda hasta 20 colores y aparecerán en todas las paletas.</small>'}</div>`; };
@@ -3489,7 +3489,7 @@ function dCfgHtml(d) {
   return S.map(f => {
     const v = f.k ? dOpt(d, f.k) : null;
     if (f.t === 'sec') return `<label class="pp-lbl">${f.n}</label>`;
-    if (f.t === 'bool') return `<button class="pp-item pp-tg" data-oo="${f.k}" role="switch" aria-checked="${!!v}"><span>${f.n}</span><i class="toggle${v ? ' on' : ''}" aria-hidden="true"></i></button>`;
+    if (f.t === 'bool') return `<button class="pp-item pp-tg${v ? ' on' : ''}" data-oo="${f.k}" role="switch" aria-checked="${!!v}"><span>${f.n}</span><i class="toggle${v ? ' on' : ''}" aria-hidden="true"></i></button>`;
     if (f.t === 'pick') return `<label class="pp-lbl">${f.n}</label><div class="pp-row">${f.opts.map(([x, n]) => `<button class="pp-lw${v === x ? ' on' : ''}" data-ok="${f.k}" data-ov="${x}"><span>${n}</span></button>`).join('')}</div>`;
     if (f.t === 'range' && /^Opacidad/.test(f.n)) return ''; // sale dentro de la paleta de su color
     if (f.t === 'range') return `<label class="pp-lbl">${f.n} <b id="orv_${f.k}">${v}${f.u}</b></label><input class="pp-range" type="range" data-or="${f.k}" data-u="${f.u}" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}">`;
@@ -3634,7 +3634,7 @@ async function smartExMove(d, price, why) { // mueve el SL real (si lo permitist
 }
 function smartPop(d) {
   const sg = smartSug(d), m = d.sm || {}, on = !!m.on, lg = d.type === 'long', E = d.a.p, st = posStop(d), R = Math.abs(E - st), rr = Math.abs(d.b.p - E) / (R || 1), p = v => `${v >= E ? '+' : '−'}${Math.abs((v - E) / E * 100).toFixed(2)}%`;
-  const row = (n, v, sub, col) => `<div class="sm-row"><span>${n}</span><b style="color:${col}">${fmt(v)}</b><small>${sub}</small></div>`, tg = (k, n, sub, val) => `<button class="pp-item pp-tg" data-psm="${k}" role="switch" aria-checked="${!!val}"><span>${n}${sub ? `<small class="sm-sub">${sub}</small>` : ''}</span><i class="toggle${val ? ' on' : ''}" aria-hidden="true"></i></button>`;
+  const row = (n, v, sub, col) => `<div class="sm-row"><span>${n}</span><b style="color:${col}">${fmt(v)}</b><small>${sub}</small></div>`, tg = (k, n, sub, val) => `<button class="pp-item pp-tg${val ? ' on' : ''}" data-psm="${k}" role="switch" aria-checked="${!!val}"><span>${n}${sub ? `<small class="sm-sub">${sub}</small>` : ''}</span><i class="toggle${val ? ' on' : ''}" aria-hidden="true"></i></button>`;
   const warn = [];
   if (sg) { if (R < sg.atr * .5) warn.push('Tu stop está muy pegado: con el ruido normal de esta moneda es fácil que te saque.'); else if (R > sg.atr * 4) warn.push('Tu stop está muy lejos: arriesgas mucho para lo que se mueve esta moneda.'); }
   if (rr < 1.2) warn.push(`Ganas ${rr.toFixed(2)} por cada 1 que arriesgas: busca al menos 1.5.`);
@@ -3649,7 +3649,7 @@ function smartPop(d) {
         ${R.trade ? `<button class="pp-item sm-go" data-sb="smex"><span class="pp-ic">${I('check', 16)}</span><span>Poner el stop ${fmt(st)} en ${esc(R.name)}</span></button>` : `<p class="pp-note">Para que VORTEX lo mueva por ti, activa «Permitir operar en vivo» en tu exchange conectado y «Mover el stop en mi exchange solo» en Avisos. Mientras, te aviso cuándo moverlo.</p>`}</div>`; })()}
     <label class="pp-lbl">Gestión automática</label><div class="pp-col">${tg('on', on ? 'Activada' : 'Activar gestión', on ? phase : 'Vigila tu caja mientras VORTEX está abierta en esta moneda', on)}
     ${on ? tg('be', 'Stop a la entrada en +1R', 'Cuando vas ganando 1 vez tu riesgo, ya no puedes perder', m.be !== false) + tg('trail', 'Seguir al precio con el stop', 'Desde +1.5R sube el stop detrás del precio para asegurar ganancia', m.trail !== false) + tg('al', 'Avisarme', 'Entrada, cerca del stop, objetivo y salida', m.al !== false) : ''}</div>
-    <div class="pp-sep"></div><button class="pp-item pp-tg" data-sb="smauto" role="switch" aria-checked="${!!state.smartAuto}"><span>Usarla en todas mis cajas nuevas</span><i class="toggle${state.smartAuto ? ' on' : ''}" aria-hidden="true"></i></button>
+    <div class="pp-sep"></div><button class="pp-item pp-tg${state.smartAuto ? ' on' : ''}" data-sb="smauto" role="switch" aria-checked="${!!state.smartAuto}"><span>Usarla en todas mis cajas nuevas</span><i class="toggle${state.smartAuto ? ' on' : ''}" aria-hidden="true"></i></button>
     <p class="pp-note">El stop solo se mueve a tu favor, nunca en contra. No es asesoría financiera.</p>`;
 }
 /* ───────── Revisión antes de entrar (ai-trade.js): tendencia de 4h y diario, riesgo/ganancia, eventos, liquidaciones, tu 2 % y tu historial ───────── */

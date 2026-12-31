@@ -39,7 +39,7 @@ body:not(#_) i.toggle{pointer-events:none}
 :is(.dv-tg,.nt-chip,.at-tg button){display:inline-flex;align-items:center;gap:8px}
 .bl-chk:has(>.toggle){gap:10px;margin:4px 0}
 /* donde antes había otro control */
-.pp-item.pp-tg{gap:12px}.pp-item.pp-tg>span{min-width:0}
+.pp-item.pp-tg{gap:12px}.pp-item.pp-tg.on:not(:hover){background:transparent}.pp-item.pp-tg.on{border-color:transparent}.pp-item.pp-tg>span{min-width:0}
 body:not(#_) .nt-check.toggle{position:absolute;top:14px;right:14px;--sw:21px}
 .pxc-l.pxc-sw{flex-direction:row;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}
 .bl-tg.err.on{--sw-on:#ff9f43;--sw-on2:#ff9f43;--sw-ring:#e58a30}
