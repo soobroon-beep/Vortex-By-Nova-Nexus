@@ -11,9 +11,26 @@ vx-ring{position:absolute;inset:0;display:block;box-sizing:border-box;padding:1.
 vx-ring::before{content:'';position:absolute;inset:0;background:conic-gradient(from 20deg,#8f7bff,#4f9dff,#38dbe0,#ffcf6b,#ff86a8,#c084fc,#8f7bff);
   -webkit-mask-image:conic-gradient(from calc(var(--ga) - 95deg),transparent,#000 70deg 120deg,transparent 190deg);mask-image:conic-gradient(from calc(var(--ga) - 95deg),transparent,#000 70deg 120deg,transparent 190deg)}
 vx-glow.all vx-ring::before{-webkit-mask-image:none;mask-image:none}
-.rr-btn>vx-glow{inset:-1px;border-radius:12px} /* barra derecha: cuadrado redondeado, como los demás botones (él rechazó el círculo) */
-:root.vx-space body .right-rail .rr-btn.gx-lock{border-radius:11px!important} /* Espacial: su luz redonda al pasar el mouse toma la misma forma */
-.bottom-nav button>vx-glow{inset:1px;border-radius:14px}
+/* ───── Barras de iconos: sin marco (él rechazó el círculo y también el cuadro). La luz tiñe el trazo del icono, justo donde está el cursor… ───── */
+vx-glow.ink{inset:auto;width:0;height:0;opacity:1;--c0:#fff;--c1:#dcc4ff;--c2:#9a86ff;--c3:#4fa8ff;--c4:#3fdfe0}
+.light vx-glow.ink{--c0:#b03bf0;--c1:#8a3ff5;--c2:#5b4bff;--c3:#1f78f0;--c4:#0aa0b5}
+:is(.right-rail,#tabDock,.bottom-nav,html) vx-glow.ink>svg{position:absolute;width:0!important;height:0!important;transform:none!important;filter:none!important}
+vx-glow.ink stop{stop-color:color-mix(in srgb,var(--c0) calc(var(--pg-p,0)*100%),currentColor)}
+vx-glow.ink stop:nth-child(2){stop-color:color-mix(in srgb,var(--c1) calc(var(--pg-p,0)*100%),currentColor)}
+vx-glow.ink stop:nth-child(3){stop-color:color-mix(in srgb,var(--c2) calc(var(--pg-p,0)*100%),currentColor)}
+vx-glow.ink stop:nth-child(4){stop-color:color-mix(in srgb,var(--c3) calc(var(--pg-p,0)*100%),currentColor)}
+vx-glow.ink stop:nth-child(5){stop-color:color-mix(in srgb,var(--c4) calc(var(--pg-p,0)*100%),currentColor)}
+.pg-ink svg:not(vx-glow svg),.pg-ink svg:not(vx-glow svg) [stroke="currentColor"]{stroke:var(--pg-ink)!important}
+.pg-ink svg:not(vx-glow svg) [fill="currentColor"]{fill:var(--pg-ink)!important}
+:root body .pg-ink.pg-ink svg:not(vx-glow svg){filter:drop-shadow(0 0 7px rgba(143,123,255,calc(var(--pg-p,0)*.6)))!important}
+/* …y corre por la orilla de la barra, a su altura, con un resplandor que entra desde ese borde */
+vx-beam{position:absolute;inset:0 0 0 -1px;z-index:-1;display:block;overflow:hidden;border-radius:inherit;pointer-events:none;opacity:0;--by:0px}
+vx-beam::before{content:'';position:absolute;left:0;top:-85px;width:2px;height:170px;transform:translateY(var(--by));background:linear-gradient(transparent,#4fa8ff 24%,#a493ff 42%,#fff 50%,#a493ff 58%,#3fdfe0 76%,transparent)}
+vx-beam::after{content:'';position:absolute;left:-60px;top:-80px;width:120px;height:160px;transform:translateY(var(--by));background:radial-gradient(closest-side,rgba(143,123,255,.34),rgba(79,168,255,.12) 55%,transparent)}
+.light vx-beam::before{background:linear-gradient(transparent,#1f78f0 24%,#6a4dff 42%,#8a3ff5 50%,#6a4dff 58%,#0aa0b5 76%,transparent)}
+.light vx-beam::after{background:radial-gradient(closest-side,rgba(106,77,255,.2),rgba(31,120,240,.07) 55%,transparent)}
+/* lo bloqueado no suma el fondo que cada estilo pone al pasar el mouse: ahí la luz es esta */
+:root body .right-rail .rr-btn.gx-lock:hover:not(.active),:root.vx-space body .right-rail .rr-btn.gx-lock:hover:not(.active){background:none!important;box-shadow:none!important;border-color:transparent!important}
 .light vx-ring::before{background:conic-gradient(from 20deg,#6a4dff,#1f78f0,#0aa5b5,#d99a1c,#e0527f,#9a4be8,#6a4dff)}
 .light vx-glow::after{background:radial-gradient(circle 64px at var(--gx) var(--gy),rgba(106,77,255,.13),rgba(31,120,240,.05) 55%,transparent)}
 @media (prefers-reduced-motion:reduce){vx-glow{transition-duration:.12s}}

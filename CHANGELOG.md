@@ -2,6 +2,10 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.8 · en dev
+
+- **Barra derecha (PC), lo Pro bloqueado**: ya no hay marco alrededor del icono. La luz tiñe el propio trazo, justo donde está el mouse, y corre por la orilla de la barra a su altura con un resplandor que entra desde ese borde. En la barra de la tablet y la de abajo del celular, el icono se tiñe un momento al tocarlo.
+
 ## 1.1.0-dev.7 · en dev
 
 - **Brillo de lo Pro en la barra derecha (PC)**: ahora es un cuadrado redondeado, como en los demás botones, en lugar de un círculo. El icono bajo el mouse manda y los vecinos apenas se iluminan.
