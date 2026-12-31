@@ -3,7 +3,7 @@
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
 /* Versión que se ve en la app. La oficial (main) empezó en 1.0.0 el 29 dic 2026 y solo cambia al publicar un conjunto grande de mejoras ya aprobadas (1.1.0, 1.2.0…; 1.0.1 si es un arreglo urgente).
    En pruebas (dev) lleva la siguiente con su avance: 1.1.0-dev.1, -dev.2… (máximo 12 letras: lo revisan las reglas de la base de datos). */
-window.CCT_VERSION = '1.1.0-dev.6';
+window.CCT_VERSION = '1.1.0-dev.7';
 window.CCT_CHANGELOG = [
   {dev: true, v: '1.1.0', d: 'En pruebas', t: 'Ecos: la misma forma en la historia', demo: 'eco', items: [
     'Ecos busca en 1, 2, 5 años o toda la historia de un activo los momentos con la misma forma que tu gráfico, por ejemplo una expansión y luego un rango.',

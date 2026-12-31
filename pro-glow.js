@@ -2,7 +2,7 @@
    Qué está bloqueado lo decide plans.js (clase gx-lock); aquí solo se dibuja la luz. Con el mouse quieto, o sin nada bloqueado a la vista, no cuesta nada. */
 (function (root) {
   'use strict';
-  const REACH = {icon: 40, card: 56}, FOLLOW = 85; // a cuántos px empieza a encender · ms que tarda la luz en alcanzar al cursor
+  const REACH = {icon: 40, card: 56, rail: 26}, FOLLOW = 85; // a cuántos px empieza a encender (rail: la barra derecha, con iconos muy juntos, para que mande el que tienes debajo) · ms que tarda la luz en alcanzar al cursor
   const away = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); // px del cursor al borde (0 = encima)
   const power = (d, reach) => { const k = 1 - d / reach; return k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k); }; // crece poco a poco al acercarse
   const angle = (r, x, y) => Math.atan2(x - (r.left + r.right) / 2, (r.top + r.bottom) / 2 - y) * 180 / Math.PI; // 0° = arriba, como en CSS
@@ -24,7 +24,7 @@
       const f = far.get(el); if (f && now < f.t && Math.hypot(at.x - f.x, at.y - f.y) < f.d) continue;
       const r = el.getBoundingClientRect(); if (!r.width || !r.height) { far.set(el, {t: now + 300, x: at.x, y: at.y, d: Infinity}); continue; }
       const d = away(r, at.x, at.y); if (d > 160) { far.set(el, {t: now + 400, x: at.x, y: at.y, d: d - 100}); continue; } // lo lejano no se vuelve a medir hasta que el cursor avance lo suficiente para llegar
-      far.delete(el); const p = power(d, r.width > 170 ? REACH.card : REACH.icon); if (p) on.push([el, r, p]);
+      far.delete(el); const p = power(d, el.classList.contains('rr-btn') ? REACH.rail : r.width > 170 ? REACH.card : REACH.icon); if (p) on.push([el, r, p]);
     }
     const keep = new Set(on.map(o => o[0])); for (const el of [...lit.keys()]) if (!keep.has(el)) off(el);
     let busy = false; const snap = calm();

@@ -11,7 +11,8 @@ vx-ring{position:absolute;inset:0;display:block;box-sizing:border-box;padding:1.
 vx-ring::before{content:'';position:absolute;inset:0;background:conic-gradient(from 20deg,#8f7bff,#4f9dff,#38dbe0,#ffcf6b,#ff86a8,#c084fc,#8f7bff);
   -webkit-mask-image:conic-gradient(from calc(var(--ga) - 95deg),transparent,#000 70deg 120deg,transparent 190deg);mask-image:conic-gradient(from calc(var(--ga) - 95deg),transparent,#000 70deg 120deg,transparent 190deg)}
 vx-glow.all vx-ring::before{-webkit-mask-image:none;mask-image:none}
-.rr-btn>vx-glow{inset:-4px;border-radius:50%} /* rodea al icono cuando crece con el efecto dock */
+.rr-btn>vx-glow{inset:-1px;border-radius:12px} /* barra derecha: cuadrado redondeado, como los demás botones (él rechazó el círculo) */
+:root.vx-space body .right-rail .rr-btn.gx-lock{border-radius:11px!important} /* Espacial: su luz redonda al pasar el mouse toma la misma forma */
 .bottom-nav button>vx-glow{inset:1px;border-radius:14px}
 .light vx-ring::before{background:conic-gradient(from 20deg,#6a4dff,#1f78f0,#0aa5b5,#d99a1c,#e0527f,#9a4be8,#6a4dff)}
 .light vx-glow::after{background:radial-gradient(circle 64px at var(--gx) var(--gy),rgba(106,77,255,.13),rgba(31,120,240,.05) 55%,transparent)}

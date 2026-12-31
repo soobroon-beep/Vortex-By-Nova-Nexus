@@ -2,6 +2,10 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.7 · en dev
+
+- **Brillo de lo Pro en la barra derecha (PC)**: ahora es un cuadrado redondeado, como en los demás botones, en lugar de un círculo. El icono bajo el mouse manda y los vecinos apenas se iluminan.
+
 ## 1.1.0-dev.6 · en dev
 
 - **Funciones Pro bloqueadas, sin fondo de galaxia**: se ven igual que las demás. Al acercar el mouse se enciende su borde del lado por donde llega el cursor y la luz lo sigue; al alejarse se apaga. En celular y tablet dan un destello al tocarlas. Tocarlas sigue abriendo los planes.
