@@ -2,12 +2,26 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## 1.1.0-dev.6 · en dev
+## 1.1.0-dev.9 · en dev
 
 - **Interruptor nuevo en toda la app**: indicadores, ajustes de cada indicador, Avisos, Personalización, dibujos, Caja inteligente, Atlas, Screener, bots, exchange, Operar, Gravedad Cero, noticias, libro, riesgo y Nexus Pixel usan el mismo botón: la bolita se desliza y aparece una palomita. Antes había siete diseños distintos.
 - **Se adapta a cada tema**: en claro, gris y negro; en Clásico oscuro, azul; en Minimal oscuro, blanco; en Espacial, morado y azul.
 - **Se ve deslizarse siempre**, también en las secciones que se vuelven a armar al tocarlo. En «En el gráfico», el indicador apagado sale de la lista después de deslizarse.
 - Respeta «reducir movimiento». Diseño basado en un interruptor de alexruix (Uiverse.io, licencia MIT).
+
+## 1.1.0-dev.8 · en dev
+
+- **Barra derecha (PC), lo Pro bloqueado**: ya no hay marco alrededor del icono. La luz tiñe el propio trazo, justo donde está el mouse, y corre por la orilla de la barra a su altura con un resplandor que entra desde ese borde. En la barra de la tablet y la de abajo del celular, el icono se tiñe un momento al tocarlo.
+
+## 1.1.0-dev.7 · en dev
+
+- **Brillo de lo Pro en la barra derecha (PC)**: ahora es un cuadrado redondeado, como en los demás botones, en lugar de un círculo. El icono bajo el mouse manda y los vecinos apenas se iluminan.
+
+## 1.1.0-dev.6 · en dev
+
+- **Funciones Pro bloqueadas, sin fondo de galaxia**: se ven igual que las demás. Al acercar el mouse se enciende su borde del lado por donde llega el cursor y la luz lo sigue; al alejarse se apaga. En celular y tablet dan un destello al tocarlas. Tocarlas sigue abriendo los planes.
+- Aplica en la barra del gráfico, la barra derecha, el menú de indicadores («Pro de VORTEX» y sus tarjetas), los Nova Nexus y Crear screener, en los tres estilos y en modo claro. La sección «Nova Nexus ©» conserva su fondo espacial.
+- **Menos consumo**: ya no hay estrellas animadas todo el tiempo en los botones bloqueados; con el mouse quieto no se dibuja nada.
 
 ## 1.1.0-dev.5 · en dev
 

@@ -29,7 +29,7 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
   { const {page, errs, ctx, loads} = await mk({width: 1500, height: 900});
     ok(loads() === 1, 'visitante nuevo: la app abre una sola vez (sin recargas extra)');
     const v = await visPrem(page); ok(!v.length, 'PC sin sesión: no se ve nada premium' + (v.length ? ' → ' + v.join(', ') : ''));
-    ok(await page.evaluate(() => !document.querySelector('.gx-lock')), 'PC sin sesión: sin botones con galaxia (solo lo gratis)');
+    ok(await page.evaluate(() => !document.querySelector('.gx-lock')), 'PC sin sesión: sin botones bloqueados (solo lo gratis)');
     ok(!errs.length, 'PC: sin errores' + (errs.length ? ' → ' + errs.slice(0, 2).join(' | ') : ''));
     await ctx.close(); }
   { const {page, ctx} = await mk({width: 400, height: 860}); await page.evaluate(() => document.querySelectorAll('.vw-ov').forEach(x => x.remove()));

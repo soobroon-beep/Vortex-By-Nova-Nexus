@@ -1547,28 +1547,6 @@ body.pane #chartView .chart-bar{margin-bottom:0}
 @keyframes pillIn{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#chartView.more-open .more-group button,#chartView.tf-open .timeframes button{animation:none!important}}
 
-/* ───────── Liquidaciones: botón «pro» con fondo de galaxia (estrellas que pasan), sin la etiqueta PRO · celular y escritorio ───────── */
-.prem-btn .prem-tag{display:none!important}
-#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock{position:relative;overflow:hidden;isolation:isolate;gap:6px;color:rgba(238,240,255,.92)!important;font-weight:650;letter-spacing:.15px;text-shadow:none;
-  border:1px solid transparent!important;
-  background:radial-gradient(90% 140% at 18% 0%,rgba(124,77,255,.16),transparent 62%) padding-box,radial-gradient(80% 140% at 100% 100%,rgba(56,96,200,.12),transparent 64%) padding-box,linear-gradient(135deg,#0a0b16,#0d0e1f 55%,#0a0d1a) padding-box,linear-gradient(120deg,rgba(167,139,250,.38),rgba(255,255,255,.1) 45%,rgba(129,140,248,.32)) border-box!important;
-  box-shadow:none!important;filter:none!important;transition:box-shadow .25s,color .2s}
-#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock .ic{color:#b9acf5!important;filter:none}
-#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock::before,#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock::after{content:''!important;position:absolute;inset:0;z-index:-1;pointer-events:none;transform:none;background-repeat:repeat}
-/* estrellas que pasan despacio (blancas, casi sin color) */
-#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock::before{background-image:radial-gradient(1px 1px at 6px 5px,rgba(255,255,255,.8),transparent 70%),radial-gradient(1px 1px at 18px 22px,rgba(255,255,255,.5),transparent 70%),radial-gradient(1px 1px at 27px 11px,rgba(214,204,255,.7),transparent 70%),radial-gradient(1px 1px at 39px 30px,rgba(255,255,255,.5),transparent 70%),radial-gradient(1.2px 1.2px at 52px 4px,rgba(255,255,255,.8),transparent 70%),radial-gradient(1px 1px at 58px 19px,rgba(196,212,255,.6),transparent 70%),radial-gradient(1px 1px at 71px 33px,rgba(255,255,255,.5),transparent 70%),radial-gradient(1px 1px at 84px 13px,rgba(255,255,255,.8),transparent 70%),radial-gradient(1px 1px at 93px 26px,rgba(214,204,255,.7),transparent 70%),radial-gradient(1px 1px at 104px 7px,rgba(255,255,255,.5),transparent 70%),radial-gradient(1.1px 1.1px at 113px 31px,rgba(255,255,255,.8),transparent 70%),radial-gradient(0.8px 0.8px at 33px 2px,rgba(255,255,255,.5),transparent 70%),radial-gradient(0.8px 0.8px at 76px 2px,rgba(196,212,255,.6),transparent 70%),radial-gradient(0.8px 0.8px at 98px 17px,rgba(255,255,255,.5),transparent 70%),radial-gradient(0.8px 0.8px at 12px 34px,rgba(214,204,255,.7),transparent 70%),radial-gradient(0.8px 0.8px at 47px 16px,rgba(255,255,255,.5),transparent 70%),radial-gradient(0.8px 0.8px at 66px 8px,rgba(255,255,255,.5),transparent 70%),radial-gradient(0.8px 0.8px at 118px 20px,rgba(196,212,255,.6),transparent 70%);background-size:124px 38px;opacity:.85;animation:liqStars 26s linear infinite!important}
-/* galaxia muy tenue: una nebulosa que se desliza y unas pocas estrellas que titilan */
-#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='38' viewBox='0 0 160 38'%3E%3Cg fill='none' stroke='%23c4b5fd' stroke-opacity='.32' stroke-width='.6' stroke-linecap='round'%3E%3Cpath d='M14 27 L30 17 L46 21 L58 9 L74 13'/%3E%3Cpath d='M46 21 L52 31'/%3E%3Cpath d='M104 30 L116 18 L132 22 L146 8'/%3E%3Cpath d='M116 18 L122 6'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='14' cy='27' r='1.1'/%3E%3Ccircle cx='30' cy='17' r='1.4'/%3E%3Ccircle cx='46' cy='21' r='1.1'/%3E%3Ccircle cx='58' cy='9' r='1.6'/%3E%3Ccircle cx='74' cy='13' r='1'/%3E%3Ccircle cx='52' cy='31' r='.9'/%3E%3Ccircle cx='104' cy='30' r='1'/%3E%3Ccircle cx='116' cy='18' r='1.5'/%3E%3Ccircle cx='132' cy='22' r='1.1'/%3E%3Ccircle cx='146' cy='8' r='1.3'/%3E%3Ccircle cx='122' cy='6' r='.9'/%3E%3C/g%3E%3Cg fill='%23e9d5ff'%3E%3Ccircle cx='58' cy='9' r='3' opacity='.18'/%3E%3Ccircle cx='116' cy='18' r='3' opacity='.16'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(1.5px 1.5px at 20px 14px,rgba(255,255,255,.85),transparent 70%),radial-gradient(1.4px 1.4px at 66px 27px,rgba(230,220,255,.75),transparent 70%),radial-gradient(1.3px 1.3px at 92px 9px,rgba(255,255,255,.7),transparent 70%),radial-gradient(70px 24px at 50% 55%,rgba(139,92,246,.13),transparent 70%);background-size:160px 38px,110px 38px,110px 38px,110px 38px,150px 38px;background-position:0 50%,0 0,0 0,0 0,0 0;animation:liqConst 40s linear infinite,liqTwinkle 3.6s ease-in-out infinite!important}
-@keyframes liqConst{to{background-position:-160px 50%,-110px 0,-110px 0,-110px 0,-150px 0}}
-#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock:hover{color:#fff!important;box-shadow:0 0 12px rgba(139,92,246,.22)!important}
-#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock.on{color:#fff!important;box-shadow:0 0 0 1px rgba(196,181,253,.28),0 0 12px rgba(139,92,246,.25)!important;
-  background:radial-gradient(90% 140% at 18% 0%,rgba(124,77,255,.28),transparent 62%) padding-box,radial-gradient(80% 140% at 100% 100%,rgba(56,96,200,.22),transparent 64%) padding-box,linear-gradient(135deg,#0e0d22,#141233 55%,#0e1328) padding-box,linear-gradient(120deg,rgba(196,181,253,.6),rgba(255,255,255,.18) 45%,rgba(165,180,252,.5)) border-box!important}
-#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock.on .ic{color:#e4dcff!important}
-@keyframes liqStars{to{background-position:-120px 0}}
-@keyframes liqStars2{to{background-position:-110px 0}}
-@keyframes liqTwinkle{0%,100%{opacity:.6}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock::before,#chartView :is(#liqBtn,#layoutBtn,#ecoBtn).gx-lock::after{animation:none!important}}
-
 /* ───────── Mi seguimiento: el color de cada moneda es un punto a la izquierda, todos en la misma columna (sin franja ni fondo de color) ───────── */
 #watchRows .watch-row:not(.sec-head):not(.sec-row)::before{content:'';flex:none;width:10px;height:10px;margin:0 -5px 0 2px;border-radius:50%;background:transparent}
 #watchRows .watch-row.tagged:not(.sec-head):not(.sec-row)::before{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tag) 55%,#fff),var(--tag) 62%);box-shadow:0 0 0 2px color-mix(in srgb,var(--tag) 22%,transparent),0 0 8px color-mix(in srgb,var(--tag) 55%,transparent);animation:tagGlow 3.6s ease-in-out infinite;will-change:scale,opacity} /* solo escala y opacidad: el brillo late sin volver a pintar la lista en cada cuadro */
@@ -1614,30 +1592,6 @@ body:not(.light) :is(.cfg-dlg,.pc-dlg,.rk-dlg,.dz-box,.row-menu,.pop-menu,.tag-p
 .px-x{display:grid;place-items:center;flex:none}
 .px-in .px-mic.on::after{content:attr(data-t);position:absolute;bottom:calc(100% + 4px);left:50%;translate:-50% 0;font-size:10px;font-weight:700;color:#f06b79;white-space:nowrap}
 
-/* ───────── Planes: lo premium BLOQUEADO lleva un fondo de galaxia discreto (pocas estrellas que pasan despacio); desbloqueado se ve normal ───────── */
-.gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn){
-  background-color:#0a0a16!important;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='90'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='18' cy='14' r='.6' opacity='.55'/%3E%3Ccircle cx='96' cy='62' r='.5' opacity='.4'/%3E%3Ccircle cx='150' cy='22' r='.7' fill='%23d6ccff' opacity='.5'/%3E%3Ccircle cx='200' cy='74' r='.5' opacity='.35'/%3E%3Ccircle cx='60' cy='80' r='.45' opacity='.3'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(70% 120% at 12% 0%,rgba(124,77,255,.13),transparent 65%),radial-gradient(60% 120% at 100% 100%,rgba(56,96,200,.09),transparent 68%)!important;
-  background-size:220px 90px,100% 100%,100% 100%!important;background-repeat:repeat,no-repeat,no-repeat!important;
-  border-color:rgba(167,139,250,.22)!important;box-shadow:none!important;
-  animation:gxDrift 60s linear infinite}
-.gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn) :is(b,strong,.tn,span:not(.prem-tag)){color:#ece8fb}
-.gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn) small{color:rgba(225,215,255,.6)}
-@keyframes gxDrift{to{background-position:-220px 0,0 0,0 0}}
-@media (prefers-reduced-motion:reduce){.gx-lock{animation:none!important}}
-/* barra derecha, barra del celular y barra de dibujo: sin fondo. El icono normal con la estrella dorada del cursor Estrella en la esquina:
-   la estrella late apenas (±6 %, como el cursor) y su halo de luz dorado-magenta respira alrededor. No gira. */
-:is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn){--gxx:9px;--gxy:9px;animation:none!important;border-color:transparent!important;box-shadow:none!important;background-color:transparent!important;background-image:none!important}
-/* La estrella y su halo van en una capa aparte que solo cambia de escala: la GPU la anima sola (antes se re-dibujaba el SVG del fondo en cada cuadro) */
-:is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn)::before{content:''!important;display:block!important;position:absolute;z-index:2;pointer-events:none;width:31px;height:31px;
-  right:calc(var(--gxx) - 15.5px);top:calc(var(--gxy) - 15.5px);border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='b'%3E%3Cstop offset='0' stop-color='%23fffbe8'/%3E%3Cstop offset='.35' stop-color='%23ffe08a'/%3E%3Cstop offset='1' stop-color='%23ffb43a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M12 1Q13.3 10.7 23 12Q13.3 13.3 12 23Q10.7 13.3 1 12Q10.7 10.7 12 1Z' fill='url(%23b)'/%3E%3Ccircle cx='12' cy='12' r='1.3' fill='%23fff'/%3E%3C/svg%3E") center/51% 51% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='h'%3E%3Cstop offset='0' stop-color='%23ffd666' stop-opacity='.5'/%3E%3Cstop offset='.45' stop-color='%23ff4fd8' stop-opacity='.16'/%3E%3Cstop offset='1' stop-color='%238b5cff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12' r='12' fill='url(%23h)'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;
-  animation:gxBreathe 1.65s ease-in-out infinite;will-change:scale}
-.bottom-nav button.gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn){--gxx:calc(50% - 12px);--gxy:10px}
-@keyframes gxBreathe{0%,100%{scale:.8}50%{scale:1}}
-:root.vx-space body :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn)::before{content:none!important;display:none!important}
-html.vx-lite :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn)::before{animation:none!important;scale:.9}
-@media (prefers-reduced-motion:reduce){:is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock{animation:none!important}}
 /* «Mis indicadores»: botón especial en verde jade, porque son los tuyos */
 .ib-cats button[data-ibcat="mine"]{--mine:#2dd4a7;margin:6px 0;color:var(--text);border:1px solid color-mix(in srgb,var(--mine) 38%,transparent);background:color-mix(in srgb,var(--mine) 11%,transparent)}
 .ib-cats button[data-ibcat="mine"] svg{color:var(--mine)}.ib-cats button[data-ibcat="mine"] em{background:color-mix(in srgb,var(--mine) 20%,transparent);color:var(--text)}
@@ -1646,15 +1600,14 @@ html.vx-lite :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(
 .light .ib-cats button[data-ibcat="mine"]{--mine:#0c9f7a}.light .ib-cats button[data-ibcat="mine"].on em{color:#fff}
 @media(max-width:719px){.ib-cats button[data-ibcat="mine"]{margin:0}}
 /* categoría «Nova Nexus ©» del explorador de indicadores: fondo de galaxia delicado, como el botón de Liquidaciones */
-/* «Pro de VORTEX» solo lleva la galaxia mientras está bloqueado; con Plus o Infinity queda como botón normal con su estrella amarilla */
-:is(.ib-cats [data-ibcat="nova"],body:not([data-tier="plus"],[data-tier="infinity"]) .ib-cats [data-ibcat="pro"]){position:relative;color:#ece8fb!important;border:1px solid rgba(167,139,250,.22)!important;
+/* «Pro de VORTEX» se ve siempre como botón normal con su estrella amarilla; bloqueado, brilla al acercar el mouse (pro-glow.js) */
+body .ib-cats.ib-cats [data-ibcat="nova"]{position:relative;color:#ece8fb!important;border:1px solid rgba(167,139,250,.22)!important;
   background-color:#0a0a16!important;background-image:radial-gradient(80% 140% at 10% 0%,rgba(124,77,255,.2),transparent 65%),radial-gradient(70% 140% at 100% 100%,rgba(56,96,200,.14),transparent 68%)!important;
   background-size:100% 100%!important;background-repeat:no-repeat!important;overflow:hidden;isolation:isolate}
 /* las estrellas van en su propia capa y solo se deslizan: las mueve la tarjeta gráfica (antes se volvía a pintar el botón en cada cuadro) */
-:is(.ib-cats [data-ibcat="nova"],body:not([data-tier="plus"],[data-tier="infinity"]) .ib-cats [data-ibcat="pro"])::before{content:'';position:absolute;z-index:-1;inset:0 -120px 0 0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='12' cy='9' r='.6' opacity='.6'/%3E%3Ccircle cx='58' cy='29' r='.5' opacity='.4'/%3E%3Ccircle cx='96' cy='13' r='.65' fill='%23d6ccff' opacity='.55'/%3E%3Ccircle cx='80' cy='34' r='.45' opacity='.35'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 40px repeat;animation:gxDrift2 40s linear infinite}
-.ib-list .gx-lock{animation:none!important}
+body .ib-cats.ib-cats [data-ibcat="nova"]::before{content:'';position:absolute;z-index:-1;inset:0 -120px 0 0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='12' cy='9' r='.6' opacity='.6'/%3E%3Ccircle cx='58' cy='29' r='.5' opacity='.4'/%3E%3Ccircle cx='96' cy='13' r='.65' fill='%23d6ccff' opacity='.55'/%3E%3Ccircle cx='80' cy='34' r='.45' opacity='.35'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 40px repeat;animation:gxDrift2 40s linear infinite}
 .ib-cats [data-ibcat="nova"] svg{color:#c9b6ff}.ib-cats button[data-ibcat="pro"] svg{color:#ffd666}.light body[data-tier]:is([data-tier="plus"],[data-tier="infinity"]) .ib-cats button[data-ibcat="pro"] svg,body.light:is([data-tier="plus"],[data-tier="infinity"]) .ib-cats button[data-ibcat="pro"] svg{color:#d99a00}body:is([data-tier="plus"],[data-tier="infinity"]) .ib-lockt{display:none}
-:is(.ib-cats [data-ibcat="nova"].on,body:not([data-tier="plus"],[data-tier="infinity"]) .ib-cats [data-ibcat="pro"].on){border-color:rgba(196,181,253,.45)!important;box-shadow:0 0 12px rgba(139,92,246,.18)}
+body .ib-cats.ib-cats [data-ibcat="nova"].on{border-color:rgba(196,181,253,.45)!important;box-shadow:0 0 12px rgba(139,92,246,.18)}
 @keyframes gxDrift2{to{transform:translateX(-120px)}}
 html.vx-lite .ib-cats [data-ibcat]::before{animation:none!important}
 @media (prefers-reduced-motion:reduce){.ib-cats [data-ibcat]::before{animation:none!important}}
@@ -2320,7 +2273,7 @@ button.prof-card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--li
 /* ───────── Modo ligero (Configuración → Personalización → Rendimiento) ─────────
    Para equipos o celulares lentos: sin animaciones decorativas que se repiten sin fin (brillos, estrellas que pasan, latidos),
    sin el efecto de cristal (vx-theme.js lo cambia por fondos casi opacos) y con transiciones más cortas. Lo funcional se queda igual. */
-html.vx-lite :is(.gx-lock,.gx-lock::before,.gx-lock::after,#liqBtn::before,#liqBtn::after,.brand-icon,.nw-new,.live-dot.on,.st-econ,.st-econ .ec-dot,.ec-live,.ec-wait,
+html.vx-lite :is(.brand-icon,.nw-new,.live-dot.on,.st-econ,.st-econ .ec-dot,.ec-live,.ec-wait,
   #watchRows .watch-row.tagged::before,.px-peek-in,.nph-ant,.nph-eyes,.aiv-pixel::before,.aivp-glow,.aivp-bot,.aivp-sp,.pxc-prev,.prem-btn::before,.tr-ring::after,
   #setVigia::before,.dev-glow::before,#setVigia .sg-t b,#setBrain .sg-t b,.pl-badge,.pl-tx,.acct-menu .am-dev,.pv-seg button,.ll-ring2,.ll-halo,.ll-core circle,.bd-dot,.bl-dot,.ib-cats [data-ibcat]){animation:none!important}
 html.vx-lite *,html.vx-lite *::before,html.vx-lite *::after{transition-duration:.12s!important}
@@ -2366,26 +2319,6 @@ html.vx-lite :is(.pop-menu,.pbar-pop,.cfg-overlay,.sheet,.acct-menu){box-shadow:
 .chart-symhead .symbol-button .coin-icon{width:28px;height:28px;font-size:15px}
 @media(max-width:760px){.chart-symhead .symbol-button .coin-icon{width:26px;height:26px;font-size:14px}}
 
-/* ───────── Premium bloqueado en las barras de iconos (derecha, izquierda y la de abajo del celular) ─────────
-   Sin la estrellita dorada: el icono se ve normal y SOLO al pasar el cursor, mantenerlo encima o tocarlo aparece
-   un círculo morado de galaxia con estrellas que se deslizan (como el botón de Liquidaciones). Las estrellas solo se animan
-   mientras el círculo se ve, y con transform/opacity: fluido a la frecuencia de la pantalla. */
-:root body :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn),
-:root.vx-space body :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn){isolation:isolate}
-:root body :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn)::before,
-:root.vx-space body :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn)::before{
-  content:''!important;display:block!important;position:absolute;z-index:-1;pointer-events:none;
-  left:50%;top:50%;right:auto;width:46px;height:46px;border-radius:50%!important;translate:-50% -50%;scale:1;opacity:0;
-  border:1px solid rgba(167,139,250,.42)!important;box-shadow:0 0 14px rgba(124,77,255,.28)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='8' cy='9' r='.7' opacity='.85'/%3E%3Ccircle cx='27' cy='29' r='.55' opacity='.6'/%3E%3Ccircle cx='45' cy='14' r='.8' fill='%23d6ccff' opacity='.8'/%3E%3Ccircle cx='62' cy='31' r='.5' opacity='.55'/%3E%3Ccircle cx='72' cy='6' r='.6' opacity='.7'/%3E%3Ccircle cx='36' cy='4' r='.45' opacity='.5'/%3E%3C/g%3E%3C/svg%3E") 0 0/80px 40px repeat,
-    radial-gradient(90% 90% at 25% 15%,rgba(124,77,255,.55),transparent 65%),radial-gradient(80% 80% at 90% 95%,rgba(56,96,200,.4),transparent 65%),#0c0b1e!important;
-  transition:opacity .28s ease;animation:gxSpin 14s linear infinite!important;animation-play-state:paused!important;will-change:opacity,rotate}
-:root body :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn):is(:hover,:focus-visible,:active)::before{opacity:1;animation-play-state:running!important}
-:root body :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn):is(:hover,:focus-visible,:active){color:#ece6ff!important}
-:root body .rail-btn.gx-lock:not(#liqBtn):not(#layoutBtn):not(#ecoBtn)::before{width:36px;height:36px}
-@keyframes gxSpin{to{rotate:360deg}} /* la galaxia gira despacio: solo transform en la GPU, sin repintar ni cambiar de tamaño (nada brinca) */
-html.vx-lite body :is(.rr-btn,.bottom-nav button,.rail-btn).gx-lock::before{animation:none!important}
-@media (hover:none){:root body .bottom-nav button.gx-lock:not(#liqBtn)::before{transition-duration:.12s,.2s}}
 /* Opciones de cuenta (Exchange, Tu IA…) solo con la sesión iniciada */
 body:not(.signed-in) .needs-login{display:none!important}
 body:not(.signed-in) #settingsView .sg:not(:has(.sg-row:not(.needs-login))){display:none}
@@ -2860,7 +2793,6 @@ body:has(.sm-wrap) .vxa-back{z-index:12100!important}.sm-wrap .ar-hd{gap:4px}.sm
 .sm-wrap .ar-panel button:focus-visible{outline:2px solid var(--accent,#5b8cff);outline-offset:2px}
 .sm-opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 10px!important;margin:0 -10px;width:calc(100% + 20px);border-radius:14px}.sm-opt:hover,.sm-in:hover{background:rgba(140,157,189,.1)!important}.sm-opt>span:nth-child(2){flex:1;min-width:0}.sm-opt b,.sm-opt small{display:block}.sm-opt b{font-size:15px}.sm-opt small{color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:2px}.sm-opt em,.sm-in em{font-style:normal;font-size:12px;font-weight:600;color:var(--muted)}
 .sm-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(140,157,189,.14)}.sm-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.sm-opt.gx-lock{color:#eef0ff!important;background:radial-gradient(1px 1px at 18% 30%,#fff,transparent 70%),radial-gradient(1px 1px at 46% 70%,rgba(255,255,255,.7),transparent 70%),radial-gradient(1.2px 1.2px at 78% 26%,rgba(255,255,255,.85),transparent 70%),radial-gradient(1px 1px at 90% 72%,rgba(255,255,255,.6),transparent 70%),linear-gradient(120deg,#0d0a1f,#1c1240 55%,#0c1230)!important}.sm-opt.gx-lock small{color:rgba(226,228,255,.78)}
 .sm-wrap .sm-ta{width:100%;box-sizing:border-box;resize:vertical;margin-top:8px;line-height:1.45}.sm-ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sm-ex button{padding:7px 12px!important;border-radius:999px;font-size:12.5px!important;background:rgba(140,157,189,.12)!important;text-align:left}
 .sm-wrap .sm-q{width:100%;box-sizing:border-box}.sm-in{display:flex;align-items:center;gap:10px;width:calc(100% + 20px);margin:0 -10px;padding:10px!important;border-radius:10px;text-align:left}.sm-in span{flex:1;min-width:0;overflow-wrap:anywhere}.sm-in small{display:block;color:var(--muted);font-size:12px}
 .sm-f{display:block;margin:10px 0}.sm-f>span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px}.sm-f :is(input,select){width:100%;box-sizing:border-box}
