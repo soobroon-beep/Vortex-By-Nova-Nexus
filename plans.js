@@ -2,7 +2,7 @@
    · Pagos: servidor «vortex-pay» (worker/pay.mjs) con Stripe. Cobro mensual en pesos con tarjeta; se cancela cuando quieras.
      Tu plan pagado lo dice el servidor (se le pregunta con tu sesión de Google), no lo guardado en el dispositivo.
    · Infinity gratis: el servidor VORTEX pregunta a la API de afiliado de BingX si tu UID entró con el código.
-   · Lo bloqueado se marca con fondo de galaxia; al tocarlo se abren los planes. Al desbloquearlo se ve normal. */
+   · Lo bloqueado se ve normal y brilla al acercar el mouse (pro-glow.js); al tocarlo se abren los planes. */
 (function (root) {
   'use strict';
   const BX = 'https://bingxdao.com/invite/YCXE5W/', BX_CODE = 'YCXE5W', LS = 'cct_plan_v1', SRV = 'https://vortex-push.soobroon.workers.dev';
@@ -53,8 +53,8 @@
   const svg = (p, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const CHK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
 
-  /* Qué botón necesita qué función: [lo que se bloquea al tocar, función, lo que lleva el fondo de galaxia (si es otro)].
-     Bloqueado = fondo de galaxia (clase gx-lock) y al tocarlo se abren los planes. Desbloqueado = se ve normal. */
+  /* Qué botón necesita qué función: [lo que se bloquea al tocar, función, lo que brilla (si es otro)].
+     Bloqueado = clase gx-lock: se ve normal, brilla al acercar el mouse (pro-glow.js) y al tocarlo se abren los planes. */
   const GATE = [['#liqBtn', 'liq'], ['#ecoBtn', 'eco'], ['button[data-side="screenerView"], .bottom-nav [data-view="screenerView"], #tabDock [data-v="screenerView"], #scrOpen', 'screener'], ['#alDiscord', 'discord'],
     ['button[data-side="lensView"], .bottom-nav [data-view="lensView"], #tabDock [data-v="lensView"]', 'lens'], ['#rrBotLab, button[data-side="botLabView"], .bottom-nav [data-view="botLabView"], #tabDock [data-v="botLabView"]', 'botlab'], ['button[data-side="aiView"], .bottom-nav [data-view="aiView"], #tabDock [data-v="aiView"]', 'aiChart'], ['#layoutBtn', 'layouts'], ['[data-scr-ai]', 'aiLab'],
     ['.ib-card[data-pl="plus"] .ib-act', 'proInd', '.ib-card[data-pl="plus"]'],
@@ -62,9 +62,9 @@
     ['[data-feat="novaNexus"] .script-btns, .nova-card:has(.prem-tag) .script-btns, .ib-card:has(.prem-tag) .ib-act', 'novaNexus', '[data-feat="novaNexus"], .nova-card:has(.prem-tag), .ib-card:has(.prem-tag)']];
   const below = k => Object.keys(RANK).filter(t => RANK[t] < RANK[k]);
   let lockRaf = 0;
-  function markLocks() { // pone o quita el fondo de galaxia en todo lo premium (también en lo que se dibuja después: lo vigila un observador)
+  function markLocks() { // marca lo premium bloqueado (también en lo que se dibuja después: lo vigila un observador)
     lockRaf = 0; if (typeof document === 'undefined' || !document.body) return;
-    /* Sin sesión: lo premium NO sale (en PC, celular y tablet solo se ve lo gratis). Con sesión y sin el plan: sale con fondo de galaxia y abre los planes. */
+    /* Sin sesión: lo premium NO sale (en PC, celular y tablet solo se ve lo gratis). Con sesión y sin el plan: sale, brilla al acercar el mouse y abre los planes. */
     for (const [sel, f, style] of GATE) { const no = !can(f), hide = no && !user, lock = no && !!user; let els = []; try { els = document.querySelectorAll(style || sel); } catch {}
       els.forEach(el => { if (el.classList.contains('gx-lock') !== lock) el.classList.toggle('gx-lock', lock); if (el.classList.contains('gx-hide') !== hide) el.classList.toggle('gx-hide', hide); if (lock) el.dataset.gxNeed = TIERS[FEATURES[f]].n; else delete el.dataset.gxNeed; }); }
   }
@@ -73,7 +73,7 @@
   // Ahora solo se revisa cuando se agregan elementos nuevos, agrupado (máx. ~6 veces por segundo); al cambiar de plan se revisa al momento.
   let lockT = 0;
   const queueLocks = recs => {
-    if (recs && !recs.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && !(n.closest && n.closest('#legendBox,#chartSymHead,.toast,#toast'))))) return;
+    if (recs && !recs.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && n.localName !== 'vx-glow' && !(n.closest && n.closest('#legendBox,#chartSymHead,.toast,#toast'))))) return;
     if (lockRaf || lockT) return; lockT = setTimeout(() => { lockT = 0; lockRaf = requestAnimationFrame(markLocks); }, 160);
   };
   if (typeof document !== 'undefined') {
@@ -106,7 +106,7 @@
   function applyTier() {
     const b = document.body; if (!b) return; const cur = current();
     b.dataset.tier = cur; const pp = pvOn(); if (pp) b.dataset.pv = pp; else delete b.dataset.pv;
-    const liq = document.getElementById('liqBtn'); // bloqueado: fondo de galaxia (lo pone markLocks); desbloqueado: botón normal
+    const liq = document.getElementById('liqBtn'); // se ve igual con o sin el plan; el brillo lo pone pro-glow.js
     if (liq) { const prem = !can('liq'); liq.classList.remove('prem-btn'); const tg = liq.querySelector('.prem-tag'); if (tg) tg.hidden = true; liq.title = prem ? 'Mapa de calor de liquidaciones · plan Plus' : 'Mapa de calor de liquidaciones'; }
     markLocks(); if (root.CCT_planChanged) try { root.CCT_planChanged(cur); } catch {}
     document.querySelectorAll('[data-pv]').forEach(x => { if (x !== b) x.setAttribute('aria-pressed', String((x.dataset.pv || '') === pvOn())); });

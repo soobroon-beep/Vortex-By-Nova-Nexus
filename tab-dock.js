@@ -90,7 +90,7 @@
     const th = $('#rrTheme'); if (th) new MutationObserver(syncIcons).observe(th, {childList: true, subtree: true, attributes: true});
     addEventListener('resize', () => mark(cur, true));
     /* Sin sesión iniciada no salen las secciones premium (Screener, Bots, Lens, IA); con sesión salen,
-       y si tu plan no las incluye llevan el fondo de galaxia y al tocarlas se abren los planes (como en la PC y el celular) */
+       y si tu plan no las incluye brillan al tocarlas (pro-glow.js) y se abren los planes (como en la PC y el celular) */
     let lastIn = null; const syncIn = () => { const on = document.body.classList.contains('signed-in'); if (on === lastIn) return; lastIn = on; dock.querySelectorAll('[data-prem]').forEach(b => { b.hidden = !on; }); mark(cur, true); };
     new MutationObserver(syncIn).observe(document.body, {attributes: true, attributeFilter: ['class']}); syncIn();
   }

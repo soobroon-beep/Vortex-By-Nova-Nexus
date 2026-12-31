@@ -2,6 +2,12 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.6 · en dev
+
+- **Funciones Pro bloqueadas, sin fondo de galaxia**: se ven igual que las demás. Al acercar el mouse se enciende su borde del lado por donde llega el cursor y la luz lo sigue; al alejarse se apaga. En celular y tablet dan un destello al tocarlas. Tocarlas sigue abriendo los planes.
+- Aplica en la barra del gráfico, la barra derecha, el menú de indicadores («Pro de VORTEX» y sus tarjetas), los Nova Nexus y Crear screener, en los tres estilos y en modo claro. La sección «Nova Nexus ©» conserva su fondo espacial.
+- **Menos consumo**: ya no hay estrellas animadas todo el tiempo en los botones bloqueados; con el mouse quieto no se dibuja nada.
+
 ## 1.1.0-dev.5 · en dev
 
 - **Abrir VORTEX en el celular y la tablet**: con la red del aparato apenas despertando, la primera apertura después de una versión nueva fallaba y no abría nada; había que cerrarla y volver a abrirla. La copia guardada ya sirve desde la primera vez.

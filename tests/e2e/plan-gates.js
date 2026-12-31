@@ -37,11 +37,11 @@ const ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c)
     await page.evaluate(() => document.querySelectorAll('.vw-ov').forEach(x => x.remove()));
     ok(await page.evaluate(() => [window.CCTClaudioUI, window.CCTFelipeUI, window.CCTClaudiaUI].filter(Boolean).every(U => U.card() === '' && U.liveRow() === null)), 'sin sesión: Claudio, Felipe y Claudia no salen');
     ok(await page.evaluate(() => !(CCTBotLabUI.state().bots || []).some(b => b.preset) && !CCTBotLabUI.state().claudio), 'sin sesión: Nova Bot Lab sin bots del creador');
-    // cuenta Gratis con sesión (simulada): los premium salen bloqueados (galaxia) y al tocarlos abren planes, no la sección
+    // cuenta Gratis con sesión (simulada): los premium salen bloqueados y al tocarlos abren planes, no la sección
     await page.evaluate(async () => { document.body.classList.add('signed-in'); firebase.firestore = () => ({doc: () => ({get: async () => ({exists: false, data: () => ({})})})}); /* la cuenta simulada no tiene plan en el servidor */ await CCTPlans.setUser({uid: 'usuarioPrueba123', email: 'alguien@ejemplo.com'}); document.dispatchEvent(new CustomEvent('vx:account')); });
     await page.waitForTimeout(500);
     const st = await page.evaluate(() => { const b = document.querySelector('#tabDock [data-v="botLabView"]'); return {shown: !b.hidden, lock: b.classList.contains('gx-lock')}; });
-    ok(st.shown && st.lock, 'tablet Gratis con sesión: Bots sale con fondo de galaxia (bloqueado)');
+    ok(st.shown && st.lock, 'tablet Gratis con sesión: Bots sale bloqueado');
     await page.click('#tabDock [data-v="botLabView"]'); await page.waitForTimeout(400);
     ok(await page.evaluate(() => !document.getElementById('botLabView').classList.contains('active') && !!document.querySelector('.pl-ov:not([hidden])')), 'tablet Gratis: tocar Bots abre los planes, no Nova Bot Lab');
     ok(await page.evaluate(() => !CCTPlans.owner && [window.CCTClaudioUI].filter(Boolean).every(U => U.card() === '')), 'cuenta que no es del creador: sin Claudio');

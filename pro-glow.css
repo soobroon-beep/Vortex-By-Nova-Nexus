@@ -1,0 +1,18 @@
+/* Brillo de lo Pro bloqueado (pro-glow.js). En reposo la función se ve igual que las demás; la luz va en su propia capa y no mueve ni tapa nada. */
+:where(.gx-lock,.ib-cats [data-ibcat="pro"]){position:relative}
+vx-glow{--ga:0deg;--gx:50%;--gy:50%;position:absolute;inset:0;z-index:1;display:block;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .28s ease-out}
+:not(.gx-lock):not([data-ibcat="pro"])>vx-glow{display:none}
+/* luz suave por dentro, donde está el cursor */
+vx-glow::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle 64px at var(--gx) var(--gy),rgba(139,120,255,.2),rgba(80,150,255,.07) 55%,transparent)}
+/* el borde: un anillo fino… */
+vx-ring{position:absolute;inset:0;display:block;box-sizing:border-box;padding:1.5px;border-radius:inherit;overflow:hidden;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* …del que solo se ve el tramo que mira al cursor */
+vx-ring::before{content:'';position:absolute;inset:0;background:conic-gradient(from 20deg,#8f7bff,#4f9dff,#38dbe0,#ffcf6b,#ff86a8,#c084fc,#8f7bff);
+  -webkit-mask-image:conic-gradient(from calc(var(--ga) - 95deg),transparent,#000 70deg 120deg,transparent 190deg);mask-image:conic-gradient(from calc(var(--ga) - 95deg),transparent,#000 70deg 120deg,transparent 190deg)}
+vx-glow.all vx-ring::before{-webkit-mask-image:none;mask-image:none}
+.rr-btn>vx-glow{inset:-4px;border-radius:50%} /* rodea al icono cuando crece con el efecto dock */
+.bottom-nav button>vx-glow{inset:1px;border-radius:14px}
+.light vx-ring::before{background:conic-gradient(from 20deg,#6a4dff,#1f78f0,#0aa5b5,#d99a1c,#e0527f,#9a4be8,#6a4dff)}
+.light vx-glow::after{background:radial-gradient(circle 64px at var(--gx) var(--gy),rgba(106,77,255,.13),rgba(31,120,240,.05) 55%,transparent)}
+@media (prefers-reduced-motion:reduce){vx-glow{transition-duration:.12s}}
