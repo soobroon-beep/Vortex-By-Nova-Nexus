@@ -1204,7 +1204,7 @@ const alNotify = (a, kind) => { const n = a.notify || 'both'; return {app: n !==
 window.CCT_discordOn = kind => !!(PR && PR.n && PR.n.discord) && (!kind || PR.n[kind] !== false); // Discord encendido (y, si se pide, ese tipo de aviso también encendido arriba en «Qué te avisamos»)
 function fireAlert(a, price) {
   const msg = `${base(a.symbol)} ${a.dir === 'up' ? 'subió a' : 'bajó a'} ${fmt(a.price)} (ahora ${fmt(price)})${a.note ? ' · ' + a.note : ''}`, dir0 = a.dir;
-  a.firedAt = Date.now(); a.firedPrice = price;
+  a.firedAt = Date.now(); a.firedPrice = price; if (window.CCTRecap) CCTRecap.day('af');
   if (a.repeat === 'every') { if (a.cond) a.wait = true; else a.dir = a.dir === 'up' ? 'down' : 'up'; } else a.on = false; // «todo el tiempo»: el cruce normal vigila el sentido contrario; ascendente/descendente espera a que el precio vuelva
   const n = alNotify(a); if (PR.n.price === false) { n.app = false; n.dc = false; } // «Alertas de precio» apagado = no avisa en ningún lado
   if (n.app) appAlert(msg, 'VORTEX · Alerta', msg, 'al-' + a.id);
@@ -1299,7 +1299,7 @@ async function openAlertDialog(o) {
     if (nt !== 'app' && !alDiscordReady()) toast('Aún no conectas Discord (barra derecha): el aviso llegará solo a la app');
     if (!(ed && (state.alerts.find(x => x.id === ed.id) || {}).on) && !alRoom()) return; // editar una que ya está activa no cuenta como nueva
     if (ed) { const a = state.alerts.find(x => x.id === ed.id); if (!a) return close(); for (const k of ['cond', 'wait', 'expired']) delete a[k]; Object.assign(a, f, {on: true, firedAt: 0, firedPrice: null}); if (!f.cond) delete a.cond; if (rep !== 'every') delete a.repeat; }
-    else { const a = {id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: sym, on: true, created: Date.now(), firedAt: 0, firedPrice: null, ...f}; if (rep !== 'every') delete a.repeat; state.alerts.unshift(a); }
+    else { const a = {id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: sym, on: true, created: Date.now(), firedAt: 0, firedPrice: null, ...f}; if (rep !== 'every') delete a.repeat; rcp('al'); state.alerts.unshift(a); }
     alertPrice[sym] = p; save(); renderAlerts(); scheduleRender(); close(); toast(ed ? 'Alerta actualizada' : 'Alerta creada');
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {}
   });
@@ -1397,7 +1397,7 @@ function indSummary(a) { // texto legible de una alerta de indicador
 const alGroups = new Map(); let alBusy = false;
 function closedIdx(cs, lastClosedT) { for (let i = cs.length - 1; i >= 0; i--) if (cs[i].t === lastClosedT) return i; return -1; }
 function fireInd(a, info) {
-  a.firedAt = Date.now(); a.firedInfo = info; if (a.repeat === 'once') a.on = false;
+  a.firedAt = Date.now(); a.firedInfo = info; if (window.CCTRecap) CCTRecap.day('af'); if (a.repeat === 'once') a.on = false;
   const msg = `${base(a.symbol)} ${a.interval} · ${a.label}${info ? ' · ' + info : ''}${a.note ? ' · ' + a.note : ''}`;
   const n = alNotify(a); if (PR.n.ind === false) { n.app = false; n.dc = false; } // igual que en precio: apagado = no avisa en ningún lado
   if (n.app) appAlert(msg, 'VORTEX · Alerta', msg, 'in-' + a.id);
@@ -1544,7 +1544,7 @@ function openIndAlertDialog() {
     if (!alRoom()) return;
     let lc; try { lc = await lastClosedBar(sym, itv); } catch {}
     if (lc == null) { toast('No pude leer las velas; revisa tu conexión'); return; }
-    state.alerts.unshift({id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'ind', src: kind, sid: kind === 'pine' ? src.slice(5) : '', spec, label, symbol: sym, interval: itv, repeat: $e('#aiRep').value, notify: $e('#aiNot').value, on: true, note: $e('#aiNote').value.trim().slice(0, 140), created: Date.now(), firedAt: 0, lastBar: lc, firedInfo: ''});
+    rcp('al'); state.alerts.unshift({id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'ind', src: kind, sid: kind === 'pine' ? src.slice(5) : '', spec, label, symbol: sym, interval: itv, repeat: $e('#aiRep').value, notify: $e('#aiNot').value, on: true, note: $e('#aiNote').value.trim().slice(0, 140), created: Date.now(), firedAt: 0, lastBar: lc, firedInfo: ''});
     alGroups.delete(sym + '|' + itv); save(); renderAlerts(); close(); toast('Alerta con indicador creada');
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {}
   });
@@ -1926,6 +1926,7 @@ function pineWindow(sid, n) {
   return Math.min(n, Math.max(1000, w));
 }
 /* ───────── Repetición de mercado: el motor, la cámara y la barra viven en replay.js; aquí solo se conecta con el gráfico ───────── */
+function rcp(k, tool) { if (window.CCTRecap) CCTRecap.add(k, tool); } // recuento del año (recap.js): solo cuenta, nunca cambia nada
 const RP = CCTReplay.create({
   area: $('#chartArea'), reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), toast: t => toast(t), when: t => CCTPrefs.full(t, PR),
   get candles() { return candles; }, set candles(v) { candles = v; }, get pan() { return pan; }, set pan(v) { pan = v; }, get visible() { return clamp(visible, 15, VIS_MAX); }, geo: () => geo,
@@ -1939,7 +1940,7 @@ const RP = CCTReplay.create({
   purge(n) { for (const k of Object.keys(pineRes)) { const r = pineRes[k]; if (r && r.ok && !(r._n <= n)) r._key = ''; } pineKey = ''; }, // resultados de Pine calculados con velas que en la repetición aún no existen: no se dibujan
   pickMode(on) { document.body.classList.toggle('rp-picking', on); if (on) { if (typeof currentView !== 'undefined' && currentView !== 'chartView') switchView('chartView'); if (drawTool) cancelTool(); } },
   sim: {start: (all, k) => window.CCTSim && CCTSim.rpStart(all, k, state.symbol), feed: (all, k, f) => window.CCTSim && CCTSim.rpFeed(all, k, f), end: () => window.CCTSim && CCTSim.rpEnd()}, // Gravedad Cero: operar dentro de la repetición, en una sesión aparte
-  button: on => { const b = $('#replayBtn'); if (b) b.classList.toggle('on', on); if (on && window.CCTEco) CCTEco.close(); }
+  button: on => { const b = $('#replayBtn'); if (on && b && !b.classList.contains('on')) rcp('rp'); if (b) b.classList.toggle('on', on); if (on && window.CCTEco) CCTEco.close(); }
 });
 /* ───────── Ecos (eco.js + eco-core.js): momentos del pasado con la misma forma; aquí solo se conecta con el gráfico. En prueba: solo dev ───────── */
 if (window.CCTEco && CCTEco.on) {
@@ -1953,7 +1954,7 @@ if (window.CCTEco && CCTEco.on) {
     older(cs) { // velas más viejas del mismo exchange que Ecos ya bajó: se agregan igual que al desplazarse hacia atrás
       if (!cs.length || !candles.length || cs[cs.length - 1].t >= candles[0].t) return; const old = `${state.symbol}|${state.interval}|${candles[0].t}`; candles = cs.concat(candles); pineShiftAll(old, cs.length); recalc(); setTimeout(() => dvRefresh(), 0); },
     view(v, p) { glide({visible: clamp(v, 15, VIS_MAX), pan: p}); }, save: () => { const s = {v: visible, pm: priceMan}; priceMan = null; updateAutoBtn(); return s; }, restore(s) { if (s && s.pm) { priceMan = s.pm; updateAutoBtn(); } glide({visible: s ? s.v : defaultVisible(), pan: 0}); },
-    button: on => { const b = $('#ecoBtn'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } document.body.classList.toggle('eco-on', on); }
+    button: on => { const b = $('#ecoBtn'); if (on) rcp('ec'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } document.body.classList.toggle('eco-on', on); }
   });
   $('#ecoBtn').addEventListener('click', () => { if (typeof currentView !== 'undefined' && currentView !== 'chartView') switchView('chartView'); CCTEco.open(); });
 }
@@ -2103,7 +2104,7 @@ function recalcSoon(force) {
    En modo Ligero (o con «reducir movimiento») el precio salta directo como siempre. Las alertas usan siempre el dato real. */
 function liveGlideStop() { if (!liveGlide) return; cancelAnimationFrame(liveGlide.raf); const n = candles.length, L = liveGlide; liveGlide = null; if (n && candles[n - 1].t === L.t) candles[n - 1] = L.k; }
 function liveGlideStart(k, last) {
-  if (REDUCED || SG.on || performance.now() - gzAt < 420 || performance.now() - gzCalm < 520 || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
+  if (REDUCED || SG.on || (window.CCTCielo && CCTCielo.quiet()) || performance.now() - gzAt < 420 || performance.now() - gzCalm < 520 || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
   if (liveGlide && performance.now() - liveGlide.at > 400) { liveGlideStop(); return false; } // el navegador no está pintando cuadros: el precio va directo
   const from = last.c, at = liveGlide ? liveGlide.at : performance.now(); if (liveGlide) cancelAnimationFrame(liveGlide.raf);
   const L = liveGlide = {t: k.t, k, from, to: k.c, t0: performance.now(), at, raf: 0}, D = 170; // at: último cuadro pintado
@@ -3357,7 +3358,7 @@ function sbAlert() {
   if (state.alerts.length >= 50) { toast('Máximo 50 alertas'); return; }
   if (!alRoom()) return;
   if (price === last) { toast('El precio ya está en ese nivel'); return; }
-  state.alerts.unshift({id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: sym, price, dir: price > last ? 'up' : 'down', on: true, note: ('Línea ' + (d.label || d.text || '')).trim().slice(0, 80), created: Date.now(), firedAt: 0, firedPrice: null});
+  rcp('al'); state.alerts.unshift({id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: sym, price, dir: price > last ? 'up' : 'down', on: true, note: ('Línea ' + (d.label || d.text || '')).trim().slice(0, 80), created: Date.now(), firedAt: 0, firedPrice: null});
   alertPrice[sym] = last; save(); renderAlerts(); toast(`Alerta creada en ${fmt(price)}`);
   try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {}
 }
@@ -3370,7 +3371,7 @@ function dupDrawing(d, dx, dy) {
   else { for (const k of ['a', 'b', 'c']) if (n[k]) n[k] = shiftPoint(n[k], dx, dy); if (n.pts) { n.pts = n.pts.map(q => shiftPoint(q, dx, dy)); n.a = n.pts[0]; } }
   return n;
 }
-function sbAdd(n, msg) { snapDraw(); setDrawings([...getDrawings(), n]); selectedId = n.id; updateDrawUI(); render(); if (msg) toast(msg); }
+function sbAdd(n, msg) { rcp('dr', n.type); snapDraw(); setDrawings([...getDrawings(), n]); selectedId = n.id; updateDrawUI(); render(); if (msg) toast(msg); }
 function sbClone() { const d = curDraw(); if (d && geo) sbAdd(dupDrawing(d, 18, 18), 'Dibujo clonado'); }
 function sbCopy() { const d = curDraw(); if (!d) return; drawClip = JSON.stringify(d); pasteN = 0; toast('Dibujo copiado · Ctrl+V o «Pegar» para duplicarlo'); renderSelBar(); }
 function sbPaste() { if (!drawClip || !geo) { toast('No hay nada copiado'); return; } pasteN++; sbAdd(dupDrawing(JSON.parse(drawClip), 18 * pasteN, 18 * pasteN), 'Dibujo pegado'); }
@@ -4345,7 +4346,7 @@ function commitDrawing(a, b, c) { const k = drawPaneKey; if (k && dPaneOf(k) && 
   }
   if (drawTool === 'emoji') d.emo = curEmo(); else if (drawTool === 'num') d.text = nextNum(); else if (drawTool === 'signbuy') d.text = 'Compra'; else if (drawTool === 'signsell') d.text = 'Venta';
   if (drawPaneKey && dPaneOf(drawPaneKey)) d.pane = drawPaneKey; drawPaneKey = null; // dibujado sobre un panel
-  withLastStyle(d); snapDraw(); setDrawings([...getDrawings(), d]);
+  withLastStyle(d); rcp('dr', d.type); snapDraw(); setDrawings([...getDrawings(), d]);
   selectedId = DOPT.stay ? null : d.id; if (!DOPT.stay) drawTool = ''; pending = null; pending2 = null; preview = null; updateDrawUI(); render();
 }
 
@@ -4358,7 +4359,7 @@ function rdp(P, eps) {
 function commitMulti() {
   const M = MULTI[drawTool], pts = multi.slice(0, M.n), d = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: drawTool, a: pts[0], pts};
   if (drawPaneKey && dPaneOf(drawPaneKey)) d.pane = drawPaneKey; drawPaneKey = null;
-  withLastStyle(d); snapDraw(); setDrawings([...getDrawings(), d]);
+  withLastStyle(d); rcp('dr', d.type); snapDraw(); setDrawings([...getDrawings(), d]);
   selectedId = DOPT.stay ? null : d.id; if (!DOPT.stay) drawTool = ''; multi = []; pending = null; preview = null; updateDrawUI(); render();
 }
 const dBrushO = () => { const st = (state.lastStyle || {})[drawTool === 'highlighter' ? 'highlighter' : 'brush']; return st && st.o ? {o: st.o} : {}; }; // opacidad usada la última vez
@@ -4381,7 +4382,7 @@ function commitBrush(live, pk) {
   const pts = out.map(o => [Math.round(o.q[0]), +(+o.q[1].toPrecision(8))]);
   if (drawTool === 'ghost') { GHOST.push({pts, pane: pk || null, col: state.brush.c, w: state.brush.w + 1, t0: performance.now()}); ghostTick(); return; } // pincel fugaz: no se guarda, se desvanece solo
   const d = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: 'brush', pts, a: {t: pts[0][0], p: pts[0][1]}, col: state.brush.c, w: drawTool === 'highlighter' ? state.brush.w * 3 : state.brush.w, ...(drawTool === 'highlighter' ? {hl: true} : {}), ...(pk ? {pane: pk} : {}), ...dBrushO()};
-  snapDraw(); setDrawings([...getDrawings(), d]); selectedId = d.id; updateDrawUI();
+  rcp('dr', d.type); snapDraw(); setDrawings([...getDrawings(), d]); selectedId = d.id; updateDrawUI();
 }
 
 /* ───────── Render del gráfico ───────── */
@@ -4416,9 +4417,11 @@ let uiBusyTo = 0, uiDrawT = 0;
 const uiBusy = () => performance.now() < uiBusyTo && !gest && !pinch, uiHold = ms => { uiBusyTo = Math.max(uiBusyTo, performance.now() + ms); };
 document.addEventListener('scroll', e => { const t = e.target; if (t && t.nodeType === 1 && !(t.closest && t.closest('#chartArea'))) uiHold(160); }, {capture: true, passive: true});
 VXLive.init(() => render()); // cada paso de un color que se desliza es un dibujo completo
+let cieloW = 0, cieloH = 0; addEventListener('vx-cielo-fin', () => scheduleRender()); // tamaño del gráfico en su último dibujo completo
 function scheduleRender(lt) { // lt === true: solo se movió el cursor o el precio en vivo (basta con el cuadro ligero, ver LY)
   if (SG.on && !SG.fl) return; // el panel derecho se está moviendo: al terminar se dibuja una vez
   if (lt !== true) rafFull = true;
+  if (window.CCTCielo && CCTCielo.quiet() && area.clientWidth === cieloW && area.clientHeight === cieloH) return; // se está descubriendo otro tema o estilo: el precio nuevo se pinta al terminar
   if (uiBusy()) { if (!uiDrawT && !raf) uiDrawT = setTimeout(() => { uiDrawT = 0; if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); }); }, 200); return; }
   if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); });
 }
@@ -4753,7 +4756,7 @@ function cssVars() {
   const c = getComputedStyle(document.body), v = n => c.getPropertyValue(n).trim();
   return (cssCache = {k, text: v('--muted'), line: v('--line'), bg: v('--bg'), draw: v('--draw') || '#e9c36e', fg: v('--text'), getPropertyValue: n => c.getPropertyValue(n)});
 }
-function render(lt) { if (SG.on && !SG.fl && !SG.dr) return; /* el panel derecho se está moviendo */ if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo dibujo por cuadro */ if (lt === true && !rafFull && lyDraw()) return; rafFull = false; let mv = !!(glideRaf || inertiaRaf || RP.moving()); try { mv = mv || !!(gest || pinch); } catch {} if (mv && window.VXTheme && VXTheme.busy) VXTheme.busy(); /* mientras mueves el gráfico, el fondo animado espera */ syncUpDown(); renderCore(); syncLegend(); syncLegToggle(); pmPlace(); RP.onRender(); if (objTreeOn) objTreeSync(); if (candles.length && window.CCT_splashDone) CCT_splashDone(); } // ya hay velas: termina la animación de apertura
+function render(lt) { if (SG.on && !SG.fl && !SG.dr) return; /* el panel derecho se está moviendo */ if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo dibujo por cuadro */ if (lt === true && !rafFull && lyDraw()) return; rafFull = false; let mv = !!(glideRaf || inertiaRaf || RP.moving()); try { mv = mv || !!(gest || pinch); } catch {} if (mv && window.VXTheme && VXTheme.busy) VXTheme.busy(); /* mientras mueves el gráfico, el fondo animado espera */ syncUpDown(); renderCore(); cieloW = area.clientWidth; cieloH = area.clientHeight; syncLegend(); syncLegToggle(); pmPlace(); RP.onRender(); if (objTreeOn) objTreeSync(); if (candles.length && window.CCT_splashDone) CCT_splashDone(); } // ya hay velas: termina la animación de apertura
 /* Reordenar paneles: mantén pulsado el NOMBRE de un indicador (RSI, MACD, un script en panel…) y arrástralo hacia arriba o abajo; al soltar queda guardado.
    Solo se mueve el nombre/panel elegido; los botones y el resto de la leyenda no cambian. */
 (() => {
@@ -6978,7 +6981,8 @@ document.addEventListener('click', e => { const cp = e.target.closest('[data-cur
 {
   const cv = $('#customView');
   if (cv) cv.addEventListener('click', e => {
-    if (e.target.closest('[data-vx-pick],[data-vx-perf]')) { setTimeout(renderCustom, 30); return; }
+    if (e.target.closest('[data-vx-pick]')) return; // lo aplica VXTheme.pick y avisa con «vx-style»
+    if (e.target.closest('[data-vx-perf]')) { setTimeout(renderCustom, 30); return; }
     const b = e.target.closest('[data-cu]'); if (!b) return; const k = b.dataset.cu;
     if (k === 'theme') flipTheme(b);
     else if (k === 'style') openChartStyle();
@@ -6987,6 +6991,7 @@ document.addEventListener('click', e => { const cp = e.target.closest('[data-cur
     else if (k === 'favmode') { const v = b.dataset.v === 'flotante' ? 'flotante' : 'fija'; if (FB.mode !== v) { FB.mode = v; if (v === 'fija') FB.show = true; setFbOpen(false); syncUi(); renderFavBar(); if (window.CCT_pillPos) CCT_pillPos(); toast(v === 'fija' ? 'Fija: la cápsula queda en vertical arriba del logo VORTEX' : 'Flotante: la cápsula vuelve a moverse a donde quieras'); } renderCustom(); }
   });
 }
+addEventListener('vx-style', () => { try { renderCustom(); if (candles.length) render(); /* dibujado antes de que empiece la animación */ } catch (e) { console.warn(e); } });
 /* ───────── Sesiones de las bolsas: barra de estado abajo a la derecha del gráfico; al pasar el cursor (o tocar) sale la ventana con Nueva York, Londres, Tokio… ───────── */
 {
   const btn = $('#ssBtn'), txt = $('#ssTxt'), dots = $('#ssDots'), clk = $('#ssClock'); let pop = null, lastMin = -1;
@@ -7846,6 +7851,8 @@ if (window.CCTDerivs) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) dvRefresh(); });
 }
 if (window.CCTMap) CCTMap.bind({open: s => { if (s !== state.symbol) selectSymbol(s); else switchView('chartView'); }, cur: () => state.symbol, has: s => !!tickers[s], toast});
+/* Recuento del año: qué gráfico, temporalidad e indicadores tienes delante (de tus scripts solo «propio», nunca su nombre) */
+if (window.CCTRecap) CCTRecap.bind({sym: () => state.symbol, tf: () => state.interval, chart: () => chartOn() && candles.length > 0, inds: () => [...new Set(Object.keys(state.indicators).filter(k => state.indicators[k] && !k.startsWith('nn') && k !== 'derivs').map(baseOf).concat(activePine().map(p => (/^(cat|free):/.test(p.sid) ? p.sid : 'propio'))))]});
 if (window.CCTBook) {
   CCTBook.bind({sym: () => state.symbol, src: () => srcOf(state.symbol), split: s => splitSym(s), fmt, render: scheduleRender, toast, base: s => base(s)});
   const bb = $('#bookBtn'); if (bb) bb.addEventListener('click', () => CCTBook.toggle());
@@ -8004,7 +8011,7 @@ async function signIn() {
     if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) toast('No se pudo iniciar sesión: ' + (e.code || e.message));
   }
 }
-async function signOut() { if (!auth) return; clearTimeout(pushTimer); try { await cloudPushNow(); } catch {} auth.signOut(); }
+async function signOut() { if (!auth) return; clearTimeout(pushTimer); try { await cloudPushNow(); } catch {} try { if (window.CCTRecap) await CCTRecap.flush(); } catch {} auth.signOut(); }
 /* Borrar tu cuenta de VORTEX y TODOS tus datos (derecho a borrar): documentos de tu cuenta, registro de avisos del celular, llave de la bóveda
    de este dispositivo y la cuenta de inicio de sesión. Lo del servidor que no se puede borrar desde la app (plan pagado) se queda sin datos personales. */
 async function deleteMyAccount() {
@@ -8701,7 +8708,7 @@ window.CCT_pixel = {
   addAlert(f) { // misma lógica que el diálogo de crear alerta
     const a = {id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: f.symbol, on: true, created: Date.now(), firedAt: 0, firedPrice: null, price: f.price, dir: f.dir, note: String(f.note || '').slice(0, 140), notify: ['app', 'discord', 'both'].includes(f.notify) ? f.notify : 'app'};
     if (f.cond === 'up' || f.cond === 'down') a.cond = f.cond; if (f.repeat === 'every') a.repeat = 'every'; if (f.exp > Date.now()) a.exp = f.exp;
-    if (!sanAlert(a)) return null; if (!alRoom()) return null; state.alerts.unshift(a); alertPrice[f.symbol] = f.last; save(); renderAlerts(); scheduleRender(); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {} return a;
+    if (!sanAlert(a)) return null; if (!alRoom()) return null; rcp('al'); state.alerts.unshift(a); alertPrice[f.symbol] = f.last; save(); renderAlerts(); scheduleRender(); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {} return a;
   },
   removeAlert(id) { const n = state.alerts.length; state.alerts = state.alerts.filter(a => a.id !== id); if (state.alerts.length !== n) { save(); renderAlerts(); scheduleRender(); return true; } return false; },
   alerts: () => state.alerts.map(a => ({symbol: a.symbol, price: a.price, dir: a.dir, cond: a.cond, on: a.on, kind: a.kind, label: a.label, note: a.note})),
@@ -8727,7 +8734,7 @@ window.CCT_pixel = {
   setCtype(v) { if (!CTYPES.some(c => c[0] === v)) return false; state.ctype = v; save(); syncCtypeBtn(); render(); return CTYPES.find(c => c[0] === v)[1]; },
   setCursor: m => { if (!CURSOR_MODES.includes(m)) return false; setCursorMode(m); return true; },
   setTheme(light) { if (!!state.light !== !!light) flipTheme(null); return true; },
-  setAppStyle: v => { if (window.VXTheme) { VXTheme.set(v); try { renderCustom(); } catch {} return true; } return false; },
+  setAppStyle: v => { if (window.VXTheme) { VXTheme.pick(v); return true; } return false; },
   fit: () => { try { resetChart(); return true; } catch { return false; } },
   undo: () => { const b = $('#undoDraw'); if (b) { b.click(); return true; } return false; },
   setCfg(c) { state.pixel = sanPixel(Object.assign({}, c, {at: Date.now()})); save(); try { window.dispatchEvent(new CustomEvent('cct-pixel-cfg', {detail: state.pixel})); } catch {} return state.pixel; }
