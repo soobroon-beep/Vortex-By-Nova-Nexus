@@ -674,7 +674,7 @@ addEventListener('resize', () => { const sp = tabSplitOk() && currentView !== 'c
 function switchView(id) {
   if (!viewAllowed(id)) { viewDenied(id); if (!viewAllowed(currentView)) id = 'chartView'; else return; }
   if (isDesktop()) { // computadora: seguimiento + gráfico siempre visibles; Indicadores/Ajustes en el panel derecho
-    if (id === 'watchView' || id === 'newsView' || id === 'aiView' || id === 'settingsView' || id === 'alertsView' || id === 'screenerView' || id === 'lensView' || id === 'mapView' || id === 'discordView' || id === 'botLabView' || id === 'customView' || id === 'notifView' || id === 'codeView' || id === 'devView') { setSide(id); if (id === 'customView') renderCustom(); if (id === 'notifView') { renderPrefs(); if (window.VortexPush) VortexPush.render(); } if (id === 'watchView') { wlOpenSym = null; renderWatch(); } if (id === 'alertsView') { renderAlerts(); checkAlertsPoll(); } return; }
+    if (id === 'watchView' || id === 'newsView' || id === 'aiView' || id === 'settingsView' || id === 'alertsView' || id === 'screenerView' || id === 'lensView' || id === 'mapView' || id === 'discordView' || id === 'botLabView' || id === 'customView' || id === 'notifView' || id === 'codeView' || id === 'devView') { setSide(id); if (id === 'customView') renderCustom(); if (id === 'notifView') { renderPrefs(); if (window.VortexPush) VortexPush.render(); } if (id === 'watchView') { wlOpenSym = null; renderWatch(); tagCascade(); } if (id === 'alertsView') { renderAlerts(); checkAlertsPoll(); } return; }
     id = 'chartView';
   }
   if (id === 'alertsView' && currentView !== id && !SUB_VIEWS.includes(currentView)) alBackTo = currentView;
@@ -691,7 +691,7 @@ function switchView(id) {
   if (id === 'chartView' && typeof dvRefresh === 'function') setTimeout(() => dvRefresh(), 0);
   if (id !== 'chartView') document.body.classList.remove('expanded');
   if (id === 'chartView') requestAnimationFrame(() => { if (!candles.length) loadCandles(); render(); });
-  if (id === 'watchView') { wlOpenSym = null; renderWatch(); }
+  if (id === 'watchView') { wlOpenSym = null; renderWatch(); if (wasView ? wasView.id !== 'watchView' : true) tagCascade(); }
   if (id === 'alertsView') { renderAlerts(); checkAlertsPoll(); if (window.CCTRadar) CCTRadar.paint(); }
   if (isDesktop()) renderWatch();
   syncFullscreenLabel();
@@ -790,7 +790,17 @@ function sparkSVG(s, change, soft) {
 }
 /* Colores para clasificar monedas (en vez de banderitas): se guardan por activo en la cuenta */
 const tagOf = k => (state.symColor && state.symColor[k]) || '';
-function setTag(k, c) { if (!state.symColor) state.symColor = {}; if (c) state.symColor[k] = c; else delete state.symColor[k]; save(); renderWatch(); }
+function setTag(k, c) { const old = tagOf(k); if (!state.symColor) state.symColor = {}; if (c) state.symColor[k] = c; else delete state.symColor[k]; save(); renderWatch(); if (c && c !== old) tagWash(k); }
+/* Luz del color elegido que recorre la fila una vez (solo estilos; con «menos movimiento» o modo ligero no sale) */
+function tagWash(k) {
+  if (REDUCED || document.documentElement.classList.contains('vx-lite')) return;
+  const r = [...document.querySelectorAll('#watchRows .watch-row[data-symbol]')].find(x => x.dataset.symbol === k); if (!r) return;
+  r.querySelectorAll('.tag-wash').forEach(x => x.remove());
+  const w = document.createElement('i'); w.className = 'tag-wash'; w.setAttribute('aria-hidden', 'true'); w.addEventListener('animationend', () => w.remove()); r.appendChild(w); setTimeout(() => w.remove(), 1200);
+}
+/* Las barritas de color entran en cascada al abrir Mi seguimiento o cambiar de lista */
+let tagInT = 0;
+function tagCascade() { const b = $('#watchRows'); if (!b) return; clearTimeout(tagInT); b.classList.add('tag-in'); tagInT = setTimeout(() => b.classList.remove('tag-in'), 900); }
 const tagMark = (m, k) => m.querySelectorAll('[data-tagc]').forEach(b => { const v = b.dataset.tagc; if (v) b.classList.toggle('on', v === tagOf(k)); else b.hidden = !tagOf(k); }); // marca el color elegido sin rehacer el menú
 function openTagPop(k, x, y) {
   $$('.tag-pop').forEach(m => m.remove());
@@ -873,7 +883,7 @@ function domPatch(box, html) {
     if (o.nodeName === 'IMG') return;
     kids(o, n);
   };
-  const kids = (o, n) => { const oc = [...o.childNodes], nc = [...n.childNodes]; for (let i = 0; i < nc.length; i++) { if (i < oc.length) morph(oc[i], nc[i]); else o.appendChild(nc[i]); } for (let i = nc.length; i < oc.length; i++) oc[i].remove(); };
+  const kids = (o, n) => { const oc = [...o.childNodes], nc = [...n.childNodes]; for (let i = 0; i < nc.length; i++) { if (i < oc.length) morph(oc[i], nc[i]); else o.appendChild(nc[i]); } for (let i = nc.length; i < oc.length; i++) if (!(oc[i].classList && oc[i].classList.contains('tag-wash'))) oc[i].remove(); }; // la luz del color recién elegido se quita sola
   kids(box, tmp);
 }
 function renderWatch() {
@@ -934,7 +944,7 @@ $('#watchRows').addEventListener('change', e => { const sel = e.target.closest('
     clear(); st = {el, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, sec: el.classList.contains('wl-sec'), key: el.dataset.symbol || el.dataset.sec};
     const arm = () => {
       if (!st) return; st.on = true; wlDragOn = true; el.classList.add('dragging'); box.classList.add('wl-dragging');
-      const r = el.getBoundingClientRect(), gh = el.cloneNode(true); gh.className += ' wl-ghost'; gh.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;pointer-events:none;z-index:300`; document.body.appendChild(gh); st.ghost = gh; st.dy = e.clientY - r.top;
+      const r = el.getBoundingClientRect(), gh = el.cloneNode(true); gh.className += ' wl-ghost'; gh.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;pointer-events:none;z-index:300`; document.body.appendChild(gh); st.ghost = gh; st.dy = e.clientY - r.top;
       try { navigator.vibrate && navigator.vibrate(12); } catch {}
     };
     if (e.target.closest('.sec-grip')) { try { box.setPointerCapture(e.pointerId); } catch {} arm(); } // el asa de la sección agarra al instante (sin esperar ni arriesgar que la pantalla se desplace)
@@ -1013,7 +1023,7 @@ function wlAfter() { editMode = false; save(); renderWatch(); try { renderPopula
 function wlSwitch(id) {
   wlStash(); const t = state.wlists.find(x => x.id === id); if (!t || id === state.wlCur) return;
   const c = JSON.parse(JSON.stringify(t)); state.symbols = c.symbols; state.groups = c.groups; state.symGroup = c.symGroup; state.symColor = c.symColor; state.wlCur = id;
-  wlAfter(); toast(`Lista «${t.name}»`);
+  wlAfter(); tagCascade(); toast(`Lista «${t.name}»`);
 }
 const wlAsk = o => window.CCTEmoji ? CCTEmoji.ask(o) : Promise.resolve((n => n ? {name: n.trim().slice(0, 30), emo: o.emo} : null)(prompt(o.title, o.name || '')));
 async function wlCreate() {

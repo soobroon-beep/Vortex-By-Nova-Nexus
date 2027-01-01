@@ -156,6 +156,7 @@
   :root.vx-space body.light :is(.rr-btn,.rail-btn,.chart-bar .chart-toolbar button,.timeframes button,.small-button:not(.add-main),.icon-btn,.pop-tabs button,.nw-tabs button,.nw-chips button):hover{color:color-mix(in srgb,var(--gl) 75%,#000)!important}
   :root.vx-space body :is(.rr-btn,.rail-btn,.icon-btn):hover svg{filter:drop-shadow(0 0 6px var(--gl))}
   :root.vx-space body .watch-row:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--gl) 14%,transparent),transparent 70%)!important;box-shadow:inset 2px 0 0 var(--gl)!important}
+  :root.vx-space body .watch-row.tagged:hover{--gl:var(--tag)!important}:root.vx-space body .watch-row.tagged:not(.is-open):hover{box-shadow:none!important} /* con color propio, el brillo es de ese color y la barrita ya marca la orilla */
   :root.vx-space body .sg-row:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--gl) 12%,transparent),transparent 75%)!important}
   :root.vx-space body .sg-row:hover .sg-ic{color:#fff!important;background:var(--gl)!important;box-shadow:0 0 14px color-mix(in srgb,var(--gl) 60%,transparent)!important}
 }

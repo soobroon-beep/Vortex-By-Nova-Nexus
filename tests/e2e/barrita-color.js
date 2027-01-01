@@ -1,0 +1,33 @@
+/* Barrita de color de Mi seguimiento (1 ene 2027): lugar, tamaño, animación al elegir/cambiar/quitar y que no quede nada corriendo.
+   node tests/e2e/barrita-color.js [pc|tab|movil] [clasico|minimal|espacial] [claro] [acostado] · FOTOS=carpeta/ guarda imágenes */
+const vx = require('./_vx.js'), a = process.argv.slice(2), kind = a.includes('movil') ? 'cel' : a.includes('tab') ? 'tab' : 'pc', style = a.find(x => /^(clasico|minimal|espacial)$/.test(x)) || 'clasico', light = a.includes('claro'), side = a.includes('acostado');
+const out = process.env.FOTOS || '', ok = (c, m) => { console.log((c ? 'OK    · ' : 'FALLA · ') + m); if (!c) process.exitCode = 1; };
+const D = {BTCUSDT: '#ff9800', ETHUSDT: '#2962ff', SOLUSDT: '#9c27b0', BNBUSDT: '#089981', XRPUSDT: '', DOGEUSDT: '#e91e63', ADAUSDT: '#00bcd4', LINKUSDT: '#fbc02d', AVAXUSDT: ''};
+(async () => {
+  const vp = kind === 'pc' ? {width: 1440, height: 900} : kind === 'tab' ? (side ? {width: 1180, height: 820} : {width: 820, height: 1180}) : side ? {width: 844, height: 390} : {width: 390, height: 844};
+  const t = await vx({vp, kind, style, light, hook: true, pre: process.env.PRE}), p = t.page, shot = n => out && p.screenshot({path: `${out}barrita-${kind}-${style}${light ? '-claro' : ''}${side ? '-acostado' : ''}-${n}.png`});
+  await t.run(D => { state.symbols = Object.keys(D); state.groups = []; state.symGroup = {}; state.symColor = {}; state.symbol = 'ETHUSDT'; for (const k in D) { if (D[k]) state.symColor[k] = D[k]; tickers[k] = {symbol: k, lastPrice: '142.18', priceChangePercent: k < 'D' ? '1.84' : '-0.92'}; } renderWatch(); if (!isDesktop()) { switchView('chartView'); switchView('watchView'); } }, D);
+  ok(await p.evaluate(() => document.querySelector('#watchRows').classList.contains('tag-in')) === (kind !== 'pc'), kind === 'pc' ? 'en PC la lista ya estaba a la vista: sin cascada' : 'al abrir la lista las barritas entran en cascada');
+  await p.waitForTimeout(1500);
+  const look = k => p.evaluate(k => { const r = document.querySelector(`#watchRows [data-symbol="${k}"]`), c = getComputedStyle(r, '::before'), b = r.getBoundingClientRect(), x = r.querySelector('.coin-icon').getBoundingClientRect(), d = r.querySelector('.row-dots').getBoundingClientRect(); return {w: c.width, left: c.left, h: parseFloat(c.height), rh: b.height, o: +c.opacity, tf: c.transform, bg: c.backgroundColor, sh: c.boxShadow, an: c.animationName, coin: Math.round(x.left - b.left), dots: d.left - b.left, over: r.scrollWidth - r.clientWidth, x: Math.round(b.left)}; }, k);
+  const E = await look('SOLUSDT'), N = await look('XRPUSDT'), O = await look('ETHUSDT');
+  ok(E.w === '3px' && E.left === '0px' && E.h >= 24 && E.h <= E.rh - 10, `barrita de 3 px en la orilla, ${Math.round(E.h)} de ${Math.round(E.rh)} px de alto`);
+  ok(E.bg === 'rgb(156, 39, 176)' && E.o === 1 && E.sh === 'none', 'del color elegido, sin brillo alrededor');
+  ok(N.o === 0, 'una moneda sin color no lleva barrita'); ok(E.coin === N.coin && E.x === N.x, 'las fotos quedan en la misma hilera con y sin color');
+  ok(E.dots >= 3, `no se encima con los tres puntos (${E.dots.toFixed(1)} px)`); ok(E.over <= 1 && N.over <= 1, 'nada se sale de la fila'); ok(O.o === 1, 'la moneda abierta también la lleva');
+  ok(await p.evaluate(() => { const c = getComputedStyle(document.querySelector('#watchRows .is-open')); return !/(^|[^\d.])2px 0px 0px 0px inset/.test(c.boxShadow) && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backgroundImage !== 'none'); }), 'en la moneda abierta no asoma otra rayita detrás y se distingue por el fondo');
+  ok(E.an === 'none' && await p.evaluate(() => !document.querySelector('#watchRows').classList.contains('tag-in')), 'quieta no queda ninguna animación corriendo');
+  await shot('lista');
+  await p.click('#watchRows [data-symbol="XRPUSDT"] .row-dots'); await p.waitForTimeout(400); const fila = await p.$('#watchRows [data-symbol="XRPUSDT"]');
+  await p.click('.row-menu [data-tagc="#00bcd4"]'); await p.waitForTimeout(110); await shot('eligiendo');
+  let M = await p.evaluate(() => { const r = document.querySelector('#watchRows [data-symbol="XRPUSDT"]'); return {w: r.querySelectorAll('.tag-wash').length, tf: getComputedStyle(r, '::before').transform}; }); ok(M.w === 1, 'al elegir, una luz del color recorre la fila'); ok(M.tf !== 'none' && M.tf !== 'matrix(1, 0, 0, 1, 0, 0)', 'la barrita crece (no aparece de golpe)');
+  await t.run(() => { tickers.BTCUSDT = {...tickers.BTCUSDT, lastPrice: '150.5'}; renderWatch(); }); ok(await p.evaluate(() => document.querySelectorAll('.tag-wash').length) === 1, 'un precio nuevo no corta la animación');
+  await p.click('.row-menu [data-tagc="#e91e63"]'); await p.click('.row-menu [data-tagc="#fbc02d"]'); ok(await p.evaluate(() => document.querySelectorAll('.tag-wash').length) === 1, 'cambiar rápido de color no amontona luces');
+  ok(await p.$('.row-menu') !== null, 'la caja de color sigue abierta'); await p.waitForTimeout(1400);
+  let X = await look('XRPUSDT'); ok(X.o === 1 && X.bg === 'rgb(251, 192, 45)', 'queda el último color elegido'); ok(await p.evaluate(() => document.querySelectorAll('.tag-wash').length) === 0, 'la luz se quita sola');
+  ok(await p.evaluate(f => f.isConnected, fila), 'la fila no se volvió a crear');
+  await p.click('.row-menu .tag-none'); await p.waitForTimeout(700); X = await look('XRPUSDT'); ok(X.o === 0, '«Sin color» la recoge'); ok(await t.run(() => !('XRPUSDT' in state.symColor) && state.symColor.SOLUSDT === '#9c27b0'), 'los colores guardados de las demás siguen igual');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400); // al arrastrar, la copia que sigue al dedo también lleva su barrita
+  { const r = await (await p.$('#watchRows [data-symbol="SOLUSDT"] .row-main')).boundingBox(); await p.mouse.move(r.x + 20, r.y + 8); await p.mouse.down(); await p.waitForTimeout(600); await p.mouse.move(r.x + 20, r.y + 70, {steps: 6}); const g = await p.evaluate(() => { const g = document.querySelector('.wl-ghost'); if (!g) return null; const c = getComputedStyle(g, '::before'); return {w: c.width, o: c.opacity, bg: c.backgroundColor}; }); await shot('arrastrando'); ok(g && g.w === '3px' && g.o === '1' && g.bg === 'rgb(156, 39, 176)', 'al arrastrar conserva su barrita'); await p.mouse.up(); await p.waitForTimeout(300); ok((await look('SOLUSDT')).o === 1 && await t.run(() => state.symbols.indexOf('SOLUSDT') !== 2), 'al soltar queda en su nuevo lugar con su color'); }
+  ok(!t.errs.length, 'sin errores' + (t.errs.length ? ': ' + t.errs.join(' | ') : '')); await t.close();
+})().catch(e => { console.log('FALLA · ' + e.message); process.exit(1); });

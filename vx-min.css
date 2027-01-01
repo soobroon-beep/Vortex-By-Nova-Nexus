@@ -244,6 +244,7 @@
 /* grupos de Configuración y tarjetas: sin relleno, separados por líneas finas */
 :root.vx-min body :is(.sg,.pref-list,.prof-card,.about-card,.setting-row,.nw-item,.nw-calbox,.script-row,.tn-ban){background:transparent!important;border-radius:0!important;box-shadow:inset 0 -1px 0 var(--m-line)!important;border:0!important}
 :root.vx-min body .watch-row.is-open{background:transparent!important;box-shadow:inset 2px 0 0 var(--m-acc)!important;border-radius:0 10px 10px 0!important}
+:root.vx-min body .watch-row.is-open.tagged{background:var(--m-fill)!important;box-shadow:none!important} /* con color propio, la barrita ocupa la orilla y la moneda abierta se nota por el fondo */
 :root.vx-min body .bottom-nav::before{opacity:0!important}
 :root.vx-min body .right-rail .rr-btn.active,:root.vx-min body #toolRail :is(.rail-btn.on,.rail-btn.grp.on){background:transparent!important}
 :root.vx-min body #chartStatus .st-econ{background:transparent!important}

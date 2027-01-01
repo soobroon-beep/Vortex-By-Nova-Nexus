@@ -33,7 +33,7 @@ html:root:root .bottom-nav button .wlw-c .coin-icon.has-img{font-size:0}
 .wlw.ok::before{transform:scale(1.02)}
 .wlw-r{position:absolute;left:7px;right:7px;top:50%;height:42px;margin-top:-21px;padding:0 12px 0 19px;display:flex;align-items:center;gap:9px;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform,opacity}
 .wlw-r>*{pointer-events:none}
-.wlw-t{position:absolute;left:7px;top:50%;margin-top:-3px;width:6px;height:6px;border-radius:50%}
+.wlw-t{position:absolute;left:8px;top:50%;margin-top:-10px;width:3px;height:20px;border-radius:3px} /* la misma barrita de color de la lista */
 .wlw-r .coin-icon{flex:none;width:27px!important;height:27px!important;font-size:14px}
 .wlw-r .coin-icon.has-img{font-size:0}
 .wlw-n,.wlw-p{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;line-height:1.1}
