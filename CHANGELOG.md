@@ -2,6 +2,11 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.22 · en dev
+
+- En inglés ya se traducen también los capítulos del recorrido y los rótulos de las tablas del simulador en el celular.
+- **Compartir** en PC pasa a la barra de abajo, junto a Discord, solo como icono: la barra del gráfico queda libre. En celular y tablet sigue en el menú del gráfico.
+
 ## 1.1.0-dev.21 · en dev
 
 - **Compartir gráfico**: botón en la barra (PC), menú del gráfico (celular y tablet) y clic derecho. Saca una imagen limpia del gráfico con cuatro marcos de espacio (Espacio, Estrellas, Constelación y Horizonte) en horizontal, vertical e historia. Con sesión crea un enlace con vista previa para X, WhatsApp y Telegram, que abre esa moneda y temporalidad en VORTEX. Alertas y operaciones no salen si no se eligen. Los enlaces se borran cuando quieras y solos a los 180 días.
