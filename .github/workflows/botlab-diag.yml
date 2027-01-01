@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 20}
       - run: if [ "$DETAIL" = "pachita" ]; then node scripts/pachita-opt.js; elif [ "$DETAIL" = "pachita2" ]; then ROUND=2 node scripts/pachita-opt.js; elif [ "$DETAIL" = "pachita3" ]; then ROUND=2 SHOW=htf=e200x800 node scripts/pachita-opt.js; else node scripts/botlab-diag.js; fi
         env: {COINS: '${{ inputs.coins }}', DETAIL: '${{ inputs.detail }}'}

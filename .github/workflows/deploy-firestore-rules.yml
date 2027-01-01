@@ -16,7 +16,7 @@ jobs:
     env:
       SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Publicar reglas
         run: |
           if [ -z "$SA" ]; then echo "FIREBASE_SERVICE_ACCOUNT no está configurado: no se publican las reglas."; exit 0; fi

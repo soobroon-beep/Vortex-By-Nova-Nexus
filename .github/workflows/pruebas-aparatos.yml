@@ -11,10 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 22}
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: '21'}
       - run: npm install --no-save --no-audit --no-fund firebase@11 @firebase/rules-unit-testing@4 firebase-tools@14
       - name: Reglas de Firestore en el emulador oficial
@@ -24,8 +24,8 @@ jobs:
     timeout-minutes: 50
     strategy: {fail-fast: false, matrix: {include: [{ap: pixel_9_pro_xl, alt: pixel_7_pro, nombre: 'Pixel Pro XL', dev: movil}, {ap: pixel_tablet, alt: pixel_c, nombre: 'Pixel Tablet', dev: tab}]}}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 22}
       - run: npm install --no-save --no-audit --no-fund playwright-core@1
       - name: Abrir el emulador
@@ -43,7 +43,7 @@ jobs:
       - run: SHOTS=fotos node tests/aparatos/android.js "${{ matrix.nombre }}" ${{ matrix.dev }}
       - run: bash tests/aparatos/hoja.sh fotos
         if: always()
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: 'android-${{ matrix.dev }}', path: "fotos\nemulador.txt", retention-days: 14}
   webkit:
@@ -51,8 +51,8 @@ jobs:
     timeout-minutes: 60
     strategy: {fail-fast: false, matrix: {parte: [1, 2]}}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 22}
       - run: npm install --no-save --no-audit --no-fund playwright@1 playwright-core@1 && npx playwright install --with-deps webkit
       - run: NAVEGADOR=webkit PARTE=${{ matrix.parte }}/2 node tests/e2e/correr.js motores
@@ -61,8 +61,8 @@ jobs:
     timeout-minutes: 45
     strategy: {fail-fast: false, matrix: {so: [macos-latest], aparato: [iPhone, iPad]}}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 22}
       - name: Preparar el simulador
         run: |
@@ -72,6 +72,6 @@ jobs:
       - run: SHOTS=fotos node tests/aparatos/iphone.js ${{ matrix.aparato }}
       - run: bash tests/aparatos/hoja.sh fotos
         if: always()
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: 'ios-${{ matrix.so }}-${{ matrix.aparato }}', path: fotos, retention-days: 14}
