@@ -86,7 +86,7 @@
   /* ───────── Preguntar ───────── */
   async function ask(q, o) {
     o = o || {}; q = String(q || '').trim().slice(0, 1500); const im = o.noImg ? [] : atts.slice(); if ((!q && !im.length && !o.analyze) || busy) return; guard();
-    if (!cur) cur = newConv(); const cv = cur; if (!S.convs.includes(cv)) S.convs.unshift(cv);
+    if (window.CCTRecap) CCTRecap.add('ia'); if (!cur) cur = newConv(); const cv = cur; if (!S.convs.includes(cv)) S.convs.unshift(cv);
     if (o.analyze) q = 'Analiza mi gráfico'; const um = {r: 'u', t: q || '¿Qué ves aquí?', at: Date.now(), id: rid()}; let imgs = im.map(a => a.url), cap = null; const chartToo = !im.length || useChart;
     const see = o.analyze || (!im.length && window.NexusPixelBrain && window.NexusPixelBrain.intent(q).see);
     if (see && cv.key === H().key()) { try { cap = window.CCT_ai.capture(1000); } catch {} if (cap) { imgs = [cap.url]; um.im = [await thumb(cap.url)].filter(Boolean); } }

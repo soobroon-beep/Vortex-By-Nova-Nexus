@@ -2,12 +2,33 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## 1.1.0-dev.16 · en dev
+## 1.1.0-dev.19 · en dev
 
 - **Barra derecha de PC, ordenada por lo que hace cada icono**: Mi seguimiento, Alertas, Noticias y Radar; luego las herramientas con plan juntas (Screener, IA, Nova Bot Lab y Nexus Lens); abajo, el editor de código y, tras una línea, cuenta, tema y ajustes. Así la luz de lo que pide plan pasa de una herramienta a otra sin interrupciones.
 - **Las dos barras de PC, un poco más grandes**: la derecha y la de dibujo, con sus iconos. En ventanas bajitas o con muchos favoritos los botones se encogen para que quepan todos. Los iconos de dibujo quedan centrados en una sola línea.
 - **Efecto al pasar el mouse**: el icono de sol/luna ahora crece como los demás, y el efecto sigue al cursor también si se desplaza la barra.
 - Celular y tablet no cambian.
+
+## 1.1.0-dev.18 · en dev
+
+- **Celular acostado, secciones a todo el ancho**: se quitó la columna del título a la izquierda. El título es un renglón chico junto a los controles y el contenido usa toda la pantalla.
+- **Seguimiento**: buscador y botones en un renglón; la lista es una tabla con logo, gráfica, precio y cambio. **Noticias**: pestañas junto al título y notas en dos columnas. IA, Screener, Alertas, Nexus Lens y Configuración se acomodaron igual (Configuración, en dos columnas).
+- **Ventanas completas**: Ajustes de indicadores, Aspecto, Saldo, Nueva lista, Crear screener, Gravedad Cero y los avisos de novedad caben en la pantalla con sus botones a la vista. Antes «Aceptar» y «Cancelar» quedaban cortados.
+- **Gráfico acostado**: los nombres de los indicadores ya no se enciman con la cápsula ni con los paneles de abajo; si no caben, siguen en otra columna. La cápsula nunca tapa el precio. Ecos usa una barra más bajita.
+- **Minimal en claro**: se ven los iconos de «Añadir activo» y «Conectar exchange», y el título de la tarjeta de Nexus Pixel (salían blanco sobre gris y negro sobre morado).
+- Parado, en tablet y en PC no cambia el acomodo.
+
+## 1.1.0-dev.17 · en dev
+
+- **Animación al elegir el estilo de la app**, en celular, tablet y PC, y en claro y oscuro. Cada una nace en la miniatura que tocas: en **Clásico** la miniatura crece hasta ser la app, con un filo de luz azul y una línea de precio que cruza la pantalla; en **Minimal** una línea fina se traza y se abre como cortina; en **Espacial** las estrellas se estiran a velocidad luz y el estilo llega por un portal con su órbita.
+- Respeta «reducir movimiento»; en rendimiento Ligero es más corta. Lo que llega de otro dispositivo sigue entrando directo.
+- **Más fluida**, también la de claro y oscuro: mientras dura la animación, el gráfico y el cielo de atrás esperan y al terminar se ponen al día. Ningún precio se pierde.
+
+## 1.1.0-dev.16 · en dev
+
+- **Recuento del año, primera parte: los datos** (`recap.js`). Con la sesión iniciada, VORTEX empieza a contar tiempo de uso por día y hora, activos, temporalidades, indicadores y secciones más vistos, dibujos, alertas, preguntas a la IA, repeticiones, operaciones de Gravedad Cero y trades del exchange conectado. Nunca montos, precios ni textos.
+- Se guarda en la cuenta y se suman PC, tablet y celular. Con la app abierta pero sin tocarla más de 10 minutos, ese tiempo va aparte.
+- No hay pantalla nueva: el recuento se presentará al final del año. Explicado en Configuración › Seguridad y privacidad › Qué datos usamos.
 
 ## 1.1.0-dev.15 · en dev
 

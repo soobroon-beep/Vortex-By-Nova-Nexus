@@ -309,7 +309,7 @@ Los niveles los calcula la app con las velas reales: no inventes precios. Si no 
     await perform(tg.map(t => ({do: 'style', target: t, col: hex})));
   }
   async function ask(text) {
-    text = String(text || '').trim(); if (!text || busy) return; busy = true; wake(); input.value = ''; bub.classList.add('working'); big(false);
+    text = String(text || '').trim(); if (!text || busy) return; busy = true; if (window.CCTRecap) CCTRecap.add('ia'); wake(); input.value = ''; bub.classList.add('working'); big(false);
     try {
       if (text.startsWith('__')) { await routeApp(text); return; }
       /* 0) órdenes para la APP («ponme el RSI», «cámbiate a 4h», «fondo negro», «cambia los colores de los soportes»…): al instante, sin IA */
