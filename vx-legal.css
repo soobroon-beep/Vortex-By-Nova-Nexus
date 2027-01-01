@@ -1,0 +1,9 @@
+/* VORTEX · Ventana de textos legales, línea de aceptación e idioma (vx-legal.js) */
+body .cfg-dlg.vlg{display:flex;flex-direction:column;width:min(860px,100%);height:min(88vh,820px);max-height:none}
+.vlg-b{position:relative;flex:1;min-height:0;padding:0 18px}.vlg-b iframe{display:block;width:100%;height:100%;border:0;background:transparent;color-scheme:dark;transition:opacity .25s}body.light .vlg-b iframe{color-scheme:light}
+.vlg-b[aria-busy] iframe{opacity:0}.vlg-out{margin-right:10px;color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:currentColor}.vlg-out:hover{color:var(--text)}
+.vlg-ok{margin:10px auto 0;max-width:330px;color:var(--muted);font-size:11.5px;line-height:1.5;text-align:center}.vw-box .vlg-ok{margin:12px auto 0;color:rgba(225,230,245,.62);font-size:11.5px}
+:is(.vlg-ok,.pl-note) button{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px}:is(.vlg-ok,.pl-note) button:hover{color:var(--text)}.vw-box .vlg-ok button:hover{color:#fff}
+.sg-row.sg-lang{cursor:default}.sg-lang .seg-mini{flex:none;margin-left:auto}.sg-lang .seg-mini button{padding-left:10px;padding-right:10px}
+@media(max-width:760px){body .cfg-dlg.vlg{height:92vh}.vlg-b{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){.vlg-b iframe{transition:none}}

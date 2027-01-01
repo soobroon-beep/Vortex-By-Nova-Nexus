@@ -10,6 +10,7 @@
 // Cada tarea corre por separado: si una falla, las demás siguen.
 'use strict';
 const {spawn} = require('child_process'), path = require('path'), WR = require('./wf-rescue.js');
+const FA = require('./fallas-aviso.js'); // avisa al creador cuando la app de alguien falla
 const IA = require('./ind-alerts.js'), DS = require('./discord-screener.js'), CS = require('./candle-store.js'), MK = require('../markets.js');
 const REPO = process.env.GITHUB_REPOSITORY || '', VIGIA_UTC = {h: 13, m: 17}; // Vigía: 7:17 a. m. en Veracruz
 async function vigiaDue(day) { // ¿ya corrió hoy el Vigía de la mañana? (GitHub se salta su horario: aquí se lanza desde el Motor)
@@ -47,7 +48,7 @@ const child = (script, env) => new Promise(res => {
   // franjas del Screener ya enviadas (en Firestore, para no repetirlas al relanzarse el Motor)
   let db = null, scr = {}; try { db = require('firebase-admin').firestore(); const d = await db.doc('server/motor').get(); scr = (d.exists && d.data().scr) || {}; } catch (e) { console.log('estado del Screener:', String(e.message || e).slice(0, 120)); }
   if (db) MK.setStore(CS.reader(db)); // si los exchanges fallan, alertas y Screener usan las velas guardadas por VORTEX
-  let mine = false, mineHour = -1, learning = false, learnHour = -1, atl = false, atlKey = -1; const memC = {}; let retrainAt = 0, beatKey = -1, rescueKey = -1;
+  let mine = false, mineHour = -1, learning = false, learnHour = -1, atl = false, atlKey = -1; const memC = {}; let retrainAt = 0, beatKey = -1, rescueKey = -1, faKey = -1, owner = '';
   console.log(`Motor encendido hasta ${new Date(end).toISOString()}`);
   while (Date.now() < end) {
     const t0 = Date.now(), d = new Date(), hourKey = Math.floor(t0 / 36e5);
@@ -59,6 +60,7 @@ const child = (script, env) => new Promise(res => {
     if (db && Math.floor(t0 / 6e5) !== beatKey) { beatKey = Math.floor(t0 / 6e5); db.doc('server/motor').set({beat: Date.now(), fallas}, {merge: true}).catch(() => {}); } // latido cada 10 min: el Vigía revisa que el Motor siga vivo
     await calCheck(Date.now());
     if (Math.floor(t0 / 6e5) !== rescueKey) { rescueKey = Math.floor(t0 / 6e5); await WR.rescueAll(REPO, process.env.GH_TOKEN, Date.now(), process.env.GITHUB_REF_NAME || 'main', m => console.log(`${new Date().toISOString()} · rescate: ${m}`)); }
+    if (db && Math.floor(t0 / 3e5) !== faKey) { faKey = Math.floor(t0 / 3e5); try { if (!owner) owner = await require('./owner.js').ownerUid(require('firebase-admin'), db); const n = await FA.run(process.env.FIREBASE_SERVICE_ACCOUNT, owner); if (n) console.log(`${new Date().toISOString()} · fallas nuevas avisadas: ${n}`); } catch (e) { console.log('fallas:', String(e.message || e).slice(0, 120)); } } // cada 5 min: lo que falló en la app de los usuarios
     const qKey = Math.floor(t0 / 9e5);
     if (qKey !== lastQ && d.getUTCMinutes() % 15 >= 2) { // cada 15 min (2 min después del cierre): bots de 15 m como Pachita; los de 1 h/4 h solo avanzan cuando cerró su vela
       lastQ = qKey;

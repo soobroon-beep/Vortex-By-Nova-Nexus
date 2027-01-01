@@ -509,7 +509,7 @@ Reglas: símbolos de Binance Spot terminados en USDT; temporalidades 1m,3m,5m,15
       <form class="bl-form" id="blNlForm"><textarea id="blNlIn" rows="3" placeholder="Describe tu estrategia o responde a mis preguntas…" maxlength="1500"></textarea><button class="bl-send" ${nl.busy ? 'disabled' : ''}>${nl.busy ? '…' : 'Enviar'}</button></form>`;
     const c = $('#blNl'); if (c) c.scrollTop = c.scrollHeight;
   }
-  const mdLite = t => '<div class="bl-md">' + esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n').map(l => `<p>${l}</p>`).join('') + '</div>';
+  const mdLite = t => '<div class="bl-md">' + esc((window.VXTmd || String)(t)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n').map(l => `<p>${l}</p>`).join('') + '</div>';
   function parseJSON(t) { const m = /\{[\s\S]*\}/.exec(String(t || '')); if (!m) return null; try { return JSON.parse(m[0]); } catch { return null; } }
   async function nlSend(text) {
     text = String(text || '').trim(); if (!text || nl.busy) return; nl.busy = true; nl.msgs.push({role: 'user', html: `<p>${esc(text)}</p>`}); nl.hist.push({role: 'user', content: text}); nlView();

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bienvenido a VORTEX</title>
+<script src="i18n.js"></script>
 <style>
 @font-face{font-family:'Geist';src:url(fonts/geist.woff2) format('woff2');font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
@@ -87,7 +88,7 @@ function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);c
 function glass(x,y,w,h,r,a=1,tint='rgba(20,26,44,0.62)'){ctx.save();ctx.globalAlpha*=a;rr(x,y,w,h,r);ctx.fillStyle=tint;ctx.fill();ctx.strokeStyle='rgba(255,255,255,0.10)';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
 function txt(s,x,y,o={}){ctx.save();ctx.font=`${o.w||500} ${o.s||16}px ${o.f||FI}`;ctx.fillStyle=o.c||C.text;ctx.textAlign=o.a||'left';ctx.textBaseline=o.b||'alphabetic';if(o.ls)ctx.letterSpacing=o.ls+'px';if(o.al!==undefined)ctx.globalAlpha*=o.al;ctx.fillText(s,x,y);ctx.restore()}
 function tw(s,o={}){ctx.save();ctx.font=`${o.w||500} ${o.s||16}px ${o.f||FI}`;if(o.ls)ctx.letterSpacing=o.ls+'px';const m=ctx.measureText(s).width;ctx.restore();return m}
-function typed(s,p){return s.slice(0,Math.floor(s.length*clamp(p)))}
+function typed(s,p){s=(window.VXT||String)(s);return s.slice(0,Math.floor(s.length*clamp(p)))}
 function glow(x,y,r,col,a){ctx.save();const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha*=a;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore()}
 function fmt(n,d=2){return n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
 
@@ -372,8 +373,8 @@ function caption(t,t0,t1,c){const ip=eo(t,t0,t0+0.9),op=1-ep(t,t1-0.6,t1);const 
  ctx.save();const blur=K<0.6?0:(1-a)*8;ctx.filter=blur>0.3?`blur(${blur}px)`:'none';
  txt(c.k,x,y+(1-ip)*20,{s:15,w:700,c:c.kc||C.cyan,ls:3,al:a});y+=26;
  ctx.save();ctx.fillStyle=c.kc||C.cyan;ctx.globalAlpha=a;ctx.fillRect(x,y,44*ip,2);ctx.restore();y+=58;
- c.title.split('\n').forEach((l,i)=>{const pp=eo(t,t0+0.12+i*0.1,t0+1.1+i*0.1);txt(l,x,y+(1-pp)*30,{s:c.ts||50,w:700,f:FD,al:pp*op,ls:-0.5});y+=(c.ts||50)*1.12});
- y+=8;if(c.sub){c.sub.split('\n').forEach(l=>{txt(l,x,y+6,{s:20,c:'#aeb6c9',al:eo(t,t0+0.35,t0+1.3)*op});y+=29});y+=12}
+ LN(c.title,470,{s:c.ts||50,w:700,f:FD}).forEach((l,i)=>{const pp=eo(t,t0+0.12+i*0.1,t0+1.1+i*0.1);txt(l,x,y+(1-pp)*30,{s:c.ts||50,w:700,f:FD,al:pp*op,ls:-0.5});y+=(c.ts||50)*1.12});
+ y+=8;if(c.sub){LN(c.sub,400,{s:20}).forEach(l=>{txt(l,x,y+6,{s:20,c:'#aeb6c9',al:eo(t,t0+0.35,t0+1.3)*op});y+=29});y+=12}
  (c.b||[]).forEach((b,i)=>{const bt=t0+0.9+i*(c.bs||0.55);const pp=eo(t,bt,bt+0.6);const yy=y+14;ctx.save();ctx.globalAlpha*=pp*op;ctx.translate((1-pp)*-24,0);
   ctx.beginPath();ctx.arc(x+14,yy-6,14,0,7);ctx.fillStyle=hexA(c.kc||C.cyan,0.14);ctx.fill();icon(b[0],x+14,yy-6,15,c.kc||C.cyan);txt(b[1],x+40,yy,{s:19,w:500,c:'#e6ebf5'});ctx.restore();y+=46});
  ctx.restore()}
@@ -788,7 +789,9 @@ function isTarget(id,st){if(!st||!st.id||!id)return false;const ID=sid(st);retur
 function advance(){const st=curStep();if(!st)return;ensureAudio();sClick();if(st.final){finish(false);return}si++;stepA=0}
 function hitAt(x,y){for(let i=HITS.length-1;i>=0;i--){const h=HITS[i];if(x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1)return h.id}return null}
 
-function wrapLines(str,max,o){const out=[];let cur='';for(const w of str.split(' ')){const tst=cur?cur+' '+w:w;if(tw(tst,o)>max&&cur){out.push(cur);cur=w}else cur=tst}if(cur)out.push(cur);return out}
+/* renglones: en español van como están escritos; en inglés se traduce la frase completa y se acomoda al ancho */
+function LN(s,max,o){return window.VXLang==='en'?wrapLines(s,max,o):s.split('\n')}
+function wrapLines(str,max,o){str=(window.VXT||String)(str);const out=[];let cur='';for(const w of str.split(' ')){const tst=cur?cur+' '+w:w;if(tw(tst,o)>max&&cur){out.push(cur);cur=w}else cur=tst}if(cur)out.push(cur);return out}
 function drawStep(){const st=curStep();if(!st||!waiting()||st.plain)return;
  ctx.setTransform(K,0,0,K,0,0);ctx.globalAlpha=1;ctx.filter='none';
  const a=eout(clamp(stepA/0.5));const box=targetBox(st);const pad=10;

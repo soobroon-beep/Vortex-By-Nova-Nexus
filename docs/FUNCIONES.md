@@ -15,6 +15,12 @@ En computadora (ventana de 1024 px o más) se muestran tres columnas a la vez: s
 ## Dibujos
 Línea de tendencia, rayo, horizontal, vertical, rectángulo, canal paralelo, flecha, texto, medición, retroceso y extensión de Fibonacci, marcador de máximo/mínimo y posiciones Long/Short. Arrastra o toca dos puntos (tres en canal y extensión de Fibonacci); toca un dibujo para seleccionarlo, mueve sus puntos o bórralo; deshacer. Se guardan por activo en este dispositivo y siguen en su sitio al cambiar de temporalidad.
 
+## Compartir, idioma y textos legales
+- **Compartir gráfico**: imagen con marco de VORTEX (horizontal, vertical o historia), tu idea y un enlace con vista previa. Los enlaces piden sesión, se ven y se borran en «Mis enlaces», y se borran solos a los 180 días.
+- **Idioma**: español o inglés en Configuración › Idioma.
+- **Términos y privacidad**: en Configuración › Seguridad y privacidad, y en `/legal`.
+- **Presentación**: `/conoce` (español) y `/about` (inglés).
+
 ## Limitaciones
 Los parámetros de los indicadores (periodos, colores) son fijos por ahora; solo se activan o desactivan. El VWAP reinicia cada día UTC y por eso no se muestra en 1d, 1w ni 1M. Long/Short usan stop espejo a 2:1 (no editable todavía). Todavía no incluye el intérprete Pine ni las alertas. Las APIs de Binance pueden estar restringidas por región; si fallan se muestra un aviso, nunca datos simulados. No ejecuta órdenes.
 

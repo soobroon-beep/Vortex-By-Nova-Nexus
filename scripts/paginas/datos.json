@@ -1,0 +1,7 @@
+{
+  "_": "Datos del responsable que salen en los textos legales. La ley mexicana pide nombre y domicilio (aviso de privacidad, art. 15). Vacío = la página dice solo el nombre comercial. Son públicos: aquí solo va lo que el dueño apruebe.",
+  "nombre": "",
+  "domicilio": "",
+  "correo": "",
+  "vigencia": {"es": "1 de enero de 2027", "en": "January 1, 2027"}
+}

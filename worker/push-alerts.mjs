@@ -1008,12 +1008,12 @@ async function botPush(req, env) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 20000)); } catch { return J({error: 'JSON inválido'}, 400); }
   if (!botKeyOk(env, b && b.key)) return J({error: 'No autorizado'}, 401);
   const uid = String(b.uid || ''); if (!/^[A-Za-z0-9]{10,64}$/.test(uid)) return J({error: 'uid inválido'}, 400);
-  const msgs = (Array.isArray(b.msgs) ? b.msgs : []).slice(0, 6).map(m => ({title: String(m.title || 'VORTEX').slice(0, 80), body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'bot').slice(0, 80), url: APP_URL + (b.kind === 'scr' ? '#screener' : b.kind === 'radar' ? '#alertas' : '#bots')})).filter(m => m.body);
+  const msgs = (Array.isArray(b.msgs) ? b.msgs : []).slice(0, 6).map(m => ({title: String(m.title || 'VORTEX').slice(0, 80), body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'bot').slice(0, 80), url: APP_URL + (b.kind === 'scr' ? '#screener' : b.kind === 'radar' ? '#alertas' : b.kind === 'falla' ? '#fallas' : '#bots')})).filter(m => m.body);
   if (!msgs.length) return J({ok: true, sent: 0});
   const S = storeOf(env); let sent = 0, devices = 0;
   for (const [id, d] of await S.getMany(await S.ids('uid', uid))) { // solo los celulares donde esa cuenta inició sesión (uid verificado)
-    if (!d || !d.sub || d.uid !== uid || (b.kind === 'scr' ? d.mine !== true : b.kind === 'radar' ? d.radar !== true : d.bots === false || d.ph === true)) continue; devices++; // los bots no salen en el celular: ahí tampoco avisan
-     // kind «scr»: avisos de tu propio screener
+    if (!d || !d.sub || d.uid !== uid || (b.kind === 'scr' ? d.mine !== true : b.kind === 'radar' ? d.radar !== true : b.kind === 'falla' ? false : d.bots === false || d.ph === true)) continue; devices++; // los bots no salen en el celular: ahí tampoco avisan
+     // kind «scr»: avisos de tu propio screener · «falla»: la app de alguien falló (solo lo manda el Motor a la cuenta del creador, a todos sus dispositivos)
     try { const sts = (await self(env, '/int/push', {id, sub: d.sub, msgs})).sts || []; if (sts.some(x => x === 404 || x === 410)) { await S.del(id); continue; } sent += sts.filter(x => x >= 200 && x < 300).length; } catch (e) { console.warn('bot-push', e.message); }
   }
   return J({ok: true, devices, sent});

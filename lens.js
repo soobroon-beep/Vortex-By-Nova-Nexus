@@ -546,6 +546,7 @@ Reglas:
   }
   /* Markdown mínimo y seguro (títulos, viñetas, listas numeradas, negritas, código) */
   function md(t) {
+    t = (window.VXTmd || String)(t);
     const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:]|$)/g, '$1<i>$2</i>');
     const out = []; let list = null;
     const close = () => { if (list) { out.push(`</${list}>`); list = null; } };

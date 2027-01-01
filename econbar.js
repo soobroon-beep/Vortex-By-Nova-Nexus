@@ -44,7 +44,7 @@
     [/core cpi flash/i, 'IPC subyacente preliminar'], [/cpi flash estimate/i, 'IPC preliminar'], [/annual budget/i, 'Presupuesto anual'], [/press conference/i, 'Conferencia de prensa'],
     [/ivey pmi/i, 'PMI Ivey'], [/gdp/i, 'PIB'], [/retail sales/i, 'Ventas minoristas'], [/trade balance/i, 'Balanza comercial']];
   function esName(title) { // nombre en español del evento (sin la parte original en inglés)
-    const t = String(title || ''); for (const [re, es] of ES) if (re.test(t)) return es;
+    const t = String(title || ''); if (window.VXLang === 'en') return t; for (const [re, es] of ES) if (re.test(t)) return es;
     const sp = /^(.*?)\s+(?:Gov\s+|President\s+|Chairman\s+|Chair\s+)?(\w+)\s+Speaks$/i.exec(t); if (sp && !/^(fed|fomc)/i.test(t)) return 'Discurso de ' + sp[2] + ' (' + sp[1].replace(/\s+(Gov|President|Chair)$/i, '').replace(/BOE/i, 'Banco de Inglaterra').replace(/ECB/i, 'BCE').replace(/BOJ/i, 'Banco de Japón').replace(/RBA/i, 'Banco de Australia').replace(/BOC/i, 'Banco de Canadá').replace(/SNB/i, 'Banco Nacional Suizo') + ')';
     const s2 = shortName(t); return s2;
   }

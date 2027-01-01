@@ -691,7 +691,7 @@ REGLAS:
   function dictate() { // respaldo: dictado del navegador, reiniciado en cada pausa para que no se apague mientras hablas
     cancelled = false; wantRec = true; let said = '', part = '', fail = '', restarts = 0, lastStart = 0, first = true;
     const start = () => {
-      rec = new SR(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1; part = ''; fail = ''; lastStart = Date.now();
+      rec = new SR(); rec.lang = window.VXLang === 'en' ? 'en-US' : 'es-MX'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1; part = ''; fail = ''; lastStart = Date.now();
       rec.onstart = () => { if (first) { first = false; micUI(true); } };
       rec.onresult = e => { part = VL().fromResults(e.results).trim(); input.value = VL().merge(said, part); }; // sin duplicar lo que Android repite
       rec.onerror = e => { fail = e.error; };

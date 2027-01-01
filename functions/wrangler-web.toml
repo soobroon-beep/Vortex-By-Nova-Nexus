@@ -1,0 +1,15 @@
+# Servicios de la página (functions/): enlaces compartidos y reporte de fallas. Lo copia .github/workflows/deploy-pages-cf.yml como wrangler.toml al publicar.
+# main usa la base vortex-web-db; dev, la suya (vortex-web-db-dev): probar en dev nunca toca lo de la oficial.
+name = "vortex-nexus"
+compatibility_date = "2026-10-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vortex-web-db"
+database_id = "25d732ee-611e-4890-aa05-34eadbe7e01c"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "vortex-web-db-dev"
+database_id = "4d8c9351-89e5-4328-b1d3-e3ad548f5f1e"

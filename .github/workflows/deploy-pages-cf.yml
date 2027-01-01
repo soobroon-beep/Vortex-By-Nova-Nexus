@@ -24,7 +24,7 @@ jobs:
       - name: Preparar la carpeta del sitio
         run: |
           mkdir -p dist
-          rsync -a --exclude '.git' --exclude '.github' --exclude 'worker' --exclude 'tests' --exclude 'scripts' --exclude 'docs' --exclude 'dist' \
+          rsync -a --exclude '.git' --exclude '.github' --exclude 'worker' --exclude 'tests' --exclude 'scripts' --exclude 'docs' --exclude 'dist' --exclude 'functions' \
             --exclude '*.md' --exclude '*.py' --exclude 'tools-gen-*' --exclude 'pwa.test.js' --exclude 'firestore.rules' --exclude 'firebase.json' ./ dist/
       - name: Seguridad (CSP) · huellas de los scripts dentro del HTML
         run: node scripts/csp-hashes.js dist
@@ -37,4 +37,10 @@ jobs:
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
           npx --yes wrangler@4 pages project create vortex-nexus --production-branch main 2>/dev/null || true
           B="${{ github.event_name == 'push' && github.ref_name || 'main' }}"
-          npx --yes wrangler@4 pages deploy dist --project-name vortex-nexus --branch "$B" --commit-dirty=true
+          # functions/ (enlaces compartidos y reporte de fallas) lleva su propia base D1. Si algo de eso no se puede publicar, la app se publica igual, sin esas rutas.
+          cp functions/wrangler-web.toml wrangler.toml
+          if ! npx --yes wrangler@4 pages deploy dist --project-name vortex-nexus --branch "$B" --commit-dirty=true; then
+            echo "::warning::No se pudo publicar con los servicios de la página (functions/): se publica solo la app."
+            rm -rf functions wrangler.toml
+            npx --yes wrangler@4 pages deploy dist --project-name vortex-nexus --branch "$B" --commit-dirty=true
+          fi

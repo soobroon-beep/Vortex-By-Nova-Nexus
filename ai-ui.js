@@ -12,7 +12,7 @@
 
   function md(t) { // Markdown mínimo y seguro
     const out = []; let list = false;
-    for (const ln of String(t).split('\n')) {
+    for (const ln of (window.VXTmd || String)(t).split('\n')) {
       const h = esc(ln).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(^|[\s(])_(.+?)_(?=[\s).,;:]|$)/g, '$1<i>$2</i>'), li = /^\s*(?:[-•*]|\d+[.)]) (.*)/.exec(h);
       if (li) { if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + li[1] + '</li>'); continue; }
       if (list) { out.push('</ul>'); list = false; }

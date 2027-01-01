@@ -78,7 +78,7 @@
 
   /* ── 4) pista para la IA ── */
   const HINT = '\n\nSOBRE LOS MENSAJES DICTADOS POR VOZ: muchos mensajes del usuario vienen de su voz transcrita. Pueden traer muletillas, palabras o frases repetidas, ideas a medias, errores del reconocimiento de voz (palabras que suenan parecido) o autocorrecciones («no, mejor…», «perdón, quise decir…»). Entiende la intención final: si se corrigió, toma lo último que dijo; si repitió algo, es una sola cosa; si una palabra no tiene sentido, interpreta la que suena parecido y encaja con el contexto. No le comentes cómo habló ni le pidas que lo repita salvo que de verdad no se entienda qué quiere.';
-  const TRANSCRIBE = 'Eres un transcriptor. Escribe en español lo que dice la persona en el audio, completo de principio a fin, en texto limpio: quita muletillas (eh, mmm, este…, o sea, como que), tartamudeos y palabras o frases repetidas seguidas, pero sin cambiar el sentido ni resumir. No le respondas, no uses comillas y no agregues nada. Si no se entiende nada, responde solo: ""';
+  const TRANSCRIBE = 'Eres un transcriptor. Escribe en ' + (g.VXLang === 'en' ? 'inglés' : 'español') + ' lo que dice la persona en el audio, completo de principio a fin, en texto limpio: quita muletillas (eh, mmm, este…, o sea, como que), tartamudeos y palabras o frases repetidas seguidas, pero sin cambiar el sentido ni resumir. No le respondas, no uses comillas y no agregues nada. Si no se entiende nada, responde solo: ""';
 
   g.VozLimpia = {clean, merge, fromResults, HINT, TRANSCRIBE, version: 1};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -61,6 +61,7 @@
         <li><b>Estadística mínima de uso</b>: tipo de dispositivo, idioma, zona horaria, qué secciones se abren y cuánto tiempo (sin tu nombre ni tu correo, y nunca qué moneda ves, qué escribes o cuánto tienes), para saber qué mejorar.</li>
         <li><b>Lo que escribes en «Sugerir una función»:</b> lo lee el equipo de VORTEX, junto con tu plan y tu tipo de dispositivo. Se borra si eliminas tu cuenta.</li>
         <li><b>IA:</b> cuando le preguntas algo a la IA, tu mensaje y lo que le pides analizar (el gráfico, tus indicadores o tus posiciones) se envían al proveedor de IA solo para responderte, sin tu nombre ni tu correo.</li>
+        <li><b>Reporte de fallas:</b> si algo falla, la app nos manda el error y en qué sección pasó, con tu plan, tipo de dispositivo y versión. Sin tu nombre, correo, llaves ni lo que escribes.</li>
         <li><b>Pagos:</b> los procesa Stripe. VORTEX nunca ve ni guarda tu tarjeta.</li>
         <li>No usamos rastreadores de publicidad ni vendemos información a nadie.</li></ul>`)}
       ${item(I.shield, 'Protección de la página', `<ul>

@@ -1634,10 +1634,10 @@ function renderFrames() {
   // celular: en la píldora quedan solo los esenciales; lo demás pasa a «Más» (en escritorio todo vuelve a su lugar)
   // celular: la barra flotante solo lleva la temporalidad actual y la estrella; todo lo demás va en el menú que se despliega
   if (!(window.CCTEco && CCTEco.on) && $('#ecoBtn')) $('#ecoBtn').remove(); // Ecos: en prueba, solo en dev
-  const MOVE = [tb.querySelector('[data-panel=indicators]'), $('#liqBtn'), tb.querySelector('[data-panel=tools]'), $('#designsBtn'), $('#tradeBtn'), $('#replayBtn'), $('#ecoBtn'), $('#bookBtn')].filter(Boolean), UNDO = $('#undoDraw'), REDO = $('#redoDraw');
+  const MOVE = [tb.querySelector('[data-panel=indicators]'), $('#liqBtn'), tb.querySelector('[data-panel=tools]'), $('#designsBtn'), $('#tradeBtn'), $('#replayBtn'), $('#ecoBtn'), $('#bookBtn'), $('#shareBtn')].filter(Boolean), UNDO = $('#undoDraw'), REDO = $('#redoDraw');
   const ORIG = [...tb.children], firstOwn = $('#layoutBtn'); // orden original de la barra (para volver a escritorio)
   /* PC: los botones van en grupos (píldoras) por lo que hacen. En celular y tablet se deshacen y cada botón vuelve a su menú de siempre. Un botón nuevo se agrega a su grupo aquí. */
-  const MG0 = [...$('#moreGroup').children], GRP = [['Gráfico', ['[data-panel=indicators]', '#ctypeBtn', '#designsBtn', '#layoutBtn']], ['Análisis del mercado', ['#liqBtn', '#ecoBtn', '#bookBtn']], ['Práctica y operación', ['#replayBtn', '#tradeBtn']], ['Dibujo', ['[data-panel=tools]', '#undoDraw', '#redoDraw', '#deleteDraw']]].map(([n, q]) => {
+  const MG0 = [...$('#moreGroup').children], GRP = [['Gráfico', ['[data-panel=indicators]', '#ctypeBtn', '#designsBtn', '#layoutBtn', '#shareBtn']], ['Análisis del mercado', ['#liqBtn', '#ecoBtn', '#bookBtn']], ['Práctica y operación', ['#replayBtn', '#tradeBtn']], ['Dibujo', ['[data-panel=tools]', '#undoDraw', '#redoDraw', '#deleteDraw']]].map(([n, q]) => {
     const el = document.createElement('span'); el.className = 'tb-g'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', n); return {el, L: q.map(x => tb.querySelector(x)).filter(Boolean)}; });
   const ungroup = () => { if (!GRP[0].el.isConnected) return; ORIG.forEach(c => tb.appendChild(c)); MG0.forEach(c => $('#moreGroup').appendChild(c)); GRP.forEach(x => x.el.remove()); };
   const place = () => {
@@ -1764,7 +1764,8 @@ if (wlFab) {
   { const h = $('#chartSymHead'); if (h && window.ResizeObserver) new ResizeObserver(placeWlFab).observe(h); }
   addEventListener('resize', placeWlFab); setTimeout(placeWlFab, 300);
 }
-const symHeadH = () => { const e = $('#chartSymHead'); return e && e.offsetParent !== null ? e.offsetHeight + 4 : 0; }; // alto que ocupa el nombre/precio flotante: solo baja la leyenda, el gráfico llega hasta arriba
+let cleanShot = false, shotK = 0; // imagen para compartir: sin tus alertas, tu posición real ni la del simulador · shotK: píxeles por punto de esa imagen (0 = la pantalla)
+const symHeadH = () => { if (shotK) return 24; const e = $('#chartSymHead'); return e && e.offsetParent !== null ? e.offsetHeight + 4 : 0; }; // alto que ocupa el nombre/precio flotante: solo baja la leyenda, el gráfico llega hasta arriba
 /* Logo chiquito del exchange junto al nombre en el gráfico: el de las velas que se están viendo (si se usó el respaldo, el del respaldo) */
 function paintChartEx() {
   const el = $('#chartExLogo'); if (!el) return;
@@ -4460,7 +4461,7 @@ function candleBoxes(step) {
   return {wk: Math.min(wk, bw), bw};
 }
 function setupCanvas() {
-  const el = $('#priceCanvas'), b = el.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3);
+  const el = $('#priceCanvas'), b = el.getBoundingClientRect(), d = shotK || Math.min(devicePixelRatio || 1, 3);
   // tamaño real del diseño (sin animaciones): con getBoundingClientRect una animación de escala lo medía más chico y el gráfico «brincaba»
   const r = el.clientWidth && el.clientHeight ? {width: el.clientWidth, height: el.clientHeight} : b;
   const W = Math.round(r.width * d), H = Math.round(r.height * d);
@@ -4889,7 +4890,7 @@ function renderCore() {
   if (PMX) { pSub = pSub.filter(x => 'pine:' + x.p.sid === PMX); pTop = pTop.filter(x => 'pine:' + x.p.sid === PMX); }
   const SH = symHeadH(); { const ca = document.getElementById('chartArea'); if (ca._sh !== SH) { ca._sh = SH; ca.style.setProperty('--sh', SH + 'px'); } } // la franja con el nombre y el precio de la moneda va arriba del gráfico
   const CBH = barsH();
-  const left = 6, axisH = 22, top0 = 6 + CBH; let right = 64;
+  const left = 6, axisH = 22, top0 = 6 + (shotK ? SH : CBH); let right = 64;
   if (!deskMQ.matches && candles.length) { // celular: la columna de precios solo tan ancha como sus números (poco margen)
     g.font = '10px system-ui'; const lc = candles[candles.length - 1].c; let mw = 0;
     for (const v of [lc, lc * 1.02, lc * .98]) mw = Math.max(mw, g.measureText(fmt(v)).width);
@@ -4984,7 +4985,7 @@ function renderCore() {
   if (stdOn('patterns') && ind.pat) for (const q of ind.pat.list) { for (const t of q.pts) if (t.i >= lo && t.i < hi) { if (t.p < min) min = t.p; if (t.p > max) max = t.p; } if (q.prz && q.pts.length && q.pts[q.pts.length - 1].i >= lo) { min = Math.min(min, q.prz.lo); max = Math.max(max, q.prz.hi); } }
   if (window.CCTEco && CCTEco.isOpen()) [min, max] = CCTEco.fit(min, max, lo, hi, plotTop + plotH, plotH);
   const range = Math.max(max - min, Math.abs(max) * 1e-5), pad = range * (stdOn('patterns') && ind.pat && ind.pat.list.length ? .15 : .08); min -= pad; max += pad; // con patrones, más aire arriba y abajo para las etiquetas
-  if (priceMan) { min = priceMan.min; max = priceMan.max; SMR.delete('price'); } else { const sm = autoSmooth(min, max); min = sm[0]; max = sm[1]; }
+  if (priceMan) { min = priceMan.min; max = priceMan.max; SMR.delete('price'); } else if (!shotK) { const sm = autoSmooth(min, max); min = sm[0]; max = sm[1]; }
   { const lb = document.querySelector('.chart-label'); if (lb) lb.style.top = (topH + 8) + 'px'; } // la leyenda del precio baja si hay paneles arriba
   // Orden de los paneles: los de abajo (RSI + resto) y los de arriba se apilan según lo que el usuario arrastró; sin orden guardado, queda el de siempre
   const hMap = {}; if (rsiH) hMap.rsi = rsiH; panelKeys.forEach((k, i) => { hMap[k] = hBot[i]; }); pTop.forEach((x, i) => { hMap['pine:' + x.p.sid] = hTop[i]; });
@@ -5214,7 +5215,7 @@ function renderCore() {
     g.save();
     const ln = (p, al, wd, dash) => { const ay = Math.round(Y(p)) + .5; if (!(ay > plotTop && ay < plotTop + plotH)) return null; g.globalAlpha = al; g.strokeStyle = acol; g.lineWidth = wd; g.setLineDash(dash); g.beginPath(); g.moveTo(left, ay); g.lineTo(w - right, ay); g.stroke(); return ay; };
     const tag = (ay, txt, solid) => { g.setLineDash([]); g.globalAlpha = solid ? .95 : .8; g.fillStyle = acol; g.fillRect(w - right + 2, ay - 9, right - 3, 18); g.globalAlpha = 1; g.fillStyle = bg || '#0d1019'; g.font = '11px system-ui'; g.textAlign = 'left'; g.fillText(txt, w - right + 5, ay + 3.5); };
-    for (const a of state.alerts) {
+    for (const a of cleanShot ? [] : state.alerts) {
       if (a.kind === 'ind' || !a.on || a.symbol !== state.symbol) continue;
       const sel = a.id === selAlertId, live = alDrag && alDrag.id === a.id;
       const ay = ln(a.price, live ? Math.min(A, .18) : sel ? Math.min(1, A + .45) : A, CS.alertW + (sel ? 1 : 0), live ? [4, 5] : dsh);
@@ -5230,7 +5231,7 @@ function renderCore() {
     g.restore(); } }
   // tu posición real del exchange: entrada, TP, SL y liquidación (se arrastran para moverlas; × las cierra o quita)
   trHit = [];
-  if (window.CCTTrade && !RP.on()) { const TL = CCTTrade.lines(state.symbol); if (TL.length) {
+  if (window.CCTTrade && !RP.on() && !cleanShot) { const TL = CCTTrade.lines(state.symbol); if (TL.length) {
     g.save(); g.font = '600 11px system-ui'; const COL = {pos: null, tp: '#20bf9f', sl: '#f06b79', liq: '#f0b90b', ord: '#548fff'}, uFmt = v => (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toFixed(2);
     for (const L of TL) {
       const dragNow = trDrag && trDrag.id === L.id && trDrag.kind === L.kind, price = dragNow && trDrag.p != null ? trDrag.p : L.price, yy = Math.round(Y(price)) + .5;
@@ -5282,7 +5283,7 @@ function renderCore() {
   }
   if (window.CCTEco && CCTEco.isOpen()) CCTEco.draw({X, Y, w, left, right: w - right, top: plotTop, h: plotH, head: SH, step: geo.step, up: String(up).slice(0, 7), down: String(down).slice(0, 7), accent: css.getPropertyValue('--accent').trim() || '#6c5ce7', light: document.body.classList.contains('light')});
   // Gravedad Cero (sim.js): entradas, stops, objetivos, órdenes y marcas de la cuenta simulada; en la repetición, las de esa sesión
-  if (window.CCTSim && CCTSim.on() && candles.length) trHit.push(...CCTSim.draw({X, Y, idx: idxOfTime, n, t0: candles[0].t, left, right: w - right, w, top: plotTop, h: plotH, up, down, text, bg, step: geo.step, sty: tlSty, ink: txtOn, drag: trDrag, cross: ptrs.size && cross && !trDrag ? null : cross, desk: isDesktop(), last: lastC.c, light: document.body.classList.contains('light')}));
+  if (window.CCTSim && CCTSim.on() && candles.length && !cleanShot) trHit.push(...CCTSim.draw({X, Y, idx: idxOfTime, n, t0: candles[0].t, left, right: w - right, w, top: plotTop, h: plotH, up, down, text, bg, step: geo.step, sty: tlSty, ink: txtOn, drag: trDrag, cross: ptrs.size && cross && !trDrag ? null : cross, desk: isDesktop(), last: lastC.c, light: document.body.classList.contains('light')}));
   }; const s2 = lyState(g); f2();
   toL(2);
   if (vpvr) drawVPVRTags(vpvr); // etiquetas de POC / VAH / VAL en la escala de precios
@@ -6703,11 +6704,11 @@ area.addEventListener('contextmenu', e => {
   const m = document.createElement('div'); m.className = 'pop-menu chart-ctx';
   window.__ctxPrice = ctxPrice; const simCtx = !PANE && !!(window.CCTSim && CCTSim.on()); // con el simulador encendido, comprar/vender desde aquí es simulado
   m.innerHTML = `<button data-a="reset">${SV('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4.5h4.5"/>', 16)}<span>Restablecer gráfico</span></button><button data-a="copyp">${SV('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', 16)}<span>Copiar precio ${fmt(ctxPrice)}</span></button>${PANE ? '' : `<button data-a="alertp">${SV('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', 16)}<span>Añadir alerta en ${fmt(ctxPrice)}</span></button>`}<i class="ctx-sep"></i>` // lo que más se usa, arriba
-    + (window.CCTTrade && ctxPrice > 0 && !(RP.on() && !(window.CCTSim && CCTSim.on())) ? `<button data-a="trbuy" class="ctx-buy">${SV('<path d="M12 19V5M6 11l6-6 6 6"/>', 16)}<span>Comprar en ${fmt(ctxPrice)}${simCtx ? '<small class="ctx-sim">simulado</small>' : ''}</span></button><button data-a="trsell" class="ctx-sell">${SV('<path d="M12 5v14M6 13l6 6 6-6"/>', 16)}<span>Vender en ${fmt(ctxPrice)}${simCtx ? '<small class="ctx-sim">simulado</small>' : ''}</span></button>` : '') + `<button data-a="auto">${SV('<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>', 16)}<span>Escala de precio automática</span></button><i class="ctx-sep"></i>${window.CCTEco && CCTEco.on && (planOk('eco') || (window.CCTPlans && CCTPlans.user)) ? `<button data-a="eco"${planOk('eco') ? '' : ' class="gx-lock"'}>${SV('<path d="M4 9v6M8 6v12M12 9.500v5"/><path d="M15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9.200 9.200 0 0 1 0 13"/>', 16)}<span>${CCTEco.isOpen() ? 'Cerrar Ecos' : 'Ecos'}</span></button>` : ''}<button data-a="risk">${SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 14h2M12 14h2M8 17h2M12 17h2"/>', 16)}<span>Calculadora de riesgo</span></button><button data-a="style">${SV('<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M12 21c-1.5 0-2-1.2-1.4-2.3.6-1.1.3-2.2-1-2.2H8"/>', 16)}<span>Aspecto del gráfico…</span></button>${!PANE ? `<button data-a="favbar">${I('star', 16)}<span>${FB.show ? 'Ocultar' : 'Mostrar'} barra de favoritos</span></button>` : ''}`;
+    + (window.CCTTrade && ctxPrice > 0 && !(RP.on() && !(window.CCTSim && CCTSim.on())) ? `<button data-a="trbuy" class="ctx-buy">${SV('<path d="M12 19V5M6 11l6-6 6 6"/>', 16)}<span>Comprar en ${fmt(ctxPrice)}${simCtx ? '<small class="ctx-sim">simulado</small>' : ''}</span></button><button data-a="trsell" class="ctx-sell">${SV('<path d="M12 5v14M6 13l6 6 6-6"/>', 16)}<span>Vender en ${fmt(ctxPrice)}${simCtx ? '<small class="ctx-sim">simulado</small>' : ''}</span></button>` : '') + `<button data-a="auto">${SV('<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>', 16)}<span>Escala de precio automática</span></button><i class="ctx-sep"></i>${window.CCTEco && CCTEco.on && (planOk('eco') || (window.CCTPlans && CCTPlans.user)) ? `<button data-a="eco"${planOk('eco') ? '' : ' class="gx-lock"'}>${SV('<path d="M4 9v6M8 6v12M12 9.500v5"/><path d="M15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9.200 9.200 0 0 1 0 13"/>', 16)}<span>${CCTEco.isOpen() ? 'Cerrar Ecos' : 'Ecos'}</span></button>` : ''}<button data-a="risk">${SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 14h2M12 14h2M8 17h2M12 17h2"/>', 16)}<span>Calculadora de riesgo</span></button>${!PANE ? `<button data-a="share">${SV('<path d="M12 15V4M8 7.500 12 3.500l4 4"/><path d="M6 11H5v9h14v-9h-1"/>', 16)}<span>Compartir gráfico…</span></button>` : ''}<button data-a="style">${SV('<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M12 21c-1.5 0-2-1.2-1.4-2.3.6-1.1.3-2.2-1-2.2H8"/>', 16)}<span>Aspecto del gráfico…</span></button>${!PANE ? `<button data-a="favbar">${I('star', 16)}<span>${FB.show ? 'Ocultar' : 'Mostrar'} barra de favoritos</span></button>` : ''}`;
   document.body.appendChild(m); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, e.clientX)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, e.clientY)) + 'px';
   const close = () => { uxOut(m); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); }, away = ev => { if (!m.contains(ev.target)) close(); }, esc = ev => { if (ev.key === 'Escape') close(); };
   setTimeout(() => { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc, true); });
-  m.onclick = ev => { const b = ev.target.closest('[data-a]'); if (!b) return; close(); if (b.dataset.a === 'trbuy' || b.dataset.a === 'trsell') { (simCtx ? CCTSim : CCTTrade).at(b.dataset.a === 'trbuy' ? 1 : -1, window.__ctxPrice); return; } if (b.dataset.a === 'risk') { const sel = curDraw(); openRisk(isPos(sel) ? sel : null, window.__ctxPrice); } else if (b.dataset.a === 'eco') CCTEco.open(); else if (b.dataset.a === 'reset') resetChart(); else if (b.dataset.a === 'style') openChartStyle(); else if (b.dataset.a === 'copyp') copyText(String(ctxPrice), 'Precio copiado: ' + fmt(ctxPrice)); else if (b.dataset.a === 'alertp') alertAtPrice(ctxPrice); else if (b.dataset.a === 'favbar') setFavBar(!FB.show); else { priceMan = null; updateAutoBtn(); scheduleRender(); } };
+  m.onclick = ev => { const b = ev.target.closest('[data-a]'); if (!b) return; close(); if (b.dataset.a === 'trbuy' || b.dataset.a === 'trsell') { (simCtx ? CCTSim : CCTTrade).at(b.dataset.a === 'trbuy' ? 1 : -1, window.__ctxPrice); return; } if (b.dataset.a === 'risk') { const sel = curDraw(); openRisk(isPos(sel) ? sel : null, window.__ctxPrice); } else if (b.dataset.a === 'eco') CCTEco.open(); else if (b.dataset.a === 'reset') resetChart(); else if (b.dataset.a === 'share') { if (window.CCTShare) CCTShare.open(); } else if (b.dataset.a === 'style') openChartStyle(); else if (b.dataset.a === 'copyp') copyText(String(ctxPrice), 'Precio copiado: ' + fmt(ctxPrice)); else if (b.dataset.a === 'alertp') alertAtPrice(ctxPrice); else if (b.dataset.a === 'favbar') setFavBar(!FB.show); else { priceMan = null; updateAutoBtn(); scheduleRender(); } };
 });
 function syncFullscreenLabel() {} // los botones Expandir y Ajustar ya no existen (se hace con el doble toque y el botón A)
 const setPaneScale = v => { paneScale = Math.max(.6, Math.min(3, Math.round(v * 100) / 100)); savePaneH(); scheduleRender(); toast(`Altura de paneles ${Math.round(paneScale * 100)}%`); };
@@ -7907,7 +7908,7 @@ function renderAccount() {
     if (acctMenu) paintAcctMenu();
   } else {
     top.hidden = false; top.textContent = 'Iniciar sesión'; top.title = 'Iniciar sesión con Google';
-    box.innerHTML = `<div class="prof-card off"><span class="prof-av">${I('user', 22)}</span><span class="prof-t"><b>Sin sesión</b><small>Usas VORTEX como invitado</small></span><span class="prof-tag" data-plan-tag></span></div><div class="setting-row"><div><b>Guarda todo en tu cuenta</b><small>${esc(syncStatus) || 'Inicia sesión con Google para conservar tu seguimiento, indicadores y dibujos en cualquier dispositivo.'}</small></div></div><button class="google-btn" id="signInBtn"><span class="g">G</span> Iniciar sesión con Google</button>`;
+    box.innerHTML = `<div class="prof-card off"><span class="prof-av">${I('user', 22)}</span><span class="prof-t"><b>Sin sesión</b><small>Usas VORTEX como invitado</small></span><span class="prof-tag" data-plan-tag></span></div><div class="setting-row"><div><b>Guarda todo en tu cuenta</b><small>${esc(syncStatus) || 'Inicia sesión con Google para conservar tu seguimiento, indicadores y dibujos en cualquier dispositivo.'}</small></div></div><button class="google-btn" id="signInBtn"><span class="g">G</span> Iniciar sesión con Google</button>${window.CCTLegal ? CCTLegal.accept() : ''}`;
     $('#signInBtn').onclick = signIn; if (window.CCTPlans && CCTPlans.badge) CCTPlans.badge();
     queueMicrotask(() => { const r = $('#rrAccount'); if (r) r.innerHTML = RR_USER; });
     closeAcctMenu();
@@ -7993,7 +7994,7 @@ async function signIn() {
   try { const r = await auth.signInWithPopup(provider); if (r && r.user) setTimeout(() => { if (!fbUser && auth.currentUser) onUser(auth.currentUser); }, 1500); } // si onAuthStateChanged tarda, se entra con la cuenta que regresó la ventana
   catch (e) {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) { auth.signInWithRedirect(provider); return; }
-    if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) toast('No se pudo iniciar sesión: ' + (e.code || e.message));
+    if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) { toast('No se pudo iniciar sesión: ' + (e.code || e.message)); if (window.CCTFalla) CCTFalla('sesion', e.code || e.message); }
   }
 }
 async function signOut() { if (!auth) return; clearTimeout(pushTimer); try { await cloudPushNow(); } catch {} auth.signOut(); }
@@ -8008,6 +8009,7 @@ async function deleteMyAccount() {
   try { if (window.VortexPush && VortexPush.on) await VortexPush.disable(); } catch {}
   for (const d of docs) { try { await db.doc(`users/${u}/data/${d}`).delete(); } catch {} }
   try { for (const d of (await db.collection('ideas').where('uid', '==', u).get()).docs) await d.ref.delete(); } catch {} // lo que escribiste en el buzón de ideas
+  try { if (window.CCTShare) await Promise.race([CCTShare.forget(), new Promise(r => setTimeout(r, 8000))]); } catch {} // tus gráficos compartidos
   try { if (window.CCTVault) await CCTVault.forget(u); } catch {}
   try { wipeDevice(); localStorage.removeItem(`cct_mobile_v1_${u}`); localStorage.removeItem(`cct_sync_base_v1_${u}`); localStorage.removeItem(`cct_scripts_base_v1_${u}`); localStorage.removeItem(`${SCRIPTS_KEY}_${u}`); localStorage.removeItem(`cct_botlab_v1_${u}`); } catch {}
   try { await me.delete(); } catch (e) { // Google pide haber iniciado sesión hace poco: se vuelve a confirmar con tu cuenta y se intenta otra vez
@@ -8028,6 +8030,7 @@ function showWelcome(force) { // force: al tocar algo que necesita tu cuenta (sa
     <img class="vw-logo" src="icons/vortex-mark.png" alt="VORTEX">
     <h2>Bienvenido a VORTEX</h2><p>Inicia sesión con Google para guardar tu gráfico, tus dibujos e indicadores en todos tus dispositivos. Es gratis.</p>
     <button type="button" class="google-btn vw-go" data-wl="login"><span class="g">G</span> Iniciar sesión con Google</button>
+    ${window.CCTLegal ? CCTLegal.accept() : ''}
     <div class="vw-alt"><button type="button" data-wl="close">Seguir sin iniciar sesión</button></div></div>`;
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('open'));
   // fondo de estrellas que se mueven despacio
@@ -8084,7 +8087,7 @@ function acctChanged() {
    (de su nube) o VORTEX nuevo si es su primera vez, y sin sesión se ve VORTEX nuevo con lo gratis. Lo de cada cuenta sigue guardado en su nube.
    Se conserva solo lo del aparato: icono instalado, registro de avisos, cachés públicas (noticias, macro) y el recorrido de bienvenida. */
 const ACCT_KEY = 'cct_dev_acct';
-const KEEP_DEV = new Set([ACCT_KEY, 'cct_last_uid', 'cct_push_v1', 'cct_sw_reload', 'cct_price_loc', 'cct_news_v1', 'cct_news_seen', 'cct_news_hi', 'cct_news_route', 'cct_macro_v1', 'vortex_tour_done', 'vx-perf', 'vx_dev_id', 'vx_dev_ok']);
+const KEEP_DEV = new Set([ACCT_KEY, 'cct_last_uid', 'cct_push_v1', 'cct_sw_reload', 'cct_price_loc', 'cct_news_v1', 'cct_news_seen', 'cct_news_hi', 'cct_news_route', 'cct_macro_v1', 'vortex_tour_done', 'vx-perf', 'vx_dev_id', 'vx_dev_ok', 'vx_lang_dev', 'cct_lang']);
 const devKeyOfAccount = k => /_[A-Za-z0-9]{20,40}$/.test(k); // cct_mobile_v1_<uid>, cct_scripts_v1_<uid>, cct_botlab_v1_<uid>: ya son de esa cuenta (se quedan como su copia local)
 function wipeDevice() {
   const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^(cct_|vx[-_.]|px[-_])/.test(k) && !KEEP_DEV.has(k) && !devKeyOfAccount(k)) out.push(k); } } catch {}
@@ -8565,6 +8568,30 @@ window.CCT_aiHost = {
   alert: (key, price, note, last) => window.CCT_pixel.addAlert({symbol: key, price, dir: price >= last ? 'up' : 'down', note, last}),
   risk: pl => openRisk({type: pl.side > 0 ? 'long' : 'short', a: {t: 0, p: pl.e}, b: {t: 1, p: pl.t}, sp: pl.s}, null, true),
   boxes() { const out = []; for (const [dk, arr] of Object.entries(state.drawings || {})) for (const d of arr || []) if (isPos(d)) out.push({b: this.base(dk.split('~')[0]), side: d.type === 'long' ? 1 : -1, e: d.a.p, s: posStop(d), t: d.b.p, at: d.a.t, src: 'caja'}); return out; }
+};
+/* ───────── Compartir el gráfico (vx-share.js) ───────── */
+window.CCT_shareHost = {
+  info() { const L = candles[candles.length - 1], tk = tickers[state.symbol], ch = RP.on() ? NaN : Number(tk && tk.priceChangePercent); return L ? {key: state.symbol, tf: state.interval, pair: pairLbl(state.symbol), ex: exName(state.symbol), price: fmt(L.c), chg: Number.isFinite(ch) ? ch : null, replay: RP.on(), t: L.t} : null; },
+  toast: m => toast(m), copy: (t, m) => copyText(t, m), logged: () => !!fbUser, signIn: () => signIn(), light: () => document.body.classList.contains('light'),
+  /* El gráfico dibujado a la medida que se pide (en puntos), con k píxeles por punto. Todo pasa en el mismo instante: se acomoda, se dibuja, se copia y se regresa; en la pantalla no se ve. mine: con tus alertas y tus operaciones */
+  shot(W, H, k, mine) {
+    const cv = $('#priceCanvas'), view = $('#chartView'), prev = currentView, pc = cross, lo = legOpen; if (!candles.length || !cv || !view) return null;
+    const css = view.style.cssText, was = view.classList.contains('active'), cc = cv.style.cssText;
+    try {
+      view.classList.add('active'); currentView = 'chartView'; cleanShot = !mine; cross = null; shotK = k; legOpen = false;
+      cv.style.cssText = cc + `;position:fixed!important;left:-10000px!important;top:0!important;right:auto!important;bottom:auto!important;width:${W}px!important;height:${H}px!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important`;
+      if (cv.clientWidth !== W || cv.clientHeight !== H) return null;
+      renderCore(); if (!geo) return null; const o = document.createElement('canvas'); o.width = Math.round(W * k); o.height = Math.round(H * k); const c = o.getContext('2d'); c.imageSmoothingQuality = 'high';
+      c.fillStyle = cstyle().bg || getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#05070c'; c.fillRect(0, 0, o.width, o.height); c.drawImage(cv, 0, 0, o.width, o.height); if (mine) { const gl = $('#gzLayer'), r = gl && gl.width && gl.clientWidth === W; if (r) c.drawImage(gl, 0, 0, o.width, o.height); } o.inds = [...new Set(treeInds.filter(x => !x.dim).map(x => x.text))]; return o;
+    } catch (e) { if (window.CCTFalla) CCTFalla('error', e); return null; }
+    finally { cleanShot = false; shotK = 0; legOpen = lo; cross = pc; cv.style.cssText = cc; view.style.cssText = css; if (!was) view.classList.remove('active'); currentView = prev; try { renderCore(); } catch {} }
+  },
+  /* Abrir un gráfico que te compartieron: en una pestaña nueva si hay lugar, para no tocar lo que tenías */
+  async go(key, tf) {
+    if (!INTERVALS.includes(tf)) tf = state.interval; if (state.symbol === key && state.interval === tf) { switchView('chartView'); return; }
+    if (DEV !== 'movil' && state.tabs && state.tabs.length < MAX_TABS) { tabTouch(); tabStore(); const id = 't' + Date.now().toString(36).slice(-6), cfg = tabSnap(); cfg.candleZ = {}; const t = {id, s: key, i: tf, c: state.ctype || 'candles', dk: id, cfg}; state.tabs.push(t); state.tab = id; state.tabRev = Date.now(); state.symbol = key; state.interval = tf; tabApply(t); renderIndicators(); countIndicators(); save(); renderTabs(); loadTabChart(); switchView('chartView'); return; }
+    if (state.interval !== tf) { state.interval = tf; renderFrames(); clearTransient(); } selectSymbol(key);
+  }
 };
 window.CCT_ai = {
   capture(maxW) { // captura JPEG del gráfico tal como se ve (velas, indicadores, dibujos, alertas); null si no hay velas

@@ -138,7 +138,7 @@
     const up = k === 'infinity' && paidTier() === 'plus';
     if (!user) return `<button type="button" class="pl-btn ghost" data-pl-login>Inicia sesión con Google para pagar</button>`;
     return `<button type="button" class="pl-btn ${TIERS[k].c}" data-pl-pay="${k}">${svg('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>', 16)} ${up ? 'Mejorar a Infinity' : period === 'year' ? 'Pagar ' + moneyY(k) + ' al año' : 'Pagar ' + money(k) + ' al mes'}</button>
-      <small class="pl-note">${up ? 'Se cambia tu suscripción y se descuenta lo que ya pagaste y no has usado.' : period === 'year' ? 'Un solo pago al año · se renueva cada año · cancela la renovación cuando quieras' : 'Tarjeta de crédito o débito · pago seguro con Stripe · cancela cuando quieras'}</small><small class="pl-msg" data-pl-paymsg="${k}"></small>`;
+      <small class="pl-note">${up ? 'Se cambia tu suscripción y se descuenta lo que ya pagaste y no has usado.' : period === 'year' ? 'Un solo pago al año · se renueva cada año · cancela la renovación cuando quieras' : 'Tarjeta de crédito o débito · pago seguro con Stripe · cancela cuando quieras'}</small><small class="pl-note">Al pagar autorizas que se cobre ${(up ? pay.period : period) === 'year' ? 'cada año' : 'cada mes'} hasta que canceles. Sin reembolsos. Aceptas los <button type="button" data-legal="pagos">términos de pago</button>.</small><small class="pl-msg" data-pl-paymsg="${k}"></small>`;
   }
   function col(k) {
     const t = TIERS[k], cur = current() === k, pd = paidTier(), rl = trialOn() && TIERS[st.base] && paidTier() !== 'infinity' ? (RANK[pd] > RANK[st.base] ? pd : st.base) : real(); // durante la prueba se sigue viendo cómo quedarse (pagar o BingX)
@@ -397,7 +397,7 @@
       if (j.setup) { payMsg(k, 'Los pagos se activan muy pronto. Vuelve a intentarlo en un rato.', true); return; }
       if (j.url) { try { sessionStorage.setItem('cct_pay_wait', k); } catch {} location.href = j.url; return; } // página de pago de Stripe (al terminar regresa a VORTEX)
       if (j.changed) toast(`Plan ${TIERS[k].n} activado`);
-    } catch (e) { payMsg(k, e.message, true); }
+    } catch (e) { payMsg(k, e.message, true); if (root.CCTFalla) root.CCTFalla('pago', e); }
     finally { payBusy = false; if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = lbl; } }
   }
   async function payAct(path, okMsg) {

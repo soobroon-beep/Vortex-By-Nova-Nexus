@@ -1,0 +1,51 @@
+/* Servicios de la página: enlaces compartidos y reporte de fallas (functions/lib/web.mjs), con el SQL de verdad sobre SQLite y sesiones firmadas de mentira */
+const test = require('node:test'), assert = require('node:assert'), {DatabaseSync} = (() => { try { return require('node:sqlite'); } catch { return {}; } })(), {mint, withJwks} = require('./fb-token-helper.js');
+function d1() { const db = new DatabaseSync(':memory:'), wrap = (q, a = []) => ({bind: (...b) => wrap(q, b), all: async () => ({results: db.prepare(q).all(...a)}), first: async () => db.prepare(q).get(...a) || null, run: async () => db.prepare(q).run(...a), _: () => db.prepare(q).run(...a)}); return {prepare: q => wrap(q), batch: async l => l.map(x => x._()), db}; }
+const jpg = (n = 900) => { const b = Buffer.alloc(n, 7); b[0] = 0xff; b[1] = 0xd8; b[2] = 0xff; b[3] = 0xe0; b[n - 2] = 0xff; b[n - 1] = 0xd9; return b.toString('base64'); };
+const O = 'https://vortex-nexus.pages.dev', R = (path, method = 'GET', body, h = {}) => new Request(O + path, {method, headers: {origin: O, 'cf-connecting-ip': '1.1.1.1', ...h}, ...(body ? {body: JSON.stringify(body)} : {})});
+const au = async uid => ({authorization: 'Bearer ' + await mint(uid)});
+const f = withJwks(async (u, i) => { if (String(u).includes('/documents/plans/creador1')) return new Response(JSON.stringify({fields: {by: {stringValue: 'creador'}}})); return new Response('{}', {status: 403}); });
+const skip = !DatabaseSync;
+test('compartir: pide sesión, guarda, enseña la vista previa y solo su dueño la borra', {skip}, async () => {
+  const W = await import('../functions/lib/web.mjs'), env = {DB: d1()}, ok = {img: jpg(), sym: 'BTCUSDT', tf: '4h', pair: 'BTC/USDT', ex: 'Binance', px: '88,120.5', chg: '+1.4%', note: 'Rebote en <b>soporte</b> "fuerte"', lang: 'es'};
+  assert.equal((await W.share(R('/api/compartir', 'POST', ok), env, {fetchFn: f})).status, 401, 'sin sesión no');
+  const A = await au('ana'), B = await au('beto'), r = await W.share(R('/api/compartir', 'POST', ok, A), env, {fetchFn: f}), j = await r.json(); assert.equal(r.status, 200); assert.match(j.url, /^https:\/\/vortex-nexus\.pages\.dev\/s\/[A-Za-z0-9]{10}$/);
+  const pg = await W.sharePage(R('/s/' + j.id, 'GET', null, {'accept-language': 'es-MX,es;q=0.9'}), env, j.id), h = await pg.text(); assert.equal(pg.status, 200);
+  for (const x of ['property="og:image" content="' + O + '/s/i/' + j.id + '.jpg"', 'summary_large_image', 'BTC/USDT · 4h en VORTEX', '/?ver=BTCUSDT&amp;tf=4h', 'no es asesoría financiera']) assert.ok(h.includes(x), x);
+  assert.ok(!h.includes('<b>soporte') && h.includes('&lt;b&gt;soporte'), 'el texto de la persona nunca es código'); assert.ok(!/ana/.test(h), 'la página no dice quién la compartió'); assert.match(pg.headers.get('content-security-policy'), /default-src 'none'/); assert.equal(pg.headers.get('x-robots-tag'), 'noindex');
+  assert.match(await (await W.sharePage(R('/s/' + j.id, 'GET', null, {'accept-language': 'en-US'}), env, j.id)).text(), /Open BTC\/USDT in VORTEX/);
+  const im = await W.shareImg(R('/s/i/' + j.id + '.jpg'), env, j.id + '.jpg'); assert.equal(im.headers.get('content-type'), 'image/jpeg'); assert.equal(Buffer.from(await im.arrayBuffer()).toString('base64'), ok.img, 'la imagen llega igual');
+  assert.equal((await (await W.share(R('/api/compartir', 'GET', null, A), env, {fetchFn: f})).json()).list.length, 1); assert.equal((await (await W.share(R('/api/compartir', 'GET', null, B), env, {fetchFn: f})).json()).list.length, 0);
+  assert.equal((await W.share(R('/api/compartir', 'DELETE', {id: j.id, mod: true}, B), env, {fetchFn: f})).status, 404, 'otra cuenta no la borra ni diciendo que modera'); assert.equal((await W.share(R('/api/compartir', 'DELETE', {id: j.id}, A), env, {fetchFn: f})).status, 200); assert.equal((await W.sharePage(R('/s/' + j.id), env, j.id)).status, 404);
+  const k = await (await W.share(R('/api/compartir', 'POST', ok, A), env, {fetchFn: f})).json(); assert.equal((await W.share(R('/api/compartir', 'DELETE', {id: k.id, mod: true}, await au('creador1')), env, {fetchFn: f})).status, 200, 'el creador puede quitar un enlace reportado');
+  await W.share(R('/api/compartir', 'POST', ok, A), env, {fetchFn: f}); await W.share(R('/api/compartir', 'DELETE', {all: true}, A), env, {fetchFn: f}); assert.equal(env.DB.db.prepare('SELECT COUNT(*) n FROM shares').get().n, 0, 'al borrar la cuenta se van todas');
+  assert.ok(!JSON.stringify(env.DB.db.prepare('SELECT * FROM lim').all()).includes('ana'), 'no se guarda el identificador de la cuenta');
+});
+test('compartir: rechaza lo que no es una imagen JPEG o viene de otro sitio, y respeta el tope diario', {skip}, async () => {
+  const W = await import('../functions/lib/web.mjs'), env = {DB: d1()}, A = await au('ana'), base = {img: jpg(), sym: 'ETHUSDT', tf: '1h'}, post = (b, h) => W.share(R('/api/compartir', 'POST', {...base, ...b}, {...A, ...h}), env, {fetchFn: f});
+  for (const b of [{img: Buffer.from('<svg onload=alert(1)>'.repeat(40)).toString('base64')}, {img: jpg(320 * 1024)}, {img: 'hola'}, {sym: '<script>'}, {tf: '99x'}]) assert.equal((await post(b)).status, 400, JSON.stringify(b).slice(0, 60));
+  assert.equal((await post({}, {origin: 'https://otro.com'})).status, 403); assert.equal((await W.share(R('/api/compartir', 'POST', base, {authorization: 'Bearer ' + (await mint('ana', {exp: 10}))}), env, {fetchFn: f})).status, 401, 'sesión vencida');
+  const codes = []; for (let i = 0; i < W.SHARE_DAY + 1; i++) codes.push((await post({})).status); assert.equal(codes.filter(c => c === 200).length, W.SHARE_DAY); assert.equal(codes.pop(), 429);
+  const now = Date.now() + W.KEEP + 1000; await W.share(R('/api/compartir', 'POST', base, {authorization: 'Bearer ' + await mint('beto', {now})}), env, {fetchFn: f, now}); assert.equal(env.DB.db.prepare('SELECT COUNT(*) n FROM shares').get().n, 1, 'a los 180 días se borran');
+});
+test('sin base: contesta con error claro y nunca lanza', async () => {
+  const W = await import('../functions/lib/web.mjs'); assert.equal((await W.sharePage(R('/s/abcdefghij'), {}, 'abcdefghij')).status, 503); assert.equal((await W.shareImg(R('/s/i/x'), {}, 'abcdefghij.jpg')).status, 503); assert.equal((await W.fault(R('/api/falla', 'POST', {msg: 'algo falló'}), {})).status, 503); assert.equal((await W.share(R('/api/compartir', 'POST', {img: jpg(), sym: 'BTCUSDT', tf: '1h'}, await au('ana')), {}, {fetchFn: f})).status, 503);
+});
+test('fallas: junta las iguales, tapa datos personales y solo el creador las lee', {skip}, async () => {
+  const W = await import('../functions/lib/web.mjs'), env = {DB: d1()}, send = (b, ip = '1.1.1.1') => W.fault(R('/api/falla', 'POST', {kind: 'error', ver: '1.1.0', dev: 'pc', ...b}, {'cf-connecting-ip': ip}), env, {fetchFn: f}), rows = () => env.DB.db.prepare('SELECT * FROM fallas ORDER BY first').all();
+  await send({msg: "Cannot read 'x' of null en vela 12", stack: 'at f (app.js:10:2)'}); await send({msg: "Cannot read 'x' of null en vela 99", stack: 'at f (app.js:88:2)'}); await send({msg: "Cannot read 'x' of null en vela 7", stack: 'at f (app.js:10:2)'}, '2.2.2.2');
+  let L = rows(); assert.equal(L.length, 1); assert.equal(L[0].n, 3); assert.equal(L[0].devs, 2);
+  await send({msg: 'Falló para juan.perez@gmail.com con llave AbCdEf1234567890AbCdEf1234567890 en https://api.x.com/v1?key=SECRETA123', stack: ''}); const s = JSON.stringify(rows()); for (const x of ['juan.perez', 'AbCdEf1234567890', 'SECRETA123', '1.1.1.1', '2.2.2.2']) assert.ok(!s.includes(x), x); assert.ok(!JSON.stringify([env.DB.db.prepare('SELECT * FROM fallas_dev').all(), env.DB.db.prepare('SELECT * FROM lim').all()]).includes('1.1.1.1'));
+  assert.equal((await W.fault(R('/api/falla'), env, {fetchFn: f})).status, 401); assert.equal((await W.fault(R('/api/falla', 'GET', null, await au('ana')), env, {fetchFn: f})).status, 401, 'otra cuenta no las lee');
+  const C = await au('creador1'), j = await (await W.fault(R('/api/falla', 'GET', null, C), env, {fetchFn: f})).json(); assert.equal(j.list.length, 2); const fp = L[0].fp;
+  assert.equal((await W.fault(R('/api/falla', 'POST', {op: 'resuelta', fp}, await au('ana')), env, {fetchFn: f})).status, 401); await W.fault(R('/api/falla', 'POST', {op: 'resuelta', fp}, C), env, {fetchFn: f});
+  const st = () => rows().find(x => x.fp === fp).st; await send({msg: "Cannot read 'x' of null en vela 1", stack: 'at f (app.js:1:2)'}); assert.equal(st(), 'resuelta', 'quien trae la versión vieja no la reabre'); await send({msg: "Cannot read 'x' of null en vela 1", stack: 'at f (app.js:1:2)', ver: '1.2.0'}); assert.equal(st(), 'nueva', 'si vuelve en una versión nueva, se reabre');
+  for (let i = 0; i < W.ERR_DAY + 20; i++) await send({msg: 'ruido'}, '9.9.9.9'); assert.equal(rows().find(x => x.msg === 'ruido').n, W.ERR_DAY, 'un solo aparato no llena la base');
+});
+test('fallas: el Motor recoge las que ameritan aviso una sola vez, con su comprobante firmado', {skip}, async () => {
+  const W = await import('../functions/lib/web.mjs'), {serverToken} = require('../scripts/fallas-aviso.js'), crypto = require('crypto'), env = {DB: d1()}, kp = crypto.generateKeyPairSync('rsa', {modulusLength: 2048}), jwk = {...kp.publicKey.export({format: 'jwk'}), kid: 'k1'}, sa = {client_email: 'motor@criptochart-bd774.iam.gserviceaccount.com', private_key_id: 'k1', private_key: kp.privateKey.export({type: 'pkcs8', format: 'pem'})};
+  const g = async u => String(u).includes('/jwk/motor') ? new Response(JSON.stringify({keys: [jwk]})) : new Response('{}', {status: 404}), send = b => W.fault(R('/api/falla', 'POST', {ver: '1', ...b}), env, {fetchFn: g}), ask = t => W.fault(R('/api/falla?nuevas=1&marcar=1', 'GET', null, {authorization: 'Bearer ' + t}), env, {fetchFn: g});
+  await send({kind: 'error', msg: 'una sola vez, un solo aparato'}); await send({kind: 'pago', msg: 'El servidor de pagos no respondió'});
+  assert.equal((await ask(serverToken({...sa, client_email: 'motor@otro-proyecto.iam.gserviceaccount.com'}))).status, 401); assert.equal((await ask(serverToken(sa).slice(0, -6) + 'AAAAAA')).status, 401);
+  const a = await (await ask(serverToken(sa))).json(); assert.deepEqual(a.list.map(x => x.kind), ['pago'], 'lo grave avisa a la primera; lo demás, cuando se repite'); assert.equal((await (await ask(serverToken(sa))).json()).list.length, 0, 'no se repite el aviso');
+});

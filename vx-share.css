@@ -1,0 +1,38 @@
+/* VORTEX · Compartir el gráfico (vx-share.js). Usa la ventana y los colores de cada estilo; los fondos del marco son los de la imagen. */
+body .cfg-dlg.vsh{width:min(940px,100%);max-height:min(92vh,760px)}
+.vsh-b{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(268px,1fr);min-height:0;overflow:auto;overscroll-behavior:contain}
+.vsh-p{display:grid;place-items:center;min-width:0;padding:18px;border-right:1px solid var(--line)}
+.vsh-c{display:grid;place-items:center;width:100%;min-height:220px;color:var(--muted);font-size:13px;text-align:center}
+.vsh-c canvas{display:block;max-width:100%;max-height:min(66vh,560px);width:auto;height:auto;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.38);animation:vshIn .38s cubic-bezier(.22,1,.36,1) both}
+.vsh-p[aria-busy=true] .vsh-c{border-radius:12px;background:linear-gradient(100deg,transparent 30%,rgba(140,160,200,.12) 50%,transparent 70%) 0 0/220% 100%;animation:vshW 1.2s linear infinite}
+@keyframes vshIn{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}@keyframes vshW{from{background-position:140% 0}to{background-position:-80% 0}}
+.vsh-o{display:flex;flex-direction:column;gap:14px;min-width:0;padding:18px}
+.vsh-f{display:grid;gap:7px;min-width:0}.vsh-f>span{color:var(--muted);font-size:12px;font-weight:600}
+.vsh-f .seg{display:flex;flex-wrap:nowrap}.vsh-f .seg button{flex:1;min-height:34px;white-space:nowrap}
+.vsh-fr{display:flex;gap:9px}.vsh-fr button{flex:none;width:36px;height:36px;padding:3px;border:1.5px solid transparent;border-radius:50%;background:none;transition:border-color .2s,transform .2s}
+.vsh-fr button[aria-pressed=true]{border-color:var(--text)}.vsh-fr button:active{transform:scale(.92)}.vsh-fr i{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(140,150,170,.4)}
+.vsh-espacio{background:radial-gradient(1px 1px at 30% 35%,#fff 60%,transparent),radial-gradient(1px 1px at 64% 24%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 56% 70%,#fff 60%,transparent),radial-gradient(1px 1px at 78% 56%,#fff 60%,transparent),#04050a}
+.vsh-estrellas{background:radial-gradient(1.6px 1.6px at 50% 44%,#fff 70%,transparent),radial-gradient(.9px .9px at 24% 30%,#fff 60%,transparent),radial-gradient(.9px .9px at 72% 26%,#fff 60%,transparent),radial-gradient(.9px .9px at 34% 72%,#fff 60%,transparent),radial-gradient(1.1px 1.1px at 74% 66%,#fff 60%,transparent),radial-gradient(.8px .8px at 54% 84%,#fff 60%,transparent),radial-gradient(.8px .8px at 14% 54%,#fff 60%,transparent),#000}
+.vsh-constelacion{background:radial-gradient(1.7px 1.7px at 24% 62%,#fff 75%,transparent),radial-gradient(1.7px 1.7px at 48% 30%,#fff 75%,transparent),radial-gradient(1.7px 1.7px at 76% 56%,#fff 75%,transparent),linear-gradient(127deg,transparent 46.500%,rgba(255,255,255,.55) 47% 50%,transparent 50.500%) 22% 34%/42% 46% no-repeat,linear-gradient(46deg,transparent 46.500%,rgba(255,255,255,.55) 47% 50%,transparent 50.500%) 78% 36%/44% 40% no-repeat,#05060a}
+.vsh-horizonte{background:radial-gradient(circle 34px at 62% -52%,#020307 96%,#fff 99%,rgba(200,215,255,.35) 104%,transparent 125%),radial-gradient(1px 1px at 30% 74%,#fff 60%,transparent),radial-gradient(1px 1px at 68% 82%,#fff 60%,transparent),#04050a}
+.vsh-n input{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;outline:none}.vsh-n input:focus{border-color:var(--accent)}
+.vsh-m{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}.vsh-m>span{color:var(--text);font-size:13px;font-weight:500}.vsh-m small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;font-weight:400;line-height:1.4}
+.vsh-go{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 16px;border:0;border-radius:14px;background:var(--text);color:var(--bg);font-weight:700;font-size:14px;transition:background .25s,color .25s,transform .15s}.vsh-go:active{transform:scale(.985)}
+.vsh-go.ok{background:var(--green);color:#04130f}.vsh-go.wait,.vsh-a .wait{opacity:.6;cursor:progress}
+.vsh-msg{margin:-4px 0 0;min-height:0;color:var(--muted);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}.vsh-msg:empty{display:none}.vsh-msg.bad{color:var(--red)}
+.vsh-a{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vsh-a button{display:grid;justify-items:center;gap:6px;min-width:0;min-height:60px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:14px;background:rgba(140,160,200,.06);color:var(--text);font-size:11.5px;line-height:1.2;transition:background .2s,border-color .2s}
+@media(hover:hover){.vsh-a button:hover{background:rgba(140,160,200,.14)}}.vsh-a button.ok{color:var(--green);border-color:currentColor}
+.vsh-l{align-self:flex-start;padding:4px 0;border:0;background:none;color:var(--text);font-size:12.5px;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px}
+.vsh-ml{display:grid;gap:2px;max-height:190px;overflow:auto}.vsh-ml[hidden]{display:none}.vsh-e{margin:0;color:var(--muted);font-size:12.5px}
+.vsh-li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.vsh-li a{min-width:0;color:inherit;text-decoration:none}.vsh-li b{display:block;font-size:13px}.vsh-li small{display:block;overflow:hidden;color:var(--muted);font-size:11.5px;text-overflow:ellipsis;white-space:nowrap}.vsh-li time{color:var(--muted);font-size:11.5px}
+.vsh-li button{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--muted)}.vsh-li button:hover{color:var(--red)}
+.vsh-t{color:var(--muted);font-size:11.5px;line-height:1.45}
+.vsh :is(button,input,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(min-width:1024px){.vsh-n input{font-size:13.5px}}
+@media(max-width:760px){.vsh-b{grid-template-columns:minmax(0,1fr)}.vsh-p{padding:14px 16px 4px;border-right:0}.vsh-c{min-height:150px}.vsh-c canvas{max-height:34vh}.vsh-o{padding:12px 16px calc(18px + env(safe-area-inset-bottom))}body .cfg-dlg.vsh{max-height:94vh}}
+@media(max-height:480px) and (orientation:landscape){.vsh-b{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vsh-c canvas{max-height:64vh}}
+@media(prefers-reduced-motion:reduce){.vsh-c canvas,.vsh-p[aria-busy=true] .vsh-c{animation:none}}
+/* lista del creador: Fallas de la app (fallas-panel.js) */
+.fa-meta{display:block;margin-top:6px;color:var(--muted);font-size:11.5px}.fa-st{margin-top:8px;font-size:12px}.fa-st summary{cursor:pointer;color:var(--muted)}.fa-st pre{margin:6px 0 0;padding:10px;border-radius:10px;background:rgba(0,0,0,.28);color:inherit;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#setFallas .vg-count{background:#f06b79}.vg-acts a.vg-btn{text-decoration:none}

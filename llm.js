@@ -391,8 +391,14 @@
   async function ownTest(c) { const r = await chatOwn([{role: 'user', content: 'Responde solo: OK'}], {maxTokens: 20, timeout: 30000}, c); return r.text; }
 
   /* ───────── Entrada principal ───────── */
+  /* App en inglés: las instrucciones siguen en español, pero lo que lee la persona sale en inglés. Las claves y valores fijos del JSON no se tocan: los lee el código. */
+  const EN_RULE = '\n\nLANGUAGE (this overrides any other language rule above): the person uses the app in English. Write everything they will read in natural English, including titles and headings. Keep JSON keys, codes, command names, fixed option values and function names exactly as specified.';
+  function inLang(ms, o) {
+    if (root.VXLang !== 'en' || o.rawLang || !Array.isArray(ms)) return ms; const i = ms.findIndex(m => m.role === 'system' && typeof m.content === 'string');
+    return i < 0 ? [{role: 'system', content: EN_RULE.trim()}].concat(ms) : ms.map((m, k) => k === i ? Object.assign({}, m, {content: m.content + EN_RULE}) : m);
+  }
   async function chat(messages, o) {
-    o = o || {}; const own = o.noOwn ? null : ownLoad();
+    o = o || {}; messages = inLang(messages, o); const own = o.noOwn ? null : ownLoad();
     if (own && own.on && (o.ownOnly || Date.now() > ownPauseUntil)) {
       try { const r = await chatOwn(messages, o, own); ownFails = 0; return r; }
       catch (e) {

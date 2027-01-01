@@ -2,6 +2,14 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.16 · en dev
+
+- **Compartir gráfico**: botón en la barra (PC), menú del gráfico (celular y tablet) y clic derecho. Saca una imagen limpia del gráfico con cuatro marcos de espacio (Espacio, Estrellas, Constelación y Horizonte) en horizontal, vertical e historia. Con sesión crea un enlace con vista previa para X, WhatsApp y Telegram, que abre esa moneda y temporalidad en VORTEX. Alertas y operaciones no salen si no se eligen. Los enlaces se borran cuando quieras y solos a los 180 días.
+- **VORTEX en inglés**: Configuración › Idioma. Traduce pantallas, avisos de la app, texto del gráfico, fechas y respuestas de la IA. En español la app no descarga ni hace nada de más. Las noticias y los avisos que manda el servidor con la app cerrada siguen en español.
+- **Términos y privacidad**: términos de uso, aviso de privacidad, pagos y riesgo, en español e inglés, dentro de la app y en su página. Al iniciar sesión y al pagar se dice qué se acepta, cada cuánto se cobra y que no hay reembolsos.
+- **Página de presentación** (`/conoce` y `/about`) e **imagen al compartir** el enlace de VORTEX.
+- **Reporte automático de fallas**: si algo se rompe en la app de alguien, el creador lo ve en Desarrollador › Fallas de la app y recibe un aviso. Sin nombre, correo, moneda ni montos.
+
 ## 1.1.0-dev.15 · en dev
 
 - **Celular acostado, gráfico a pantalla completa**: al abrir los indicadores y tocar «expandir» en el gráfico o en un panel, la barra de la derecha se guarda deslizándose y el gráfico toma todo el ancho. El botón de minimizar la regresa. Parado, en tablet y en PC no cambia.

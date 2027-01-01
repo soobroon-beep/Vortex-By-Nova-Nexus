@@ -2872,6 +2872,6 @@ body.light .ac-pl+.ac-pl{border-color:rgba(20,40,80,.1)}
   .light .chart-bar .tb-g{background:rgba(20,40,80,.045);border-color:rgba(20,40,80,.08)}
   .chart-bar .chart-toolbar .tb-g button{display:inline-flex;align-items:center;gap:5px;min-height:28px;border-radius:10px}
   .chart-bar .chart-toolbar .tb-g button[hidden],#chartView .chart-bar .chart-toolbar>.fav-pill{display:none!important}
-  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#designsBtn,#layoutBtn,#replayBtn,#bookBtn),.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g :is(#ctypeBtn,#tradeBtn,[data-panel=tools]),.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(#liqBtn,#ecoBtn){font-size:0!important;gap:0}
-  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#replayBtn,#bookBtn) .rp-lbl,.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g #tradeBtn .rp-lbl,.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(.prem-lbl,#ecoBtn .rp-lbl){display:none}
+  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#designsBtn,#layoutBtn,#replayBtn,#bookBtn,#shareBtn),.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g :is(#ctypeBtn,#tradeBtn,[data-panel=tools]),.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(#liqBtn,#ecoBtn){font-size:0!important;gap:0}
+  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#replayBtn,#bookBtn,#shareBtn) .rp-lbl,.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g #tradeBtn .rp-lbl,.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(.prem-lbl,#ecoBtn .rp-lbl){display:none}
 }
