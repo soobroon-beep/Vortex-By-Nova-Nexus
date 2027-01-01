@@ -2,6 +2,11 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.15 · en dev
+
+- **Animación al elegir el estilo de la app**, en celular, tablet y PC, y en claro y oscuro. Cada una nace en la miniatura que tocas: en **Clásico** la miniatura crece hasta ser la app, con un filo de luz azul y una línea de precio que cruza la pantalla; en **Minimal** una línea fina se traza y se abre como cortina; en **Espacial** las estrellas se estiran a velocidad luz y el estilo llega por un portal con su órbita.
+- Respeta «reducir movimiento»; en rendimiento Ligero es más corta. Lo que llega de otro dispositivo sigue entrando directo.
+
 ## 1.1.0-dev.14 · en dev
 
 - **Celular acostado, rehecho**: la barra es el mismo dock de cuando está parado (cápsula de cristal y brillo solo en la sección abierta), de pie y a la derecha. Antes la burbuja azul cubría toda la barra y salían Bots y Radar, que no son del celular.

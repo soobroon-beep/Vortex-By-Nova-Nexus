@@ -6960,7 +6960,8 @@ document.addEventListener('click', e => { const cp = e.target.closest('[data-cur
 {
   const cv = $('#customView');
   if (cv) cv.addEventListener('click', e => {
-    if (e.target.closest('[data-vx-pick],[data-vx-perf]')) { setTimeout(renderCustom, 30); return; }
+    if (e.target.closest('[data-vx-pick]')) return; // lo aplica VXTheme.pick y avisa con «vx-style»
+    if (e.target.closest('[data-vx-perf]')) { setTimeout(renderCustom, 30); return; }
     const b = e.target.closest('[data-cu]'); if (!b) return; const k = b.dataset.cu;
     if (k === 'theme') flipTheme(b);
     else if (k === 'style') openChartStyle();
@@ -6969,6 +6970,7 @@ document.addEventListener('click', e => { const cp = e.target.closest('[data-cur
     else if (k === 'favmode') { const v = b.dataset.v === 'flotante' ? 'flotante' : 'fija'; if (FB.mode !== v) { FB.mode = v; if (v === 'fija') FB.show = true; setFbOpen(false); syncUi(); renderFavBar(); if (window.CCT_pillPos) CCT_pillPos(); toast(v === 'fija' ? 'Fija: la cápsula queda en vertical arriba del logo VORTEX' : 'Flotante: la cápsula vuelve a moverse a donde quieras'); } renderCustom(); }
   });
 }
+addEventListener('vx-style', () => { try { renderCustom(); } catch (e) { console.warn(e); } });
 /* ───────── Sesiones de las bolsas: barra de estado abajo a la derecha del gráfico; al pasar el cursor (o tocar) sale la ventana con Nueva York, Londres, Tokio… ───────── */
 {
   const btn = $('#ssBtn'), txt = $('#ssTxt'), dots = $('#ssDots'), clk = $('#ssClock'); let pop = null, lastMin = -1;
@@ -8709,7 +8711,7 @@ window.CCT_pixel = {
   setCtype(v) { if (!CTYPES.some(c => c[0] === v)) return false; state.ctype = v; save(); syncCtypeBtn(); render(); return CTYPES.find(c => c[0] === v)[1]; },
   setCursor: m => { if (!CURSOR_MODES.includes(m)) return false; setCursorMode(m); return true; },
   setTheme(light) { if (!!state.light !== !!light) flipTheme(null); return true; },
-  setAppStyle: v => { if (window.VXTheme) { VXTheme.set(v); try { renderCustom(); } catch {} return true; } return false; },
+  setAppStyle: v => { if (window.VXTheme) { VXTheme.pick(v); return true; } return false; },
   fit: () => { try { resetChart(); return true; } catch { return false; } },
   undo: () => { const b = $('#undoDraw'); if (b) { b.click(); return true; } return false; },
   setCfg(c) { state.pixel = sanPixel(Object.assign({}, c, {at: Date.now()})); save(); try { window.dispatchEvent(new CustomEvent('cct-pixel-cfg', {detail: state.pixel})); } catch {} return state.pixel; }

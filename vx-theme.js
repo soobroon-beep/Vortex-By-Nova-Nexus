@@ -227,6 +227,7 @@
     var ex = document.getElementById('cuPerfEx'); if (ex) ex.textContent = PNAMES[perf];
   }
 
+  var want = ''; // el último que tocaste, aunque todavía no se aplique
   window.VXTheme = {
     lite: isLite,
     busy: function (ms) { busyUntil = performance.now() + (ms || 350); },
@@ -234,6 +235,8 @@
     refreshPerf: function () { var p = readPerf(); if (p !== perf) { perf = p; applyPerf(); dispatchEvent(new Event('vx-perf')); } },
     get: function () { return cur; },
     set: function (s) { if (STYLES.indexOf(s) < 0) return; try { localStorage.setItem(KEY, s); } catch (e) {} apply(s); dispatchEvent(new Event('resize')); },
+    // lo eliges tú (o Nexus Pixel): entra con la animación de ese estilo (vx-cielo.js), que nace en su miniatura
+    pick: function (s, el) { if (STYLES.indexOf(s) < 0 || s === (want || cur)) return; want = s; var go = function () { if (want === s) want = ''; VXTheme.set(s); dispatchEvent(new Event('vx-style')); }; if (window.CCTCielo && CCTCielo.style) CCTCielo.style({ el: el, to: s, light: document.body.classList.contains('light'), paint: go }); else go(); },
     // lo llama prefs-sync.js cuando llega de tu cuenta un estilo elegido en otro dispositivo: se aplica al momento, sin recargar
     refresh: function () { var v; try { v = localStorage.getItem(KEY); } catch (e) {} if (STYLES.indexOf(v) >= 0 && v !== cur) { apply(v); dispatchEvent(new Event('resize')); } }
   };
@@ -242,7 +245,7 @@
     if (isLite()) addEventListener('load', function () { if (liteEl) { liteEl.textContent = liteCss(); } }); // por si alguna hoja de estilos terminó de cargar después
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-vx-perf]'); if (b) { e.preventDefault(); window.VXTheme.setPerf(b.getAttribute('data-vx-perf')); } });
     addEventListener('load', function () { setTimeout(function () { starCursor(cur === 'espacial'); }, 400); });
-    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-vx-pick]'); if (b) { e.preventDefault(); window.VXTheme.set(b.getAttribute('data-vx-pick')); } });
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-vx-pick]'); if (b) { e.preventDefault(); window.VXTheme.pick(b.getAttribute('data-vx-pick'), b.querySelector('.stv-p')); } });
     // al cambiar claro/oscuro las estrellas cambian de tinta sin esperar al siguiente cuadro
     new MutationObserver(function () { if (cur === 'espacial' && cv) draw(0); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     // si la app vuelve a pintar un botón (p. ej. al iniciar sesión), se le pone otra vez su icono espacial
