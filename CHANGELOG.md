@@ -2,11 +2,17 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## 1.1.0-dev.16 · en dev
+## 1.1.0-dev.17 · en dev
 
 - **Animación al elegir el estilo de la app**, en celular, tablet y PC, y en claro y oscuro. Cada una nace en la miniatura que tocas: en **Clásico** la miniatura crece hasta ser la app, con un filo de luz azul y una línea de precio que cruza la pantalla; en **Minimal** una línea fina se traza y se abre como cortina; en **Espacial** las estrellas se estiran a velocidad luz y el estilo llega por un portal con su órbita.
 - Respeta «reducir movimiento»; en rendimiento Ligero es más corta. Lo que llega de otro dispositivo sigue entrando directo.
 - **Más fluida**, también la de claro y oscuro: mientras dura la animación, el gráfico y el cielo de atrás esperan y al terminar se ponen al día. Ningún precio se pierde.
+
+## 1.1.0-dev.16 · en dev
+
+- **Recuento del año, primera parte: los datos** (`recap.js`). Con la sesión iniciada, VORTEX empieza a contar tiempo de uso por día y hora, activos, temporalidades, indicadores y secciones más vistos, dibujos, alertas, preguntas a la IA, repeticiones, operaciones de Gravedad Cero y trades del exchange conectado. Nunca montos, precios ni textos.
+- Se guarda en la cuenta y se suman PC, tablet y celular. Con la app abierta pero sin tocarla más de 10 minutos, ese tiempo va aparte.
+- No hay pantalla nueva: el recuento se presentará al final del año. Explicado en Configuración › Seguridad y privacidad › Qué datos usamos.
 
 ## 1.1.0-dev.15 · en dev
 

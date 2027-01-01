@@ -135,6 +135,7 @@
       const prev = trades, x = X(), ok = !!(x && x.connected() && !(x.snap() || {}).err); trades = build();
       const ids = new Set(trades.map(t => t.id)), now = fresh(x);
       if (now && knew && on() && H) for (const t of trades) if (!prev.some(n => n.b === t.b && n.side === t.side)) H.notify('VORTEX · Trade abierto', inTxt(t), 'tw-' + t.id + '-open', 'open'); // entraste a un trade
+      if (now && knew && root.CCTRecap) for (const t of trades) if (!prev.some(n => n.b === t.b && n.side === t.side)) root.CCTRecap.day('rt', t.b + ':' + (t.side > 0 ? 'L' : 'S')); // recuento del año
       knew = now;
       if (ok) for (const t of prev) if (!ids.has(t.id) && !trades.some(n => n.b === t.b && n.side === t.side)) { // se cerró (o lo cerraste): un último aviso
         const m = C.mem[t.id]; if (now && on() && !(m && m.done) && H) H.notify('VORTEX · Trade cerrado', `Tu ${t.b} ${t.side > 0 ? 'LONG' : 'SHORT'} ya no está abierto en tu exchange`, 'tw-' + t.id + '-closed', 'closed');
