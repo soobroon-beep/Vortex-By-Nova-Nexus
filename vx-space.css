@@ -92,7 +92,7 @@
 
 /* ───── 7. Escritorio: paneles flotantes sobre las estrellas ───── */
 @media(min-width:1024px){
-  :root.vx-space body:not(.pane) main{--rail-w:52px;padding:var(--vx-gap) calc(var(--rail-w) + var(--vx-gap) * 2) var(--vx-gap) var(--vx-gap);column-gap:var(--vx-gap);row-gap:var(--vx-gap)}
+  :root.vx-space body:not(.pane) main{--rail-w:60px;padding:var(--vx-gap) calc(var(--rail-w) + var(--vx-gap) * 2) var(--vx-gap) var(--vx-gap);column-gap:var(--vx-gap);row-gap:var(--vx-gap)}
   :root.vx-space body.expanded:not(.pane) main,:root.vx-space .expanded body:not(.pane) main{padding-right:var(--vx-gap)}
   :root.vx-space body #toolRail{background:var(--s-card)!important;border:1px solid var(--s-line)!important;border-radius:18px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:none!important;padding-top:4px;padding-bottom:4px}
   :root.vx-space body #toolRail .rail-btn{color:var(--s-muted)!important;border-radius:12px;background:none!important}

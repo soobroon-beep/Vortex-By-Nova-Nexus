@@ -146,7 +146,7 @@
 
 /* ───── 10. Escritorio: tarjetas sobre fondo liso ───── */
 @media(min-width:1024px){
-  :root.vx-min body:not(.pane) main{--rail-w:52px;padding:8px calc(var(--rail-w) + 16px) 8px 8px;column-gap:8px;row-gap:8px}
+  :root.vx-min body:not(.pane) main{--rail-w:60px;padding:8px calc(var(--rail-w) + 16px) 8px 8px;column-gap:8px;row-gap:8px}
   :root.vx-min body.expanded:not(.pane) main{padding-right:8px}
   :root.vx-min body:not(.pane) #splitR{right:calc(var(--side-w) + var(--rail-w) + 14px)}
   :root.vx-min body.side-off:not(.pane) #splitR{right:calc(var(--rail-w) + 14px)}
