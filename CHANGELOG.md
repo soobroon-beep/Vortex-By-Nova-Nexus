@@ -2,12 +2,16 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## 1.1.0-dev.19 · en dev
+## 1.1.0-dev.20 · en dev
 
 - **Barra derecha de PC, ordenada por lo que hace cada icono**: Mi seguimiento, Alertas, Noticias y Radar; luego las herramientas con plan juntas (Screener, IA, Nova Bot Lab y Nexus Lens); abajo, el editor de código y, tras una línea, cuenta, tema y ajustes. Así la luz de lo que pide plan pasa de una herramienta a otra sin interrupciones.
 - **Las dos barras de PC, un poco más grandes**: la derecha y la de dibujo, con sus iconos. En ventanas bajitas o con muchos favoritos los botones se encogen para que quepan todos. Los iconos de dibujo quedan centrados en una sola línea.
 - **Efecto al pasar el mouse**: el icono de sol/luna ahora crece como los demás, y el efecto sigue al cursor también si se desplaza la barra.
 - Celular y tablet no cambian.
+
+## 1.1.0-dev.19 · en dev
+
+- **Planes**: el texto ya no habla del «fondo de galaxia», que se quitó; ahora dice que lo que brilla al tocarlo se desbloquea con un plan.
 
 ## 1.1.0-dev.18 · en dev
 
