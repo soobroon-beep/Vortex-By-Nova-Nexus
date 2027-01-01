@@ -1,11 +1,11 @@
 /* VORTEX · Ecos: busca en la historia del activo los momentos con la misma forma que el tramo elegido, los pone encima del gráfico y te lleva a cada uno.
    El cálculo vive en eco-core.js (proceso aparte); aquí están la capa del gráfico (#ecoLayer), la barra de abajo y el viaje a cada fecha. app.js solo lo conecta.
-   Plan Plus en adelante (FEATURES.eco en plans.js). EN PRUEBA: solo existe en dev y en local (CCTEco.on); en la página oficial no hay botón ni descarga nada.
+   Plan Plus en adelante (FEATURES.eco en plans.js). En la oficial desde la 1.1.0. CCTEco.on solo la apaga dentro de un panel (?pane=).
    No es una señal: medido con velas reales, la mayoría de los ecos acierta la dirección 51–54 % de las veces. Lo que sí describe bien es cuánto se movió (la franja).
    Ningún texto debe prometer lo contrario (tests/reales/ecos-historia.js). */
 (function (root) {
   'use strict';
-  const doc = root.document, DAY = 864e5, LS = 'vx_eco', on = /^(dev\.|localhost$|127\.0\.0\.1$)/.test(location.hostname) && !/[?&]pane=/.test(location.search);
+  const doc = root.document, DAY = 864e5, LS = 'vx_eco', on = !/[?&]pane=/.test(location.search);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), fin = Number.isFinite, now = () => performance.now(), ease = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
   const RED = !!(root.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), CAPN = 90000;
   const sv = (p, s) => `<svg class="ic" viewBox="0 0 24 24" width="${s || 16}" height="${s || 16}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;

@@ -299,7 +299,7 @@ function desktop(cfg,t){
  // barra derecha
  const rx=DW-rightW;ctx.fillStyle='rgba(8,11,20,0.9)';ctx.fillRect(rx,top,rightW,DH-top);ctx.fillStyle=C.line;ctx.fillRect(rx,top,1,DH-top);
  const ricons=['list','news','scan','bell','spark','robot','lens','radar','layers','discord'];const act=cfg.ricon;
- const ECO=/^(dev\.|localhost$|127\.0\.0\.1$)/.test(location.hostname); // Ecos sigue en prueba: en la oficial no se menciona
+ const ECO=true; // Ecos: en la oficial desde la 1.1.0
  const RN={list:'Mi seguimiento',news:'Noticias',scan:'Screener',bell:'Alertas',spark:'IA',robot:'Nova Bot Lab',lens:'Nexus Lens',radar:'Radar del mercado',layers:'Liquidaciones',discord:'Discord'};
  ricons.forEach((n,i)=>{const yy=top+32+i*44;const on=act===n;const hv=hov('ri-'+n);hit('ri-'+n,rx+4,yy-21,44,42);const sc=1+0.3*hv;if(on||hv>0.01){ctx.save();ctx.globalAlpha*=on?1:hv;ctx.beginPath();ctx.arc(rx+26,yy,17*sc,0,7);ctx.fillStyle='rgba(255,255,255,'+(0.09+0.06*hv)+')';ctx.fill();ctx.strokeStyle='rgba(255,255,255,0.16)';ctx.stroke();ctx.restore()}if(n==='layers'){ctx.save();ctx.beginPath();ctx.arc(rx+26,yy,16*sc,0,7);const gg=ctx.createRadialGradient(rx+26,yy,2,rx+26,yy,16*sc);gg.addColorStop(0,'rgba(143,123,255,0.35)');gg.addColorStop(1,'rgba(40,20,90,0.15)');ctx.fillStyle=gg;ctx.fill();ctx.restore()}icon(n,rx+26,yy,(n==='lens'?19:20)*sc,on||hv>0.5?'#fff':'#b8c0d4');if(hv>0.01)DEFER.push(()=>tip(RN[n],rx-10+(1-hv)*8,yy,hv,'left'))});
  ['user','moon','gear'].forEach((n,i)=>icon(n,rx+26,DH-130+i*40,19,'#9aa3b8'));

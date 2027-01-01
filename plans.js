@@ -32,7 +32,7 @@
   const PV_LS = 'cct_plan_view'; // vista previa TEMPORAL: ver la app como Gratis, Plus o Infinity (solo en este dispositivo)
   let pv = (() => { try { const v = localStorage.getItem(PV_LS) || ''; return ['free', 'plus', 'infinity'].includes(v) ? v : ''; } catch { return ''; } })();
 
-  const eco = () => !!(root.CCTEco && root.CCTEco.on); // Ecos (Plus) sigue en prueba: mientras no exista en la oficial, sus tarjetas tampoco la anuncian ahí
+  const eco = () => !!(root.CCTEco && root.CCTEco.on); // Ecos (Plus): las tarjetas solo la anuncian donde existe
   const TIERS = {
     free: {n: 'Gratis', c: 'free', sub: 'Para todos · con o sin cuenta', ic: '<path d="M12 3.5 14.6 9l6 .7-4.5 4.1 1.2 5.9L12 16.8 6.7 19.7l1.2-5.9L3.4 9.7l6-.7z"/>',
       f: ['Gráfico completo con todas las herramientas de dibujo', 'Hasta 5 indicadores a la vez en el gráfico', 'Indicadores gratuitos y Nova LITE · Smart Money Concepts', 'Pega tus indicadores de Pine Script', 'Repetición del mercado y calculadora de riesgo', 'Gravedad Cero: simulador de trading con precio real y dinero simulado', 'Mi seguimiento, noticias, calendario y panel macro', 'Alertas de precio y de indicador', 'Hasta 3 alertas activas a la vez', 'Un solo gráfico en pantalla', 'Comunidad de Discord Nova Nexus (señales del Screener en #vortex)', 'Con tu cuenta de Google: todo guardado en todos tus dispositivos']},

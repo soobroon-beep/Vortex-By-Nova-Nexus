@@ -28,15 +28,14 @@ test('filtros: misma zona de precio y misma tendencia', () => {
 test('la franja va ordenada y tramos imposibles no truenan', () => {
   seed(7); const C = noise(4000), R = E.run(C, 3940, 3999); for (let k = 1; k <= R.H; k++) assert.ok(R.sum.q1[k] <= R.sum.mid[k] + 1e-9 && R.sum.mid[k] <= R.sum.q3[k] + 1e-9); assert.equal(E.run(C, 3995, 3999), null); assert.equal(E.run(C, 100, 3999), null); assert.equal(E.auto(E.prep(noise(30))), null);
 });
-test('en prueba: solo existe en dev y en local, nunca en la página oficial', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../eco.js'), 'utf8'), re = new RegExp(/on = \/(.+?)\/\.test\(location\.hostname\)/.exec(s)[1]);
-  for (const h of ['dev.vortex-nexus.pages.dev', 'localhost', '127.0.0.1']) assert.ok(re.test(h), h); for (const h of ['vortex-nexus.pages.dev', 'soobroon-beep.github.io', 'x.localhost.com']) assert.ok(!re.test(h), h);
+test('Ecos existe en todos los sitios y se apaga dentro de un panel (?pane=)', () => {
+  const s = fs.readFileSync(path.join(__dirname, '../eco.js'), 'utf8'); assert.match(s, /on = !\/\[\?&\]pane=\/\.test\(location\.search\)/);
   const a = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8'); assert.match(a, /if \(!\(window\.CCTEco && CCTEco\.on\) && \$\('#ecoBtn'\)\) \$\('#ecoBtn'\)\.remove\(\)/);
 });
 test('plan: Ecos es de Plus en adelante y solo se anuncia donde existe', () => {
   const load = on => { const w = {}; w.window = w; if (on) w.CCTEco = {on: true}; const any = new Proxy(function () {}, {get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'forEach' ? () => {} : any), apply: () => any, construct: () => any, set: () => true}); new Function('self', 'window', 'localStorage', 'document', 'addEventListener', 'MutationObserver', 'setTimeout', 'setInterval', 'fetch', fs.readFileSync(path.join(__dirname, '../plans.js'), 'utf8'))(w, w, {getItem: () => null, setItem() {}, removeItem() {}}, any, () => {}, any, () => 0, () => 0, () => new Promise(() => {})); return w.CCTPlans; };
   const D = load(true), O = load(false); assert.equal(D.FEATURES.eco, 'plus'); assert.ok(!D.can('eco'), 'Gratis no la tiene'); const n = P => ['free', 'plus', 'infinity'].map(k => P.TIERS[k].f.filter(x => /Ecos/.test(x)).length);
-  assert.deepEqual(n(D), [0, 1, 0]); assert.deepEqual(n(O), [0, 0, 0], 'la oficial no la anuncia'); assert.ok(!/Ecos/.test(O.TIERS.plus.sub));
+  assert.deepEqual(n(D), [0, 1, 0]); assert.deepEqual(n(O), [0, 0, 0], 'sin el módulo no se anuncia'); assert.ok(!/Ecos/.test(O.TIERS.plus.sub));
   const log = host => { const w = {}; new Function('window', 'location', fs.readFileSync(path.join(__dirname, '../changelog.js'), 'utf8'))(w, {hostname: host}); return w.CCT_CHANGELOG; };
-  assert.equal(log('dev.vortex-nexus.pages.dev')[0].demo, 'eco'); assert.ok(!log('vortex-nexus.pages.dev').some(r => /Ecos/.test(JSON.stringify(r)))); assert.ok(log('vortex-nexus.pages.dev')[0].v === '1.0.0');
+  for (const h of ['vortex-nexus.pages.dev', 'dev.vortex-nexus.pages.dev']) { const c = log(h)[0]; assert.equal(c.v, '1.1.0'); assert.equal(c.demo, 'eco'); assert.ok(/Ecos/.test(c.items[0])); }
 });

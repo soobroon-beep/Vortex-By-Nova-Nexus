@@ -2,6 +2,14 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0 · 1 ene 2027 · publicada en la oficial
+
+Reúne todo lo trabajado en dev desde la 1.0.0 (1.1.0-dev.1 a dev.25, abajo con su detalle) y **Ecos**, que deja de estar en prueba.
+
+- **Novedades** de la 1.1.0 en español e inglés, con la demostración de Ecos.
+- Ecos ya sale en la oficial: barra del gráfico, clic derecho, tarjeta de Plus, recorrido y Nexus Pixel. Sigue siendo de Plus en adelante.
+- Empiezan a funcionar en la oficial los enlaces para compartir, el reporte de fallas y su aviso al creador.
+
 ## 1.1.0-dev.25 · en dev
 
 - Términos y privacidad: si la ventana ya está abierta, pasa a la otra parte sin volver a cargarse ni parpadear.
@@ -148,7 +156,7 @@ Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora vis
 - **Menos consumo**: las fuentes sin tiempo real ya no vuelven a bajar todas las velas cada 20 s.
 - **Colores**: al elegir un color, grosor o estilo de un dibujo el panel se queda abierto; se cierra al tocar el gráfico o el mismo botón. También el color de cada moneda en Mi seguimiento.
 
-## Ecos · en prueba, solo en dev
+## Ecos · publicado en la 1.1.0
 
 - **Ecos** (botón en la barra del gráfico; en celular y tablet, en el menú de la cápsula): toma el tramo actual, por ejemplo «expansión bajista + rango», y busca en 1, 2, 5 años o toda la historia de ese activo los momentos con la misma forma.
 - **Encima del gráfico**: la franja donde terminó la mitad de los casos, el recorrido típico y, al elegir una fecha, las velas de aquella vez sobre las de hoy con lo que pasó después.
@@ -157,7 +165,7 @@ Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora vis
 - También en el **clic derecho** sobre el gráfico.
 - **Plan Plus en adelante**: en Gratis sale bloqueado y abre los planes; sin sesión no sale; si el plan termina, se cierra. Está en la tarjeta de Plus, en el recorrido, en Novedades y en lo que sabe Nexus Pixel.
 - **Novedad con demostración**: una ventana que se puede tocar, una vez por cuenta y con velas de ejemplo.
-- Es historia, no una señal: compara siempre contra lo normal de la moneda y dice cuando no hay ventaja o hay pocos casos. No existe en la página oficial.
+- Es historia, no una señal: compara siempre contra lo normal de la moneda y dice cuando no hay ventaja o hay pocos casos.
 
 ## 1.0.0 · 29 dic 2026 · primera versión oficial
 

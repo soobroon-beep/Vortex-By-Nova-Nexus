@@ -1,19 +1,22 @@
 /* Novedades de VORTEX (la más reciente primero).
    SOLO hitos grandes: lanzamiento, IA, Nova Bot Lab, publicación con planes y un resumen de mejoras.
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
-/* Versión que se ve en la app. La oficial (main) empezó en 1.0.0 el 29 dic 2026 y solo cambia al publicar un conjunto grande de mejoras ya aprobadas (1.1.0, 1.2.0…; 1.0.1 si es un arreglo urgente).
-   En pruebas (dev) lleva la siguiente con su avance: 1.1.0-dev.1, -dev.2… (máximo 12 letras: lo revisan las reglas de la base de datos). */
-window.CCT_VERSION = '1.1.0-dev.25';
+/* Versión que se ve en la app. La oficial (main) empezó en 1.0.0 el 29 dic 2026, va en la 1.1.0 (1 ene 2027) y solo cambia al publicar un conjunto grande de mejoras ya aprobadas (1.1.0, 1.2.0…; 1.0.1 si es un arreglo urgente).
+   En pruebas (dev) lleva la siguiente con su avance: 1.2.0-dev.1, -dev.2… (máximo 12 letras: lo revisan las reglas de la base de datos). */
+window.CCT_VERSION = '1.1.0';
 window.CCT_CHANGELOG = [
-  {dev: true, v: '1.1.0', d: 'En pruebas', t: 'Ecos: la misma forma en la historia', demo: 'eco', items: [
-    'Ecos busca en 1, 2, 5 años o toda la historia de un activo los momentos con la misma forma que tu gráfico, por ejemplo una expansión y luego un rango.',
-    'Pone las velas de aquella vez encima de las de hoy, con lo que pasó después, y te lleva a esa fecha.',
-    'Muestra en cuántos casos subió o bajó, lo compara con lo normal de esa moneda y marca hasta dónde llegó la mitad de las veces.',
-    'Elige tu propio tramo arrastrando sus bordes y filtra por misma tendencia o misma zona de precio.',
-    'Incluido en Plus e Infinity. Está en la barra del gráfico, en el clic derecho y, en celular y tablet, en el menú del gráfico. Es historia, no una señal.',
-    'En computadora, las herramientas de arriba del gráfico ahora van en grupos y siempre caben completas.',
+  {v: '1.1.0', d: '1 ene 2027', t: 'Ecos, compartir tu gráfico y VORTEX en inglés', demo: 'eco', items: [
+    'Ecos busca en la historia de un activo los momentos con la misma forma que tu gráfico, pone esas velas encima de las de hoy y te enseña qué pasó después. Incluido en Plus e Infinity. Es historia, no una señal.',
     'Comparte tu gráfico: una imagen con marco de VORTEX, tu idea escrita y un enlace que lo abre en la app. Listo para X, WhatsApp, Telegram o tus historias.',
-    'VORTEX en inglés: se cambia en Configuración › Idioma.'
+    'VORTEX en inglés: se cambia en Configuración › Idioma.',
+    'Celular: con el gráfico abierto, desliza el botón Seguimiento hacia arriba o hacia abajo y cambia de moneda con una ruleta.',
+    'Celular acostado: diseño nuevo, con el gráfico a pantalla completa y cada sección a todo el ancho.',
+    'Computadora: barras de iconos más grandes y ordenadas por grupos, y herramientas de arriba del gráfico que siempre caben completas.',
+    'Elige tu estilo con una miniatura de la app: Clásico, Minimal y Espacial entran con su propia animación. El cielo de Espacial ya no se reinicia y los cursores Estrella y Órbita son más fluidos.',
+    'Tus avisos llegan a todos los dispositivos de tu cuenta con notificaciones activadas, aunque VORTEX esté cerrada. También al entrar y salir de un trade.',
+    'El saldo de tu exchange ahora se ve en Nexus Lens, con lo disponible y lo abierto.',
+    'Interruptores nuevos en toda la app, conexión más estable y menor consumo.',
+    'Términos, privacidad, pagos y aviso de riesgo en Configuración › Términos y privacidad.'
   ]},
   {v: '1.0.0', d: '29 dic 2026', t: 'Primera versión oficial', items: [
     'VORTEX llega a su versión 1.0.0: revisada función por función en computadora, tablet y celular.',

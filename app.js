@@ -1635,7 +1635,7 @@ let pillR = 0; const legOpenNow = () => { try { return legOpen; } catch { return
   window.addEventListener('resize', close);
   // celular: en la píldora quedan solo los esenciales; lo demás pasa a «Más» (en escritorio todo vuelve a su lugar)
   // celular: la barra flotante solo lleva la temporalidad actual y la estrella; todo lo demás va en el menú que se despliega
-  if (!(window.CCTEco && CCTEco.on) && $('#ecoBtn')) $('#ecoBtn').remove(); // Ecos: en prueba, solo en dev
+  if (!(window.CCTEco && CCTEco.on) && $('#ecoBtn')) $('#ecoBtn').remove(); // sin el módulo de Ecos no hay botón
   const MOVE = [tb.querySelector('[data-panel=indicators]'), $('#liqBtn'), tb.querySelector('[data-panel=tools]'), $('#designsBtn'), $('#tradeBtn'), $('#replayBtn'), $('#ecoBtn'), $('#bookBtn'), $('#shareBtn')].filter(Boolean), UNDO = $('#undoDraw'), REDO = $('#redoDraw');
   const ORIG = [...tb.children], firstOwn = $('#layoutBtn'); // orden original de la barra (para volver a escritorio)
   /* PC: los botones van en grupos (píldoras) por lo que hacen. En celular y tablet se deshacen y cada botón vuelve a su menú de siempre. Un botón nuevo se agrega a su grupo aquí. */
