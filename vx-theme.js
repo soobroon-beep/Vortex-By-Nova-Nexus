@@ -102,7 +102,7 @@
      Solo la estrella fugaz, que cruza rápido, va a la frecuencia completa mientras dura (cerca de 1 s). Al reanudar, el cielo toma velocidad poco a poco. */
   function loop(t) {
     raf = requestAnimationFrame(loop);
-    if (t < busyUntil) { last = 0; pace = 0; return; }
+    if (t < busyUntil || (window.CCTCielo && CCTCielo.quiet())) { last = 0; pace = 0; return; }
     if (last && t - last < (shoot ? 7 : 32)) return;
     var dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; pace = Math.min(1, pace + dt / .7); draw(dt * pace * (2 - pace));
   }

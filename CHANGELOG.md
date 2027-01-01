@@ -2,10 +2,16 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## 1.1.0-dev.15 · en dev
+## 1.1.0-dev.16 · en dev
 
 - **Animación al elegir el estilo de la app**, en celular, tablet y PC, y en claro y oscuro. Cada una nace en la miniatura que tocas: en **Clásico** la miniatura crece hasta ser la app, con un filo de luz azul y una línea de precio que cruza la pantalla; en **Minimal** una línea fina se traza y se abre como cortina; en **Espacial** las estrellas se estiran a velocidad luz y el estilo llega por un portal con su órbita.
 - Respeta «reducir movimiento»; en rendimiento Ligero es más corta. Lo que llega de otro dispositivo sigue entrando directo.
+- **Más fluida**, también la de claro y oscuro: mientras dura la animación, el gráfico y el cielo de atrás esperan y al terminar se ponen al día. Ningún precio se pierde.
+
+## 1.1.0-dev.15 · en dev
+
+- **Celular acostado, gráfico a pantalla completa**: al abrir los indicadores y tocar «expandir» en el gráfico o en un panel, la barra de la derecha se guarda deslizándose y el gráfico toma todo el ancho. El botón de minimizar la regresa. Parado, en tablet y en PC no cambia.
+- El botón sale también cuando no hay osciladores abajo, y el aviso ya dice cómo regresar en el celular (antes pedía la tecla Esc).
 
 ## 1.1.0-dev.14 · en dev
 

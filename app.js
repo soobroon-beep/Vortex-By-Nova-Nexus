@@ -2097,7 +2097,7 @@ function recalcSoon(force) {
    En modo Ligero (o con «reducir movimiento») el precio salta directo como siempre. Las alertas usan siempre el dato real. */
 function liveGlideStop() { if (!liveGlide) return; cancelAnimationFrame(liveGlide.raf); const n = candles.length, L = liveGlide; liveGlide = null; if (n && candles[n - 1].t === L.t) candles[n - 1] = L.k; }
 function liveGlideStart(k, last) {
-  if (REDUCED || SG.on || performance.now() - gzAt < 420 || performance.now() - gzCalm < 520 || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
+  if (REDUCED || SG.on || (window.CCTCielo && CCTCielo.quiet()) || performance.now() - gzAt < 420 || performance.now() - gzCalm < 520 || document.hidden || !chartOn() || !Number.isFinite(last.c) || last.c === k.c) { liveGlideStop(); return false; }
   if (liveGlide && performance.now() - liveGlide.at > 400) { liveGlideStop(); return false; } // el navegador no está pintando cuadros: el precio va directo
   const from = last.c, at = liveGlide ? liveGlide.at : performance.now(); if (liveGlide) cancelAnimationFrame(liveGlide.raf);
   const L = liveGlide = {t: k.t, k, from, to: k.c, t0: performance.now(), at, raf: 0}, D = 170; // at: último cuadro pintado
@@ -4410,9 +4410,11 @@ let uiBusyTo = 0, uiDrawT = 0;
 const uiBusy = () => performance.now() < uiBusyTo && !gest && !pinch, uiHold = ms => { uiBusyTo = Math.max(uiBusyTo, performance.now() + ms); };
 document.addEventListener('scroll', e => { const t = e.target; if (t && t.nodeType === 1 && !(t.closest && t.closest('#chartArea'))) uiHold(160); }, {capture: true, passive: true});
 VXLive.init(() => render()); // cada paso de un color que se desliza es un dibujo completo
+let cieloW = 0, cieloH = 0; addEventListener('vx-cielo-fin', () => scheduleRender()); // tamaño del gráfico en su último dibujo completo
 function scheduleRender(lt) { // lt === true: solo se movió el cursor o el precio en vivo (basta con el cuadro ligero, ver LY)
   if (SG.on && !SG.fl) return; // el panel derecho se está moviendo: al terminar se dibuja una vez
   if (lt !== true) rafFull = true;
+  if (window.CCTCielo && CCTCielo.quiet() && area.clientWidth === cieloW && area.clientHeight === cieloH) return; // se está descubriendo otro tema o estilo: el precio nuevo se pinta al terminar
   if (uiBusy()) { if (!uiDrawT && !raf) uiDrawT = setTimeout(() => { uiDrawT = 0; if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); }); }, 200); return; }
   if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); });
 }
@@ -4497,7 +4499,7 @@ function pmKeyAt(pt) { // qué panel está bajo el puntero: un panel de abajo/ar
 function pmPlace() {
   const w = pmWrap(), cv = $('#priceCanvas'); if (!w || !geo || !cv) return;
   const tg = paneMax ? [{key: paneMax, top: (dPanes.find(z => z.key === paneMax) || {top0: geo.plotTop}).top0}]
-    : dPanes.length && legOpen ? [{key: 'price', top: geo.plotTop}, ...dPanes.filter(q => q.H >= 34).map(q => ({key: q.key, top: q.top0}))] : []; // solo con la leyenda de indicadores desplegada
+    : (dPanes.length || landOn()) && legOpen ? [{key: 'price', top: geo.plotTop}, ...dPanes.filter(q => q.H >= 34).map(q => ({key: q.key, top: q.top0}))] : []; // solo con la leyenda de indicadores desplegada
   const have = new Map([...w.children].map(b => [b.dataset.k, b]));
   tg.forEach(t => {
     let b = have.get(t.key); have.delete(t.key);
@@ -4513,20 +4515,29 @@ function pmPlace() {
   const c = $('#paneMaxCtl'); if (c) { const on = !!paneMax, ic = on ? 'min' : 'max'; c.classList.toggle('on', on); if (c.dataset.ic !== ic) { c.dataset.ic = ic; c.innerHTML = pmSvg(14, ic); }
     c.title = on ? 'Restaurar todos los paneles (Esc)' : dPanes.length ? 'Expandir: solo el gráfico de precio' : 'Expandir panel (agrega un oscilador para usarlo)'; c.classList.toggle('dim', !on && !dPanes.length); c.hidden = !on && !legOpen; }
 }
-function syncPaneMax() { const ca = $('#chartArea'); if (ca) ca.classList.toggle('pane-maxed', !!paneMax); pmPlace(); }
+/* Celular acostado: expandir el gráfico (o un panel) también guarda la barra de secciones, y minimizar la regresa (vx-land.css). Parado, en tablet y en PC la barra no cambia.
+   La barra toma su lugar final de una vez y solo se mueve `translate`: el gráfico se acomoda y se dibuja una sola vez. */
+const LAND = matchMedia('(orientation:landscape) and (max-height:600px) and (max-width:1023px) and (min-aspect-ratio:13/9)'), landOn = () => LAND.matches && !isDesktop() && !PANE && !document.documentElement.classList.contains('vx-tab');
+function pmDock() {
+  const on = !!paneMax, B = document.body; if (B.classList.contains('dock-off') === on) return;
+  const nav = $('.bottom-nav'), mv = nav && landOn() && B.classList.contains('chart-mode') && !REDUCED && !!nav.animate, x0 = mv ? nav.getBoundingClientRect().left : 0; B.classList.toggle('dock-off', on);
+  if (mv) { const d = x0 - nav.getBoundingClientRect().left; nav.getAnimations().forEach(a => a.id === 'pm' && a.cancel()); const a = nav.animate([{translate: d + 'px 0'}, {translate: '0px 0'}], {duration: on ? 380 : 460, easing: on ? 'cubic-bezier(.4,0,.6,1)' : 'cubic-bezier(.22,1.1,.36,1)'}); a.id = 'pm'; }
+  if (landOn()) placeWlFab();
+}
+function syncPaneMax() { const ca = $('#chartArea'); if (ca) ca.classList.toggle('pane-maxed', !!paneMax); pmDock(); pmPlace(); }
 function setPaneMax(k) {
   if ((k || null) === paneMax || setPaneMax.busy) return; const prev = paneMax;
   const cv = $('#priceCanvas'), ca = $('#chartArea');
-  const apply = () => { paneMax = k || null; pmHover = null; if (ca) ca.classList.toggle('pane-maxed', !!paneMax); legSig = ''; legStruct = ''; render(); pmPlace();
-    if (paneMax) toast(paneMax === 'price' ? 'Solo el gráfico de precio · Esc para regresar' : 'Panel expandido · Esc para regresar'); };
+  const apply = () => { paneMax = k || null; pmHover = null; if (ca) ca.classList.toggle('pane-maxed', !!paneMax); pmDock(); legSig = ''; legStruct = ''; render(); pmPlace();
+    if (paneMax) toast((paneMax === 'price' ? 'Solo el gráfico de precio · ' : 'Panel expandido · ') + (isDesktop() ? 'Esc para regresar' : 'toca el botón de la esquina para regresar')); };
   // Animación tipo «zoom» sin parpadeo: 1) fotos del gráfico actual en una capa encima (se dejan pintar 2 cuadros mientras el gráfico real sigue igual);
   // 2) se cambia el diseño debajo; 3) el panel elegido crece (o se encoge) hasta su nuevo tamaño y la imagen nueva aparece con un fundido.
   const rectOf = key => { if (!geo) return null; if (key === 'price') { const t = Math.max(0, geo.plotTop), b = Math.min(geo.h - geo.axisH, geo.extraTop); return b - t > 10 ? {y: t, h: b - t} : null; } const q = dPanes.find(z => z.key === key); return q ? {y: q.top0, h: q.H} : null; };
   const fk = k || prev, r0 = cv && ca && !REDUCED ? rectOf(fk) : null;
   if (!r0) { apply(); return; }
-  const dpr = cv.width / (cv.offsetWidth || 1), W = cv.offsetWidth, H = cv.offsetHeight;
-  const shot = (y, h) => { const c = document.createElement('canvas'); c.width = cv.width; c.height = Math.max(1, Math.round(h * dpr)); c.getContext('2d').drawImage(cv, 0, Math.round(y * dpr), cv.width, c.height, 0, 0, cv.width, c.height); c.style.cssText = `position:absolute;left:0;top:${y}px;width:${W}px;height:${h}px;transform-origin:0 0`; return c; };
-  let wrap; try { const o = $('#pmSnap'); if (o) o.remove(); wrap = document.createElement('div'); wrap.id = 'pmSnap'; Object.assign(wrap.style, {left: cv.offsetLeft + 'px', top: cv.offsetTop + 'px', width: W + 'px', height: H + 'px'});
+  const dpr = cv.width / (cv.offsetWidth || 1), W0 = cv.offsetWidth, H = cv.offsetHeight, pw0 = geo.w - geo.right;
+  const shot = (y, h) => { const W = cv.offsetWidth, c = document.createElement('canvas'); c.width = cv.width; c.height = Math.max(1, Math.round(h * dpr)); c.getContext('2d').drawImage(cv, 0, Math.round(y * dpr), cv.width, c.height, 0, 0, cv.width, c.height); c.style.cssText = `position:absolute;left:0;top:${y}px;width:${W}px;height:${h}px;transform-origin:0 0`; return c; };
+  let wrap; try { const o = $('#pmSnap'); if (o) o.remove(); wrap = document.createElement('div'); wrap.id = 'pmSnap'; Object.assign(wrap.style, {left: cv.offsetLeft + 'px', top: cv.offsetTop + 'px', width: W0 + 'px', height: H + 'px'});
     wrap.append(shot(0, H), shot(r0.y, r0.h)); cv.after(wrap); } catch { apply(); return; }
   setPaneMax.busy = true;
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -4534,10 +4545,11 @@ function setPaneMax(k) {
     try {
       const [oldAll, strip] = wrap.children; wrap.style.background = getComputedStyle(document.body).getPropertyValue('--bg') || '#05070c';
       apply(); const r1 = rectOf(fk); if (!r1) { wrap.remove(); return; }
+      const W1 = cv.offsetWidth, sx = W1 === W0 ? 1 : (geo.w - geo.right) / pw0, X = sx === 1 ? '' : ` scaleX(${sx})`; if (W1 > W0) wrap.style.width = W1 + 'px'; // celular acostado: la barra se guardó o volvió y el gráfico cambió de ancho
       const newAll = shot(0, H); newAll.style.opacity = '0'; wrap.insertBefore(newAll, strip);
       const D = 440, ease = 'cubic-bezier(.22,.8,.24,1)', sy = r1.h / r0.h, dy = r1.y - r0.y, grow = !!k;
-      oldAll.animate([{opacity: 1}, {opacity: 0}], {duration: D * .45, easing: 'ease-out', fill: 'forwards'});
-      strip.animate([{transform: 'none', opacity: 1}, {transform: `translateY(${dy}px) scaleY(${sy})`, opacity: 1, offset: .78}, {transform: `translateY(${dy}px) scaleY(${sy})`, opacity: 0}], {duration: D, easing: ease, fill: 'forwards'});
+      if (X) oldAll.animate([{transform: 'scaleX(1)'}, {transform: X, offset: .78}, {transform: X}], {duration: D, easing: ease, fill: 'forwards'}); oldAll.animate([{opacity: 1}, {opacity: 0}], {duration: D * .45, easing: 'ease-out', fill: 'forwards'}); // las velas viejas se estiran parejo hasta donde quedan las nuevas
+      strip.animate([{transform: X ? 'translateY(0px) scaleY(1) scaleX(1)' : 'none', opacity: 1}, {transform: `translateY(${dy}px) scaleY(${sy})${X}`, opacity: 1, offset: .78}, {transform: `translateY(${dy}px) scaleY(${sy})${X}`, opacity: 0}], {duration: D, easing: ease, fill: 'forwards'});
       newAll.animate(grow ? [{opacity: 0}, {opacity: 0, offset: .4}, {opacity: 1, offset: .82}, {opacity: 1}] : [{opacity: 0}, {opacity: 0, offset: .05}, {opacity: 1, offset: .6}, {opacity: 1}], {duration: D, easing: 'ease-out', fill: 'forwards'});
       setTimeout(() => wrap.animate([{opacity: 1}, {opacity: 0}], {duration: 90, fill: 'forwards'}).onfinish = () => wrap.remove(), D);
       setTimeout(() => wrap.remove(), D + 400);
@@ -4738,7 +4750,7 @@ function cssVars() {
   const c = getComputedStyle(document.body), v = n => c.getPropertyValue(n).trim();
   return (cssCache = {k, text: v('--muted'), line: v('--line'), bg: v('--bg'), draw: v('--draw') || '#e9c36e', fg: v('--text'), getPropertyValue: n => c.getPropertyValue(n)});
 }
-function render(lt) { if (SG.on && !SG.fl && !SG.dr) return; /* el panel derecho se está moviendo */ if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo dibujo por cuadro */ if (lt === true && !rafFull && lyDraw()) return; rafFull = false; let mv = !!(glideRaf || inertiaRaf || RP.moving()); try { mv = mv || !!(gest || pinch); } catch {} if (mv && window.VXTheme && VXTheme.busy) VXTheme.busy(); /* mientras mueves el gráfico, el fondo animado espera */ syncUpDown(); renderCore(); syncLegend(); syncLegToggle(); pmPlace(); RP.onRender(); if (objTreeOn) objTreeSync(); if (candles.length && window.CCT_splashDone) CCT_splashDone(); } // ya hay velas: termina la animación de apertura
+function render(lt) { if (SG.on && !SG.fl && !SG.dr) return; /* el panel derecho se está moviendo */ if (raf) { cancelAnimationFrame(raf); raf = 0; } /* un solo dibujo por cuadro */ if (lt === true && !rafFull && lyDraw()) return; rafFull = false; let mv = !!(glideRaf || inertiaRaf || RP.moving()); try { mv = mv || !!(gest || pinch); } catch {} if (mv && window.VXTheme && VXTheme.busy) VXTheme.busy(); /* mientras mueves el gráfico, el fondo animado espera */ syncUpDown(); renderCore(); cieloW = area.clientWidth; cieloH = area.clientHeight; syncLegend(); syncLegToggle(); pmPlace(); RP.onRender(); if (objTreeOn) objTreeSync(); if (candles.length && window.CCT_splashDone) CCT_splashDone(); } // ya hay velas: termina la animación de apertura
 /* Reordenar paneles: mantén pulsado el NOMBRE de un indicador (RSI, MACD, un script en panel…) y arrástralo hacia arriba o abajo; al soltar queda guardado.
    Solo se mueve el nombre/panel elegido; los botones y el resto de la leyenda no cambian. */
 (() => {
@@ -6970,7 +6982,7 @@ document.addEventListener('click', e => { const cp = e.target.closest('[data-cur
     else if (k === 'favmode') { const v = b.dataset.v === 'flotante' ? 'flotante' : 'fija'; if (FB.mode !== v) { FB.mode = v; if (v === 'fija') FB.show = true; setFbOpen(false); syncUi(); renderFavBar(); if (window.CCT_pillPos) CCT_pillPos(); toast(v === 'fija' ? 'Fija: la cápsula queda en vertical arriba del logo VORTEX' : 'Flotante: la cápsula vuelve a moverse a donde quieras'); } renderCustom(); }
   });
 }
-addEventListener('vx-style', () => { try { renderCustom(); } catch (e) { console.warn(e); } });
+addEventListener('vx-style', () => { try { renderCustom(); if (candles.length) render(); /* dibujado antes de que empiece la animación */ } catch (e) { console.warn(e); } });
 /* ───────── Sesiones de las bolsas: barra de estado abajo a la derecha del gráfico; al pasar el cursor (o tocar) sale la ventana con Nueva York, Londres, Tokio… ───────── */
 {
   const btn = $('#ssBtn'), txt = $('#ssTxt'), dots = $('#ssDots'), clk = $('#ssClock'); let pop = null, lastMin = -1;

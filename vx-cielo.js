@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   const D = document.documentElement, RING = 400, DUR = {n: 900, l: 640}, EST = {clasico: 1060, minimal: 900, espacial: 1350}; // RING: radio de la corona dentro de su capa de 1000 px
-  let last = null, cur = null;
+  let last = null, cur = null, calma = 0; // calma: desde cuándo está descubriéndose la app; mientras, lo de atrás no se vuelve a dibujar (quiet)
   addEventListener('pointerdown', e => { last = {x: e.clientX, y: e.clientY, t: performance.now()}; }, {capture: true, passive: true});
   function from(el) { // centro del botón; si no se ve (la barra de la tablet le pasa el toque), donde se tocó; si fue por voz o texto, arriba a la derecha
     if (el) { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width && x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight) return {x, y}; }
@@ -30,16 +30,18 @@
     for (const [k, v] of [['--vxc-x', o.x.toFixed(1) + 'px'], ['--vxc-y', o.y.toFixed(1) + 'px'], ['--vxc-r', Math.ceil(R) + 'px'], ['--vxc-k', (R / RING).toFixed(3)], ['--vxc-d', dur + 'ms']]) D.style.setProperty(k, v);
     try { return document.startViewTransition ? reveal(light, lite, apply) : veil(light, dur, apply); } catch (e) { clean(); apply(); }
   }
-  function clean() { D.classList.remove('vxc', 'vxc-dia', 'vxc-snap', 'vxe', 'vxe-dia', 'vxe-clasico', 'vxe-minimal', 'vxe-espacial'); document.querySelectorAll('.vxc-ring,.vxc-sky,.vxc-veil,.vxe-l').forEach(e => e.remove()); }
+  function suelta() { if (calma) { calma = 0; dispatchEvent(new Event('vx-cielo-fin')); } } // se acabó: el gráfico y el cielo se ponen al día
+  function clean() { suelta(); D.classList.remove('vxc', 'vxc-dia', 'vxc-snap', 'vxe', 'vxe-dia', 'vxe-clasico', 'vxe-minimal', 'vxe-espacial'); document.querySelectorAll('.vxc-ring,.vxc-sky,.vxc-veil,.vxe-l').forEach(e => e.remove()); }
   function reveal(light, lite, apply) { clean(); D.classList.add('vxc'); D.classList.toggle('vxc-dia', !!light); run(apply, () => [!light && !lite ? sky() : null, layer('vxc-ring')]); }
   function run(apply, capas) {
     const me = {}, vt = document.startViewTransition(() => {
       D.classList.add('vxc-snap'); apply(); // sin transiciones de color: lo que se descubre ya está en su tono final
       if (cur === me) for (const e of capas()) if (e) document.body.appendChild(e);
+      if (cur === me) calma = performance.now();
     });
     me.end = () => { cur = null; try { vt.skipTransition(); } catch (e) {} clean(); }; cur = me;
     const fin = () => { if (cur === me) { cur = null; clean(); } };
-    vt.updateCallbackDone.catch(e => { console.warn('tema', e); }); vt.ready.then(() => setTimeout(() => { if (cur === me) D.classList.remove('vxc-snap'); }, 60), () => {}); vt.finished.then(fin, fin);
+    vt.updateCallbackDone.catch(e => { console.warn('tema', e); }); vt.ready.catch(() => {}); /* vxc-snap se quita al final (clean): quitarla a media animación recalcula los estilos de toda la página */ vt.finished.then(fin, fin);
   }
   function veil(light, dur, apply, to) {
     clean(); const v = layer('vxc-veil' + (light ? ' dia' : '') + (to ? ' ' + to : '')), me = {}; document.body.appendChild(v);
@@ -71,5 +73,5 @@
       run(apply, () => to === 'clasico' ? [lite ? null : precio(light), layer('vxe-l vxe-filo')] : to === 'minimal' ? [layer('vxe-l vxe-r1'), layer('vxe-l vxe-r2')] : [layer('vxe-l vxe-aro'), lite ? null : layer('vxe-l vxe-orbita'), lite ? null : salto(o, light, false), lite ? null : salto(o, light, true)]);
     } catch (e) { clean(); apply(); }
   }
-  window.CCTCielo = {go, style, busy: () => !!cur};
+  window.CCTCielo = {go, style, busy: () => !!cur, quiet: () => !!calma && performance.now() - calma < 2500};
 })();
