@@ -106,7 +106,7 @@
     if (last && t - last < (shoot ? 7 : 32)) return;
     var dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; pace = Math.min(1, pace + dt / .7); draw(dt * pace * (2 - pace));
   }
-  function go() { mk(); fit(); if (still || isLite()) { stop(); draw(0); return; } if (!raf) { last = 0; pace = 0; raf = requestAnimationFrame(loop); } }
+  function go() { mk(); fit(); draw(0); if (still || isLite()) { stop(); return; } if (!raf) { last = 0; pace = 0; raf = requestAnimationFrame(loop); } }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
   /* ───── Iconos espaciales ───── */
