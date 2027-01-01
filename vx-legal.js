@@ -8,7 +8,8 @@
   const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab' && ov) { const x = $('.cfg-x', ov), f = $('iframe', ov); if (document.activeElement !== x && document.activeElement !== f) { e.preventDefault(); x.focus(); } } };
   function close() { if (!ov) return; const o = ov; ov = null; document.removeEventListener('keydown', key, true); o.classList.add('cfg-closing'); setTimeout(() => o.remove(), 170); if (last && last.isConnected && last.focus) try { last.focus({preventScroll: true}); } catch (e) {} }
   function open(k) {
-    k = /^(terminos|privacidad|pagos|riesgo)$/.test(k) ? k : 'terminos'; close(); last = document.activeElement;
+    k = /^(terminos|privacidad|pagos|riesgo)$/.test(k) ? k : 'terminos'; if (ov) { $('.vlg-out', ov).href = url(k); try { $('iframe', ov).contentWindow.location.hash = k; } catch (e) {} return; } // ya abierta: solo salta a esa parte
+    last = document.activeElement;
     ov = document.createElement('div'); ov.className = 'cfg-overlay vlg-ov';
     ov.innerHTML = `<div class="cfg-dlg vlg" role="dialog" aria-modal="true" aria-label="Términos y privacidad"><div class="cfg-head"><strong>Términos y privacidad</strong><span class="cfg-sp"></span><a class="vlg-out" href="${url(k)}" target="_blank" rel="noopener">Abrir aparte</a><button class="cfg-x" type="button" aria-label="Cerrar">✕</button></div>
       <div class="vlg-b" aria-busy="true"><iframe title="Términos y privacidad" src="${url(k, true)}"></iframe></div></div>`;

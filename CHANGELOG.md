@@ -2,6 +2,10 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.25 · en dev
+
+- Términos y privacidad: si la ventana ya está abierta, pasa a la otra parte sin volver a cargarse ni parpadear.
+
 ## 1.1.0-dev.24 · en dev
 
 - **Se quitó la barra de saldo** de abajo del gráfico (PC), con todo lo que dependía de ella: su ventana para escribir el capital, la pregunta que salía al conectar el exchange, su lugar en el recorrido y en las imágenes de presentación, y la respuesta de Nexus Pixel, que ahora lleva a Nexus Lens.
