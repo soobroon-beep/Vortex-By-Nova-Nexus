@@ -340,7 +340,7 @@ function merge(s) {
     const gs = []; if (Array.isArray(o.groups)) for (const x of o.groups.slice(0, 30)) if (x && typeof x.id === 'string' && /^[\w-]{1,24}$/.test(x.id) && typeof x.name === 'string' && !gs.some(y => y.id === x.id)) gs.push({id: x.id, name: x.name.slice(0, 40), collapsed: !!x.collapsed});
     o.groups = gs; const sg = {}; if (o.symGroup && typeof o.symGroup === 'object' && !Array.isArray(o.symGroup)) for (const [k, v] of Object.entries(o.symGroup)) if (o.symbols.includes(k) && gs.some(y => y.id === v)) sg[k] = v;
     o.symGroup = sg;
-    const sc = {}; if (o.symColor && typeof o.symColor === 'object' && !Array.isArray(o.symColor)) for (const [k, v] of Object.entries(o.symColor)) if (o.symbols.includes(k) && TAGS.some(t => t[0] === v)) sc[k] = v;
+    const sc = {}; if (o.symColor && typeof o.symColor === 'object' && !Array.isArray(o.symColor)) for (const [k, v] of Object.entries(o.symColor)) if (o.symbols.includes(k) && TAG_OK.has(v)) sc[k] = v;
     o.symColor = sc; o.listRev = Number.isFinite(+o.listRev) && +o.listRev > 0 ? +o.listRev : 0;
   }
   { // varias listas de seguimiento (cripto, forex…): la activa vive en symbols/groups/symGroup/symColor; las demás guardadas aquí
@@ -349,7 +349,7 @@ function merge(s) {
       if (!x || typeof x.id !== 'string' || !/^[\w-]{1,24}$/.test(x.id) || wl.some(y => y.id === x.id) || typeof x.name !== 'string' || !x.name.trim()) continue;
       const sy = Array.isArray(x.symbols) ? [...new Set(x.symbols.filter(okSym))].slice(0, 300) : [], gs = Array.isArray(x.groups) ? x.groups.filter(g => g && typeof g.id === 'string' && /^[\w-]{1,24}$/.test(g.id) && typeof g.name === 'string').slice(0, 30).map(g => ({id: g.id, name: g.name.slice(0, 40), collapsed: !!g.collapsed})) : [];
       const sg = {}, sc = {}; if (x.symGroup && typeof x.symGroup === 'object') for (const [k, v] of Object.entries(x.symGroup)) if (sy.includes(k) && gs.some(g => g.id === v)) sg[k] = v;
-      if (x.symColor && typeof x.symColor === 'object') for (const [k, v] of Object.entries(x.symColor)) if (sy.includes(k) && TAGS.some(t => t[0] === v)) sc[k] = v;
+      if (x.symColor && typeof x.symColor === 'object') for (const [k, v] of Object.entries(x.symColor)) if (sy.includes(k) && TAG_OK.has(v)) sc[k] = v;
       wl.push({id: x.id, name: x.name.trim().slice(0, 30), emo: typeof x.emo === 'string' && x.emo.length <= 16 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(x.emo) && !/[<>&"']/.test(x.emo) ? x.emo : '', symbols: sy, groups: gs, symGroup: sg, symColor: sc});
     }
     o.wlists = wl; o.wlCur = typeof o.wlCur === 'string' && wl.some(x => x.id === o.wlCur) ? o.wlCur : (wl[0] ? wl[0].id : '');
@@ -373,7 +373,8 @@ const LASTUID = 'cct_last_uid', CLOUD_DOC = u => `users/${u}/data/cct_mobile`;
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 let uid = cloudEnabled ? lsGet(LASTUID) : null, fbUser = null, auth = null, db = null, unsubCloud = null, unsubScripts = null, pushTimer = 0, lastRemote = '', syncStatus = '';
 /* Colores de clasificación (se define aquí arriba: el estado guardado se limpia al arrancar y necesita esta lista) */
-const TAGS = [['#f23645', 'Rojo'], ['#ff9800', 'Naranja'], ['#fbc02d', 'Amarillo'], ['#089981', 'Verde'], ['#00bcd4', 'Cian'], ['#2962ff', 'Azul'], ['#9c27b0', 'Morado'], ['#e91e63', 'Rosa']];
+const TAGS = [['#f23645', 'Rojo'], ['#ff9800', 'Naranja'], ['#fbc02d', 'Amarillo'], ['#089981', 'Verde'], ['#00bcd4', 'Cian'], ['#2962ff', 'Azul'], ['#9c27b0', 'Morado'], ['#ffffff', 'Blanco']];
+const TAG_OK = new Set([...TAGS.map(t => t[0]), '#e91e63']); // el rosa ya no se ofrece (se confundía con el rojo), pero la moneda que lo tenía lo conserva
 const storeKey = () => uid ? `${STORE}_${uid}` : STORE;
 const readLocal = key => { try { return JSON.parse(lsGet(key) || '{}'); } catch { return {}; } };
 const LAY_KEY = 'cct_layout_pref_v1', LAY_OK = ['1', '2v', '2h', '3', '4', '5', '6', '7', '8', '9', '10']; // el diseño (1 a 5 gráficos) depende de la pantalla de cada dispositivo: se guarda aquí y no lo pisa la nube
