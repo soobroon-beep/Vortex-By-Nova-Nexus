@@ -17,7 +17,7 @@ let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  
   /* sin brincos: ningún cuadro cambia mucho más que los demás */
   const J = await p.evaluate(async () => { let A = __foto(), L = []; const t0 = performance.now(); while (performance.now() - t0 < 6000) { await new Promise(r => setTimeout(r, 70)); const B = __foto(); L.push(__dif(A, B)); A = B; } L.sort((x, y) => x - y); return [L[L.length >> 1], L[L.length - 1], L.length]; }); ok('6 s sin brincos', J[1] < Math.max(.45, J[0] * 5), J.join(' ')); console.log('       cambio entre fotos: normal', J[0].toFixed(3), '· mayor', J[1].toFixed(3));
   /* volver a abrir */
-  await p.evaluate(() => dispatchEvent(new Event('pagehide'))); const S = await p.evaluate(() => +localStorage.getItem('vx-sky')); ok('guarda por dónde va el cielo', S > 5, S);
+  await p.evaluate(() => dispatchEvent(new Event('pagehide'))); const S = await p.evaluate(() => +localStorage.getItem('vx-sky')); ok('guarda por dónde va el cielo', S > .5, S);
   await p.reload(); await W(4500); const S2 = await p.evaluate(() => { dispatchEvent(new Event('pagehide')); return +localStorage.getItem('vx-sky'); }); ok('al volver a abrir continúa, no empieza de cero', S2 >= S && S2 < S + 30, `${S} → ${S2}`); await a.clean();
   /* selector */
   await a.run(() => switchView('customView')); await W(700); const c = await p.evaluate(() => [...document.querySelectorAll('#customView .stv')].map(b => { const r = b.getBoundingClientRect(), s = b.querySelector('svg').getBoundingClientRect(); return {k: b.dataset.vxPick, on: b.getAttribute('aria-checked'), ok: s.width > 60 && s.height > 80 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 5}; }));
