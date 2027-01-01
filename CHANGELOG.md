@@ -2,6 +2,10 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.19 · en dev
+
+- **Planes**: el texto ya no habla del «fondo de galaxia», que se quitó; ahora dice que lo que brilla al tocarlo se desbloquea con un plan.
+
 ## 1.1.0-dev.18 · en dev
 
 - **Celular acostado, secciones a todo el ancho**: se quitó la columna del título a la izquierda. El título es un renglón chico junto a los controles y el contenido usa toda la pantalla.
