@@ -3629,6 +3629,7 @@ window.VX_EN = {
 "No te escuché. Toca el micrófono y vuelve a intentarlo.": "I did not hear you. Tap the microphone and try again.",
 "No se pudo iniciar el micrófono. Inténtalo otra vez.": "Could not start the microphone. Try again.",
 "Blanco": "White",
+"Negro": "Black",
 "los soportes": "the supports",
 "las resistencias": "the resistances",
 "los soportes y resistencias": "the supports and resistances",
