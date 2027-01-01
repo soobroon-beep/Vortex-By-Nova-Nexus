@@ -24,3 +24,59 @@
 .vxc-veil{left:calc(var(--vxc-x) - var(--vxc-r));top:calc(var(--vxc-y) - var(--vxc-r));width:calc(var(--vxc-r)*2);height:calc(var(--vxc-r)*2);border-radius:50%;background:#05070c;box-shadow:0 0 0 3px rgba(214,228,255,.9),0 0 60px 14px rgba(150,190,255,.4);animation:vxcVeil calc(var(--vxc-d)*.55) cubic-bezier(.5,.02,.3,1) both;transition:opacity .38s ease}
 .vxc-veil.dia{background:#f4f7fc;box-shadow:0 0 0 3px rgba(255,240,206,.95),0 0 70px 18px rgba(255,186,92,.45)}.vxc-veil.out{opacity:0}
 @keyframes vxcVeil{from{transform:scale(0)}to{transform:none}}
+
+/* ═════ Cambio de estilo: cada uno entra a su manera desde su miniatura (style en vx-cielo.js). --vxc manda el recorte y su filo; --vxq, lo que se traza ═════ */
+@property --vxq{syntax:'<number>';inherits:false;initial-value:0}
+.vxe-l{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483600}
+canvas.vxe-l{width:100vw;height:100vh}
+:root.vxe::view-transition{pointer-events:none;background:#000}:root.vxe-dia::view-transition{background:#e6eaf2}
+:root.vxe::view-transition-group(*){animation:none}
+:root.vxe::view-transition-old(root),:root.vxe::view-transition-new(*){animation:none;mix-blend-mode:normal}
+
+/* Clásico: la miniatura crece hasta ser la app, con un filo de luz azul, y una línea de precio cruza la pantalla */
+.vxe-filo{width:1px;height:1px;view-transition-name:vxe-filo}.vxe-curva{view-transition-name:vxe-curva}
+:root.vxe-clasico::view-transition-old(root){animation:vxeAtras var(--vxc-d) cubic-bezier(.3,0,.2,1) both}
+@keyframes vxeAtras{to{opacity:.45;scale:.93}}
+:root.vxe-clasico::view-transition-new(root){animation:vxcGo var(--vxc-d) cubic-bezier(.62,.02,.1,1) both;
+  clip-path:inset(calc((1 - var(--vxc))*var(--vxe-ar)) calc((1 - var(--vxc))*var(--vxe-de)) calc((1 - var(--vxc))*var(--vxe-ab)) calc((1 - var(--vxc))*var(--vxe-iz)) round calc((18px + var(--vxc)*70px)*(1 - var(--vxc))))}
+:root.vxe-clasico::view-transition-group(vxe-filo){width:calc(var(--vxe-w) - (1 - var(--vxc))*(var(--vxe-iz) + var(--vxe-de)));height:calc(var(--vxe-h) - (1 - var(--vxc))*(var(--vxe-ar) + var(--vxe-ab)));transform:translate(calc((1 - var(--vxc))*var(--vxe-iz)),calc((1 - var(--vxc))*var(--vxe-ar)));
+  border-radius:calc((18px + var(--vxc)*70px)*(1 - var(--vxc)));box-shadow:0 0 0 1.5px #a9c6ff,0 0 26px 2px rgba(84,143,255,.55);animation:vxcGo var(--vxc-d) cubic-bezier(.62,.02,.1,1) both,vxeFilo var(--vxc-d) linear both}
+:root.vxe-clasico.vxe-dia::view-transition-group(vxe-filo){box-shadow:0 0 0 1.5px #6c9dff,0 0 30px 3px rgba(84,143,255,.4)}
+@keyframes vxeFilo{0%{opacity:0}8%,60%{opacity:1}92%,100%{opacity:0}}
+:root.vxe-clasico::view-transition-image-pair(vxe-curva){clip-path:inset(0 calc((1 - var(--vxq))*100%) 0 0);animation:vxeTraza var(--vxc-d) cubic-bezier(.5,.1,.3,1) both,vxeCurva var(--vxc-d) linear both}
+@keyframes vxeTraza{0%,32%{--vxq:0}90%,100%{--vxq:1}}
+@keyframes vxeCurva{0%,32%{opacity:0}42%,74%{opacity:1}100%{opacity:0}}
+
+/* Minimal: una línea fina se traza a la altura de la miniatura y se abre como cortina */
+.vxe-r1,.vxe-r2{width:100vw;height:1px;background:#f4f4f5}.vxe-dia :is(.vxe-r1,.vxe-r2){background:#111114}.vxe-r1{view-transition-name:vxe-r1}.vxe-r2{view-transition-name:vxe-r2}
+:root.vxe-minimal::view-transition-old(root){animation:vxeTenue var(--vxc-d) linear both}
+@keyframes vxeTenue{0%{opacity:1}34%,100%{opacity:.3}}
+:root.vxe-minimal::view-transition-new(root){animation:vxeAbre var(--vxc-d) linear both;clip-path:inset(calc((1 - var(--vxc))*var(--vxc-y)) 0 calc((1 - var(--vxc))*(var(--vxe-h) - var(--vxc-y))) 0)}
+@keyframes vxeAbre{0%,36%{--vxc:0;animation-timing-function:cubic-bezier(.7,0,.12,1)}100%{--vxc:1}}
+:root.vxe-minimal::view-transition-group(vxe-r1){transform:translateY(calc((1 - var(--vxc))*var(--vxc-y)));animation:vxeAbre var(--vxc-d) linear both}
+:root.vxe-minimal::view-transition-group(vxe-r2){transform:translateY(calc(var(--vxc-y) + var(--vxc)*(var(--vxe-h) - var(--vxc-y)) - 1px));animation:vxeAbre var(--vxc-d) linear both}
+:root.vxe-minimal::view-transition-image-pair(vxe-r1),:root.vxe-minimal::view-transition-image-pair(vxe-r2){transform-origin:var(--vxc-x) 50%;animation:vxeLinea var(--vxc-d) linear both}
+@keyframes vxeLinea{0%{transform:scaleX(0);animation-timing-function:cubic-bezier(.6,0,.15,1)}36%{transform:none}100%{transform:none}}
+
+/* Espacial: la app se apaga, las estrellas se estiran a velocidad luz y el estilo nuevo llega por un portal con su órbita */
+.vxe-puntos{view-transition-name:vxe-puntos}.vxe-rayas{view-transition-name:vxe-rayas}
+.vxe-aro{width:1000px;height:1000px;border-radius:50%;view-transition-name:vxe-aro;background:radial-gradient(closest-side,transparent 66%,rgba(99,102,241,.07) 73%,rgba(139,92,246,.4) 79%,#efe9ff 80%,rgba(96,165,250,.45) 80.9%,rgba(59,130,246,.14) 86%,transparent 97%)}
+.vxe-orbita{width:1000px;height:1000px;border-radius:50%;view-transition-name:vxe-orbita;background:radial-gradient(closest-side,transparent 92%,rgba(196,181,253,.25) 95%,#e6deff 97%,rgba(167,139,250,.3) 98.4%,transparent)}
+:root.vxe-espacial::view-transition-old(root){transform-origin:var(--vxc-x) var(--vxc-y);animation:vxeFondo var(--vxc-d) cubic-bezier(.4,0,.6,1) both}
+@keyframes vxeFondo{45%{opacity:.1}100%{opacity:0;scale:1.35}}
+:root.vxe-espacial.vxe-dia::view-transition{background:#eceaff}
+:root.vxe-espacial::view-transition-new(root){animation:vxePortal var(--vxc-d) linear both;clip-path:circle(calc(var(--vxc)*var(--vxc-r)) at var(--vxc-x) var(--vxc-y))}
+@keyframes vxePortal{0%,30%{--vxc:0;animation-timing-function:cubic-bezier(.66,0,.16,1)}100%{--vxc:1}}
+:root.vxe-espacial::view-transition-group(vxe-aro){transform:translate(calc(var(--vxc-x) - 500px),calc(var(--vxc-y) - 500px)) scale(calc(var(--vxc)*var(--vxc-k)));animation:vxePortal var(--vxc-d) linear both,vxeAro var(--vxc-d) linear both}
+@keyframes vxeAro{0%,30%{opacity:0}38%,74%{opacity:1}100%{opacity:0}}
+:root.vxe-espacial::view-transition-group(vxe-orbita){transform:translate(calc(var(--vxc-x) - 500px),calc(var(--vxc-y) - 500px))}
+:root.vxe-espacial::view-transition-image-pair(vxe-orbita){transform-origin:500px 500px;animation:vxeOrbita var(--vxc-d) linear both}
+@keyframes vxeOrbita{0%,8%{opacity:0;transform:rotate(-58deg) scale(.02,.006);animation-timing-function:cubic-bezier(.2,.7,.2,1)}34%{opacity:1;transform:rotate(-24deg) scale(.2,.056);animation-timing-function:cubic-bezier(.7,0,.5,1)}62%{opacity:.7}86%{opacity:0}100%{opacity:0;transform:rotate(-8deg) scale(2.3,.9)}}
+:root.vxe-espacial::view-transition-image-pair(vxe-puntos){transform-origin:var(--vxc-x) var(--vxc-y);animation:vxePuntos var(--vxc-d) linear both}
+@keyframes vxePuntos{0%{opacity:0;transform:scale(.7)}22%{opacity:1;animation-timing-function:cubic-bezier(.5,0,.8,.4)}60%{opacity:0;transform:scale(1.9)}100%{opacity:0;transform:scale(1.9)}}
+:root.vxe-espacial::view-transition-image-pair(vxe-rayas){transform-origin:var(--vxc-x) var(--vxc-y);animation:vxeRayas var(--vxc-d) linear both}
+@keyframes vxeRayas{0%,16%{opacity:0;transform:scale(.3);animation-timing-function:cubic-bezier(.5,0,.75,.5)}48%{opacity:1}76%{opacity:.75}100%{opacity:0;transform:scale(3)}}
+
+.vxc-veil.minimal{background:#111114;box-shadow:0 0 0 1px #f4f4f5}.vxc-veil.minimal.dia{background:#fff;box-shadow:0 0 0 1px #111114}
+.vxc-veil.espacial{background:#000;box-shadow:0 0 0 3px #e6deff,0 0 70px 18px rgba(139,92,246,.55)}.vxc-veil.espacial.dia{background:#eceaff}
+.vxe-dia .vxe-orbita{background:radial-gradient(closest-side,transparent 92%,rgba(109,40,217,.14) 95%,#8f7cf0 97%,rgba(99,102,241,.25) 98.4%,transparent)}

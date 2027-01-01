@@ -41,7 +41,8 @@ const es = {
         '<b>Plan y pagos:</b> tu plan, fechas e identificadores de Stripe y, si usas el referido, tu UID de BingX. VORTEX nunca ve ni guarda tu tarjeta.',
         '<b>Avisos:</b> el identificador de notificaciones de cada dispositivo donde las activas.',
         '<b>Uso de la app:</b> tipo de dispositivo, idioma, zona horaria, versión, secciones abiertas y tiempo de uso. Si iniciaste sesión, ligado al identificador de tu cuenta.',
-        '<b>Fallas:</b> cuando algo se rompe, el mensaje del error, en qué archivo y sección, versión, navegador y tipo de dispositivo. Sin tu cuenta ni tu correo, y tapando cualquier dato que parezca personal.',
+        '<b>Tu resumen del año:</b> con sesión iniciada, cuánto usas VORTEX, qué activos, temporalidades, indicadores y secciones ves más y cuántas alertas, dibujos y operaciones haces, para prepararte un recuento. Sin montos, precios ni textos. Queda en los ajustes de tu cuenta y se borra con ella.',
+        '<b>Fallas:</b> cuando algo se rompe, el mensaje del error, en qué archivo y sección, versión, navegador, tipo de dispositivo y tu plan. Sin tu cuenta ni tu correo, y tapando cualquier dato que parezca personal.',
         '<b>Lo que nos escribes</b> en «Sugerir una función» y lo que publicas al compartir un gráfico.'
       ], 'No pedimos datos sensibles, como salud, religión u opiniones políticas. No los escribas en los campos de texto.']],
       ['Para qué los usamos', ['Finalidades necesarias para darte el servicio:', ['crear tu cuenta y sincronizar tu trabajo entre dispositivos;', 'mostrarte mercados, calcular indicadores y enviarte los avisos que pediste;', 'comprobar tu plan, cobrar y dar soporte;', 'proteger el servicio contra abusos y corregir fallas;', 'cumplir obligaciones legales.'], 'Finalidad adicional: entender, con la estadística de uso, qué mejorar. Si no quieres que usemos tus datos para esto, escríbenos; no afecta tu servicio.']],
@@ -115,7 +116,8 @@ const en = {
         '<b>Plan and payments:</b> your plan, dates and Stripe identifiers and, if you use the referral, your BingX UID. VORTEX never sees or stores your card.',
         '<b>Notifications:</b> the notification identifier of each device where you enable them.',
         '<b>App usage:</b> device type, language, time zone, version, sections opened and time spent. If you are signed in, it is linked to your account identifier.',
-        '<b>Errors:</b> when something breaks, the error message, the file and section, version, browser and device type. Without your account or email, and masking anything that looks personal.',
+        '<b>Your year in review:</b> when signed in, how much you use VORTEX, which assets, timeframes, indicators and sections you view most, and how many alerts, drawings and trades you make, to prepare a summary for you. No amounts, prices or texts. It stays in your account settings and is deleted with it.',
+        '<b>Errors:</b> when something breaks, the error message, the file and section, version, browser, device type and your plan. Without your account or email, and masking anything that looks personal.',
         '<b>What you write to us</b> in “Suggest a feature” and what you publish when sharing a chart.'
       ], 'We do not ask for sensitive data such as health, religion or political opinions. Please do not write it in text fields.']],
       ['What we use it for', ['Purposes needed to provide the service:', ['creating your account and syncing your work across devices;', 'showing you markets, calculating indicators and sending the alerts you asked for;', 'verifying your plan, charging and giving support;', 'protecting the service against abuse and fixing errors;', 'meeting legal obligations.'], 'Additional purpose: understanding, through usage statistics, what to improve. If you do not want us to use your data for this, write to us; it does not affect your service.']],

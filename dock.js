@@ -21,7 +21,9 @@
         for (let i = 0; i < 4; i++) { const a = (K * (target - s.x) - C * s.v) / M, h = dt / 4; s.v += a * h; s.x += s.v * h; }
         const vOnly = b.classList.contains('theme-sw'); // sol/luna: ya usan transform para girar al cambiar de tema → crecen con la variable --dk (CSS «scale»)
         if (Math.abs(s.x - 1) < .003 && Math.abs(s.v) < .02 && target === 1) { s.x = 1; s.v = 0; if (g.style.transform || b.style.getPropertyValue('--dk')) { if (!vOnly) g.style.transform = ''; b.style.zIndex = ''; b.style.removeProperty('--dk'); } continue; }
-        busy = true; const moving = Math.abs(s.v) > .05 || Math.abs(target - s.x) > .004; if (!vOnly) { g.style.transition = 'none'; g.style.transform = `scale(${s.x.toFixed(3)})`; } // sin will-change: el icono vectorial se vuelve a dibujar a cada tamaño y siempre se ve nítido (con will-change se veía borroso al crecer) b.style.setProperty('--dk', s.x.toFixed(3)); { const z = s.x > 1.001 ? '3' : ''; if (b.style.zIndex !== z) b.style.zIndex = z; } // sin will-change: así el icono vectorial se vuelve a dibujar nítido en cada tamaño (no se pixela)
+        busy = true; if (!vOnly) { g.style.transition = 'none'; g.style.transform = `scale(${s.x.toFixed(3)})`; } else b.style.setProperty('--dk', s.x.toFixed(3));
+        const z = s.x > 1.001 ? '3' : ''; if (b.style.zIndex !== z) b.style.zIndex = z;
+        // sin will-change: el icono vectorial se vuelve a dibujar nítido en cada tamaño (con will-change se veía borroso al crecer)
       }
       raf = busy ? requestAnimationFrame(frame) : 0;
     }
@@ -39,7 +41,8 @@
     });
     rail.addEventListener('mouseleave', () => { mouse = Infinity; go(); });
     rail.addEventListener('mouseenter', () => { mids = null; });
-    window.addEventListener('resize', () => { mids = null; snap(); }); // al restaurar la ventana cambia de tamaño: todo a su tamaño normal al instante window.addEventListener('scroll', () => { mids = null; }, true);
+    window.addEventListener('resize', () => { mids = null; snap(); }); // al restaurar la ventana cambia de tamaño: todo a su tamaño normal al instante
+    rail.addEventListener('scroll', () => { mids = null; }, {passive: true, capture: true}); // al desplazar la barra los iconos cambian de lugar
     resets.push(snap);
   }
   let ignore = null; const resets = [];
@@ -48,7 +51,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else ignore = true; });
   window.addEventListener('blur', away); window.addEventListener('focus', () => { ignore = true; });
   document.addEventListener('mouseleave', () => resets.forEach(f => f())); // el ratón salió de la ventana
-  const init = () => { dock(document.getElementById('rightRail'), '.rr-btn', 1.9); dock(document.getElementById('toolRail'), 'button', 1.6);
+  const init = () => { dock(document.getElementById('rightRail'), '.rr-btn', 1.9, '', 102); dock(document.getElementById('toolRail'), 'button', 1.6, '', 108);
     dock(document.getElementById('watchRows'), '.watch-row[data-symbol]', 1.25, '.coin-wrap, .coin-icon', 80, b => b.dataset.symbol); /* lista de seguimiento: crece la foto de la moneda */ };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

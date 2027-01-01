@@ -59,6 +59,7 @@
         <li><b>Lo que tú configuras</b> (seguimiento, dibujos, indicadores, alertas, bots): solo para mostrártelo en todos tus dispositivos.</li>
         <li><b>Tu nombre y correo de Google:</b> solo para identificar tu cuenta y poder darte soporte. Nunca se publican, se comparten ni se venden.</li>
         <li><b>Estadística mínima de uso</b>: tipo de dispositivo, idioma, zona horaria, qué secciones se abren y cuánto tiempo (sin tu nombre ni tu correo, y nunca qué moneda ves, qué escribes o cuánto tienes), para saber qué mejorar.</li>
+        <li><b>Tu resumen del año:</b> con tu sesión iniciada se cuenta cuánto tiempo usas VORTEX, qué activos, temporalidades, indicadores y secciones ves más, y cuántas alertas, dibujos y operaciones haces (nunca montos, precios ni textos), para prepararte un recuento de tu año. Se guarda en los ajustes de tu cuenta y se borra con ella.</li>
         <li><b>Lo que escribes en «Sugerir una función»:</b> lo lee el equipo de VORTEX, junto con tu plan y tu tipo de dispositivo. Se borra si eliminas tu cuenta.</li>
         <li><b>IA:</b> cuando le preguntas algo a la IA, tu mensaje y lo que le pides analizar (el gráfico, tus indicadores o tus posiciones) se envían al proveedor de IA solo para responderte, sin tu nombre ni tu correo.</li>
         <li><b>Reporte de fallas:</b> si algo falla, la app nos manda el error y en qué sección pasó, con tu plan, tipo de dispositivo y versión. Sin tu nombre, correo, llaves ni lo que escribes.</li>
