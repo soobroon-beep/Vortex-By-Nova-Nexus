@@ -2,6 +2,13 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.23 · en dev
+
+- **Cursores «Estrella» y «Órbita» fluidos**: la estrella y el punto son ahora el cursor del sistema, así que van pegados al mouse aunque la app esté ocupada. El halo, el anillo con su luna, la estela y las chispas se conservan, en una capa chica. Antes se pintaban en un lienzo del tamaño de la pantalla que se borraba en cada cuadro.
+- Con el mouse quieto el cursor deja de gastar: la luna de «Órbita» frena suave a los 5 segundos y sigue en cuanto mueves. En modo claro se distinguen mejor el punto, el anillo y las marcas.
+- **Tema Espacial más ligero**: se conservan las estrellas en movimiento y el brillo de los botones activos, pero ya no obligan a repintar toda la pantalla 60–120 veces por segundo.
+- **Al elegir el estilo Espacial la app ya no se queda lenta**: las animaciones de entrada del gráfico, aunque ya habían terminado, dejaban copias del gráfico a pantalla completa. Se ven igual.
+
 ## 1.1.0-dev.22 · en dev
 
 - En inglés ya se traducen también los capítulos del recorrido y los rótulos de las tablas del simulador en el celular.

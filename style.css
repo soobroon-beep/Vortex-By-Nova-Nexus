@@ -800,10 +800,30 @@ body[data-tier="infinity"] .prem-tag{display:none!important}
 .xc-lg.img{background:#fff;padding:3px;box-sizing:border-box;overflow:hidden}
 .xc-lg.img img{width:100%;height:100%;object-fit:contain;display:block;border-radius:6px}
 
-/* Tipo de cursor del gráfico: Flecha (puntero normal) o Estrella (la dibuja star-cursor.js con su estela) */
+/* Tipo de cursor del gráfico: Flecha (puntero normal), Estrella y Órbita. La estrella y el punto son el cursor NATIVO (van pegados al mouse aunque la app esté
+   ocupada); el halo, el anillo y la estela los pone star-cursor.js en una capa chiquita que solo se mueve con transform */
 .chart-area.cur-arrow,.chart-area.cur-arrow canvas{cursor:default}
-.chart-area.cur-star,.chart-area.cur-star canvas{cursor:none}
-.chart-area.cur-arrow.drawing,.chart-area.cur-arrow.drawing canvas,.chart-area.cur-star.drawing,.chart-area.cur-star.drawing canvas{cursor:crosshair}
+.chart-area.cur-star{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' gradientUnits='userSpaceOnUse' cx='16' cy='16' r='11.5'%3E%3Cstop offset='0' stop-color='%23fffbe8'/%3E%3Cstop offset='.35' stop-color='%23ffe08a'/%3E%3Cstop offset='1' stop-color='%23ffb43a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M16 4.5Q18 14 27.5 16Q18 18 16 27.5Q14 18 4.5 16Q14 14 16 4.5Z' fill='url(%23g)' stroke='%236b3d00' stroke-opacity='.55' stroke-width='.7'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23fff'/%3E%3C/svg%3E") 16 16,crosshair}
+.chart-area.cur-orbit{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='1.9' fill='%23fff' stroke='%232b3270' stroke-opacity='.75' stroke-width='.8'/%3E%3C/svg%3E") 16 16,crosshair}
+.chart-area.cur-arrow.drawing,.chart-area.cur-arrow.drawing canvas,.chart-area.cur-star.drawing,.chart-area.cur-orbit.drawing{cursor:crosshair}
+#starCursor{position:fixed;left:0;top:0;width:0;height:0;z-index:65;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .16s ease,visibility 0s .16s}
+#starCursor.on{visibility:visible;opacity:1;transition:opacity .16s ease}
+#starCursor .sc-mv{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+#starCursor canvas{position:absolute;display:block}
+#starCursor i{position:absolute;display:none}
+#starCursor.star .sc-halo{display:block;left:-29px;top:-29px;width:58px;height:58px;background:radial-gradient(closest-side,rgba(255,214,102,.42),rgba(255,79,216,.16) 45%,rgba(139,92,255,0))}
+#starCursor.star .sc-glint{display:block;left:-16px;top:-16px;width:32px;height:32px;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='rotate(45 16 16)'%3E%3Cpath d='M16 3Q16.9 15.1 29 16Q16.9 16.9 16 29Q15.1 16.9 3 16Q15.1 15.1 16 3Z' fill='%23ffc46b'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%}
+#starCursor.star.on .sc-halo{animation:scHalo 2.4s ease-in-out infinite}
+#starCursor.star.on .sc-glint{animation:scGlint 9s linear infinite}
+#starCursor.star.dn .sc-halo{scale:1.25}
+#starCursor .sc-halo{transition:scale .2s ease}
+#starCursor.star.touch .sc-core{display:block;left:-18px;top:-18px;width:36px;height:36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' gradientUnits='userSpaceOnUse' cx='16' cy='16' r='11.5'%3E%3Cstop offset='0' stop-color='%23fffbe8'/%3E%3Cstop offset='.35' stop-color='%23ffe08a'/%3E%3Cstop offset='1' stop-color='%23ffb43a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M16 4.5Q18 14 27.5 16Q18 18 16 27.5Q14 18 4.5 16Q14 14 16 4.5Z' fill='url(%23g)' stroke='%236b3d00' stroke-opacity='.55' stroke-width='.7'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23fff'/%3E%3C/svg%3E") 0 0/100% 100%}
+#starCursor.orb .sc-halo{display:block;left:-26px;top:-26px;width:52px;height:52px;background:radial-gradient(closest-side,rgba(122,170,255,.16),rgba(122,170,255,0))}
+#starCursor.orb.touch .sc-core{display:block;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 .8px rgba(43,50,112,.7)}
+#starCursor.orb .sc-ping{display:block;left:-42px;top:-42px;width:84px;height:84px;border-radius:50%;border:1.6px solid rgb(122,231,255);opacity:0;box-sizing:border-box}
+@keyframes scHalo{50%{transform:scale(1.14);opacity:.78}}
+@keyframes scGlint{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#starCursor *{animation:none!important}}
 .rail-fly .cur-sub{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
 
 /* ───────── PC con la ventana angosta: mismo diseño de escritorio; el panel derecho se abre encima del gráfico ───────── */
