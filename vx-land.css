@@ -1,0 +1,90 @@
+/* VORTEX · Celular acostado (horizontal). Solo pantallas bajitas y anchas; tablet, PC y el celular parado no cambian.
+   · La barra de secciones es el MISMO dock del celular parado (cápsula de cristal y burbuja solo en la sección abierta), de pie y a la derecha, donde cae el pulgar.
+   · Sin encabezado: Alertas, tema y Ajustes van en la barra (botones .land-only, los pone tab-dock.js) y todo el alto es contenido.
+   · El gráfico lleva moneda, precio, temporalidad e indicadores en un solo renglón.
+   · Las secciones van en dos columnas: a la izquierda el título (o, en Seguimiento, botones y buscador) y a la derecha el contenido. */
+html:root:root body .bottom-nav .land-only,.bottom-nav .land-sep{display:none!important}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1023px) and (min-aspect-ratio:13/9){
+  /* ── Armazón ── */
+  html{--land-w:66px;--land-b:clamp(29px,calc((var(--app-h,100dvh) - 44px)/9),42px)}
+  html body:not(.pane) #app{display:grid!important;grid-template-columns:minmax(0,1fr) calc(var(--land-w) + env(safe-area-inset-right,0px));grid-template-rows:minmax(0,1fr);
+    max-width:none!important;width:100%;margin:0!important;border:0!important;min-height:0!important;height:var(--app-h,100dvh);padding:0 0 0 env(safe-area-inset-left,0px)!important}
+  html body:not(.pane) #app>.topbar{display:none!important}
+  html body:not(.pane) #app>main{grid-column:1;grid-row:1;min-height:0;min-width:0;height:100%;margin:0!important}
+  html body:not(.pane) #app>main>.view{height:100%!important}
+  html body:not(.pane){--navh:0px!important}
+  html body:not(.pane) #chartView{height:100%;min-height:0}
+  html body:not(.pane) #chartView .chart-area{min-height:0!important;flex:1 1 auto}
+
+  /* ── Barra: el dock del celular parado, de pie ── */
+  html:not(.vx-tab) body:not(.pane) #app>.bottom-nav.vx-dock{grid-column:2;grid-row:1;align-self:center;justify-self:start;position:relative!important;box-sizing:border-box;width:52px!important;height:auto!important;max-height:calc(100% - 12px);
+    display:flex!important;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;margin:0 0 0 4px!important;padding:5px!important;overflow:hidden auto;scrollbar-width:none;transform:none!important}
+  html .bottom-nav.vx-dock::-webkit-scrollbar{display:none}
+  html:root body #app>.bottom-nav::before{content:none!important}
+  html:not(.vx-tab) body:not(.pane) #app>.bottom-nav.vx-dock button:not(.tab-only){flex:0 0 var(--land-b);display:flex!important;align-items:center;justify-content:center!important;width:40px!important;height:var(--land-b);min-height:0!important;padding:0!important;border-radius:15px}
+  html:not(.vx-tab) body:not(.pane) #app>.bottom-nav.vx-dock button[hidden]{display:none!important}
+  html:not(.vx-tab) body:not(.pane) #app>.bottom-nav.vx-dock button small{display:none!important}
+  html:not(.vx-tab) .bottom-nav.vx-dock .td-bub{left:5px;top:0;width:40px!important;border-radius:15px;transform-origin:50% 0}
+  .bottom-nav.vx-dock .land-only.theme-sw svg{grid-area:1/1}
+  html:root .bottom-nav.vx-dock .land-sep{display:block!important;flex:none;align-self:center;width:20px;height:1px;margin:3px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
+  body.light .bottom-nav.vx-dock .land-sep{background:linear-gradient(90deg,transparent,rgba(0,0,0,.18),transparent)}
+
+  /* ── Gráfico: todo en un renglón ── */
+  #chartArea #chartSymHead{top:4px;left:6px;min-height:34px;padding:3px 10px 3px 7px;gap:9px;flex-wrap:nowrap;max-width:calc(100% - 78px)}
+  .chart-symhead .symbol-button{gap:7px!important}
+  .chart-symhead .symbol-button .coin-icon{width:22px!important;height:22px!important;font-size:12px!important}
+  .chart-symhead .symbol-button strong{font-size:14px!important}
+  .chart-symhead .symbol-button>span:last-child{display:flex;align-items:baseline;gap:8px}
+  .chart-symhead .symbol-button small{margin:0!important;font-size:8.5px!important;white-space:nowrap}
+  .chart-symhead .priceblock strong{font-size:16px!important}
+  #chartArea .chart-label{top:5px!important;left:calc(var(--shw,330px) + 12px);right:66px;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;height:32px}
+  #chartArea .chart-label>*{flex:none}#chartArea .chart-label .leg-toggle{margin-left:2px}
+  #chartArea .chart-label{flex-wrap:nowrap;white-space:nowrap}
+  #chartArea .chart-label #ohlcText{position:absolute;top:36px;left:calc(1px - var(--shw,330px));font-size:10.5px}
+  #chartArea.lbl2 .chart-label{top:38px!important;left:56px;height:26px;overflow:hidden}#chartArea.lbl2 .chart-label #ohlcText{position:static;margin-left:2px;white-space:nowrap} /* no cabe todo en un renglón: pasa al de abajo */
+  .tr-panel,.bk-panel{position:fixed!important;top:auto!important;bottom:6px!important;left:auto!important;right:calc(var(--land-w) + env(safe-area-inset-right,0px) + 4px)!important;width:min(360px,60vw)!important;max-height:calc(100dvh - 12px)!important;border-radius:20px!important}
+  .gz-dock.gz-sheet{left:auto!important;right:calc(var(--land-w) + env(safe-area-inset-right,0px))!important;bottom:6px!important;width:min(420px,62vw);height:calc(100dvh - 12px)!important;margin:0!important}
+  .gz-intro{padding:0 22px 14px!important}.gz-intro h2{font-size:19px!important;margin-top:0!important}.gz-sky{height:clamp(40px,22dvh,88px)!important}.gz-intro{overflow-y:auto!important;scrollbar-width:none}.gz-intro .gz-planet svg{height:clamp(34px,16dvh,60px);width:auto}
+  #toast,.chart-mode #toast{bottom:22px;left:calc((100% - var(--land-w))/2)}
+
+  /* ── Secciones: título a la izquierda, contenido a la derecha ── */
+  html body:not(.pane) #app>main>.view:not(.chart-view){min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  html body:not(.pane) #app>main>:is(#watchView,#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView,#lensView){padding:14px 14px 20px 18px!important;scroll-padding-bottom:0}
+  html body:not(.pane) #app>main>:is(#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView).active{display:grid!important;grid-template-columns:clamp(104px,21vw,176px) minmax(0,660px);justify-content:space-between;align-content:start;grid-auto-rows:max-content;column-gap:18px}
+  html body:not(.pane) #app>main>:is(#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView)>*{grid-column:2;min-width:0}
+  html body:not(.pane) #app>main>:is(#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView)>.view-head{grid-column:1;grid-row:1/span 60;position:sticky;top:0;align-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0;text-align:left}
+  html body:not(.pane) #app>main>.view>.view-head h1{font-size:clamp(14px,2.5vw,22px);line-height:1.15;overflow-wrap:anywhere}
+  html body:not(.pane) #app>main>.view>.view-head>button:not(.view-back){margin:0!important;align-self:flex-start}
+  html body:not(.pane) #app>main>.view>.view-head .eyebrow{font-size:9px}
+  html body:not(.pane) #app>main>.view>.view-head.vh-t>.vh-ic{width:34px!important;height:34px!important}
+  html body:not(.pane) #app>main>.view>.view-head.vh-t>.vh-ic svg{width:30px!important;height:30px!important}
+  html body:not(.pane) #app>main>:is(#alertsView,#settingsView,#notifView,#customView)>.sg-label:nth-child(2){margin-top:2px}
+  html body:not(.pane) #app>main>#lensView>*{max-width:760px;margin-inline:auto}
+  html body #aiRoot.aiv{height:calc(var(--app-h,100dvh) - 34px)}
+  /* Seguimiento: botones, resumen y buscador se quedan a la vista; la lista se desliza al lado */
+  html body:not(.pane) #app>main>#watchView.active{display:grid!important;grid-template-columns:clamp(150px,27vw,232px) minmax(0,1fr);column-gap:20px;align-content:start;grid-auto-rows:max-content}
+  #watchView>*{grid-column:2;min-width:0}
+  html body #watchView>:is(.view-head,.summary,.search){grid-column:1;grid-row:1/span 30;position:sticky;top:0;align-self:start;margin:0!important}
+  html body #watchView>.search{margin-top:86px!important;height:40px}
+  html body #watchView>.summary{margin-top:138px!important;padding:8px 0!important;border-bottom:0!important}
+  #watchView .watch-head .head-actions{display:flex;flex-wrap:wrap;gap:6px}
+  #watchView .head-actions .small-button{flex:1 1 40%!important;min-width:0!important;height:38px;padding:0 6px!important;justify-content:center}
+  #watchView .head-actions .add-main{flex:1 1 100%!important;order:-1}
+  #watchView .summary span{font-size:10px}#watchView .summary strong{font-size:17px}
+
+  /* ── Ventanas que suben (Indicadores, Dibujar…): centradas en el gráfico, no de orilla a orilla ── */
+  #sheet[data-mode=indicators]{width:min(820px,calc(100% - var(--land-w) - 20px))!important;height:94dvh!important}
+  .sheet{max-height:94dvh!important;width:min(620px,calc(100% - var(--land-w) - 20px));left:10px!important;right:calc(var(--land-w) + env(safe-area-inset-right,0px) + 6px)!important;margin-inline:auto}
+  /* buscador de activos: pantalla completa y sin renglones de más, para ver más resultados */
+  .sym-backdrop{padding:0!important;align-items:stretch!important}
+  .sym-modal{width:100%!important;max-height:none!important;height:100%!important;border-radius:0!important;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .sym-modal .sym-top{padding-top:4px!important;padding-bottom:0!important}
+  .sym-modal .sym-tabs{min-height:36px;padding-top:2px!important;padding-bottom:2px!important}
+  .sym-modal .sym-tabs button{padding:5px 10px}
+  .sym-modal .sym-search{margin-top:2px!important;margin-bottom:6px!important;height:38px!important;min-height:38px}
+  .sym-modal .sym-search input{padding-top:4px!important;padding-bottom:4px!important}
+  .sym-modal .sym-foot{display:none!important}
+  .sym-modal .sym-side{display:none!important}
+  html .sym-modal .sym-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+  html #symModal.trad-only .sym-body{grid-template-columns:minmax(0,1fr)!important}
+}

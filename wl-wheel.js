@@ -59,8 +59,8 @@
     if (list.length < 2) return null;
     const el = doc.createElement('div'); el.className = 'wlw'; el.setAttribute('role', 'listbox'); el.setAttribute('aria-label', 'Mi seguimiento'); el.innerHTML = '<div class="wlw-d"></div>'; doc.body.appendChild(el);
     const n = nav.getBoundingClientRect(), b = btn.getBoundingClientRect(), side = n.height > n.width, H = Math.min(232, innerHeight - (side ? 16 : innerHeight - n.top + 16)), w = Math.min(236, innerWidth - 20);
-    const x = side ? n.right + 8 : clamp(b.left - 14, 10, innerWidth - w - 10), y = side ? clamp(b.top + b.height / 2 - H / 2, 8, innerHeight - H - 8) : n.top - H - 8; // celular acostado: la barra va a la izquierda y la ruleta sale a su lado
-    el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${H}px;transform-origin:${side ? '0px ' + (b.top + b.height / 2 - y) + 'px' : (b.left + b.width / 2 - x) + 'px 100%'}`;
+    const rt = side && n.left > innerWidth / 2, x = side ? (rt ? n.left - w - 8 : n.right + 8) : clamp(b.left - 14, 10, innerWidth - w - 10), y = side ? clamp(b.top + b.height / 2 - H / 2, 8, innerHeight - H - 8) : n.top - H - 8; // celular acostado: la barra va de pie a un lado y la ruleta sale junto a ella
+    el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${H}px;transform-origin:${side ? (rt ? w : 0) + 'px ' + (b.top + b.height / 2 - y) + 'px' : (b.left + b.width / 2 - x) + 'px 100%'}`;
     const i = list.indexOf(cur); W = {el, box: el.firstElementChild, list, i0: i, c: i, pos: i, v: 0, rows: new Map(), mode: 'drag', stay: false, H};
     paint(); void el.offsetWidth; el.classList.add('in');
     el.addEventListener('pointerdown', e => down(e, el)); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', cancel); el.addEventListener('contextmenu', e => e.preventDefault());

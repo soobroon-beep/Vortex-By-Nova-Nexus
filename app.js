@@ -1738,13 +1738,14 @@ function placeWlFab() {
   const s = vxW() <= 760 ? 26 : 34, gap = vxW() <= 760 ? 6 : 8;
   wlFab.style.left = Math.round(h.offsetLeft + h.offsetWidth + gap) + 'px';
   wlFab.style.top = Math.round(h.offsetTop + Math.min(h.offsetHeight, vxW() <= 760 ? 44 : 52) / 2 - s / 2) + 'px';
+  { const end = Math.round(h.offsetLeft + h.offsetWidth + (wlFab.classList.contains('gone') ? 0 : s + gap)); h.parentNode.style.setProperty('--shw', end + 'px'); h.parentNode.classList.toggle('lbl2', h.parentNode.clientWidth - end < 270); } // celular acostado: la temporalidad y los indicadores siguen en el mismo renglón (vx-land.css)
   requestAnimationFrame(() => wlFab.classList.add('ready'));
 }
 function paintWlFab() {
   if (!wlFab) return; const on = state.symbols.includes(state.symbol), t = on ? `${base(state.symbol)} ya está en Mi seguimiento` : `Agregar ${base(state.symbol)} a Mi seguimiento`;
   if (wlFab.classList.contains('in') !== on) wlFab.classList.toggle('in', on);
   const gone = on && !(wlFab.dataset.just === state.symbol); // ya está en tu lista: el botón no aparece (solo se ve la palomita un momento al agregarla)
-  if (wlFab.classList.contains('gone') !== gone) { wlFab.classList.toggle('gone', gone); wlFab.tabIndex = gone ? -1 : 0; wlFab.setAttribute('aria-hidden', String(gone)); }
+  if (wlFab.classList.contains('gone') !== gone) { wlFab.classList.toggle('gone', gone); wlFab.tabIndex = gone ? -1 : 0; wlFab.setAttribute('aria-hidden', String(gone)); placeWlFab(); }
   const fresh = wlOpenSym !== state.symbol; // destello solo al cambiar de moneda (la lista se repinta con cada precio)
   for (const r of document.querySelectorAll('#watchRows .watch-row[data-symbol]')) { const o = r.dataset.symbol === state.symbol; if (r.classList.contains('is-open') !== o) r.classList.toggle('is-open', o); if (o && fresh) { r.classList.add('sheen'); wlOpenSym = state.symbol; } } // la moneda abierta en el gráfico se resalta en Mi seguimiento
   if (wlFab.title !== t) { wlFab.title = t; wlFab.setAttribute('aria-label', t); }

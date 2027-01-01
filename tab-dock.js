@@ -10,12 +10,17 @@
     const ready = () => {
       const nav = $('.bottom-nav'); if (!nav || nav.querySelector('.td-bub')) return;
       nav.classList.add('vx-dock'); const b = document.createElement('i'); b.className = 'td-bub'; b.setAttribute('aria-hidden', 'true'); nav.prepend(b);
+      /* Acostado no hay encabezado: Alertas, tema y Ajustes salen en la barra (vx-land.css); parado siguen arriba, como siempre */
+      { const sep = document.createElement('i'); sep.className = 'land-sep'; nav.append(sep);
+        for (const [id, v, t] of [['topAlertsBtn', 'alertsView', 'Alertas'], ['themeBtn', '', 'Cambiar tema'], ['settingsBtn', 'settingsView', 'Ajustes']]) {
+          const src = document.getElementById(id); if (!src) continue; const x = document.createElement('button'); x.type = 'button'; x.className = 'land-only' + (v ? '' : ' theme-sw'); if (v) x.dataset.view = v; x.setAttribute('aria-label', t);
+          x.innerHTML = '<span>' + src.innerHTML + '</span>'; x.addEventListener('click', () => { if (v) CCT_switchView(v); else src.click(); }); nav.append(x); } }
       let curV = window.CCT_view ? CCT_view() : ((nav.querySelector('button.active') || {}).dataset || {}).view, fixT = 0;
       const shown = () => getComputedStyle(nav).display !== 'none' && nav.clientWidth > 0;
       const btnsOf = () => [...nav.querySelectorAll('button')].filter(x => getComputedStyle(x).display !== 'none');
       /* Ajuste fino al terminar: la burbuja toma el lugar y tamaño REAL del botón activo (por si algo cambió a mitad de la animación) */
       const settle = (n = 0) => {
-        clearTimeout(fixT); if (!shown()) return; const act = btnsOf().find(x => x.dataset.view === curV); if (!act) return;
+        clearTimeout(fixT); if (!shown() || tall()) return; const act = btnsOf().find(x => x.dataset.view === curV); if (!act) return;
         const lb = act.querySelector('small'); if (lb && n < 12 && Math.abs(lb.getBoundingClientRect().width - Math.min(120, lb.scrollWidth)) > 1) { fixT = setTimeout(() => settle(n + 1), 120); return; } // el nombre aún se está abriendo: espera
         const nr = nav.getBoundingClientRect(), ar = act.getBoundingClientRect(), bl = parseFloat(getComputedStyle(nav).borderLeftWidth) || 0;
         const left = ar.left - nr.left - bl, w = ar.width, cur = b.getBoundingClientRect();
@@ -24,9 +29,18 @@
       /* Fluidez (ver glide): antes la burbuja animaba su ancho y el nombre su max-width. Eso recalcula el acomodo de toda la barra en cada cuadro y,
          como al mismo tiempo se dibuja la sección nueva, en el celular la animación se trababa. Ahora (técnica FLIP) se coloca todo en su
          lugar final al instante y se anima solo con transform/opacity, que corre en la tarjeta gráfica aunque la app esté ocupada. */
+      /* Acostado la barra va de pie: la burbuja toma el lugar del botón abierto y solo se anima `transform` desde donde estaba */
+      const SUBV = {customView: 'settingsView', notifView: 'settingsView', discordView: 'settingsView', devView: 'settingsView'}, tall = () => nav.clientHeight > nav.clientWidth;
+      const markV = instant => {
+        clearTimeout(fixT); const btns = btnsOf(), act = btns.find(x => x.dataset.view === (SUBV[curV] || curV)), was = b.style.opacity === '1' && b.style.height, y0 = was ? new DOMMatrix(getComputedStyle(b).transform).m42 : 0;
+        b.getAnimations && b.getAnimations().forEach(a => a.cancel()); btns.forEach(x => x.classList.toggle('on', x === act)); if (!act) { b.style.opacity = '0'; return; }
+        const y = act.offsetTop; b.style.width = ''; b.style.height = act.offsetHeight + 'px'; b.style.transform = `translateY(${y}px)`; b.style.opacity = '1';
+        if (!instant && was && !reduce() && b.animate && Math.abs(y0 - y) > .5) b.animate([{transform: `translateY(${y0}px)`}, {transform: `translateY(${y}px)`}], {duration: DUR, easing: EASE});
+      };
       const markP = (view, instant) => {
         if (view) curV = view;
         if (!shown()) return; // la barra está oculta (inicio, pantalla completa…): se coloca sola al volver a verse
+        if (tall()) { markV(instant); return; } if (b.style.height) { b.style.height = ''; instant = true; } // se giró el celular: vuelve a ir acostada
         const btns = btnsOf(), act = btns.find(x => x.dataset.view === curV), prev = btns.find(x => x.classList.contains('on'));
         const anim = !instant && act && prev && prev !== act && b.style.opacity === '1' && typeof b.animate === 'function' && !reduce();
         glide(anim, b, btns, act, x => x.querySelector('small'), () => { btns.forEach(x => x.classList.toggle('on', x === act)); placeBub(nav, b, btns, act, x => x.querySelector('span'), x => x.querySelector('small'), true); });
@@ -36,7 +50,7 @@
       addEventListener('resize', () => markP('', true));
       if (window.visualViewport) visualViewport.addEventListener('resize', () => markP('', true));
       /* Si la barra aparece después (estaba oculta) o cambia de tamaño, la burbuja se vuelve a colocar */
-      if (window.ResizeObserver) { let lw = 0; new ResizeObserver(() => { const w = nav.clientWidth; if (w && w !== lw) { lw = w; markP('', true); } }).observe(nav); }
+      if (window.ResizeObserver) { let lw = 0; new ResizeObserver(() => { const w = nav.clientWidth + '×' + nav.clientHeight; if (nav.clientWidth && w !== lw) { lw = w; markP('', true); } }).observe(nav); }
       /* Al iniciar sesión, cargar tu plan o cambiar el tema, aparecen/se ocultan botones (Screener, Lens, IA…) o cambian sus iconos:
          la burbuja se vuelve a colocar sobre el botón abierto. Solo reacciona si cambió QUÉ botones se ven (no a su propia animación). */
       let sig = ''; const sigOf = () => btnsOf().map(x => x.dataset.view + ':' + Math.round((x.querySelector('span') || x).offsetWidth)).join('|');

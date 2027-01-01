@@ -2,6 +2,14 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.13 · en dev
+
+- **Celular acostado, rehecho**: la barra es el mismo dock de cuando está parado (cápsula de cristal y brillo solo en la sección abierta), de pie y a la derecha. Antes la burbuja azul cubría toda la barra y salían Bots y Radar, que no son del celular.
+- **Más gráfico**: la cápsula de herramientas se queda sola a la izquierda, y moneda, precio, temporalidad e indicadores van en un renglón.
+- **Secciones a todo el alto**: sin encabezado (Alertas, tema y Ajustes pasan a la barra). El título va a la izquierda y el contenido a la derecha; en Seguimiento, los botones y el buscador se quedan a la vista mientras recorres la lista.
+- **Ventanas acomodadas**: libro de órdenes, Operar y Gravedad Cero salen a un lado del gráfico; Indicadores y Dibujar, centrados; el chat de IA usa todo el alto. En la bienvenida de Gravedad Cero ya se alcanza el botón de empezar.
+- **Gravedad Cero, aviso «↑ TP» / «↓ SL»**: cuando caía en el mismo lugar que la etiqueta del trade quedaba tapado y no se podía tocar. Ahora se acomoda junto a ella.
+
 ## 1.1.0-dev.12 · en dev
 
 - **Ruleta de Mi seguimiento (celular)**: con el gráfico abierto, el botón «Seguimiento» de la barra de abajo enseña la moneda que estás viendo. Desliza el dedo sobre él hacia arriba o hacia abajo y sale una ruleta con tus monedas, en el orden de tu lista; al soltar se abre la que quedó en medio.
