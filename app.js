@@ -1558,6 +1558,8 @@ function renderFrames() {
   const tfb = $('#tfBtn'); if (tfb) tfb.textContent = state.interval + ' ▾';
 }
 /* Móvil/tablet: la temporalidad y las opciones secundarias van en menús desplegables para dejar más sitio al gráfico (en escritorio siguen en la barra) */
+const LAND = matchMedia('(orientation:landscape) and (max-height:600px) and (max-width:1023px) and (min-aspect-ratio:13/9)'), landOn = () => LAND.matches && !isDesktop() && !PANE && !document.documentElement.classList.contains('vx-tab');
+let pillR = 0; const legOpenNow = () => { try { return legOpen; } catch { return false; } }; // ancho que ocupa la cápsula con el celular acostado: los renglones de indicadores empiezan a su derecha
 (() => {
   const view = $('#chartView'), tb = view.querySelector('.chart-toolbar'), tf = $('#tfBtn'), more = $('#moreBtn');
   let bye = 0; // cierre en curso: el menú se despide en 0.15 s
@@ -1653,17 +1655,21 @@ function renderFrames() {
   /* Celular · «Fija»: toda la cápsula (temporalidad, estrella, favoritos, menú) va en vertical arriba del logo VORTEX y se abre hacia arriba.
      «Flotante»: la cápsula horizontal de siempre, que mueves con la agarradera a donde quieras. Se elige en Configuración › Personalización. */
   const pillFixed = () => !isDesktop() && (window.__favMode || ((state.ui || {}).favBar || {}).mode || 'fija') !== 'flotante';
+  const pillSide = v => { const ca = $('#chartArea'), o = v && parseFloat(tb.style.top) < 56 ? v + 'px' : ''; if (ca && ca.style.getPropertyValue('--pillr') !== (o || '0px')) ca.style.setProperty('--pillr', o || '0px'); if (v !== pillR) { pillR = v; if (legOpenNow()) scheduleRender(); } };
   function pillPos() {
     if (isDesktop()) { tb.style.left = tb.style.top = ''; view.classList.remove('pill-fixed'); return; }
     const fixed = pillFixed(); view.classList.toggle('pill-fixed', fixed); view.classList.remove('pill-tight');
     const W = view.clientWidth, Hh = view.clientHeight; let w = tb.offsetWidth || 150, h = tb.offsetHeight || 40; if (!W || !Hh) return;
     if (fixed) { // centrada sobre el logo VORTEX (el logo sube o baja según los paneles de abajo)
-      const bf = document.querySelector('#chartArea .brand-fab'), vr = view.getBoundingClientRect(), br = bf && bf.getClientRects().length ? bf.getBoundingClientRect() : null;
-      const free = br ? br.top - vr.top - 12 : Hh - 74; if (h > free) { view.classList.add('pill-tight'); w = tb.offsetWidth; h = tb.offsetHeight; } // poco sitio (paneles abajo o celular acostado): botones más juntos
+      const ld = landOn(), TM = ld ? 40 : 4, bf = document.querySelector('#chartArea .brand-fab'); if (bf && bf.style.left) { bf.style.left = ''; bf.classList.remove('bf-side'); } // acostado: nunca encima del nombre y el precio
+      const vr = view.getBoundingClientRect(), br = bf && bf.getClientRects().length ? bf.getBoundingClientRect() : null;
+      const free = br ? br.top - vr.top - 8 - TM : Hh - 74; if (h > free) { view.classList.add('pill-tight'); w = tb.offsetWidth; h = tb.offsetHeight; } // poco sitio (paneles abajo o celular acostado): botones más juntos
+      if (ld && br && h > free) { bf.style.left = (w + 8) + 'px'; bf.classList.add('bf-side'); tb.style.left = '2px'; tb.style.top = clamp(br.bottom - vr.top - h, TM, Math.max(TM, Hh - h - 4)) + 'px'; pillSide(w + 8); return; } // acostado con varios paneles: la cápsula se queda en la orilla y el logo se hace a un lado
       if (br && h > free) { tb.style.left = clamp(br.right - vr.left + 6, 2, Math.max(2, W - w)) + 'px'; tb.style.top = clamp(br.bottom - vr.top - h, 4, Math.max(4, Hh - h - 4)) + 'px'; return; } // ni así cabe: va a un lado del logo, sin taparlo
       const cx = br ? br.left - vr.left + br.width / 2 : 22, top = br ? br.top - vr.top - h - 8 : Hh - h - 70;
-      tb.style.left = clamp(cx - w / 2, 2, Math.max(2, W - w)) + 'px'; tb.style.top = clamp(top, 4, Math.max(4, Hh - h)) + 'px'; return;
+      tb.style.left = clamp(cx - w / 2, 2, Math.max(2, W - w)) + 'px'; tb.style.top = clamp(top, TM, Math.max(TM, Hh - h)) + 'px'; pillSide(ld ? Math.round(tb.offsetLeft + w + 6) : 0); return;
     }
+    pillSide(0);
     const x = PP ? PP.x * Math.max(0, W - w) : 10, y = PP ? PP.y * Math.max(0, Hh - h) : Hh - h - 34;
     tb.style.left = clamp(x, 0, Math.max(0, W - w)) + 'px'; tb.style.top = clamp(y, 0, Math.max(0, Hh - h)) + 'px';
   }
@@ -4515,7 +4521,6 @@ function pmPlace() {
 }
 /* Celular acostado: expandir el gráfico (o un panel) también guarda la barra de secciones, y minimizar la regresa (vx-land.css). Parado, en tablet y en PC la barra no cambia.
    La barra toma su lugar final de una vez y solo se mueve `translate`: el gráfico se acomoda y se dibuja una sola vez. */
-const LAND = matchMedia('(orientation:landscape) and (max-height:600px) and (max-width:1023px) and (min-aspect-ratio:13/9)'), landOn = () => LAND.matches && !isDesktop() && !PANE && !document.documentElement.classList.contains('vx-tab');
 function pmDock() {
   const on = !!paneMax, B = document.body; if (B.classList.contains('dock-off') === on) return;
   const nav = $('.bottom-nav'), mv = nav && landOn() && B.classList.contains('chart-mode') && !REDUCED && !!nav.animate, x0 = mv ? nav.getBoundingClientRect().left : 0; B.classList.toggle('dock-off', on);
@@ -5288,9 +5293,11 @@ function renderCore() {
   if (vpvr) drawVPVRTags(vpvr); // etiquetas de POC / VAH / VAL en la escala de precios
   try { drawSelTags(drawCol); } catch {} // niveles del dibujo seleccionado en la escala de precios
   // leyenda de indicadores
-  let ly2 = plotTop + 54 + SH; g.font = '12px system-ui'; const LS = legStep();
+  const LD = landOn(), ly0 = plotTop + (LD ? 40 : 54) + SH; let ly2 = ly0, lx = left + 8 + (LD ? pillR : 0), lw = 0; g.font = '12px system-ui'; const LS = legStep();
+  // celular acostado: el panel de las velas es bajito; los renglones siguen en otra columna en vez de caer sobre los paneles de abajo
+  const legCut = LD && plotH + volH > 70 ? plotTop + plotH + volH - 12 : 0, legNext = () => { if (!legCut || !legOpen) return; const r = legRows[legRows.length - 1]; if (r) lw = Math.max(lw, r.x + (legW.get(legKey(r.act)) || 3 * (legBtnH() + 7)) + 12 - lx); if (ly2 > legCut && lx + 2 * lw + 8 < w - 8) { lx += lw + 8; lw = 0; ly2 = ly0; } };
   // Cada indicador conserva SIEMPRE su lugar en la leyenda: al ocultarlo con el ojito queda en la misma fila (atenuado, «oculto») y no salta al final.
-  const dimRow = (tx, act) => { g.globalAlpha = .5; g.fillStyle = text; legLabel(tx, left + 8, ly2, act, true); g.globalAlpha = 1; ly2 += LS; };
+  const dimRow = (tx, act) => { g.globalAlpha = .5; g.fillStyle = text; legLabel(tx, lx, ly2, act, true); g.globalAlpha = 1; ly2 += LS; };
   const isHid = k => !!(state.indicators[k] && state.stdHide && state.stdHide[k]);
   const ovBy = {}; for (const o of overlays) if (o[4]) ovBy[o[4]] = o;
   const SLOTS = ['ema20', 'ema50', 'sma200', 'wma20', 'vwap', 'bollinger', 'donchian', 'keltner', 'ichimoku', 'psar', 'volume', 'patterns', 'dchan', 'liqmap', 'vpvr'], PLAIN = {psar: 'Parabolic SAR', volume: 'Volumen', patterns: 'Patrones', dchan: 'Figuras dinámicas', liqmap: 'Liquidaciones', vpvr: 'VPVR'};
@@ -5301,27 +5308,28 @@ function renderCore() {
     if (!isHid(k) && !ovBy[k] && !(PLAIN[k] && (k !== 'volume' || candles.length))) continue;
     addLeg(id, () => {
       if (isHid(k)) { dimRow(stdName(k), {t: 'std', key: k, mid: id}); return; }
-      if (ovBy[k]) { const [name, , col] = ovBy[k]; g.fillStyle = col; legLabel(name.replace('BB sup', 'Bollinger'), left + 8, ly2, {t: 'std', key: k, mid: id}); ly2 += LS; }
-      else if (PLAIN[k] && (k !== 'volume' || candles.length)) { g.fillStyle = text; legLabel(PLAIN[k], left + 8, ly2, {t: 'std', key: k, mid: id}); ly2 += LS; }
+      if (ovBy[k]) { const [name, , col] = ovBy[k]; g.fillStyle = col; legLabel(name.replace('BB sup', 'Bollinger'), lx, ly2, {t: 'std', key: k, mid: id}); ly2 += LS; }
+      else if (PLAIN[k] && (k !== 'volume' || candles.length)) { g.fillStyle = text; legLabel(PLAIN[k], lx, ly2, {t: 'std', key: k, mid: id}); ly2 += LS; }
     });
   }
   for (const {p, r} of prAll) {
     if (paneOf({p, r}) !== 'main') continue;
     const id = 'm:p:' + p.sid;
     addLeg(id, () => {
-      if (p.hide) { const tx = nnName(r.meta.title || r.meta.short || '').slice(0, 30); g.globalAlpha = .5; g.fillStyle = text; legLabel(tx, left + 8, ly2, {t: 'pine', sid: p.sid, pane: 'main', mid: id}, true); g.globalAlpha = 1; ly2 += LS; }
-      else { g.fillStyle = text; const tx = nnName(r.meta.title || r.meta.short || '').slice(0, 32); legLabel(tx, left + 8, ly2, {t: 'pine', sid: p.sid, pane: 'main', mid: id}); ly2 += LS; }
+      if (p.hide) { const tx = nnName(r.meta.title || r.meta.short || '').slice(0, 30); g.globalAlpha = .5; g.fillStyle = text; legLabel(tx, lx, ly2, {t: 'pine', sid: p.sid, pane: 'main', mid: id}, true); g.globalAlpha = 1; ly2 += LS; }
+      else { g.fillStyle = text; const tx = nnName(r.meta.title || r.meta.short || '').slice(0, 32); legLabel(tx, lx, ly2, {t: 'pine', sid: p.sid, pane: 'main', mid: id}); ly2 += LS; }
     });
   }
-  if (novaOn() && ind.nn) addLeg('m:nova', () => { const tx = 'Nova Nexus'; g.fillStyle = '#11cf77'; legLabel(tx, left + 8, ly2, {t: 'nova', mid: 'm:nova'}); ly2 += LS; });
+  if (novaOn() && ind.nn) addLeg('m:nova', () => { const tx = 'Nova Nexus'; g.fillStyle = '#11cf77'; legLabel(tx, lx, ly2, {t: 'nova', mid: 'm:nova'}); ly2 += LS; });
   if (isHid('supertrend') || (stdOn('supertrend') && ind.stDir && ind.stDir[ind.stDir.length - 1] != null)) addLeg('m:supertrend', () => {
     if (isHid('supertrend')) dimRow(stdName('supertrend'), {t: 'std', key: 'supertrend', mid: 'm:supertrend'});
-    else if (stdOn('supertrend') && ind.stDir) { const j = ind.stDir.length - 1, dv = ind.stDir[j]; if (dv != null) { g.fillStyle = dv < 0 ? '#089981' : '#f23645'; { const tx = 'Supertrend'; legLabel(tx, left + 8, ly2, {t: 'std', key: 'supertrend', mid: 'm:supertrend'}); } ly2 += LS; } }
+    else if (stdOn('supertrend') && ind.stDir) { const j = ind.stDir.length - 1, dv = ind.stDir[j]; if (dv != null) { g.fillStyle = dv < 0 ? '#089981' : '#f23645'; { const tx = 'Supertrend'; legLabel(tx, lx, ly2, {t: 'std', key: 'supertrend', mid: 'm:supertrend'}); } ly2 += LS; } }
   });
   { // se dibujan en el orden elegido; sin orden guardado queda el de siempre. paneLayout.main guarda el alto de cada fila para poder arrastrarlas
     const ids = orderPanes(legItems.map(x => x.id)), by = new Map(legItems.map(x => [x.id, x])), lay = [];
     mainCount = legItems.length; paneLayout.mainBase = ly2 - Math.round(LS * .75);
-    for (const id of ids) { const t0 = ly2; by.get(id).fn(); if (ly2 > t0) lay.push({key: id, h: ly2 - t0}); }
+    if (legCut && ids.length * LS > legCut - ly0) mainCount = 0; // en columnas no se arrastran
+    for (const id of ids) { const t0 = ly2; by.get(id).fn(); if (ly2 > t0) { lay.push({key: id, h: ly2 - t0}); legNext(); } }
     paneLayout.main = lay;
   }
 

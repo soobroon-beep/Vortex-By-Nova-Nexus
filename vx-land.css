@@ -2,7 +2,8 @@
    · La barra de secciones es el MISMO dock del celular parado (cápsula de cristal y burbuja solo en la sección abierta), de pie y a la derecha, donde cae el pulgar.
    · Sin encabezado: Alertas, tema y Ajustes van en la barra (botones .land-only, los pone tab-dock.js) y todo el alto es contenido.
    · El gráfico lleva moneda, precio, temporalidad e indicadores en un solo renglón.
-   · Las secciones van en dos columnas: a la izquierda el título (o, en Seguimiento, botones y buscador) y a la derecha el contenido. */
+   · Las secciones usan todo el ancho: título en un renglón chico junto a sus controles y el contenido en dos columnas donde conviene. */
+#settingsView>.set-col{display:contents}
 html:root:root body .bottom-nav .land-only,.bottom-nav .land-sep{display:none!important}
 @media (orientation:landscape) and (max-height:600px) and (max-width:1023px) and (min-aspect-ratio:13/9){
   /* ── Armazón ── */
@@ -13,6 +14,7 @@ html:root:root body .bottom-nav .land-only,.bottom-nav .land-sep{display:none!im
   html body:not(.pane) #app>main{grid-column:1;grid-row:1;min-height:0;min-width:0;height:100%;margin:0!important}
   html body:not(.pane) #app>main>.view{height:100%!important}
   html body:not(.pane){--navh:0px!important}
+  :root.vx-min body.light:not(.chart-mode){background:var(--m-card)!important} /* la barra queda sobre el mismo blanco que la sección */
   html body:not(.pane) #chartView{height:100%;min-height:0}
   html body:not(.pane) #chartView .chart-area{min-height:0!important;flex:1 1 auto}
 
@@ -45,38 +47,93 @@ html:root:root body .bottom-nav .land-only,.bottom-nav .land-sep{display:none!im
   #chartArea .chart-label{top:5px!important;left:calc(var(--shw,330px) + 12px);right:66px;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;height:32px}
   #chartArea .chart-label>*{flex:none}#chartArea .chart-label .leg-toggle{margin-left:2px}
   #chartArea .chart-label{flex-wrap:nowrap;white-space:nowrap}
-  #chartArea .chart-label #ohlcText{position:absolute;top:36px;left:calc(1px - var(--shw,330px));font-size:10.5px}
+  #chartArea .chart-label #ohlcText{position:absolute;top:36px;left:calc(1px - var(--shw,330px) + var(--pillr,0px));font-size:10.5px}
   #chartArea.lbl2 .chart-label{top:38px!important;left:56px;height:26px;overflow:hidden}#chartArea.lbl2 .chart-label #ohlcText{position:static;margin-left:2px;white-space:nowrap} /* no cabe todo en un renglón: pasa al de abajo */
+  #chartArea:has(.leg-toggle[aria-expanded=true]) .brand-fab.bf-side{opacity:0;pointer-events:none}
   .tr-panel,.bk-panel{position:fixed!important;top:auto!important;bottom:6px!important;left:auto!important;right:calc(var(--land-w) + env(safe-area-inset-right,0px) + 4px)!important;width:min(360px,60vw)!important;max-height:calc(100dvh - 12px)!important;border-radius:20px!important}
-  .gz-dock.gz-sheet{left:auto!important;right:calc(var(--land-w) + env(safe-area-inset-right,0px))!important;bottom:6px!important;width:min(420px,62vw);height:calc(100dvh - 12px)!important;margin:0!important}
+  .gz-dock.gz-sheet{left:auto!important;right:calc(var(--land-w) + env(safe-area-inset-right,0px))!important;bottom:6px!important;width:min(460px,64vw);height:calc(100dvh - 12px)!important;margin:0!important}
   .gz-intro{padding:0 22px 14px!important}.gz-intro h2{font-size:19px!important;margin-top:0!important}.gz-sky{height:clamp(40px,22dvh,88px)!important}.gz-intro{overflow-y:auto!important;scrollbar-width:none}.gz-intro .gz-planet svg{height:clamp(34px,16dvh,60px);width:auto}
   #toast,.chart-mode #toast{bottom:22px;left:calc((100% - var(--land-w))/2)}
 
-  /* ── Secciones: título a la izquierda, contenido a la derecha ── */
-  html body:not(.pane) #app>main>.view:not(.chart-view){min-height:0;overflow-y:auto;overscroll-behavior:contain}
-  html body:not(.pane) #app>main>:is(#watchView,#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView,#lensView){padding:14px 14px 20px 18px!important;scroll-padding-bottom:0}
-  html body:not(.pane) #app>main>:is(#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView).active{display:grid!important;grid-template-columns:clamp(104px,21vw,176px) minmax(0,660px);justify-content:space-between;align-content:start;grid-auto-rows:max-content;column-gap:18px}
-  html body:not(.pane) #app>main>:is(#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView)>*{grid-column:2;min-width:0}
-  html body:not(.pane) #app>main>:is(#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView)>.view-head{grid-column:1;grid-row:1/span 60;position:sticky;top:0;align-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0;text-align:left}
-  html body:not(.pane) #app>main>.view>.view-head h1{font-size:clamp(14px,2.5vw,22px);line-height:1.15;overflow-wrap:anywhere}
-  html body:not(.pane) #app>main>.view>.view-head>button:not(.view-back){margin:0!important;align-self:flex-start}
-  html body:not(.pane) #app>main>.view>.view-head .eyebrow{font-size:9px}
-  html body:not(.pane) #app>main>.view>.view-head.vh-t>.vh-ic{width:34px!important;height:34px!important}
-  html body:not(.pane) #app>main>.view>.view-head.vh-t>.vh-ic svg{width:30px!important;height:30px!important}
-  html body:not(.pane) #app>main>:is(#alertsView,#settingsView,#notifView,#customView)>.sg-label:nth-child(2){margin-top:2px}
-  html body:not(.pane) #app>main>#lensView>*{max-width:760px;margin-inline:auto}
-  html body #aiRoot.aiv{height:calc(var(--app-h,100dvh) - 34px)}
-  /* Seguimiento: botones, resumen y buscador se quedan a la vista; la lista se desliza al lado */
-  html body:not(.pane) #app>main>#watchView.active{display:grid!important;grid-template-columns:clamp(150px,27vw,232px) minmax(0,1fr);column-gap:20px;align-content:start;grid-auto-rows:max-content}
-  #watchView>*{grid-column:2;min-width:0}
-  html body #watchView>:is(.view-head,.summary,.search){grid-column:1;grid-row:1/span 30;position:sticky;top:0;align-self:start;margin:0!important}
-  html body #watchView>.search{margin-top:86px!important;height:40px}
-  html body #watchView>.summary{margin-top:138px!important;padding:8px 0!important;border-bottom:0!important}
-  #watchView .watch-head .head-actions{display:flex;flex-wrap:wrap;gap:6px}
-  #watchView .head-actions .small-button{flex:1 1 40%!important;min-width:0!important;height:38px;padding:0 6px!important;justify-content:center}
-  #watchView .head-actions .add-main{flex:1 1 100%!important;order:-1}
-  #watchView .summary span{font-size:10px}#watchView .summary strong{font-size:17px}
+  .gz-sheet .gz-top{flex-wrap:nowrap;gap:10px;padding:13px 10px 2px}.gz-sheet .gz-kpis{order:0;flex:1 1 0;justify-content:flex-start;gap:14px;padding:0}.gz-sheet .gz-k.main b{font-size:15px}.gz-sheet .gz-acc{max-width:122px}.gz-sheet .gz-acc small{display:none}.gz-sheet .gz-acts button{width:32px;height:34px}.gz-sheet .gz-tabs button{padding:8px 9px}
+  .gz-sheet .gz-go{bottom:8px;margin-bottom:8px;padding:7px!important;box-shadow:0 0 0 10px var(--gglass)}
+  /* avisos de novedad: la demostración a la izquierda y el texto con sus botones a la derecha, sin tener que deslizar */
+  .gz-novb .gz-nact{position:sticky;bottom:0;padding:6px 0;margin-bottom:-6px;background:rgb(12,15,24)}body.light .gz-novb .gz-nact{background:#fff}
+  .gz-novb{place-items:center;padding:8px}.gz-novb .gz-nov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);width:min(800px,100%);max-height:calc(var(--app-h,100dvh) - 16px)}
+  .gz-novb .gz-stage{height:auto;min-height:min(300px,calc(var(--app-h,100dvh) - 16px))}.gz-novb .gz-ntx{padding:14px 16px 12px;align-self:center}.gz-novb .gz-ntx h2{font-size:18px;padding-right:24px}.gz-novb .gz-ntx ul{grid-template-columns:1fr;gap:5px;margin-block:8px}.gz-novb .gz-ntx li{flex-direction:row;align-items:center;gap:10px;padding:6px 10px;font-size:12px}
+  body:not(.light) .pl-ov .pl-box{background:rgba(9,12,20,.97)!important} /* detrás queda una sección llena de texto: que no se lea entre las tarjetas */
+  .emo-back{padding:6px}.emo-dlg{width:min(600px,100%);max-height:calc(var(--app-h,100dvh) - 12px)}.emo-head{padding:8px 14px 2px}.emo-top{padding:4px 14px 8px}.emo-cur,.emo-name{height:42px}.emo-grid{min-height:0}.emo-dlg>:not(.emo-grid){flex:none}.emo-foot{padding:8px 14px}
 
+  /* Ecos: misma barra, más bajita, para que se vean las velas */
+  body.eco-tight .pill-bar .chart-toolbar{opacity:0;pointer-events:none} /* no cabe entre el precio y la barra: se guarda mientras Ecos está abierto */
+  .vxe-bar.vxe-n{bottom:24px;padding:6px 12px 9px}.vxe-bar.vxe-m .vxe-body{flex-direction:row;gap:12px}.vxe-bar.vxe-m .vxe-cards{flex:1}.vxe-bar.vxe-m .vxe-card{flex-basis:96px}.vxe-bar .vxe-top{min-height:28px}.vxe-bar .vxe-body{margin-top:3px}.vxe-bar.vxe-n .vxe-say{flex:0 0 min(46%,340px);min-height:0}.vxe-bar .vxe-say b{font-size:15px}.vxe-bar .vxe-say p{margin-top:2px;font-size:11.5px;line-height:1.34}.vxe-bar .vxe-say small{margin-top:3px}.vxe-bar .vxe-card svg{height:32px}
+
+  /* ── Secciones: todo el ancho. El título es un renglón chico y comparte lugar con los controles de la sección (él rechazó la columna del título a la izquierda) ── */
+  html body:not(.pane) #app>main>.view:not(.chart-view){min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  html body:not(.pane) #app>main>:is(#watchView,#newsView,#aiView,#alertsView,#screenerView,#notifView,#customView,#settingsView,#discordView,#devView,#lensView){position:relative;padding:10px 12px 18px 14px!important;scroll-padding-bottom:0}
+  html body:not(.pane) #app>main>.view>.view-head{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;min-height:38px;margin:0 0 8px;text-align:left}
+  html body:not(.pane) #app>main>.view>.view-head h1{margin:0;font-size:18px;line-height:1.15;white-space:nowrap}
+  html body:not(.pane) #app>main>.view>.view-head .eyebrow{display:none}
+  html body:not(.pane) #app>main>.view>.view-head.vh-t>.vh-ic{width:24px!important;height:24px!important}
+  html body:not(.pane) #app>main>.view>.view-head.vh-t>.vh-ic svg{width:23px!important;height:23px!important}
+  html body:not(.pane) #app>main>.view>.view-head>.view-back{width:34px;height:34px;flex:none}
+  /* Seguimiento: buscador y botones en un renglón; la lista es una tabla a todo el ancho */
+  html body:not(.pane) #app>main>#watchView.active{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-content:start;grid-auto-rows:max-content}
+  #watchView>*{grid-column:1/-1;min-width:0}
+  html body #watchView>.search{grid-area:1/1;height:38px;margin:0!important;align-items:center}#watchView>.search>span{display:flex}#watchView>.search>span svg.ic{vertical-align:0}
+  html body:not(.pane) #app>main>#watchView>.view-head{grid-area:1/2;min-height:0;margin:0;container-type:normal}
+  #watchView .watch-head .head-actions{width:auto!important;flex-wrap:nowrap;gap:6px}
+  #watchView .head-actions .small-button{flex:none!important;height:38px;padding:0 13px!important;justify-content:center;white-space:nowrap}
+  html body #watchView>.summary{grid-area:2/1;display:flex;align-items:center;gap:16px;min-height:30px;margin:4px 0 0!important;padding:0 2px!important;border:0!important}
+  html body #watchView .summary :is(span,strong){display:inline!important}
+  html body #watchView>.summary>div{display:flex;flex-direction:row;align-items:baseline;gap:5px;padding:0!important;border:0!important;text-align:left}
+  html body #watchView .summary span{display:inline;font-size:11px;white-space:nowrap}html body #watchView .summary strong{display:inline;margin:0;font-size:12.5px}
+  html body #watchView>.list-heading{grid-area:2/2;margin:4px 0 0;padding:0 2px;border:0!important;align-items:center}#watchView>.list-heading{justify-content:flex-end}#watchView>.list-heading span:first-child{display:none}
+  html body #watchRows .watch-row:not(.editing){min-height:46px;padding-top:5px!important;padding-bottom:5px!important}
+  #watchRows .watch-row:not(.editing) .row-prices{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:14px;min-width:200px}
+  #watchRows .watch-row:not(.editing) .row-prices small{margin:0!important;min-width:62px;justify-content:center;text-align:right}
+  #watchRows .watch-row:not(.editing) .row-main{flex:1 1 0;max-width:none}
+  #watchRows .watch-row .spark,#watchRows .watch-row .spark.soft{flex:0 1 130px!important;max-width:130px;margin:0 auto 0 0}
+  #popSection .pop-head{margin-bottom:6px}#popRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}#popRows>:not(.pop-row){grid-column:1/-1}
+  /* Noticias: pestañas junto al título y notas en dos columnas */
+  html body:not(.pane) #app>main>:is(#newsView,#alertsView)>.view-head{position:absolute;left:14px;top:10px;margin:0;z-index:1}
+  #newsView .nw-tabs{margin-left:128px;padding-bottom:8px}#newsView .nw-tabs button{min-height:38px;padding-block:0;font-size:14px}
+  #nwNews:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}#nwNews>:is(.nw-status,.nw-list){grid-column:1/-1}
+  #nwNews .nw-chips{padding-block:2px}#nwNews .nw-tools{padding:0}#nwNews .nw-hi{display:flex;align-items:center;gap:8px;white-space:nowrap}#nwNews .nw-status{padding-bottom:6px}
+  #nwList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}#nwList>:is(.nw-empty,.nw-more){grid-column:1/-1}
+  /* Alertas: pestañas junto al título */
+  #alertsView .al-tabs{margin:0 0 8px 168px!important}
+  #alertsView .alert-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#alertsView .alert-form button{margin:0!important;height:44px;padding:0 12px!important}
+  /* IA: sin título doble; tarjetas de dos en dos; el chat usa todo el alto */
+  html body:not(.pane) #app>main>#aiView>.view-head{display:none}
+  html body #aiRoot.aiv{height:calc(var(--app-h,100dvh) - 26px)}
+  #aiRoot .aiv-chips{flex:none}
+  #ctypeMenu{top:6px!important;bottom:auto!important;max-height:calc(var(--app-h,100dvh) - 12px);overflow-y:auto;scrollbar-width:none}
+  #aiRoot .aiv-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  /* Screener: título, selector y «Crear screener» en un renglón */
+  html body:not(.pane) #app>main>#screenerView>.view-head{position:absolute;left:14px;right:12px;top:10px;height:46px;margin:0;pointer-events:none}#screenerView>.view-head button{pointer-events:auto;margin-left:auto!important}
+  #scrPick{margin-inline:132px 158px}
+  /* Lens: título y pestañas en un renglón; sin exchange, la invitación en dos columnas con los botones a la vista */
+  #lensView .ln:has(>.ln-tabs){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center}#lensView .ln:has(>.ln-tabs)>.ln-body{grid-column:1/-1}
+  html body #lensView .ln-head{display:flex;align-items:center;gap:9px;min-height:38px;margin:0 0 10px!important}#lensView .ln-head .eyebrow{display:none}#lensView .ln-head h1{margin:0;font-size:18px}
+  html body #lensView .ln-head.vh-t>.vh-ic{width:24px!important;height:24px!important}html body #lensView .ln-head.vh-t>.vh-ic svg{width:23px!important;height:23px!important}
+  #lensView .ln-tabs{margin:0 0 10px;top:-10px}#lensView .ln-exw>.ln-fut{display:none}#lensView .ln-cd{aspect-ratio:auto;height:46px}
+  #lensView .ln-empty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:30px;row-gap:10px;align-items:center;padding:4px;text-align:left}
+  #lensView .ln-empty>:is(.ln-orb){display:none}#lensView .ln-empty>h2{grid-area:1/1;margin:0}#lensView .ln-empty>.ln-fut{grid-area:1/1;justify-self:end;margin:0}#lensView .ln-empty>p{grid-area:2/1/4/2;margin:0;max-width:none;align-self:start}
+  #lensView .ln-empty>.ln-exl{grid-area:1/2;justify-content:flex-start;margin:0}#lensView .ln-empty>.ln-go{grid-area:2/2;margin:0}#lensView .ln-empty>.ln-go2{grid-area:3/2;margin:0;justify-self:stretch;justify-content:center}#lensView .ln-empty>:is(ol,ul){margin:6px 0 0;align-self:start}
+  /* Configuración: dos columnas */
+  #settingsView.active{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-content:start;align-items:start;grid-auto-rows:max-content}
+  html body:not(.pane) #app>main>#settingsView>.view-head{grid-column:1/-1;margin-bottom:0}
+  #settingsView>.set-col{display:block;min-width:0}#settingsView>.set-col>.sg-label:first-child{margin-top:4px}
+
+  /* ── Ventanas de ajustes: caben completas, con Aceptar y Cancelar siempre a la vista (se desliza lo de en medio) ── */
+  body .cfg-overlay,body .cfg-overlay.cfg-live{align-items:center;padding:6px}
+  body .cfg-overlay .cfg-dlg,body .cfg-overlay.cfg-live .cfg-dlg{max-height:calc(var(--app-h,100dvh) - 12px)!important;border-radius:20px!important}
+  .cfg-dlg .cfg-body{min-height:0}body .cfg-dlg .cfg-foot{flex:none;padding:8px 14px}
+  .wl-lists-pop,.acct-pop{max-height:calc(var(--app-h,100dvh) - 16px);overflow-y:auto}
+  .acct-pop:not(.from-anchor){top:auto!important;bottom:8px!important;left:50%!important;right:auto!important;width:min(440px,calc(100% - 24px))!important;translate:-50% 0}
+  .acct-pop:has(>.ac-bar){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;width:min(520px,calc(100% - 24px))!important}.acct-pop:has(>.ac-bar)>:is(:not(label),.ac-chk){grid-column:1/-1}
+  .ar-wrap.sm-wrap{justify-items:center}.ar-wrap.sm-wrap .ar-panel{width:min(640px,100%)!important;max-height:94dvh}
   /* ── Ventanas que suben (Indicadores, Dibujar…): centradas en el gráfico, no de orilla a orilla ── */
   #sheet[data-mode=indicators]{width:min(820px,calc(100% - var(--land-w) - 20px))!important;height:94dvh!important}
   .sheet{max-height:94dvh!important;width:min(620px,calc(100% - var(--land-w) - 20px));left:10px!important;right:calc(var(--land-w) + env(safe-area-inset-right,0px) + 6px)!important;margin-inline:auto}
@@ -92,4 +149,20 @@ html:root:root body .bottom-nav .land-only,.bottom-nav .land-sep{display:none!im
   .sym-modal .sym-side{display:none!important}
   html .sym-modal .sym-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
   html #symModal.trad-only .sym-body{grid-template-columns:minmax(0,1fr)!important}
+}
+/* celulares chicos acostados: las pestañas van sin icono para que se lean completas */
+@media (orientation:landscape) and (max-height:600px) and (max-width:800px) and (min-aspect-ratio:13/9){
+  #lensView .ln-tabs button svg{display:none}
+}
+@media (orientation:landscape) and (max-height:600px) and (min-width:700px) and (max-width:820px) and (min-aspect-ratio:13/9){.pl-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}}
+/* los más chicos (menos de 640 px de ancho, o bajitos) */
+@media (orientation:landscape) and (max-height:600px) and (max-width:640px) and (min-aspect-ratio:13/9){
+  #settingsView.active{grid-template-columns:minmax(0,1fr)!important}
+  #watchRows .watch-row:not(.editing) .row-prices{min-width:0}#watchRows .watch-row:not(.editing) .row-main{flex:0 0 76px}#watchRows .watch-row .spark,#watchRows .watch-row .spark.soft{flex-basis:80px!important}
+  #lensView .ln-empty>.ln-fut{display:none}
+  .gz-sheet .gz-k.main em{display:none}
+}
+@media (orientation:landscape) and (max-height:380px) and (max-width:1023px) and (min-aspect-ratio:13/9){
+  .vw-box{padding:14px 22px 10px}.vw-logo{width:52px;height:52px}.vw-box h2{margin:6px 0 4px;font-size:19px}.vw-box p{margin-bottom:10px;line-height:1.4}
+  .gz-sky{display:none!important}.gz-intro{padding-top:14px!important}
 }

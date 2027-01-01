@@ -2,6 +2,15 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.16 · en dev
+
+- **Celular acostado, secciones a todo el ancho**: se quitó la columna del título a la izquierda. El título es un renglón chico junto a los controles y el contenido usa toda la pantalla.
+- **Seguimiento**: buscador y botones en un renglón; la lista es una tabla con logo, gráfica, precio y cambio. **Noticias**: pestañas junto al título y notas en dos columnas. IA, Screener, Alertas, Nexus Lens y Configuración se acomodaron igual (Configuración, en dos columnas).
+- **Ventanas completas**: Ajustes de indicadores, Aspecto, Saldo, Nueva lista, Crear screener, Gravedad Cero y los avisos de novedad caben en la pantalla con sus botones a la vista. Antes «Aceptar» y «Cancelar» quedaban cortados.
+- **Gráfico acostado**: los nombres de los indicadores ya no se enciman con la cápsula ni con los paneles de abajo; si no caben, siguen en otra columna. La cápsula nunca tapa el precio. Ecos usa una barra más bajita.
+- **Minimal en claro**: se ven los iconos de «Añadir activo» y «Conectar exchange», y el título de la tarjeta de Nexus Pixel (salían blanco sobre gris y negro sobre morado).
+- Parado, en tablet y en PC no cambia el acomodo.
+
 ## 1.1.0-dev.15 · en dev
 
 - **Celular acostado, gráfico a pantalla completa**: al abrir los indicadores y tocar «expandir» en el gráfico o en un panel, la barra de la derecha se guarda deslizándose y el gráfico toma todo el ancho. El botón de minimizar la regresa. Parado, en tablet y en PC no cambia.
