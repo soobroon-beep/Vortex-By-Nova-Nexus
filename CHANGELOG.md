@@ -2,6 +2,12 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.16 · en dev
+
+- **Recuento del año, primera parte: los datos** (`recap.js`). Con la sesión iniciada, VORTEX empieza a contar tiempo de uso por día y hora, activos, temporalidades, indicadores y secciones más vistos, dibujos, alertas, preguntas a la IA, repeticiones, operaciones de Gravedad Cero y trades del exchange conectado. Nunca montos, precios ni textos.
+- Se guarda en la cuenta y se suman PC, tablet y celular. Con la app abierta pero sin tocarla más de 10 minutos, ese tiempo va aparte.
+- No hay pantalla nueva: el recuento se presentará al final del año. Explicado en Configuración › Seguridad y privacidad › Qué datos usamos.
+
 ## 1.1.0-dev.15 · en dev
 
 - **Celular acostado, gráfico a pantalla completa**: al abrir los indicadores y tocar «expandir» en el gráfico o en un panel, la barra de la derecha se guarda deslizándose y el gráfico toma todo el ancho. El botón de minimizar la regresa. Parado, en tablet y en PC no cambia.
