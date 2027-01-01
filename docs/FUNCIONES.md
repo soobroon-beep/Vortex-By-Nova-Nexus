@@ -170,7 +170,7 @@ Icono de lupa en la barra derecha (en celular, «Lens» en la barra de abajo). Y
 - **Gráficos:** SVG propios, sin librerías (se quitó Chart.js), con cruz y globo al pasar el cursor o el dedo; nunca doble eje.
 - **Coach IA:** la IA de VORTEX (tu IA si la configuraste; si falla, la gratis). Recibe tus métricas, conducta, últimas operaciones, tus reglas de Nexus Pixel y, para tus posiciones, el contexto de mercado de 1 h (EMA 20/50/200, RSI, ATR, máximos y mínimos). Análisis completo, conducta, ventaja, riesgo, plan de 7 días, posiciones, chat y análisis por posición.
 - **Cuenta de ejemplo:** sin exchange conectado se puede ver todo con datos inventados.
-- La barra de saldo de la cuenta (abajo del gráfico) se actualiza sola con el equity de tu exchange.
+- El saldo de la cuenta se ve solo aquí y donde conectas tu exchange (la barra de saldo de abajo del gráfico se quitó el 31 dic 2026). Ese saldo mantiene al día el capital de la calculadora de riesgo.
 - Solo lectura: Nexus Lens nunca manda órdenes. `worker/bingx-proxy.js` ya no se usa (queda como referencia).
 
 ## Buscador con exchange (estilo TradingView)

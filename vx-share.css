@@ -44,4 +44,3 @@ body .cfg-dlg.vsh{width:min(940px,100%);max-height:min(92vh,760px)}
 .chart-status #shareBtn:hover{color:var(--text);transform:scale(1.08)}
 .chart-status #shareBtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @container (max-width:640px){.chart-status #shareBtn{width:26px;margin:0 -4px 0 -10px}.chart-status .st-sim{margin-left:0}html.vx-pc .chart-status .st-econ:not([hidden]){min-width:118px;gap:6px}} /* PC chica: el reloj no se corta */
-.chart-status .st-acct{flex-shrink:0} /* el saldo nunca se recorta: cede el aviso económico */

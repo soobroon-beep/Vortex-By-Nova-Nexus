@@ -131,8 +131,7 @@ html:root:root body .bottom-nav .land-only,.bottom-nav .land-sep{display:none!im
   body .cfg-overlay .cfg-dlg,body .cfg-overlay.cfg-live .cfg-dlg{max-height:calc(var(--app-h,100dvh) - 12px)!important;border-radius:20px!important}
   .cfg-dlg .cfg-body{min-height:0}body .cfg-dlg .cfg-foot{flex:none;padding:8px 14px}
   .wl-lists-pop,.acct-pop{max-height:calc(var(--app-h,100dvh) - 16px);overflow-y:auto}
-  .acct-pop:not(.from-anchor){top:auto!important;bottom:8px!important;left:50%!important;right:auto!important;width:min(440px,calc(100% - 24px))!important;translate:-50% 0}
-  .acct-pop:has(>.ac-bar){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;width:min(520px,calc(100% - 24px))!important}.acct-pop:has(>.ac-bar)>:is(:not(label),.ac-chk){grid-column:1/-1}
+  .acct-pop{top:auto!important;bottom:8px!important;left:50%!important;right:auto!important;width:min(440px,calc(100% - 24px))!important;translate:-50% 0}
   .ar-wrap.sm-wrap{justify-items:center}.ar-wrap.sm-wrap .ar-panel{width:min(640px,100%)!important;max-height:94dvh}
   /* ── Ventanas que suben (Indicadores, Dibujar…): centradas en el gráfico, no de orilla a orilla ── */
   #sheet[data-mode=indicators]{width:min(820px,calc(100% - var(--land-w) - 20px))!important;height:94dvh!important}

@@ -310,8 +310,7 @@ function desktop(cfg,t){
  logo(leftW+18,bot+13,17);
  [['Nueva York',C.up],['Londres',C.up],['Tokio',C.dim2]].forEach((s,i)=>{const xx=leftW+44+i*92;ctx.beginPath();ctx.arc(xx,bot+13,3,0,7);ctx.fillStyle=s[1];ctx.fill();txt(s[0],xx+8,bot+17,{s:11,c:C.dim})});
  icon('cal',leftW+330,bot+13,13,C.gold);txt('IPC EE.UU. · 07:30 · Prev. 2.9%',leftW+344,bot+17,{s:11,c:'#c9d0df'});
- rr(DW-rightW-panelW-118,bot+4,104,18,9);ctx.fillStyle='rgba(43,214,156,0.12)';ctx.fill();txt('Saldo  +4.8%',DW-rightW-panelW-66,bot+17,{s:11,w:600,c:C.up,a:'center'});
- icon('discord',DW-rightW-panelW-136,bot+13,14,'#9aa3b8');
+ icon('discord',DW-rightW-panelW-22,bot+13,14,'#9aa3b8');
  // overlays sobre toda la app
  if(cfg.top)cfg.top(t,{chX,chY,chW,chH:chH-oscH,g});
  DEFER.forEach(f=>f());DEFER=[];

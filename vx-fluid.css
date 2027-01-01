@@ -56,7 +56,6 @@ html:not(.vx-min):not(.vx-space) body :is(.sheet,.sym-modal,.dz-box,.pc-dlg,.rk-
 }
 /* 6 · Barra de estado en ventana angosta: lo primero que se guarda es lo que menos se usa */
 html.vx-pc .chart-status .st-econ{min-width:150px}
-@container (max-width:620px){.chart-status .st-acct.empty{display:none}}
 @container (max-width:520px){.chart-status .ss-clock,.chart-status #ssClock{display:none}}
 @container (max-width:400px){.chart-status #sessStrip,.chart-status .ss-mini{display:none}}
 

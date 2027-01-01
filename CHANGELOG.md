@@ -2,6 +2,11 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.24 · en dev
+
+- **Se quitó la barra de saldo** de abajo del gráfico (PC), con todo lo que dependía de ella: su ventana para escribir el capital, la pregunta que salía al conectar el exchange, su lugar en el recorrido y en las imágenes de presentación, y la respuesta de Nexus Pixel, que ahora lleva a Nexus Lens.
+- El saldo se ve en **Nexus Lens**, con lo disponible y lo abierto. La calculadora de riesgo sigue tomando ese saldo como capital. Lo que cada quien tenía guardado no se borra.
+
 ## 1.1.0-dev.23 · en dev
 
 - **Cursores «Estrella» y «Órbita» fluidos**: la estrella y el punto son ahora el cursor del sistema, así que van pegados al mouse aunque la app esté ocupada. El halo, el anillo con su luna, la estela y las chispas se conservan, en una capa chica. Antes se pintaban en un lienzo del tamaño de la pantalla que se borraba en cada cuadro.
