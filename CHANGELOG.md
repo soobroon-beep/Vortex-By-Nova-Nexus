@@ -173,6 +173,16 @@ Con ella empieza la numeración pública: la oficial solo cambia cuando se junta
 - **Deshacer**: el primer Ctrl+Z después de cambiar algo de un dibujo ya no se pierde.
 - **Menos trabajo al arrastrar**: mover la opacidad de un dibujo se guarda al soltar, y cambiar el color de un indicador ya no lo recalcula.
 
+### Arreglo del 30 dic 2026 (misma versión 1.0.0)
+
+- **Abrir VORTEX en el celular y la tablet**: con la red del aparato apenas despertando, la primera apertura después de una versión nueva fallaba y no abría nada. Ya abre a la primera.
+- **Ya no se reinicia sola al abrir** cuando otro aparato cambió un ajuste.
+- **Red lenta**: si un archivo tarda más de 4 s, todos salen de lo guardado en lugar de dejar la pantalla vacía.
+
+### Arreglo del 31 dic 2026 (misma versión 1.0.0)
+
+- **Avisos en todos tus dispositivos**: alertas de precio y de indicador, movimientos bruscos, trades abiertos, Screener, grandes oportunidades de Nexus Pixel, tus screeners y Atlas llegan a cada dispositivo de tu cuenta con las notificaciones activadas, aunque VORTEX esté cerrada. Aviso nuevo al entrar y salir de un trade. Un registro caducado se renueva solo, Discord sale una vez por cuenta y los bots no avisan en el celular.
+
 ## 3.56.1 · 29 dic 2026
 
 - **Panel de desarrollador en el celular**: se abre desde el menú de la cuenta, con botón para regresar. Sigue siendo solo de la cuenta del creador.
