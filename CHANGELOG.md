@@ -2,6 +2,12 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.22 · en dev
+
+- **Cursores «Estrella» y «Órbita» fluidos**: la estrella y el punto son ahora el cursor del sistema, así que van pegados al mouse aunque la app esté ocupada. El halo, el anillo con su luna, la estela y las chispas se conservan, en una capa chica. Antes se pintaban en un lienzo del tamaño de la pantalla que se borraba en cada cuadro.
+- Con el mouse quieto el cursor deja de gastar: la luna de «Órbita» frena suave a los 5 segundos y sigue en cuanto mueves. En modo claro se distinguen mejor el punto, el anillo y las marcas.
+- **Tema Espacial más ligero**: se conservan las estrellas en movimiento y el brillo de los botones activos, pero ya no obligan a repintar toda la pantalla 60–120 veces por segundo.
+
 ## 1.1.0-dev.21 · en dev
 
 - **Compartir gráfico**: botón en la barra (PC), menú del gráfico (celular y tablet) y clic derecho. Saca una imagen limpia del gráfico con cuatro marcos de espacio (Espacio, Estrellas, Constelación y Horizonte) en horizontal, vertical e historia. Con sesión crea un enlace con vista previa para X, WhatsApp y Telegram, que abre esa moneda y temporalidad en VORTEX. Alertas y operaciones no salen si no se eligen. Los enlaces se borran cuando quieras y solos a los 180 días.
