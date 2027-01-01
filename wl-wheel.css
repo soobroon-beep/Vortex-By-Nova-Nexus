@@ -1,0 +1,66 @@
+/* VORTEX · Ruleta de Mi seguimiento (celular). Ver wl-wheel.js. Solo se animan transform y opacity. */
+
+/* Botón de la barra: con el gráfico abierto, la moneda que estás viendo entre dos flechitas */
+html:root .bottom-nav button>span>.wlw-f{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;pointer-events:none;opacity:0;transform:scale(.4);transition:transform .38s cubic-bezier(.34,1.5,.5,1),opacity .2s}
+html:root .bottom-nav button>span{position:relative}
+html:root .bottom-nav button.wlw-on>span>.wlw-f{opacity:1;transform:none}
+html:root .bottom-nav button[data-view=watchView]>span>svg{transition:transform .3s cubic-bezier(.3,1.2,.5,1),opacity .2s}
+html:root .bottom-nav button.wlw-on>span>svg{opacity:0;transform:scale(.5)}
+html:root .bottom-nav button.wlw-on{touch-action:none}
+.wlw-f>.wlw-c{position:absolute;inset:0;display:block;font-style:normal}
+html:root:root .bottom-nav button .wlw-c .coin-icon{display:grid;place-items:center;width:24px!important;height:24px!important;margin:0;font-size:13px;line-height:1;transform:none!important;filter:none!important;box-shadow:0 0 0 1px rgba(255,255,255,.16)!important}
+html:root:root .bottom-nav button .wlw-c .coin-icon.has-img{font-size:0}
+.wlw-f::before,.wlw-f::after{content:'';position:absolute;left:50%;width:5px;height:5px;margin-left:-3px;border:solid currentColor;border-width:1.6px 0 0 1.6px;opacity:.62;transition:opacity .2s}
+.wlw-f::before{top:-6px;transform:rotate(45deg)}
+.wlw-f::after{bottom:-6px;transform:rotate(225deg)}
+.wlw-drag .wlw-f::before,.wlw-drag .wlw-f::after{opacity:1;color:var(--accent)}
+/* al abrir el gráfico, las flechitas se asoman una vez: avisan que el botón se desliza */
+.wlw-on .wlw-f::before{animation:wlwUp .7s .35s cubic-bezier(.3,0,.3,1) 2}
+.wlw-on .wlw-f::after{animation:wlwDn .7s .35s cubic-bezier(.3,0,.3,1) 2}
+@keyframes wlwUp{50%{transform:translateY(-3px) rotate(45deg);opacity:1}}
+@keyframes wlwDn{50%{transform:translateY(3px) rotate(225deg);opacity:1}}
+
+/* Ruleta: cristal oscuro como los demás menús */
+.wlw{position:fixed;z-index:44;overflow:hidden;border-radius:24px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--text);
+  background:rgba(9,12,20,.5);border:1px solid rgba(255,255,255,.13);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);box-shadow:0 16px 38px rgba(0,0,0,.42);
+  opacity:0;transform:translateY(14px) scale(.86);transition:transform .32s cubic-bezier(.22,1.25,.4,1),opacity .16s;will-change:transform,opacity}
+.wlw.in{opacity:1;transform:none}
+.wlw.out{pointer-events:none;transform:translateY(10px) scale(.92);transition:transform .2s ease-in,opacity .2s}
+.wlw-d{position:absolute;inset:0;perspective:640px;perspective-origin:50% 50%}
+/* franja de en medio: la moneda que se abre al soltar (misma luz que la burbuja de la barra) */
+.wlw::before{content:'';position:absolute;left:7px;right:7px;top:50%;height:46px;margin-top:-23px;border-radius:16px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,transparent),color-mix(in srgb,#8b6bff 18%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent);transition:transform .16s,opacity .16s}
+.wlw.ok::before{transform:scale(1.02)}
+.wlw-r{position:absolute;left:7px;right:7px;top:50%;height:42px;margin-top:-21px;padding:0 12px 0 19px;display:flex;align-items:center;gap:9px;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform,opacity}
+.wlw-r>*{pointer-events:none}
+.wlw-t{position:absolute;left:7px;top:50%;margin-top:-3px;width:6px;height:6px;border-radius:50%}
+.wlw-r .coin-icon{flex:none;width:27px!important;height:27px!important;font-size:14px}
+.wlw-r .coin-icon.has-img{font-size:0}
+.wlw-n,.wlw-p{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;line-height:1.1}
+.wlw-n{flex:1}.wlw-p{flex:none;align-items:flex-end;font-variant-numeric:tabular-nums}
+.wlw-n b,.wlw-n small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlw-r b{font-size:13.5px;font-weight:650;letter-spacing:.1px}.wlw-p b{font-size:12.5px;font-weight:600}
+.wlw-r small{font-size:10.5px;font-weight:600}.wlw-n small{color:var(--muted);font-weight:500}.wlw-n small:empty{display:none}
+
+/* Claro */
+body.light .wlw{background:rgba(255,255,255,.74);border-color:rgba(20,40,80,.1);box-shadow:0 16px 38px rgba(30,50,90,.2)}
+html:root:root body.light .bottom-nav button .wlw-c .coin-icon{box-shadow:0 0 0 1px rgba(20,40,80,.12)!important}
+
+/* Minimal: plano, sin cristal ni brillo */
+:root.vx-min .wlw{background:var(--m-pop);border:0;border-radius:20px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 12px 30px rgba(0,0,0,.4),0 0 0 1px var(--m-line)}
+:root.vx-min body.light .wlw{box-shadow:0 12px 30px rgba(0,0,0,.12),0 0 0 1px var(--m-line)}
+:root.vx-min .wlw::before{background:var(--m-fill2);box-shadow:none;border-radius:13px}
+:root.vx-min .wlw-r .coin-icon,:root.vx-min .wlw-r .coin-img{border-radius:9px}
+html:root:root.vx-min .bottom-nav button .wlw-c .coin-icon{border-radius:8px;box-shadow:none!important}
+:root.vx-min .wlw-c .coin-img{border-radius:8px}
+
+/* Espacial: negro, con el color solo en la franja */
+:root.vx-space .wlw{background:rgba(0,0,0,.84);border-color:var(--s-line2);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root.vx-space body.light .wlw{background:rgba(255,255,255,.93)}
+:root.vx-space .wlw::before{background:linear-gradient(120deg,rgba(139,92,246,.42),rgba(59,130,246,.32),rgba(236,72,153,.26));box-shadow:inset 0 0 0 1px rgba(196,181,253,.3)}
+:root.vx-space body.light .wlw::before{background:linear-gradient(120deg,rgba(139,92,246,.2),rgba(59,130,246,.16),rgba(236,72,153,.14))}
+
+/* Modo ligero y «reducir movimiento» */
+html.vx-lite .wlw{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+html.vx-lite .wlw-f::before,html.vx-lite .wlw-f::after{animation:none}
+@media (prefers-reduced-motion:reduce){.wlw,.wlw-f,.bottom-nav button>span>svg{transition-duration:.01s!important}.wlw-f::before,.wlw-f::after{animation:none!important}}

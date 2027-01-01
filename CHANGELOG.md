@@ -2,11 +2,19 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
-## 1.1.0-dev.12 · en dev
+## 1.1.0-dev.13 · en dev
 
 - **Tema Espacial, cielo infinito**: las estrellas ya no se reinician. Antes se volvían a acomodar todas cada vez que cambiaba el tamaño de la ventana, se giraba el celular o se movía el diseño de gráficos; ahora siguen su camino, también al cerrar y volver a abrir. Se deslizan más suave y su brillo no se repite.
 - **Estilo de la app**: Clásico, Minimal y Espacial se eligen con una miniatura de la app en cada estilo, en claro u oscuro según el tema.
 - **Avisos, «Dónde te avisamos»**: logos oficiales de VORTEX y de Discord, más grandes.
+
+## 1.1.0-dev.12 · en dev
+
+- **Ruleta de Mi seguimiento (celular)**: con el gráfico abierto, el botón «Seguimiento» de la barra de abajo enseña la moneda que estás viendo. Desliza el dedo sobre él hacia arriba o hacia abajo y sale una ruleta con tus monedas, en el orden de tu lista; al soltar se abre la que quedó en medio.
+- **Con impulso**: un gesto corto pasa a la siguiente, uno largo recorre varias, y con el dedo en la orilla de la pantalla sigue girando sola.
+- **Dejar presionado** el botón deja la ruleta abierta para girarla con calma y tocar la moneda. Un toque normal abre la lista, como siempre.
+- Cada renglón lleva logo, sección, color, precio y cambio de 24 h. Se adapta a Clásico, Minimal y Espacial, claro y oscuro, y al celular acostado. PC y tablet no cambian.
+- El gráfico se cambia una sola vez, al soltar.
 
 ## 1.1.0-dev.11 · en dev
 
