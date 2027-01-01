@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 22}
       - name: Pruebas del Worker
         run: node --test tests/memoria.test.js tests/push-worker.test.js tests/push-cuenta.test.js tests/worker-screener.test.js tests/radar.test.js tests/radar-server.test.js tests/alerts-exchanges.test.js tests/ind-alerts.test.js tests/push-scale-security.test.js tests/trial.test.js tests/ai-use.test.js

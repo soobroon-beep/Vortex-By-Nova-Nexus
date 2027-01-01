@@ -16,8 +16,8 @@ jobs:
     env:
       SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 22}
       - run: npm i --no-save firebase-admin@12 >/dev/null 2>&1
       - name: Subir y comprobar

@@ -12,13 +12,13 @@ jobs:
     timeout-minutes: 60
     strategy: {fail-fast: false, max-parallel: 5, matrix: {aparato: [pc, tab, movil], estilo: [clasico, minimal, espacial, 'clasico claro', 'minimal claro']}}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 22}
       - run: npm install --no-save --no-audit --no-fund playwright-core@1
       - run: |
           set -- ${{ matrix.estilo }}
           CHROMIUM=$(which google-chrome) MAX=50 node tests/e2e/todos-los-botones.js ${{ matrix.aparato }} $1 botones.json $2
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: 'botones-${{ matrix.aparato }}-${{ matrix.estilo }}', path: botones.json, retention-days: 14}
