@@ -623,7 +623,6 @@ Reglas:
   function wire() {
     if (wired) return; const X = EX(); if (!X || !X.onChange) return; wired = true;
     X.onChange(s => {
-      try { if (s && fin(s.equity) && s.equity >= 0) root.postMessage({cct: 'equity', value: s.equity}, root.location.origin); } catch {} // barra de saldo de la cuenta (abajo del gráfico)
       const info = X.info(), id = info ? info.id : ''; if (id !== lastId) { lastId = id; if (demo && id) demo = false; if (visible()) { load(true); return; } D.ex = ''; }
       if (!visible() || demo) return; clearTimeout(snapT); snapT = setTimeout(() => { if (M) compute(); const ae = doc.activeElement; if (!(ae && host.contains(ae) && ae.matches('input, textarea'))) paint(); }, 250);
     });

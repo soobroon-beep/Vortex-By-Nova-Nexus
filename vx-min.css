@@ -174,7 +174,7 @@
   :root.vx-min body #chartSymHead .coin-icon{border-radius:10px!important}
   :root.vx-min body #chartSymHead .priceblock strong{font-weight:600;letter-spacing:-.04em}
   :root.vx-min body #chartStatus{background:var(--m-chart)!important;border:0!important;box-shadow:0 -1px 0 var(--m-line)!important}
-  :root.vx-min body #chartStatus :is(.st-acct,.st-econ){background:var(--m-fill)!important;border:0!important;box-shadow:none!important}
+  :root.vx-min body #chartStatus .st-econ{background:var(--m-fill)!important;border:0!important;box-shadow:none!important}
   :root.vx-min body .favbar{background:var(--m-pop)!important;border:0!important;border-radius:12px!important;box-shadow:0 8px 24px rgba(0,0,0,.3),0 0 0 .5px var(--m-line)!important}
 
   :root.vx-min body :is(#watchView,#newsView,#aiView,#settingsView,#customView,#notifView,#alertsView,#screenerView,#lensView,#discordView,#botLabView,#codeView,#devView){
@@ -246,7 +246,7 @@
 :root.vx-min body .watch-row.is-open{background:transparent!important;box-shadow:inset 2px 0 0 var(--m-acc)!important;border-radius:0 10px 10px 0!important}
 :root.vx-min body .bottom-nav::before{opacity:0!important}
 :root.vx-min body .right-rail .rr-btn.active,:root.vx-min body #toolRail :is(.rail-btn.on,.rail-btn.grp.on){background:transparent!important}
-:root.vx-min body #chartStatus :is(.st-acct,.st-econ){background:transparent!important}
+:root.vx-min body #chartStatus .st-econ{background:transparent!important}
 :root.vx-min body #botLabView :is(.bl-row,.bl-card){background:transparent!important;border:0!important;box-shadow:inset 0 -1px 0 var(--m-line)!important;border-radius:0!important}
 
 /* Minimal sin color de acento: el acento es el mismo blanco/negro del texto; las etiquetas de plan y los botones primarios en tonos neutros */

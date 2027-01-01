@@ -59,9 +59,9 @@ function sanAlert(a) {
   if (Number.isFinite(+a.exp) && +a.exp > 0) pr.exp = Math.round(+a.exp); if (a.expired === true) pr.expired = true;
   return pr;
 }
-function sanAcct(a) { // saldo de la cuenta para la barra de progreso (USD)
+function sanAcct(a) { // capital de la cuenta (USD) para la calculadora de riesgo
   const q = a && typeof a === 'object' && !Array.isArray(a) ? a : {}, n = v => Number.isFinite(+v) && +v >= 0 && +v < 1e12 ? Math.round(+v * 100) / 100 : 0;
-  const o = {start: n(q.start), cur: n(q.cur), auto: q.auto !== false}; if (q.ex === 'yes' || q.ex === 'no') o.ex = q.ex; return o; // ex: si aceptaste (o no) que el saldo de tu exchange llene la barra
+  const o = {start: n(q.start), cur: n(q.cur), auto: q.auto !== false}; if (q.ex === 'yes' || q.ex === 'no') o.ex = q.ex; return o; // ex: si aceptaste (o no) que se use el saldo de tu exchange
 }
 function sanRisk(a) { // calculadora de riesgo: % por operación, apalancamiento, comisión, capital manual y si se muestra en los dibujos Long/Short
   const q = a && typeof a === 'object' && !Array.isArray(a) ? a : {}, n = (v, lo, hi, d) => Number.isFinite(+v) && +v >= lo && +v <= hi ? +v : d;
@@ -3550,7 +3550,10 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { const i = e.target.closest('#selPop input[data-or]'); if (!i) return; dRangeSnap = false; const d = curDraw(); if (d) patchD({o: d.o || null}, false); else save(); });
 /* ───────── Calculadora de riesgo ───────── */
-const riskCap = () => { const R = state.risk || {}, A = state.acct || {}; return R.cap > 0 ? R.cap : (A.cur > 0 ? A.cur : A.start > 0 ? A.start : 0); };
+const acctCap = () => { // capital de tu cuenta: el guardado o, si nunca lo configuraste, el saldo del exchange conectado
+  const A = state.acct || {}; if (A.cur > 0 || A.start > 0) return A.cur > 0 ? A.cur : A.start; if (A.ex === 'no' || A.auto === false) return 0;
+  const X = window.CCTExchange, s = X && X.connected() && X.snap(); return s && !s.err && s.equity > 0 ? Math.round(s.equity * 100) / 100 : 0; };
+const riskCap = () => { const R = state.risk || {}; return R.cap > 0 ? R.cap : acctCap(); };
 const usd = v => (Math.abs(v) >= 1000 ? '$' + Math.round(v).toLocaleString('en-US') : '$' + (+v).toFixed(2));
 const fmtQty = v => v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 1 ? (+v).toFixed(v >= 100 ? 1 : 3) : (+v).toPrecision(3);
 function openRisk(d, priceHint, loose) { // loose: plan de la IA que aún no es un dibujo (sin «Aplicar al dibujo»)
@@ -3584,7 +3587,7 @@ function openRisk(d, priceHint, loose) { // loose: plan de la IA que aún no es 
   m.querySelector('.rk-x').onclick = close; m.addEventListener('pointerdown', e => { if (e.target === m) close(); });
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-rk]'); if (!b) return;
-    state.risk = sanRisk({pct: $v('rkPct'), lev: +m.querySelector('#rkLev').value, fee: $v('rkFee'), cap: Math.abs($v('rkCap') - ((state.acct || {}).cur || (state.acct || {}).start || 0)) < .005 ? 0 : $v('rkCap'), show: m.querySelector('#rkShow').checked});
+    state.risk = sanRisk({pct: $v('rkPct'), lev: +m.querySelector('#rkLev').value, fee: $v('rkFee'), cap: Math.abs($v('rkCap') - acctCap()) < .005 ? 0 : $v('rkCap'), show: m.querySelector('#rkShow').checked});
     if (b.dataset.rk === 'apply' && d) { const e2 = $v('rkE'), s2 = $v('rkS'), t2 = $v('rkT'); if (e2 > 0 && t2 > 0 && s2 > 0 && (s2 - e2) * (t2 - e2) < 0) patchD({a: {...d.a, p: e2}, b: {...d.b, p: t2}, sp: s2}); else { toast('Revisa entrada, stop y objetivo'); return; } }
     save(); scheduleRender(); close(); toast(b.dataset.rk === 'apply' ? 'Dibujo actualizado con la calculadora' : 'Riesgo guardado'); if (window.CCTAtlas && CCTAtlas.refresh) CCTAtlas.refresh();
   });
@@ -6727,61 +6730,6 @@ const setPaneScale = v => { paneScale = Math.max(.6, Math.min(3, Math.round(v * 
 if (window.ResizeObserver) new ResizeObserver(() => { if (performance.now() - Math.max(gzAt, SG.at) > 160) scheduleRender(); /* al abrir el simulador ya se dibujó con su tamaño nuevo */ if (!deskMQ.matches && typeof placeFab === 'function') placeFab(); }).observe(area);
 window.addEventListener('resize', scheduleRender);
 
-/* ───────── Barra de progreso de la cuenta ─────────
-   Una barra sencilla: la mitad es tu capital inicial; si ganas sube y se queda verde, si pierdes se vacía y pasa de verde a amarillo, naranja y rojo.
-   El saldo lo escribes tú o llega solo desde tu exchange conectado (equity que lee Nexus Lens) mientras «Actualizar automático» esté activo. */
-function acctInfo() {
-  const A = state.acct || {}, ok = A.start > 0 && Number.isFinite(A.cur) && (A.cur > 0 || A.start > 0);
-  if (!ok) return {ok: false, pct: 0, color: '', ratio: null, text: '—', tip: 'Saldo de la cuenta · toca para configurarlo'};
-  const r = A.cur / A.start, hue = Math.round(clamp(r, 0, 1) * 120), fill = r <= 0.03 ? 6 : clamp(r / 2 * 100, 3, 100), ch = (r - 1) * 100;
-  const usd = n => '$' + n.toLocaleString('en-US', {maximumFractionDigits: 2});
-  return {ok: true, pct: fill, color: `hsl(${hue},${r >= 1 ? 62 : 78}%,${r >= 1 ? 46 : 50}%)`, ratio: r, text: (ch >= 0 ? '+' : '') + Math.round(ch) + '%', tip: `${usd(A.cur)} de ${usd(A.start)} · ${(ch >= 0 ? '+' : '') + ch.toFixed(1)}%`};
-}
-function renderAcct() {
-  const i = acctInfo();
-  for (const root of document.querySelectorAll('[data-acct-bar]')) {
-    const f = root.querySelector('.ab-fill'), v = root.querySelector('.ab-val');
-    root.classList.toggle('empty', !i.ok); root.classList.toggle('broke', i.ok && i.ratio <= 0.03);
-    if (f) { f.style.setProperty('--ab-p', i.pct + '%'); f.style.background = i.color || 'transparent'; }
-    if (v) { v.textContent = i.text; v.style.color = i.color || ''; }
-    if (root.classList.contains('rr-btn')) root.dataset.tip = i.tip; else if (root.id === 'stAcct') root.title = i.tip;
-  }
-  const sub = $('#acctSub'); if (sub) sub.textContent = i.ok ? i.tip : 'Sin configurar. Pon tu capital inicial y tu saldo actual';
-}
-function openAcctDialog(anchor) {
-  document.querySelectorAll('.acct-pop').forEach(x => x.remove());
-  const A = state.acct || {}, m = document.createElement('div'); m.className = 'acct-pop';
-  const I0 = acctInfo();
-  m.innerHTML = `<b>Saldo de la cuenta</b><div class="ac-bar${I0.ok ? '' : ' empty'}" data-acct-bar><span class="st-track"><span class="ab-fill" style="--ab-p:${I0.pct}%;background:${I0.color || 'transparent'}"></span></span><span class="ab-val" style="color:${I0.color || ''}">${I0.text.replace(/[<&>]/g, '')}</span></div><small>${(I0.ok ? I0.tip : 'Sin configurar todavía.').replace(/[<&>]/g, '')} La mitad de la barra es tu capital inicial. Si ganas sube y se pone verde; si pierdes se vacía y pasa a amarillo, naranja y rojo. Úsala para cuidar tu stop loss.</small>
-    <label>Capital inicial (USD)<input id="acStart" inputmode="decimal" value="${A.start || ''}" placeholder="1000"></label>
-    <label>Saldo actual (USD)<input id="acCur" inputmode="decimal" value="${A.start ? A.cur : ''}" placeholder="1000"></label>
-    <label class="ac-chk"><input id="acAuto" type="checkbox" class="toggle" ${A.auto !== false ? 'checked' : ''}><span>Actualizar automático desde tu exchange conectado (Nexus Lens)</span></label>
-    <div class="ac-btns"><button class="small-button" data-ac="clear" type="button">Quitar</button><button class="small-button" data-ac="close" type="button">Cancelar</button><button class="primary" data-ac="ok" type="button">Guardar</button></div>`;
-  document.body.appendChild(m);
-  // desde el widget de Saldo (abajo del gráfico) el menú sale de ahí mismo, hacia arriba; desde Configuración o la barra derecha, donde estaba
-  if (anchor && anchor.id === 'stAcct' && anchor.getClientRects().length) { const r = anchor.getBoundingClientRect(); m.classList.add('from-anchor'); m.style.right = 'auto'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px'; m.style.bottom = (innerHeight - r.top + 10) + 'px'; }
-  const num = v => { const n = CCTPrefs.num(v); return Number.isFinite(n) && n >= 0 ? n : NaN; };
-  const close = () => { uxOut(m); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); }, away = e => { if (!m.contains(e.target) && !e.target.closest('[data-acct-open]')) close(); }, esc = e => { if (e.key === 'Escape') close(); };
-  setTimeout(() => { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc, true); const f = $('#acStart'); if (f) f.focus(); });
-  m.onclick = e => {
-    const b = e.target.closest('[data-ac]'); if (!b) return;
-    if (b.dataset.ac === 'close') return close();
-    if (b.dataset.ac === 'clear') { state.acct = {start: 0, cur: 0, auto: true}; save(); renderAcct(); return close(); }
-    const st = num($('#acStart').value); let cu = num($('#acCur').value);
-    if (!(st > 0)) { toast('Escribe tu capital inicial en dólares'); return; }
-    if (!Number.isFinite(cu)) cu = st;
-    state.acct = sanAcct({start: st, cur: cu, auto: $('#acAuto').checked, ex: $('#acAuto').checked ? 'yes' : 'no'}); save(); renderAcct(); close(); toast('Barra de la cuenta actualizada');
-  };
-}
-document.addEventListener('click', e => { const a = e.target.closest('[data-acct-open]'); if (a) { e.preventDefault(); openAcctDialog(a); } });
-window.addEventListener('message', e => { // Nexus Lens (lens.js) avisa el equity de tu exchange conectado
-  if (e.origin !== location.origin || !e.data || e.data.cct !== 'equity') return;
-  const v = +e.data.value; if (!Number.isFinite(v) || v < 0 || !state.acct || state.acct.auto === false || state.acct.ex !== 'yes') return;
-  const A = state.acct; if (A.cur === Math.round(v * 100) / 100 && A.start > 0) return;
-  state.acct = sanAcct({start: A.start > 0 ? A.start : v, cur: v, auto: true}); save(); renderAcct();
-});
-renderAcct();
-
 /* ───────── Configuración: preferencias, notificaciones y acerca de ───────── */
 function setPref(k, v, sub) { // guarda una preferencia, la manda a la cuenta y repinta lo que depende de ella
   const n = JSON.parse(JSON.stringify(PR)); if (sub) n.n[k] = v; else n[k] = v; PR = CCTPrefs.sanitize(n);
@@ -7767,7 +7715,7 @@ function applyState(data, soft = false) {
   if (sameChart && JSON.stringify(next) === JSON.stringify(state)) return;
   const prevSource = state.source; state = next; listSig = listSigOf(state); kBase(); applyUi(); if (typeof renderTabs === 'function') renderTabs(); if (data.ui === undefined) syncUi(); if (window.__paintSource) window.__paintSource();
   if (sameChart) updateDrawUI(); else clearTransient(); // mismo gráfico: se conserva la escala manual, la retícula y lo que se esté dibujando
-  if (typeof applyLayout === 'function') applyLayout(); syncCtypeBtn(); theme(); renderIndicators(); countIndicators(); renderFrames(); renderWatch(); paintWlBtn(); updateChartHeader(); renderAcct(); renderMoveAlerts();
+  if (typeof applyLayout === 'function') applyLayout(); syncCtypeBtn(); theme(); renderIndicators(); countIndicators(); renderFrames(); renderWatch(); paintWlBtn(); updateChartHeader(); renderMoveAlerts();
   if (!sameChart || prevSource !== state.source) { closeWS(); candles = []; ind = {}; loadCandles(); }
   if (window.CCTSettings && CCTSettings.sync) CCTSettings.sync(); // la vista previa abierta se vuelve a poner sobre lo que llegó
   if (window.CCTPlans && state.plan) CCTPlans.importSaved(state.plan); if (window.CCTPlans && CCTPlans.fitSoon) CCTPlans.fitSoon(); // lo que llegue de otro dispositivo también se ajusta a tu plan
@@ -7884,26 +7832,10 @@ window.CCTCloudPriv = {uid: () => uid || '', ready: () => !!(uid && db && fbUser
  create: (n, o) => { const r = db.doc(`users/${uid}/data/${n}`); return db.runTransaction(async tx => { const sn = await tx.get(r); if (sn.exists) return sn.data(); tx.set(r, o); return o; }); }, // solo si aún no existe (la llave de tu bóveda se crea una sola vez)
  pres: async since => (await db.collection('presence').where('at', '>', new Date(since)).orderBy('at', 'desc').limit(400).get()).docs.map(d => { const x = d.data(); return {...x, id: d.id, at: x.at && x.at.toMillis ? x.at.toMillis() : 0, first: x.first && x.first.toMillis ? x.first.toMillis() : 0}; })}; // dispositivos en línea (solo el creador: reglas «presence»)
 function exSub() { const x = window.CCTExchange && CCTExchange.info(), s = x && CCTExchange.snap(); $$('[data-ex-sub]').forEach(el => { el.textContent = x ? `${x.name} conectado · ${s && s.err ? 'revisa la conexión' : Number.isFinite(s && s.equity) ? 'saldo $' + s.equity.toLocaleString('es-MX', {maximumFractionDigits: 2}) : 'leyendo saldo…'}` : 'Conecta BingX, Binance, Bybit o cualquier otro'; }); }
-/* Saldo de la cuenta desde el exchange: al conectar tu exchange se pregunta UNA vez si quieres que su saldo llene la barra de la cuenta
-   (widget de abajo del gráfico). Si dices que sí, se actualiza solo; si no, la barra queda como la tengas. */
-let exAskShown = false;
-function askExBalance(v) {
-  if (exAskShown || document.querySelector('.ex-ask')) return; exAskShown = true;
-  const x = CCTExchange.info(), m = document.createElement('div'); m.className = 'acct-pop ex-ask'; m.setAttribute('role', 'dialog');
-  m.innerHTML = `<b>¿Usar el saldo de ${esc(x ? x.name : 'tu exchange')}?</b><small>La barra de saldo de abajo del gráfico se llenará sola con tu saldo real ($${v.toLocaleString('en-US', {maximumFractionDigits: 2})}) y se irá actualizando. Puedes cambiarlo cuando quieras tocando la barra.</small><div class="ac-btns"><button class="small-button" data-exa="no" type="button">Ahora no</button><button class="primary" data-exa="yes" type="button">Sí, activarlo</button></div>`;
-  document.body.appendChild(m);
-  const an = $('#stAcct'); if (an && an.getClientRects().length) { const r = an.getBoundingClientRect(); m.classList.add('from-anchor'); m.style.right = 'auto'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px'; m.style.bottom = (innerHeight - r.top + 10) + 'px'; }
-  m.onclick = e => { const b = e.target.closest('[data-exa]'); if (!b) return; const A = state.acct || {};
-    if (b.dataset.exa === 'yes') { const q = Math.round(v * 100) / 100, B = state.acct || {}; state.acct = sanAcct({start: B.start > 0 ? B.start : q, cur: q, auto: true, ex: 'yes'}); toast('Listo: la barra de saldo usa tu exchange'); } // tu capital inicial se conserva si ya lo tenías
-    else state.acct = sanAcct({...A, auto: false, ex: 'no'});
-    save(); renderAcct(); uxOut(m); };
-}
 if (window.CCTExchange) CCTExchange.onChange(s => { exSub(); if (acctMenu) paintAcctMenu(); if (!(Number.isFinite(s.equity) && s.equity >= 0 && !s.err) || !CCTExchange.connected()) return;
-  if (!fbUser || !lastRemote) return; // espera a que llegue lo guardado en TU cuenta (si no, se preguntaba de nuevo y se perdía tu capital inicial)
-  const v = Math.round(s.equity * 100) / 100, A = state.acct || {};
-  if (A.ex === 'no' || (A.ex !== 'yes' && A.auto === false)) return;
-  if (A.ex !== 'yes') { if (A.start > 0 && A.auto !== false) { state.acct = sanAcct({...A, cur: v, ex: 'yes'}); save(); if (typeof renderAcct === 'function') renderAcct(); return; } askExBalance(v); return; } // ya la tenías configurada (con tu capital inicial): se respeta sin preguntar; solo se pregunta a quien nunca la configuró
-  if (A.cur !== v || !(A.start > 0)) { state.acct = sanAcct({start: A.start > 0 ? A.start : v, cur: v, auto: true, ex: 'yes'}); save(); if (typeof renderAcct === 'function') renderAcct(); } }); // el saldo real de tu exchange alimenta la barra de saldo de la cuenta
+  if (!fbUser || !lastRemote) return; // espera a que llegue lo guardado en TU cuenta
+  const v = Math.round(s.equity * 100) / 100, A = state.acct || {}; // el saldo ya no tiene barra (se ve en Nexus Lens): solo mantiene al día el capital de la calculadora de riesgo
+  if (A.ex === 'yes' ? A.cur !== v || !(A.start > 0) : A.ex !== 'no' && A.auto !== false && A.start > 0) { state.acct = sanAcct({start: A.start > 0 ? A.start : v, cur: v, auto: true, ex: 'yes'}); save(); } });
 function renderAccount() {
   document.body.classList.toggle('signed-in', !!fbUser); // Exchange, Tu IA y demás opciones de cuenta solo con la sesión iniciada
   exSub(); if (fbUser && window.CCTExchange) CCTExchange.cloudSync(uid); if (fbUser && window.CCTRadar && renderAccount.rUid !== uid) { renderAccount.rUid = uid; CCTRadar.cloudLoad(); }

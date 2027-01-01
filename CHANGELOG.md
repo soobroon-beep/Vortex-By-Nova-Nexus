@@ -2,6 +2,11 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.23 · en dev
+
+- **Se quitó la barra de saldo** de abajo del gráfico (PC), con todo lo que dependía de ella: su ventana para escribir el capital, la pregunta que salía al conectar el exchange, su lugar en el recorrido y en las imágenes de presentación, y la respuesta de Nexus Pixel, que ahora lleva a Nexus Lens.
+- El saldo se ve en **Nexus Lens**, con lo disponible y lo abierto. La calculadora de riesgo sigue tomando ese saldo como capital. Lo que cada quien tenía guardado no se borra.
+
 ## 1.1.0-dev.21 · en dev
 
 - **Compartir gráfico**: botón en la barra (PC), menú del gráfico (celular y tablet) y clic derecho. Saca una imagen limpia del gráfico con cuatro marcos de espacio (Espacio, Estrellas, Constelación y Horizonte) en horizontal, vertical e historia. Con sesión crea un enlace con vista previa para X, WhatsApp y Telegram, que abre esa moneda y temporalidad en VORTEX. Alertas y operaciones no salen si no se eligen. Los enlaces se borran cuando quieras y solos a los 180 días.

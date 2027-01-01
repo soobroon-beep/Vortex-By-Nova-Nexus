@@ -393,14 +393,13 @@ Los niveles los calcula la app con las velas reales: no inventes precios. Si no 
     [/calendario/, 'Calendario económico', 'newsView', '[data-nw-tab="cal"]', '[data-nw-tab="cal"]', 'Eventos pasados, de hoy y futuros.'],
     [/noticia/, 'Noticias', 'newsView', '.right-rail [data-side="newsView"]', '.bottom-nav [data-view="newsView"]', 'Cripto y bolsa en español.'],
     [/screener|senales/, 'Screener', 'screenerView', '.right-rail [data-side="screenerView"]', '.bottom-nav [data-view="screenerView"]', 'Señales de Nova Nexus en el top de criptos.'],
-    [/lens|mi cuenta de bingx|mi cuenta del exchange|mis operaciones/, 'Nexus Lens', 'lensView', '.right-rail [data-side="lensView"]', '.bottom-nav [data-view="lensView"]', 'Tu cuenta, trades abiertos y operaciones.'],
+    [/lens|saldo|mi cuenta de bingx|mi cuenta del exchange|mis operaciones/, 'Nexus Lens', 'lensView', '.right-rail [data-side="lensView"]', '.bottom-nav [data-view="lensView"]', 'Tu cuenta, trades abiertos y operaciones.'],
     [/bot lab|crear (un )?bot|backtest|paper/, 'Nova Bot Lab', 'botLabView', '#rrBotLab', null, 'Crea, prueba y simula bots (versión de PC).'],
     [/discord/, 'Discord', 'discordView', '#rrDiscord', '#dcOpenFromSettings', 'Únete a Nova Nexus y manda tus avisos a tu canal.'],
     [/tema|modo oscuro|modo claro/, 'Tema claro/oscuro', null, '#rrTheme', '#themeBtn', 'Cambia entre claro y oscuro.'],
     [/preferencia|zona horaria|formato|decimales/, 'Hora, fecha y formato', 'customView', '#cuFmt', '#cuFmt', 'En Personalización › Apariencia.'],
     [/instalar|icono de la app/, 'Instalar la app', 'customView', '#appInstall', '#appInstall', 'Elige el ícono e instálala en tu celular.'],
     [/iniciar sesion|cuenta de google|login/, 'Iniciar sesión', null, '#rrAccount', '#accountBtn', 'Con Google: tu configuración viaja a todos tus dispositivos.'],
-    [/saldo/, 'Saldo de la cuenta', null, '[data-acct-open]', '[data-acct-open]', 'La barra que te anima a usar stop loss.'],
     [/configuracion|ajustes/, 'Configuración', 'settingsView', '.right-rail [data-side="settingsView"]', '#settingsBtn', 'Cuenta, avisos, preferencias, app y datos.'],
     [/\bia\b|briefing|laboratorio/, 'IA', 'aiView', '.right-rail [data-side="aiView"]', '.bottom-nav [data-view="aiView"]', 'Analizar gráfico, Briefing del día y Laboratorio de indicadores.']
   ];
