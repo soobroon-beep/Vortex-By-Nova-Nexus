@@ -19,6 +19,11 @@ html:root:root body .bottom-nav .land-only,.bottom-nav .land-sep{display:none!im
   /* ── Barra: el dock del celular parado, de pie ── */
   html:not(.vx-tab) body:not(.pane) #app>.bottom-nav.vx-dock{grid-column:2;grid-row:1;align-self:center;justify-self:start;position:relative!important;box-sizing:border-box;width:52px!important;height:auto!important;max-height:calc(100% - 12px);
     display:flex!important;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;margin:0 0 0 4px!important;padding:5px!important;overflow:hidden auto;scrollbar-width:none;transform:none!important}
+  /* gráfico expandido: la barra se guarda y el gráfico toma su lugar (pmDock en app.js); al minimizar vuelve. En las demás secciones la barra siempre está */
+  html body.dock-off.chart-mode{--land-w:0px}
+  html body:not(.pane) #app{overflow:clip}
+  html body.dock-off.chart-mode #app>.bottom-nav{visibility:hidden;pointer-events:none;transition:visibility 0s linear .38s}
+  .dock-off .pane-max-btn.on{opacity:.95}.pane-max-btn::after{content:'';position:absolute;inset:-7px} /* es el camino de regreso a la barra: se ve bien y se toca fácil */
   html .bottom-nav.vx-dock::-webkit-scrollbar{display:none}
   html:root body #app>.bottom-nav::before{content:none!important}
   html:not(.vx-tab) body:not(.pane) #app>.bottom-nav.vx-dock button:not(.tab-only){flex:0 0 var(--land-b);display:flex!important;align-items:center;justify-content:center!important;width:40px!important;height:var(--land-b);min-height:0!important;padding:0!important;border-radius:15px}

@@ -2,6 +2,11 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.15 · en dev
+
+- **Celular acostado, gráfico a pantalla completa**: al abrir los indicadores y tocar «expandir» en el gráfico o en un panel, la barra de la derecha se guarda deslizándose y el gráfico toma todo el ancho. El botón de minimizar la regresa. Parado, en tablet y en PC no cambia.
+- El botón sale también cuando no hay osciladores abajo, y el aviso ya dice cómo regresar en el celular (antes pedía la tecla Esc).
+
 ## 1.1.0-dev.14 · en dev
 
 - **Celular acostado, rehecho**: la barra es el mismo dock de cuando está parado (cápsula de cristal y brillo solo en la sección abierta), de pie y a la derecha. Antes la burbuja azul cubría toda la barra y salían Bots y Radar, que no son del celular.
