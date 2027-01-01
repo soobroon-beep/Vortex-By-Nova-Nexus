@@ -2,6 +2,10 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.0.0 · datos para el recuento del año
+
+- Con la sesión iniciada, VORTEX guarda en cada cuenta los datos de uso para el recuento anual (`recap.js`): tiempo, activos, temporalidades, indicadores, secciones, dibujos, alertas y operaciones. Nunca montos, precios ni textos. No cambia nada de lo que se ve, salvo la explicación en Seguridad y privacidad.
+
 ## 1.0.0 · 29 dic 2026 · primera versión oficial
 
 Con ella empieza la numeración pública: la oficial solo cambia cuando se junta un conjunto grande de mejoras aprobadas; el trabajo diario va en dev como 1.1.0-dev.N. Lo anterior (3.x) queda abajo como historial interno.

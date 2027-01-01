@@ -170,5 +170,5 @@
   document.addEventListener('click', e => { if (e.target.closest('#setUsage')) openPanel(); });
   const boot = () => { row(); setInterval(row, 3000); };
   if (document.readyState === 'complete') boot(); else addEventListener('load', boot);
-  window.CCTUsage = {open: openPanel, beat, devId};
+  window.CCTUsage = {open: openPanel, beat, devId, devType, where};
 })();

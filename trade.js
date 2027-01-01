@@ -156,7 +156,7 @@
       if (!root.confirm(msg)) return;
       H.toast('Enviando orden a ' + x.name + '…');
       showErr(''); busy(true);
-      X().order(o).then(() => { H.toast(`Orden enviada a ${x.name}`); ui.tab = o.type === 'market' ? 'pos' : 'ord'; renderList(); }, e => { showErr(e.message || String(e)); H.toast(e.entered ? (/STOP no quedó/.test(e.message) ? 'Tu orden entró SIN STOP: ponlo ya' : 'Tu orden entró, pero sin TP') : /PUDO haber entrado/.test(e.message) ? 'No sabemos si la orden entró: revisa tus posiciones' : 'No se pudo enviar la orden (detalle en el panel)'); }).finally(() => busy(false));
+      X().order(o).then(() => { if (root.CCTRecap) root.CCTRecap.add('or'); H.toast(`Orden enviada a ${x.name}`); ui.tab = o.type === 'market' ? 'pos' : 'ord'; renderList(); }, e => { showErr(e.message || String(e)); H.toast(e.entered ? (/STOP no quedó/.test(e.message) ? 'Tu orden entró SIN STOP: ponlo ya' : 'Tu orden entró, pero sin TP') : /PUDO haber entrado/.test(e.message) ? 'No sabemos si la orden entró: revisa tus posiciones' : 'No se pudo enviar la orden (detalle en el panel)'); }).finally(() => busy(false));
       return;
     }
   }
