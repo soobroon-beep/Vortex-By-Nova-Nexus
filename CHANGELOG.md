@@ -2,6 +2,14 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.1.0-dev.12 · en dev
+
+- **Ruleta de Mi seguimiento (celular)**: con el gráfico abierto, el botón «Seguimiento» de la barra de abajo enseña la moneda que estás viendo. Desliza el dedo sobre él hacia arriba o hacia abajo y sale una ruleta con tus monedas, en el orden de tu lista; al soltar se abre la que quedó en medio.
+- **Con impulso**: un gesto corto pasa a la siguiente, uno largo recorre varias, y con el dedo en la orilla de la pantalla sigue girando sola.
+- **Dejar presionado** el botón deja la ruleta abierta para girarla con calma y tocar la moneda. Un toque normal abre la lista, como siempre.
+- Cada renglón lleva logo, sección, color, precio y cambio de 24 h. Se adapta a Clásico, Minimal y Espacial, claro y oscuro, y al celular acostado. PC y tablet no cambian.
+- El gráfico se cambia una sola vez, al soltar.
+
 ## 1.1.0-dev.11 · en dev
 
 - **Todas las señales, en todos tus dispositivos**: Screener, grandes oportunidades de Nexus Pixel, tus propios screeners y Atlas se encienden para tu cuenta. Lo que enciendes o apagas en uno vale en todos; gana el último cambio.

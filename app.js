@@ -1780,7 +1780,7 @@ function updateChartHeader() {
   const last = liveGlide && candles.length ? liveGlide.to : candles.length ? candles[candles.length - 1].c : Number(t?.lastPrice); // el precio grande es siempre el dato real, aunque la vela todavía se esté deslizando
   const ch = RP.on() ? replayDay() : Number(t?.priceChangePercent);
   { const ci = $('#coinIcon'), sb = baseOnly(state.symbol), key = state.symbol; if (ci.dataset.k !== key) { ci.dataset.k = key; ci.classList.remove('has-img'); ci.className = ci.className.replace(/ ?\btrad(-\w+)?\b/g, '') + (isTrad(key) ? ' trad trad-' + CCTTrad.info(symOf(key)).cat : ''); ci.innerHTML = esc(meta(state.symbol)[1]) + (sb.endsWith('.D') || srcOf(state.symbol) === 'dom' || isTrad(key) ? '' : coinImg(sb)); } }
-  paintWlFab();
+  paintWlFab(); if (window.CCTWheel) CCTWheel.sync();
   paintChartEx();
   setTxt($('#coinTitle'), pairLbl(state.symbol).replace('/', ' / ')); { const sl = $('#srcLabel'); if (sl) setTxt(sl, (SOURCES[dataSrc || srcOf(state.symbol)] || 'Binance Spot').toUpperCase() + ' ▾'); } // setTxt: solo toca la página si el texto cambió
   setTxt($('#chartLabel'), isTrad(state.symbol) ? base(state.symbol) : symOf(state.symbol));
@@ -2987,6 +2987,12 @@ $('#closeSheet').onclick = closeSheet; $('#sheetBackdrop').onclick = closeSheet;
 $('#symbolButton').onclick = () => openSheet(); $('#addAsset').onclick = () => openSheet('add'); $('#searchCoins').oninput = renderWatch;
 $$('[data-panel]').forEach(b => b.onclick = () => openSheet(b.dataset.panel === 'tools' ? 'tools' : 'indicators'));
 $('#goChart').onclick = () => switchView('chartView');
+/* Ruleta de Mi seguimiento en el celular (wl-wheel.js): aquí solo se le dice qué monedas hay, cómo se ve cada una y cómo se abre (igual que tocarla en la lista) */
+window.CCT_wheelHost = {
+  view: () => (isDesktop() ? '' : currentView), cur: () => state.symbol, pick: s => selectSymbol(s),
+  list: () => CCTWheel.order(state.symbols, state.groups, state.symGroup),
+  row: (s, lite) => { if (lite) return {n: base(s)}; const t = tickers[s], c = Number(t?.priceChangePercent), g = (state.groups || []).find(x => x.id === grpOf(s)); return {n: base(s), sub: g ? g.name : '', tag: tagOf(s), badge: coinBadge(s), price: fmt(Number(t?.lastPrice), s), pct: pct(c), up: Number.isFinite(c) ? c >= 0 : null}; }
+};
 function selectSymbol(s) {
   state.symbol = s; save(); closeSheet(); clearTransient(); closeWS(); candles = []; ind = {};
   updateChartHeader(); if (!document.body.classList.contains('tab-split')) switchView('chartView'); loadCandles(); // tablet dividida: la lista se queda abierta y el gráfico cambia al lado
