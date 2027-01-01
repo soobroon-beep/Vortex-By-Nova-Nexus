@@ -26,5 +26,6 @@ let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  
   if (style === 'espacial' && kind === 'pc') { // el brillo «respira» con el reloj del cielo; corriendo solo obligaba a componer la pantalla completa en cada cuadro
     const g = () => p.evaluate(() => document.getAnimations().filter(x => x.animationName === 'vxGal').map(x => [x.playState, x.currentTime])); const A = await g(); await W(1500); const B = await g();
     ok('los botones activos respiran sin pedir cuadros extra', A.length && B.every(x => x[0] === 'paused') && B[0][1] - A[0][1] > 600 && B[0][1] - A[0][1] < 2200, JSON.stringify([A[0], B[0]])); }
+  ok('el gráfico no guarda animaciones ya terminadas (dejaban lenta la app tras elegir estilo)', await p.evaluate(() => ['chartView', 'priceCanvas'].every(i => !document.getElementById(i).getAnimations().length)));
   ok('sin errores', !a.errs.length, a.errs.slice(0, 4).join(' | ')); await a.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FALLA', e.message); process.exit(1); });
