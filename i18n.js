@@ -62,7 +62,7 @@
   if (root.CanvasRenderingContext2D) { var P = CanvasRenderingContext2D.prototype; ['fillText', 'strokeText', 'measureText'].forEach(function (k) { var f = P[k]; P[k] = function (s) { if (typeof s === 'string' && s.length > 2) arguments[0] = T(s); return f.apply(this, arguments); }; }); }
 
   /* la pantalla */
-  var ATTR = ['title', 'aria-label', 'placeholder', 'data-tip', 'label', 'alt'], SKIP = 'script,style,textarea,pre,code,[translate=no],.cm-editor,[contenteditable=true],.nw-list,.nw-read,.aiv-msg.user,.ac-u,.px-me';
+  var ATTR = ['title', 'aria-label', 'placeholder', 'data-tip', 'data-rot', 'label', 'alt'], SKIP = 'script,style,textarea,pre,code,[translate=no],.cm-editor,[contenteditable=true],.nw-list,.nw-read,.aiv-msg.user,.ac-u,.px-me';
   var has = /[a-záéíóúñ]{2}/i, mine = new WeakMap();
   function text(n) { var v = n.nodeValue; if (!v || v.length < 2 || !has.test(v) || mine.get(n) === v) return; var p = n.parentElement; if (!p || p.closest(SKIP)) return; var t = T(v); mine.set(n, t); if (t === v) return; if (p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', v.trim()); n.nodeValue = t; } // una opción sin value vale lo que dice: se guarda en español antes de traducirla
   function attrs(e) { for (var i = 0; i < ATTR.length; i++) { var v = e.getAttribute(ATTR[i]); if (v && has.test(v)) { var t = T(v); if (t !== v) e.setAttribute(ATTR[i], t); } } }

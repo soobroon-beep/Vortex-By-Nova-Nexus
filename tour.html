@@ -25,7 +25,7 @@ button{font-family:inherit;cursor:pointer}
 .seg i{display:block;width:100%;height:4px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;transition:height .2s}
 .seg b{display:block;height:100%;width:0;background:linear-gradient(90deg,#5ccfff,#8f7bff);border-radius:3px}
 .seg:hover i{height:7px}
-.seg::after{content:attr(data-l);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);white-space:nowrap;font-size:max(10px,.75cqw);font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(20,26,44,.95);border:1px solid rgba(255,255,255,.12);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.seg::after{content:attr(data-rot);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);white-space:nowrap;font-size:max(10px,.75cqw);font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(20,26,44,.95);border:1px solid rgba(255,255,255,.12);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .seg:hover::after{opacity:1;transform:translateX(-50%) translateY(0)}
 #rotate{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:13px;padding:8px 14px;border-radius:99px;display:none;white-space:nowrap}
 @media (max-width:900px),(max-height:520px){
@@ -835,7 +835,7 @@ function updateHover(dt){let id=null;if(MOUSE.x>=0)id=hitAt(MOUSE.x,MOUSE.y);if(
  const st=curStep();const w=waiting();cv.style.cursor=(w&&(isTarget(HOVER,st)||HOVER==='tour-next'))?'pointer':(HOVER&&HOVER!=='chart'?'default':'default')}
 
 // ---------- barra de capítulos ----------
-const trackEl=document.getElementById('track');const segs=CH.map((c,i)=>{const end=i<CH.length-1?CH[i+1][0]:DUR;const d=document.createElement('div');d.className='seg';d.dataset.l=c[1];d.style.flex=String(end-c[0]);d.innerHTML='<i><b></b></i>';d.onclick=e=>{e.stopPropagation();jump(i)};trackEl.appendChild(d);return{el:d,b:d.querySelector('b'),s:c[0],e:end}});
+const trackEl=document.getElementById('track');const segs=CH.map((c,i)=>{const end=i<CH.length-1?CH[i+1][0]:DUR;const d=document.createElement('div');d.className='seg';d.dataset.rot=c[1];d.style.flex=String(end-c[0]);d.innerHTML='<i><b></b></i>';d.onclick=e=>{e.stopPropagation();jump(i)};trackEl.appendChild(d);return{el:d,b:d.querySelector('b'),s:c[0],e:end}});
 function jump(i){ensureAudio();T=CH[i][0];si=STEPS.findIndex(s=>s.t>=T+0.001);if(si<0)si=STEPS.length;if(i===0){T=0;si=0}stepA=0;manual=false;setPP();whoosh()}
 function updBar(){segs.forEach(s=>{s.b.style.width=(clamp((T-s.s)/(s.e-s.s))*100)+'%'})}
 const pp=document.getElementById('pp');function setPP(){pp.innerHTML=manual?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';pp.title=manual?'Reproducir':'Pausa'}

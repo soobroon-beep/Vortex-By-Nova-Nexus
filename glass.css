@@ -52,9 +52,9 @@
 /* Transiciones de pantalla y entradas escalonadas */
 .view.active:not(.chart-view){animation:viewIn .5s var(--ease) both}
 @keyframes viewIn{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
-.chart-view.active{animation:chartIn .45s var(--ease) both}
+.chart-view.active{animation:chartIn .45s var(--ease) backwards}
 @keyframes chartIn{from{opacity:0}to{opacity:1}} /* solo opacidad: con escala el gráfico se medía 1 % más chico y luego «brincaba» al tamaño real */
-.chart-area.swap-in canvas{animation:swapIn .6s var(--ease) both}
+.chart-area.swap-in canvas{animation:swapIn .6s var(--ease) backwards} /* backwards, no both: al terminar, una animación que se queda «puesta» obliga a guardar copias del gráfico a pantalla completa */
 @keyframes swapIn{from{opacity:.0;transform:translateX(18px) scale(.985)}to{opacity:1;transform:none}}
 .nw-item{animation:itemIn .55s var(--ease) both}
 .nw-item:nth-child(2){animation-delay:.04s}.nw-item:nth-child(3){animation-delay:.08s}.nw-item:nth-child(4){animation-delay:.12s}.nw-item:nth-child(5){animation-delay:.16s}.nw-item:nth-child(n+6){animation-delay:.2s}
@@ -2847,6 +2847,6 @@ body.light .ac-pl+.ac-pl{border-color:rgba(20,40,80,.1)}
   .light .chart-bar .tb-g{background:rgba(20,40,80,.045);border-color:rgba(20,40,80,.08)}
   .chart-bar .chart-toolbar .tb-g button{display:inline-flex;align-items:center;gap:5px;min-height:28px;border-radius:10px}
   .chart-bar .chart-toolbar .tb-g button[hidden],#chartView .chart-bar .chart-toolbar>.fav-pill{display:none!important}
-  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#designsBtn,#layoutBtn,#replayBtn,#bookBtn,#shareBtn),.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g :is(#ctypeBtn,#tradeBtn,[data-panel=tools]),.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(#liqBtn,#ecoBtn){font-size:0!important;gap:0}
-  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#replayBtn,#bookBtn,#shareBtn) .rp-lbl,.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g #tradeBtn .rp-lbl,.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(.prem-lbl,#ecoBtn .rp-lbl){display:none}
+  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#designsBtn,#layoutBtn,#replayBtn,#bookBtn),.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g :is(#ctypeBtn,#tradeBtn,[data-panel=tools]),.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(#liqBtn,#ecoBtn){font-size:0!important;gap:0}
+  .chart-bar .chart-toolbar:not([data-fit="0"]) .tb-g :is(#replayBtn,#bookBtn) .rp-lbl,.chart-bar .chart-toolbar:is([data-fit="2"],[data-fit="3"]) .tb-g #tradeBtn .rp-lbl,.chart-bar .chart-toolbar[data-fit="3"] .tb-g :is(.prem-lbl,#ecoBtn .rp-lbl){display:none}
 }

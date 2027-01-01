@@ -97,17 +97,26 @@
     }
   }
   var busyUntil = 0; // mientras mueves o haces zoom al gráfico el fondo se queda quieto: así el gráfico tiene toda la potencia
-  /* Las estrellas se mueven MUY despacio (1–7 px por segundo): con 30 cuadros por segundo se ven idénticas y así el gráfico, los menús y
+  /* Las estrellas se mueven MUY despacio (1–7 px por segundo): con 20 cuadros por segundo se ven idénticas (menos de medio punto por cuadro) y así el gráfico, los menús y
      el desplazamiento corren a la frecuencia completa de tu pantalla (60, 90, 120 o 144 Hz) sin competir con el fondo.
+     Entre cuadro y cuadro espera con un reloj, no con requestAnimationFrame: así el navegador descansa de verdad.
      Solo la estrella fugaz, que cruza rápido, va a la frecuencia completa mientras dura (cerca de 1 s). Al reanudar, el cielo toma velocidad poco a poco. */
+  var tmr = 0;
+  function next(ms) { if (!ms) { raf = requestAnimationFrame(loop); return; } raf = 0; tmr = setTimeout(function () { tmr = 0; raf = requestAnimationFrame(loop); }, ms); }
   function loop(t) {
-    raf = requestAnimationFrame(loop);
+    next(shoot ? 0 : 42);
     if (t < busyUntil || (window.CCTCielo && CCTCielo.quiet())) { last = 0; pace = 0; return; }
-    if (last && t - last < (shoot ? 7 : 32)) return;
-    var dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; pace = Math.min(1, pace + dt / .7); draw(dt * pace * (2 - pace));
+    if (last && t - last < (shoot ? 7 : 40)) return;
+    var dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; pace = Math.min(1, pace + dt / .7); draw(dt * pace * (2 - pace)); gal(dt);
   }
-  function go() { mk(); fit(); draw(0); if (still || isLite()) { stop(); return; } if (!raf) { last = 0; pace = 0; raf = requestAnimationFrame(loop); } }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  /* El color de los botones activos «respira» (vxGal en vx-space.css): avanza aquí, en el mismo cuadro del cielo, para no pedir cuadros extra */
+  var galT = 0;
+  function gal(dt) {
+    if ((galT += dt) < .14 || !document.getAnimations) return; var ms = galT * 1000; galT = 0;
+    document.getAnimations().forEach(function (a) { if (a.animationName === 'vxGal') a.currentTime = (+a.currentTime || 0) + ms; });
+  }
+  function go() { mk(); fit(); draw(0); if (still || isLite()) { stop(); return; } if (!raf && !tmr) { last = 0; pace = 0; next(0); } }
+  function stop() { if (raf) cancelAnimationFrame(raf); if (tmr) clearTimeout(tmr); raf = tmr = 0; }
 
   /* ───── Iconos espaciales ───── */
   var A = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';

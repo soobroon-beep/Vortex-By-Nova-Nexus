@@ -36,3 +36,11 @@ body .cfg-dlg.vsh{width:min(940px,100%);max-height:min(92vh,760px)}
 /* lista del creador: Fallas de la app (fallas-panel.js) */
 .fa-meta{display:block;margin-top:6px;color:var(--muted);font-size:11.5px}.fa-st{margin-top:8px;font-size:12px}.fa-st summary{cursor:pointer;color:var(--muted)}.fa-st pre{margin:6px 0 0;padding:10px;border-radius:10px;background:rgba(0,0,0,.28);color:inherit;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 #setFallas .vg-count{background:#f06b79}.vg-acts a.vg-btn{text-decoration:none}
+
+/* PC: el botón vive en la barra de abajo, junto a Discord, solo con su icono */
+.chart-status #shareBtn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:28px;height:24px;min-width:0;margin:0 0 0 -7px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--muted);cursor:pointer;transition:color .15s,transform .15s}
+.chart-status #shareBtn .rp-lbl{display:none}
+.chart-status #shareBtn svg{width:17px;height:17px;display:block}
+.chart-status #shareBtn:hover{color:var(--text);transform:scale(1.08)}
+.chart-status #shareBtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@container (max-width:640px){.chart-status #shareBtn{width:26px;margin:0 -4px 0 -10px}.chart-status .st-sim{margin-left:0}html.vx-pc .chart-status .st-econ:not([hidden]){min-width:118px;gap:6px}} /* PC chica: el reloj no se corta */

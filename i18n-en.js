@@ -16,6 +16,8 @@ window.VX_EN = {
 "Operar desde el gráfico": "Trade from the chart",
 "Profundidad del libro de órdenes": "Order book depth",
 "Tus herramientas favoritas": "Your favorite tools",
+"Enlace listo":"Link ready",
+"Compartir el gráfico":"Share the chart",
 "Compartir el gráfico: imagen o enlace": "Share the chart: image or link",
 "Dibujar": "Draw",
 "Deshacer cualquier cambio (Ctrl+Z)": "Undo any change (Ctrl+Z)",

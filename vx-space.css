@@ -168,14 +168,15 @@
 
 /* lo seleccionado lleva el degradado de galaxia que se mueve despacio */
 /* el brillo de los botones activos ya no repinta el fondo en cada cuadro (era lo que trababa el tema): ahora el color «respira»
-   con hue-rotate, que la tarjeta gráfica anima sola sin tocar el hilo principal */
+   con hue-rotate. Está en pausa a propósito: vx-theme.js (gal) lo avanza con el reloj del cielo, unas 7 veces por segundo y de 1° en 1°. A la vista es
+   igual; corriendo solo, obligaba a componer toda la pantalla 60–120 veces por segundo */
 @keyframes vxGal{0%,100%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(-28deg)}}
 :root.vx-space body :is(.right-rail .rr-btn.active,#toolRail .rail-btn.on,.timeframes button.active,.ctab.on,.pop-tabs button.active,.nw-tabs button.on,.nw-chips button.on){
   color:#fff!important;border-color:transparent!important;
   background:linear-gradient(120deg,rgba(139,92,246,.55),rgba(59,130,246,.45),rgba(236,72,153,.4),rgba(139,92,246,.55)) 0 0/200% 100%!important;
-  box-shadow:0 0 16px rgba(139,92,246,.45),inset 0 0 0 1px rgba(255,255,255,.14)!important;animation:vxGal 8s linear infinite}
+  box-shadow:0 0 16px rgba(139,92,246,.45),inset 0 0 0 1px rgba(255,255,255,.14)!important;animation:vxGal 8s linear infinite paused}
 :root.vx-space body :is(#watchView .add-main,.small-button.add-main,.primary,.google-btn,.vx-seg button.on){color:#fff!important;
-  background:linear-gradient(120deg,#8b5cf6,#3b82f6,#ec4899,#8b5cf6) 0 0/220% 100%!important;animation:vxGal 9s linear infinite;box-shadow:0 6px 24px rgba(139,92,246,.4)!important}
+  background:linear-gradient(120deg,#8b5cf6,#3b82f6,#ec4899,#8b5cf6) 0 0/220% 100%!important;animation:vxGal 9s linear infinite paused;box-shadow:0 6px 24px rgba(139,92,246,.4)!important}
 :root.vx-space body .watch-row.is-open{background:linear-gradient(90deg,rgba(139,92,246,.2),rgba(59,130,246,.08) 70%,transparent)!important;box-shadow:inset 0 0 0 1px rgba(139,92,246,.35),0 0 20px rgba(139,92,246,.12)!important}
 
 /* bordes de las tarjetas con brillo de galaxia */

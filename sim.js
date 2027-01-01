@@ -258,7 +258,7 @@
   /* ───────── Panel ───────── */
   function setTab(k) { if (U.tab === k) return; U.tab = k; structure = ''; saveU(); paint(true); const b = dock && dock.querySelector('.gz-body'); if (b) { b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); b.scrollTop = 0; } }
   const side = s => `<span class="gz-sd ${s > 0 ? 'l' : 's'}">${s > 0 ? 'Long' : 'Short'}</span>`, when = t => H.when(t);
-  const cell = (l, v, c = '') => `<div class="gz-c ${c}" data-l="${l}">${v}</div>`, ibtn = (a, id, ic, t, c = '') => `<button type="button" class="gz-i ${c}" data-a="${a}" data-id="${id}" title="${t}" aria-label="${t}">${sv(ic, 15)}</button>`;
+  const cell = (l, v, c = '') => `<div class="gz-c ${c}" data-l="${l}" data-rot="${l}">${v}</div>`, ibtn = (a, id, ic, t, c = '') => `<button type="button" class="gz-i ${c}" data-a="${a}" data-id="${id}" title="${t}" aria-label="${t}">${sv(ic, 15)}</button>`;
   const who = (s, sd, x) => `<div class="gz-who"><button type="button" data-a="go" data-id="${esc(s)}" title="Abrir su gráfico">${H.badge(s)}<b>${esc(coin(s))}</b></button>${side(sd)}${x || ''}</div>`;
   const blank = (t, x, b) => `<div class="gz-blank">${sv(IC.logo, 40, 1)}<b>${t}</b><p>${x}</p>${b ? `<button type="button" class="gz-main sm" data-a="new">${b}</button>` : ''}</div>`;
   const prot = x => { const p = E.stopOf(x), n = x.tp.length; return `<button type="button" class="gz-prot" data-a="ed" data-id="${x.id}" title="Cambiar stop loss y take profit"><span class="dn">${p ? f(p, x.sym) : 'Sin stop'}</span><span class="up">${n ? f(x.tp[0].p, x.sym) + (n > 1 ? ` +${n - 1}` : '') : 'Sin objetivo'}</span></button>`; };

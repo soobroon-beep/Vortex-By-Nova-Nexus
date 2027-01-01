@@ -1639,14 +1639,15 @@ let pillR = 0; const legOpenNow = () => { try { return legOpen; } catch { return
   const MOVE = [tb.querySelector('[data-panel=indicators]'), $('#liqBtn'), tb.querySelector('[data-panel=tools]'), $('#designsBtn'), $('#tradeBtn'), $('#replayBtn'), $('#ecoBtn'), $('#bookBtn'), $('#shareBtn')].filter(Boolean), UNDO = $('#undoDraw'), REDO = $('#redoDraw');
   const ORIG = [...tb.children], firstOwn = $('#layoutBtn'); // orden original de la barra (para volver a escritorio)
   /* PC: los botones van en grupos (píldoras) por lo que hacen. En celular y tablet se deshacen y cada botón vuelve a su menú de siempre. Un botón nuevo se agrega a su grupo aquí. */
-  const MG0 = [...$('#moreGroup').children], GRP = [['Gráfico', ['[data-panel=indicators]', '#ctypeBtn', '#designsBtn', '#layoutBtn', '#shareBtn']], ['Análisis del mercado', ['#liqBtn', '#ecoBtn', '#bookBtn']], ['Práctica y operación', ['#replayBtn', '#tradeBtn']], ['Dibujo', ['[data-panel=tools]', '#undoDraw', '#redoDraw', '#deleteDraw']]].map(([n, q]) => {
+  const MG0 = [...$('#moreGroup').children], GRP = [['Gráfico', ['[data-panel=indicators]', '#ctypeBtn', '#designsBtn', '#layoutBtn']], ['Análisis del mercado', ['#liqBtn', '#ecoBtn', '#bookBtn']], ['Práctica y operación', ['#replayBtn', '#tradeBtn']], ['Dibujo', ['[data-panel=tools]', '#undoDraw', '#redoDraw', '#deleteDraw']]].map(([n, q]) => {
     const el = document.createElement('span'); el.className = 'tb-g'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', n); return {el, L: q.map(x => tb.querySelector(x)).filter(Boolean)}; });
+  const SHARE = $('#shareBtn'), toBar = () => { const d = $('#rrDiscord'); if (SHARE && d) d.after(SHARE); }; // Compartir: en PC va abajo, junto a Discord, solo el icono (él lo pidió); en celular y tablet, en el menú
   const ungroup = () => { if (!GRP[0].el.isConnected) return; ORIG.forEach(c => tb.appendChild(c)); MG0.forEach(c => $('#moreGroup').appendChild(c)); GRP.forEach(x => x.el.remove()); };
   const place = () => {
     const mob = !isDesktop(), grp = $('#moreGroup');
     if (mob) { ungroup(); MOVE.forEach(b => { if (b.parentNode !== grp) grp.insertBefore(b, firstOwn && firstOwn.parentNode === grp ? firstOwn : null); }); if (UNDO && UNDO.parentNode !== grp) grp.appendChild(UNDO); if (REDO && REDO.parentNode !== grp) grp.appendChild(REDO); if (grp.parentNode !== view) view.appendChild(grp); } // fuera de la barra para que no lo recorte
     else {
-      if (!GRP[0].el.isConnected) { ORIG.forEach(c => tb.appendChild(c)); MG0.forEach(c => grp.appendChild(c)); GRP.forEach(x => { x.el.append(...x.L); tb.insertBefore(x.el, grp); }); }
+      if (!GRP[0].el.isConnected) { ORIG.forEach(c => tb.appendChild(c)); MG0.forEach(c => grp.appendChild(c)); GRP.forEach(x => { x.el.append(...x.L); tb.insertBefore(x.el, grp); }); toBar(); }
     }
     view.classList.toggle('pill-bar', mob); pillPos();
   };
