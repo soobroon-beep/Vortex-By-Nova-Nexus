@@ -14,6 +14,8 @@ Agregado el mismo 1 ene 2027, sin cambiar de número (así lo pidió él):
 
 - **Mi seguimiento, color de cada moneda**: en lugar del punto con brillo, una barrita delgada en la orilla izquierda, igual en los tres estilos, claro y oscuro, en PC, tablet y celular, y también en la ruleta del celular. Crece al elegir el color con una luz suave que recorre la fila una vez, se recoge al quitarlo y entra en cascada al abrir la lista. Ya no hay animación repitiéndose de fondo. Los colores guardados no cambian.
 - **Mi seguimiento, colores para elegir**: el rosa, que se confundía con el rojo, cambia por **blanco** (en modo claro se ve negro; cambia solo con el tema). Las monedas que ya estaban en rosa lo conservan hasta que se les elija otro.
+- **Dibujar sin marco**: al elegir una herramienta ya no aparece el marco amarillo alrededor del gráfico. El aviso de arriba sigue diciendo qué tocar y cómo cancelar.
+- **Seleccionar un dibujo ya no mueve la barra de arriba**: se quitó el botón «Borrar» que aparecía junto a Deshacer y Rehacer y, si no cabía, mandaba los botones a otra fila. Un dibujo se elimina desde su propia barra o con la tecla Supr.
 
 ## 1.1.0-dev.25 · en dev
 

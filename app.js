@@ -1651,7 +1651,7 @@ let pillR = 0; const legOpenNow = () => { try { return legOpen; } catch { return
   const MOVE = [tb.querySelector('[data-panel=indicators]'), $('#liqBtn'), tb.querySelector('[data-panel=tools]'), $('#designsBtn'), $('#tradeBtn'), $('#replayBtn'), $('#ecoBtn'), $('#bookBtn'), $('#shareBtn')].filter(Boolean), UNDO = $('#undoDraw'), REDO = $('#redoDraw');
   const ORIG = [...tb.children], firstOwn = $('#layoutBtn'); // orden original de la barra (para volver a escritorio)
   /* PC: los botones van en grupos (píldoras) por lo que hacen. En celular y tablet se deshacen y cada botón vuelve a su menú de siempre. Un botón nuevo se agrega a su grupo aquí. */
-  const MG0 = [...$('#moreGroup').children], GRP = [['Gráfico', ['[data-panel=indicators]', '#ctypeBtn', '#designsBtn', '#layoutBtn']], ['Análisis del mercado', ['#liqBtn', '#ecoBtn', '#bookBtn']], ['Práctica y operación', ['#replayBtn', '#tradeBtn']], ['Dibujo', ['[data-panel=tools]', '#undoDraw', '#redoDraw', '#deleteDraw']]].map(([n, q]) => {
+  const MG0 = [...$('#moreGroup').children], GRP = [['Gráfico', ['[data-panel=indicators]', '#ctypeBtn', '#designsBtn', '#layoutBtn']], ['Análisis del mercado', ['#liqBtn', '#ecoBtn', '#bookBtn']], ['Práctica y operación', ['#replayBtn', '#tradeBtn']], ['Dibujo', ['[data-panel=tools]', '#undoDraw', '#redoDraw']]].map(([n, q]) => {
     const el = document.createElement('span'); el.className = 'tb-g'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', n); return {el, L: q.map(x => tb.querySelector(x)).filter(Boolean)}; });
   const SHARE = $('#shareBtn'), toBar = () => { const d = $('#rrDiscord'); if (SHARE && d) d.after(SHARE); }; // Compartir: en PC va abajo, junto a Discord, solo el icono (él lo pidió); en celular y tablet, en el menú
   const ungroup = () => { if (!GRP[0].el.isConnected) return; ORIG.forEach(c => tb.appendChild(c)); MG0.forEach(c => $('#moreGroup').appendChild(c)); GRP.forEach(x => x.el.remove()); };
@@ -3281,7 +3281,6 @@ function updateDrawUI() {
   $('#drawHint').hidden = !drawTool;
   { const bo = $('#brushOpts'); if (bo) bo.remove(); $('#cancelDraw').textContent = isBrushTool(drawTool) || pathReady() ? 'Listo' : 'Cancelar'; } // la caja antigua de colores ya no existe: color y grosor están en la barra nueva
   if (drawTool) $('#drawHintText').textContent = (HINTS[drawTool] || HINTS.trend)(pending, pending2);
-  $('#deleteDraw').hidden = !selectedId;
   histBtns();
   renderSelBar(); syncHiddenChip(); if (typeof renderFavBar === 'function') renderFavBar();
   $('#chartArea').classList.toggle('drawing', !!drawTool); $('#chartArea').dataset.tool = drawTool;
@@ -3292,7 +3291,6 @@ const snapDraw = () => histMark(); // el historial ahora es de toda la app (ver 
 function deleteSelected() { if (!selectedId) return; snapDraw(); setDrawings(getDrawings().filter(x => x.id !== selectedId)); selectedId = null; updateDrawUI(); render(); toast('Dibujo eliminado · Ctrl+Z para recuperarlo'); }
 $('#undoDraw').onclick = undoDrawing;
 { const rb = $('#redoDraw'); if (rb) rb.onclick = redoDrawing; }
-$('#deleteDraw').onclick = deleteSelected;
 /* ───────── Barra flotante de propiedades de un dibujo (estilo TradingView) ─────────
    Aparece al crear o tocar un dibujo: plantillas · color · texto · grosor · estilo · ajustes · alerta · bloquear · eliminar · más (clonar, copiar, ocultar…).
    Con el pincel activo (sin trazo seleccionado) muestra color y grosor del pincel. */

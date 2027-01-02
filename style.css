@@ -17,7 +17,6 @@
 .chart-view .timeframes button{padding:7px 11px}
 .chart-toolbar button:disabled{opacity:.4}
 .chart-area{min-height:240px;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.chart-area.drawing{outline:2px solid var(--draw);outline-offset:-2px}
 .chart-controls{bottom:30px;right:72px;z-index:3}
 .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-left:4px;vertical-align:middle}
 .live-dot.on{background:var(--green);box-shadow:0 0 6px var(--green)}

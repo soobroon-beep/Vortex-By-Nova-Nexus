@@ -1,6 +1,6 @@
 // Barra de arriba del gráfico por grupos y «Ecos» en el clic derecho. Uso: node tests/e2e/barra-grupos.js [estilo] [claro]
 const go = require('./_vx.js'), style = process.argv[2] || 'clasico', light = process.argv.includes('claro'), out = process.env.SHOTS; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok   ' : 'FALLA', n, x); };
-const WANT = 'indicators ctypeBtn designsBtn layoutBtn|liqBtn ecoBtn bookBtn|replayBtn tradeBtn|tools undoDraw redoDraw deleteDraw';
+const WANT = 'indicators ctypeBtn designsBtn layoutBtn|liqBtn ecoBtn bookBtn|replayBtn tradeBtn|tools undoDraw redoDraw';
 (async () => {
   const a = await go({vp: {width: 1440, height: 860}, kind: 'pc', style, light}), p = a.page, W = ms => p.waitForTimeout(ms), shot = n => out && p.screenshot({path: `${out}/barra-${n}-${style}${light ? '-claro' : ''}.png`});
   const G = () => p.evaluate(() => [...document.querySelectorAll('.chart-toolbar .tb-g')].map(g => [...g.children].map(b => b.id || b.dataset.panel).join(' ')).join('|')), fit = () => p.evaluate(() => { const t = document.querySelector('.chart-toolbar'); return [t.dataset.fit, t.scrollWidth - t.clientWidth]; });
