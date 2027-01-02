@@ -83,8 +83,11 @@ export function sanAlert(a) {
   if (a.repeat === 'every') o.repeat = 'every'; if (a.wait === true) o.wait = true;
   if (+a.exp > 0) o.exp = Math.round(+a.exp); if (a.expired === true) o.expired = true;
   if (['app', 'discord', 'both'].includes(a.notify)) o.notify = a.notify;
+  const l = a.ln; if (l && typeof l === 'object' && [l.t, l.p, l.m].every(v => typeof v === 'number' && Number.isFinite(v))) o.ln = {t: l.t, p: l.p, m: l.m};
   return o;
 }
+/* Precio de una alerta en un momento: fijo, o el de su línea inclinada (ln: vale p en el momento t y cambia m por milisegundo) */
+export const alertLvl = (a, at) => { const p = a.ln ? a.ln.p + a.ln.m * (at - a.ln.t) : a.price; return p > 0 ? p : a.price; };
 /* Alertas con indicador (indicadores comunes, Nova Nexus o scripts Pine): las revisa scripts/ind-alerts.js en GitHub Actions
    al cerrar cada vela y el aviso sale por aquí aunque la app esté cerrada. */
 const IV_OK = new Set(['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d', '3d', '1w', '1M']);
@@ -211,7 +214,7 @@ export async function cxSend(cx, items) { // items: [{kind, title, text}] (como 
 }
 export const dcAllow = (d, kind) => { const c = d && d.dc ? d.dc : sanDc(null, d && d.dcUrl); return !!(c.on && (kind === 'on' || c[kind])); };
 
-const alertTxt = (a, dir, price) => `${baseOf(a.symbol)} ${dir === 'up' ? 'subió a' : 'bajó a'} ${fmt(a.price)} (ahora ${fmt(price)})${a.note ? ' · ' + a.note : ''}`;
+const alertTxt = (a, dir, price) => `${baseOf(a.symbol)} ${dir === 'up' ? 'subió a' : 'bajó a'} ${fmt(alertLvl(a, a.firedAt || Date.now()))} (ahora ${fmt(price)})${a.note ? ' · ' + a.note : ''}`;
 const indTxt = a => `${baseOf(a.symbol)} ${a.interval} · ${a.label}${a.firedInfo ? ' · ' + a.firedInfo : ''}${a.note ? ' · ' + a.note : ''}`;
 /* ───────── lógica de alertas (idéntica a checkAlerts/fireAlert de app.js) ───────── */
 export function evalAlerts(alerts, prices, now = Date.now(), priceOn = true) {
@@ -219,7 +222,7 @@ export function evalAlerts(alerts, prices, now = Date.now(), priceOn = true) {
   for (const a of alerts) {
     if (!a.on) continue; const price = prices[a.symbol]; if (!Number.isFinite(price)) continue;
     if (a.exp && now > a.exp) { a.on = false; a.expired = true; changed = true; continue; }
-    const past = a.dir === 'up' ? price >= a.price : price <= a.price;
+    const lv = alertLvl(a, now), past = a.dir === 'up' ? price >= lv : price <= lv;
     if (a.wait) { if (!past) { a.wait = false; changed = true; } continue; }
     if (!past) continue;
     const dir0 = a.dir; a.firedAt = now; a.firedPrice = price; changed = true;
@@ -827,7 +830,7 @@ export default {
       const S = storeOf(env), now = Date.now(), arev = +b.arev || 0, sibs = await siblings(S, who.uid, ''), top = sibs.reduce((a, [, s]) => Math.max(a, +s.arev || 0), 0);
       const f = foldFired(alertsOf(b), Array.isArray(b.ind) ? b.ind.map(sanInd).filter(Boolean) : undefined, sibs, b.since), inc = sanEx(b.ex, arev), ex = joinEx(inc, sibs.map(([, s]) => s.ex)), fresh = arev > 0 && arev >= top;
       const r = fresh ? await shareAll(env, S, sibs, {...acctSrc(b, f.alerts, f.ind, arev), ex}, b.since, now) : null; if (!r && Object.keys(inc).length) await shareAll(env, S, sibs, {ex}, b.since, now);
-      return json({ok: true, now, stale: !r, n: sibs.length - (r ? r.gone : 0), back: r ? joinBack(f.back, r.back) : [], backInd: r ? joinBack(f.backInd, r.backInd) : []});
+      return json({ok: true, ln: 1, now, stale: !r, n: sibs.length - (r ? r.gone : 0), back: r ? joinBack(f.back, r.back) : [], backInd: r ? joinBack(f.backInd, r.backInd) : []});
     }
     if (path === '/plan/bingx' || path === '/plan/trial') return planRoute(req, env, path, b, json);
     if (path === '/vault/seal' || path === '/vault/open') return vaultRoute(env, path, b, json);
@@ -875,7 +878,7 @@ export default {
       const sh = arev > 0 && !stale && sibs.length ? await shareAll(env, S, sibs, {...acctSrc(b, d.alerts, d.ind, arev), ...(inc ? {ex: d.ex} : {})}, b.since, now) : {back: [], backInd: [], gone: 0};
       if (inc && Object.keys(inc).length && !(arev > 0 && !stale) && sibs.length) await shareAll(env, S, sibs, {ex: d.ex}, b.since, now);
       const hb = (await env.KV.get('hb', 'json')) || {};
-      return json({ok: true, back: joinBack(joinBack(m.back, ff.back), sh.back), backInd: joinBack(joinBack(mi.back, ff.backInd), sh.backInd), now, verified: !!who, linked: !!uid, hold: stale || (!uid && !!b.uid), n: sibs.length - sh.gone + 1, srv: {hb: hb.at || 0, lastPush: cur.lastPush || null}});
+      return json({ok: true, ln: 1, /* entiende alertas en líneas inclinadas */ back: joinBack(joinBack(m.back, ff.back), sh.back), backInd: joinBack(joinBack(mi.back, ff.backInd), sh.backInd), now, verified: !!who, linked: !!uid, hold: stale || (!uid && !!b.uid), n: sibs.length - sh.gone + 1, srv: {hb: hb.at || 0, lastPush: cur.lastPush || null}});
     }
     if (path === '/pull') { const cur = await S.get(id); return json({ok: true, active: !!cur, alerts: cur ? cur.alerts : [], now: Date.now()}); }
     if (path === '/test') {

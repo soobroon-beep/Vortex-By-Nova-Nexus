@@ -65,7 +65,7 @@
     // Pincel y formas
     brush: [sec('Pincel'), range('op', 'Opacidad', 100, 10, 100)],
     highlighter: [sec('Resaltador'), range('op', 'Opacidad', 35, 10, 100)],
-    rect: [sec('Rectángulo'), bool('bd', 'Borde', true), bool('ml', 'Línea media'), bool('xr', 'Extender a la derecha'), ...FILL(13)],
+    rect: [sec('Rectángulo'), bool('bd', 'Borde', true), bool('ml', 'Línea media'), bool('xr', 'Extender a la derecha'), bool('st', 'Mostrar velas, precio y %'), ...FILL(13)],
     ellipse: SHAPE(12), triangle: SHAPE(12), circle: SHAPE(12), diamond: SHAPE(12), parallelogram: SHAPE(12),
     curve: [sec('Curva'), bool('ar', 'Flecha en la punta')], path: [sec('Ruta'), bool('ar', 'Flecha en la punta', true)],
     // Texto y notas
@@ -124,7 +124,77 @@
     }
     return Object.keys(out).length ? out : null;
   }
-  const api = {SCHEMA, kindOf, schema, field, has, get, set, levelsOf, levelColor, levelLabel, sanitize, r4};
+  /* ───────── Fondo ─────────
+     Qué ajustes forman el fondo de un dibujo: encendido, color y opacidad. «own»: figura cerrada con borde, donde la línea y el fondo son
+     dos colores independientes (cambiar la línea no cambia lo de adentro). null = esta herramienta no tiene fondo con color propio. */
+  function fill(d) {
+    if (has(d, 'fl') && has(d, 'fc')) return {on: 'fl', c: 'fc', o: 'fo', own: has(d, 'bd')};
+    if (has(d, 'bg') && has(d, 'bc')) return {on: 'bg', c: 'bc', o: 'ba', own: false};
+    return null;
+  }
+
+  /* ───────── Cajas de dos esquinas: puntos para estirarlas ─────────
+     Clave «e» + de quién es el tiempo (a, b o -) + de quién es el precio (a, b o -). Un lado solo toca el largo; arriba y abajo, solo el nivel.
+     Se guarda de quién es cada borde al empezar, así al cruzar al otro lado no cambia de punto a media vuelta. */
+  const BOX = new Set(['rect', 'demand', 'supply', 'gannbox', 'ellipse', 'diamond', 'pricerange', 'measure']);
+  const THIN = 34; // px: con menos de esto las esquinas se encimarían con los lados
+  function boxHandles(A, B) { // A y B: sus dos esquinas en píxeles
+    const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x), y1 = Math.min(A.y, B.y), y2 = Math.max(A.y, B.y), w = x2 - x1, h = y2 - y1, cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    const L = A.x <= B.x ? 'a' : 'b', R = L === 'a' ? 'b' : 'a', T = A.y <= B.y ? 'a' : 'b', D = T === 'a' ? 'b' : 'a', H = [];
+    const nw = A.x <= B.x === A.y <= B.y ? 'nwse-resize' : 'nesw-resize', ne = nw === 'nwse-resize' ? 'nesw-resize' : 'nwse-resize';
+    const main = [{key: 'a', x: A.x, y: A.y, cur: nw}, {key: 'b', x: B.x, y: B.y, cur: nw}];
+    if (w < THIN && h < THIN) return main; // muy chica: solo sus dos esquinas
+    if (w >= THIN && h >= THIN) H.push(...main, {key: 'eab', x: A.x, y: B.y, cur: ne}, {key: 'eba', x: B.x, y: A.y, cur: ne}); // caja muy delgada: sin esquinas, para poder tomar los lados
+    H.push({key: 'e-' + T, x: cx, y: y1, side: 1, cur: 'ns-resize', cx, cy, room: h / 3}, {key: 'e-' + D, x: cx, y: y2, side: 1, cur: 'ns-resize', cx, cy, room: h / 3},
+      {key: 'e' + L + '-', x: x1, y: cy, side: 1, cur: 'ew-resize', cx, cy, room: w / 3}, {key: 'e' + R + '-', x: x2, y: cy, side: 1, cur: 'ew-resize', cx, cy, room: w / 3});
+    return H;
+  }
+  /* El punto más cercano al dedo o al ratón. Un lado deja libre el centro de la caja, que es para moverla entera. */
+  function pickHandle(H, pt, mouse) {
+    let best = null, bd = 1e9;
+    for (const h of H) {
+      const q = Math.hypot(h.x - pt.x, h.y - pt.y); let tol = h.side && mouse ? 14 : 24;
+      if (h.side) { const in_ = h.cur === 'ns-resize' ? (pt.y - h.y) * (h.cy - h.y) > 0 : (pt.x - h.x) * (h.cx - h.x) > 0; if (in_) tol = Math.min(tol, Math.max(5, h.room)); }
+      if (q < tol && q < bd) { bd = q; best = h; }
+    }
+    return best;
+  }
+  function setEdge(d, key, s) { // s = {t, p} donde va el dedo; cambia solo lo que mueve ese punto
+    const m = /^e([ab-])([ab-])$/.exec(key); if (!m) return false;
+    if (m[1] !== '-') d[m[1]] = {...d[m[1]], t: s.t}; if (m[2] !== '-') d[m[2]] = {...d[m[2]], p: s.p};
+    return true;
+  }
+
+  /* ───────── Niveles de un dibujo a los que se les puede poner alerta ─────────
+     [{k: clave estable, n: nombre, p: precio}] o, en líneas inclinadas, {k, n, ln: {t, p, m, t2, p2}}: vale p + m·(ahora − t).
+     stop: precio del stop de una caja Long/Short (lo calcula app.js). */
+  const lineOf = (a, b, off = 0) => a && b && a.t !== b.t ? {t: a.t, p: a.p + off, m: (b.p - a.p) / (b.t - a.t), t2: b.t, p2: b.p + off} : null;
+  const lineAt = (ln, t) => ln.p + ln.m * (t - ln.t);
+  const lvKey = lv => 'L' + String(r4(lv)).replace('-', 'n');
+  function alertLevels(d, stop) {
+    if (!d || d.pane || !d.a) return []; const t = d.type, a = d.a, b = d.b, c = d.c, out = [];
+    const line = (k, n, off) => { const ln = lineOf(a, b, off); if (ln) out.push({k, n, ln}); };
+    if (['horizontal', 'hray', 'crossline', 'label', 'pricenote'].includes(t)) out.push({k: 'p', n: 'Precio', p: a.p});
+    else if (['trend', 'ray', 'extended', 'info', 'angle'].includes(t)) line('l', 'Línea');
+    else if (!b) return [];
+    else if (t === 'long' || t === 'short') out.push({k: 'o', n: 'Objetivo', p: b.p}, {k: 'e', n: 'Entrada', p: a.p}, {k: 's', n: 'Stop', p: stop});
+    else if (BOX.has(t) && t !== 'measure') {
+      const hi = Math.max(a.p, b.p), lo = Math.min(a.p, b.p); out.push({k: 't', n: 'Borde de arriba', p: hi}); if (get(d, 'ml')) out.push({k: 'm', n: 'Línea media', p: (hi + lo) / 2}); out.push({k: 'b', n: 'Borde de abajo', p: lo});
+    }
+    else if ((t === 'channel' || t === 'fibchannel') && c && a.t !== b.t) {
+      const off = c.p - (a.p + (b.p - a.p) / (b.t - a.t) * (c.t - a.t));
+      if (t === 'fibchannel') for (const lv of levelsOf(d)) line(lvKey(lv), levelLabel(d, lv), off * lv);
+      else { const up = off > 0; line('l', up ? 'Línea de abajo' : 'Línea de arriba', 0); if (get(d, 'ml')) line('lm', 'Línea media', off / 2); line('l2', up ? 'Línea de arriba' : 'Línea de abajo', off); if (up) out.reverse(); }
+    }
+    else if (t === 'fib') for (const lv of levelsOf(d)) out.push({k: lvKey(lv), n: levelLabel(d, lv), p: get(d, 'rv') ? a.p + (b.p - a.p) * lv : b.p - (b.p - a.p) * lv});
+    else if (t === 'fibext' && c) for (const lv of levelsOf(d)) out.push({k: lvKey(lv), n: levelLabel(d, lv), p: c.p + (b.p - a.p) * lv});
+    return out.filter(q => q.ln ? Number.isFinite(q.ln.m) : q.p > 0);
+  }
+  /* La alerta de un dibujo se reconoce por su id (ad-dibujo-nivel-azar): así sigue ligada aunque pase por un aparato con una versión anterior */
+  const AL_RE = /^ad-(\w{1,16})-([\w.]{1,12})-\w{1,8}$/;
+  const alertId = (id, k, rnd) => `ad-${id}-${k}-${rnd}`;
+  const alertOf = a => { const m = a && a.kind !== 'ind' && AL_RE.exec(a.id || ''); return m ? {d: m[1], k: m[2]} : null; };
+  const api = {BOX, fill, boxHandles, pickHandle, setEdge, alertLevels, lineAt, alertId, alertOf, SCHEMA, kindOf, schema, field, has, get, set, levelsOf, levelColor, levelLabel, sanitize, r4};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.CCTDrawCfg = api;
 })(typeof self !== 'undefined' ? self : this);

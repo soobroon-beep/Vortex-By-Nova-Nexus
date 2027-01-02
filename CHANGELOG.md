@@ -2,6 +2,16 @@
 
 Formato: versión, fecha y lo que cambia para quien usa la app. La bitácora visible dentro de la app está en `changelog.js`.
 
+## 1.2.0-dev.1 · en dev
+
+- **Cajas con ocho puntos**: además de las esquinas, los cuatro lados. Los de izquierda y derecha cambian solo el largo; los de arriba y abajo, solo ese nivel. Vale para rectángulo, zonas de oferta y demanda, caja de Gann, elipse, rombo, rango de precio y medir. En una caja muy delgada quedan los lados, sin esquinas encimadas, y en PC el cursor dice hacia dónde se estira.
+- **Long y Short**: puntos nuevos para mover solo el objetivo o solo el largo.
+- **Color de adentro aparte de la línea**: botón nuevo en la barra del dibujo, con encendido, color y opacidad. En las figuras con borde, cambiar la línea ya no cambia el fondo.
+- **Alertas en los dibujos**: antes solo líneas; ahora también cajas y zonas (borde de arriba, de abajo y línea media), Long/Short (entrada, stop y objetivo), canales, Fibonacci (cada nivel), rango de precio y etiquetas de precio. Una vez o cada vez, con campanita sobre el nivel. Se mueven con el dibujo y se quitan al borrarlo; Deshacer regresa las dos cosas. Cuentan en el límite de alertas del plan, como las demás.
+- **Alertas en líneas inclinadas**: siguen la inclinación con el tiempo (antes se quedaban en el precio del momento en que se creaban). Con la app cerrada empiezan a avisar cuando esta versión pase a la oficial, porque el servidor de avisos se publica desde ahí; mientras, la app no le manda esas alertas para que no avise en un precio equivocado. En bolsa y forex se quedan en el precio de la línea al crearlas.
+- **Rectángulo**: opción para mostrar velas, precio y % de la caja.
+- El botón de alertas ya no sale en dibujos sobre un oscilador ni en los gráficos extra: ahí creaba alertas que no servían.
+
 ## 1.1.0 · 1 ene 2027 · publicada en la oficial
 
 Reúne todo lo trabajado en dev desde la 1.0.0 (1.1.0-dev.1 a dev.25, abajo con su detalle) y **Ecos**, que deja de estar en prueba.

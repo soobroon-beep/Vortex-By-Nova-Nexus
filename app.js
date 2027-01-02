@@ -1223,15 +1223,31 @@ function fireAlert(a, price) {
   if (PR.n.price !== false) extSend('price', 'Alerta de precio', msg);
   if (n.dc && window.CCTDiscord) CCTDiscord.alert('price', {symbol: base(a.symbol), dir: dir0, level: a.price, price, note: a.note, text: msg});
 }
+/* ───────── Alertas puestas a un dibujo ─────────
+   Son alertas de precio normales (cuentan, avisan y se sincronizan igual) que además siguen a su dibujo: su id dice de qué dibujo y de qué
+   nivel son (CCTDrawCfg.alertOf). En una línea inclinada el precio cambia con el tiempo: alP da el de este momento. */
+const alSym = a => a.symbol === state.symbol;
+function alDraw(a) { // → {d, here}: el dibujo de esa alerta; here = está en el gráfico abierto
+  const L = CCTDrawCfg.alertOf(a); if (!L) return null;
+  if (alSym(a)) { const d = getDrawings().find(x => x.id === L.d); if (d) return {d, k: L.k, here: true}; }
+  for (const [k, arr] of Object.entries(state.drawings || {})) if (k.split('~')[0] === a.symbol && Array.isArray(arr)) { const d = arr.find(x => x.id === L.d); if (d) return {d, k: L.k, here: false}; }
+  return null;
+}
+const dAlLevels = d => d && d.b && isPos(d) ? CCTDrawCfg.alertLevels(d, posStop(d)) : CCTDrawCfg.alertLevels(d);
+function alLn(a) { // línea inclinada de la alerta, o null. En bolsa y forex el mercado cierra y el reloj no avanza parejo: ahí se queda en su precio
+  if (srcOf(a.symbol) === 'yh') return null; const q = alDraw(a); if (!q) return null;
+  const v = dAlLevels(q.d).find(x => x.k === q.k); return v && v.ln ? v.ln : null;
+}
+function alP(a, t) { const ln = alLn(a); if (!ln) return a.price; const p = CCTDrawCfg.lineAt(ln, t || Date.now()); return p > 0 ? p : a.price; }
 function checkAlerts(sym, price, touch) { // touch: el precio llegó ahí un instante y ya se movió; solo cuenta para las de «una sola vez» (las repetitivas usan el precio ya asentado)
   if (!Number.isFinite(price)) return;
   if (!touch) alertPrice[sym] = price; let hit = false;
   for (const a of state.alerts) {
     if (a.kind === 'ind' || !a.on || a.symbol !== sym || (touch && a.repeat === 'every')) continue;
     if (a.exp && Date.now() > a.exp) { a.on = false; a.expired = true; hit = true; continue; }
-    const past = a.dir === 'up' ? price >= a.price : price <= a.price;
+    const lv = alP(a), past = a.dir === 'up' ? price >= lv : price <= lv;
     if (a.wait) { if (!past) { a.wait = false; hit = true; } continue; }
-    if (past) { fireAlert(a, price); hit = true; }
+    if (past) { if (lv !== a.price) a.price = +lv.toPrecision(8); fireAlert(a, price); hit = true; }
   }
   if (hit) { save(); renderAlerts(); scheduleRender(); }
 }
@@ -1256,8 +1272,8 @@ function renderAlerts() {
   const act = state.alerts.filter(a => a.on), done = state.alerts.filter(a => !a.on);
   const row = a => { if (a.kind === 'ind') { const missing = a.src === 'pine' && !scripts.some(s => s.id === a.sid);
       return `<div class="setting-row alert-row ${a.on ? '' : 'dim'}"><div><b>${esc(a.label)}</b><small>${esc(base(a.symbol))} · ${a.interval} · ${a.repeat === 'every' ? 'cada vez' : 'una vez'}${missing ? ' · <span class="pine-err">el script ya no existe</span>' : ''}${a.firedAt ? ` · última: ${new Date(a.firedAt).toLocaleString()}${a.firedInfo ? ' (' + esc(a.firedInfo) + ')' : ''}` : ''}${a.note ? ' · ' + esc(a.note) : ''}</small></div><div class="alert-btns">${a.on ? '' : `<button class="small-button" data-al-re="${a.id}">Reactivar</button>`}<button class="small-button" data-al-del="${a.id}" aria-label="Eliminar">✕</button></div></div>`; }
-    const p = curPrice(a.symbol), dist = Number.isFinite(p) ? ((a.price - p) / p * 100) : NaN;
-    return `<div class="setting-row alert-row ${a.on ? '' : 'dim'}"><div><b>${esc(base(a.symbol))} ${a.dir === 'up' ? '≥' : '≤'} ${fmt(a.price)}</b><small>${a.on ? `Ahora ${fmt(p)}${Number.isFinite(dist) ? ` · a ${Math.abs(dist).toFixed(2)}%` : ''}` : a.expired ? 'Venció ' + new Date(a.exp).toLocaleString() : `Se disparó ${new Date(a.firedAt).toLocaleString()} a ${fmt(a.firedPrice)}`}${a.on && a.repeat === 'every' && a.firedAt ? ` · última: ${new Date(a.firedAt).toLocaleString()}` : ''} · ${alCondTxt(a)}${a.repeat === 'every' ? ' · todo el tiempo' : ''}${a.exp && a.on ? ' · vence ' + new Date(a.exp).toLocaleDateString() : ''}${alNotTxt(a) ? ' · ' + alNotTxt(a) : ''}${a.note ? ' · ' + esc(a.note) : ''}</small></div><div class="alert-btns"><button class="small-button" data-al-ed="${a.id}" aria-label="Editar">Editar</button>${a.on ? '' : `<button class="small-button" data-al-re="${a.id}">Reactivar</button>`}<button class="small-button" data-al-del="${a.id}" aria-label="Eliminar">✕</button></div></div>`; };
+    const p = curPrice(a.symbol), lv = a.on ? alP(a) : a.price, dist = Number.isFinite(p) ? ((lv - p) / p * 100) : NaN;
+    return `<div class="setting-row alert-row ${a.on ? '' : 'dim'}"><div><b>${esc(base(a.symbol))} ${a.dir === 'up' ? '≥' : '≤'} ${fmt(lv)}</b><small>${a.on ? `Ahora ${fmt(p)}${Number.isFinite(dist) ? ` · a ${Math.abs(dist).toFixed(2)}%` : ''}` : a.expired ? 'Venció ' + new Date(a.exp).toLocaleString() : `Se disparó ${new Date(a.firedAt).toLocaleString()} a ${fmt(a.firedPrice)}`}${a.on && a.repeat === 'every' && a.firedAt ? ` · última: ${new Date(a.firedAt).toLocaleString()}` : ''} · ${alCondTxt(a)}${a.repeat === 'every' ? ' · todo el tiempo' : ''}${a.exp && a.on ? ' · vence ' + new Date(a.exp).toLocaleDateString() : ''}${alNotTxt(a) ? ' · ' + alNotTxt(a) : ''}${a.note ? ' · ' + esc(a.note) : ''}</small></div><div class="alert-btns"><button class="small-button" data-al-ed="${a.id}" aria-label="Editar">Editar</button>${a.on ? '' : `<button class="small-button" data-al-re="${a.id}">Reactivar</button>`}<button class="small-button" data-al-del="${a.id}" aria-label="Eliminar">✕</button></div></div>`; };
   el.innerHTML = (act.length ? `<div class="section-label">ACTIVAS (${act.length})</div>` + act.map(row).join('') : `<div class="soon"><div class="soon-ic">${I('bell', 28)}</div><b>Sin alertas activas</b><small>Crea una abajo, o en el gráfico con clic derecho (en el celular, mantén presionado) → «Añadir alerta». Te avisamos cuando el precio llegue.</small></div>`) + (done.length ? `<div class="section-label">DISPARADAS</div>` + done.map(row).join('') : '');
   const sel = $('#alSym'); if (sel && !sel.dataset.ready) { sel.dataset.ready = 1; sel.innerHTML = state.symbols.map(s => `<option value="${s}">${esc(pairLbl(s))}</option>`).join(''); }
   if (sel) { const s = state.symbols; if ([...sel.options].map(o => o.value).join() !== s.join()) { const v = sel.value; sel.innerHTML = s.map(x => `<option value="${x}">${esc(pairLbl(x))}</option>`).join(''); if (s.includes(v)) sel.value = v; } }
@@ -1272,7 +1288,7 @@ async function openAlertDialog(o) {
   if (!ed && state.alerts.length >= 50) { toast('Máximo 50 alertas'); return; }
   const el = document.createElement('div'); el.className = 'cfg-overlay';
   const syms = state.symbols.includes(sym0) ? state.symbols : [sym0].concat(state.symbols), loc = ms => { const d = new Date(ms - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
-  const hasExp = ed && ed.exp, v = {cond: ed ? (ed.cond || 'cross') : 'cross', price: ed ? ed.price : (o.price || ''), rep: ed ? ed.repeat || 'once' : 'once', note: ed ? ed.note : '', not: ed ? (ed.notify || 'both') : 'app'};
+  const hasExp = ed && ed.exp, v = {cond: ed ? (ed.cond || 'cross') : 'cross', price: ed ? +alP(ed).toPrecision(8) : (o.price || ''), rep: ed ? ed.repeat || 'once' : 'once', note: ed ? ed.note : '', not: ed ? (ed.notify || 'both') : 'app'};
   el.innerHTML = `<div class="cfg-dlg al-dlg" role="dialog" aria-modal="true" aria-label="Crear alerta"><div class="cfg-head"><strong>${ed ? 'Editar alerta' : 'Crear alerta'} sobre</strong><select id="adSym" class="al-sym" ${ed ? 'disabled' : ''}>${syms.map(x => `<option value="${x}" ${x === sym0 ? 'selected' : ''}>${esc(pairLbl(x))}</option>`).join('')}</select><span class="cfg-sp"></span><button class="cfg-x" aria-label="Cerrar">✕</button></div>
     <div class="cfg-body"><div class="cfg-sec">
       <div class="al-r"><span>Condición</span><div class="al-c"><select id="adKind" ${ed ? 'disabled' : ''}><option value="price">Precio</option><option value="ind">Indicador…</option></select>
@@ -1310,7 +1326,7 @@ async function openAlertDialog(o) {
     const dir = price > p ? 'up' : 'down', f = {price, dir, note, repeat: rep, notify: nt, exp: exp || 0}; if (cond === 'cross') delete f.cond; else f.cond = cond;
     if (nt !== 'app' && !alDiscordReady()) toast('Aún no conectas Discord (barra derecha): el aviso llegará solo a la app');
     if (!(ed && (state.alerts.find(x => x.id === ed.id) || {}).on) && !alRoom()) return; // editar una que ya está activa no cuenta como nueva
-    if (ed) { const a = state.alerts.find(x => x.id === ed.id); if (!a) return close(); for (const k of ['cond', 'wait', 'expired']) delete a[k]; Object.assign(a, f, {on: true, firedAt: 0, firedPrice: null}); if (!f.cond) delete a.cond; if (rep !== 'every') delete a.repeat; }
+    if (ed) { const a = state.alerts.find(x => x.id === ed.id); if (!a) return close(); if (price !== v.price) alFree(a); /* le cambiaste el precio a mano: deja de seguir a su dibujo */ for (const k of ['cond', 'wait', 'expired']) delete a[k]; Object.assign(a, f, {on: true, firedAt: 0, firedPrice: null}); if (!f.cond) delete a.cond; if (rep !== 'every') delete a.repeat; }
     else { const a = {id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: sym, on: true, created: Date.now(), firedAt: 0, firedPrice: null, ...f}; if (rep !== 'every') delete a.repeat; rcp('al'); state.alerts.unshift(a); }
     alertPrice[sym] = p; save(); renderAlerts(); scheduleRender(); close(); toast(ed ? 'Alerta actualizada' : 'Alerta creada');
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {}
@@ -1326,7 +1342,7 @@ $('#alertsView').addEventListener('click', e => {
     vxAsk({title: '¿Borrar esta alerta?', text: what + (a.note ? ' · ' + a.note : ''), ok: 'Borrar', danger: true}).then(yes => { if (!yes) return; state.alerts = state.alerts.filter(x => x.id !== id); save(); renderAlerts(); scheduleRender(); toast('Alerta borrada'); });
   }
   if (r && !alRoom()) return;
-  if (r) { const a = state.alerts.find(x => x.id === r.dataset.alRe), p = curPrice(a?.symbol); if (a && a.kind === 'ind') { a.on = true; a.firedAt = 0; a.firedInfo = ''; lastClosedBar(a.symbol, a.interval).then(t => { if (t != null) a.lastBar = t; save(); renderAlerts(); }); } else if (a) { if (!a.cond) a.dir = Number.isFinite(p) ? (a.price > p ? 'up' : 'down') : a.dir; a.on = true; a.firedAt = 0; a.firedPrice = null; a.wait = false; if (a.expired) { a.expired = false; a.exp = 0; } save(); renderAlerts(); checkAlertsPoll(); } }
+  if (r) { const a = state.alerts.find(x => x.id === r.dataset.alRe), p = curPrice(a?.symbol); if (a && a.kind === 'ind') { a.on = true; a.firedAt = 0; a.firedInfo = ''; lastClosedBar(a.symbol, a.interval).then(t => { if (t != null) a.lastBar = t; save(); renderAlerts(); }); } else if (a) { if (!a.cond) a.dir = Number.isFinite(p) ? (alP(a) > p ? 'up' : 'down') : a.dir; a.on = true; a.firedAt = 0; a.firedPrice = null; a.wait = false; if (a.expired) { a.expired = false; a.exp = 0; } save(); renderAlerts(); checkAlertsPoll(); } }
 });
 
 /* ───────── Avisos de movimientos bruscos ─────────
@@ -1461,7 +1477,7 @@ async function indAlertTick(force) {
   if (changed) { save(); renderAlerts(); }
 }
 window.CCTAlerts = {stdHit, pineHit, STD_CONDS}; // expuesto para pruebas
-window.CCTPushBridge = {rev: () => { try { return syncReady && uid && fbUser && !syncPend && !lsGet(dirtyKey()) ? remoteRev : 0; } catch { return 0; } }, state: () => state, prefs: () => PR, save: () => save(), setSound: on => setPref('sound', on ? 'on' : 'off'), renderPrefs: () => renderPrefs(), renderAlerts: () => renderAlerts(), scheduleRender: () => scheduleRender(), toast: m => toast(m), uid: () => (fbUser && fbUser.uid) || '',
+window.CCTPushBridge = {ln: a => alLn(a), rev: () => { try { return syncReady && uid && fbUser && !syncPend && !lsGet(dirtyKey()) ? remoteRev : 0; } catch { return 0; } }, state: () => state, prefs: () => PR, save: () => save(), setSound: on => setPref('sound', on ? 'on' : 'off'), renderPrefs: () => renderPrefs(), renderAlerts: () => renderAlerts(), scheduleRender: () => scheduleRender(), toast: m => toast(m), uid: () => (fbUser && fbUser.uid) || '',
   indAlerts: () => state.alerts.filter(a => a.kind === 'ind').map(a => Object.assign({id: a.id, symbol: a.symbol, interval: a.interval, src: a.src, sid: a.sid, spec: a.spec, label: a.label, note: a.note, notify: a.notify, repeat: a.repeat, on: a.on, lastBar: a.lastBar || 0, firedAt: a.firedAt || 0, firedInfo: a.firedInfo || ''},
     a.src === 'pine' ? {inputs: (state.pine.find(p => p.sid === a.sid) || {}).inputs || {}} : {}, a.src === 'nova' ? {nopt: novaOpts()} : {})).concat(smartJobs()), // el servidor las revisa con la app cerrada (scripts/ind-alerts.js); las cajas inteligentes también
   applyInd: back => { let ch = false; smartBack((back || []).filter(s => /^sm/.test(s.id) && s.spec)); for (const s of back || []) { const a = state.alerts.find(x => x.id === s.id && x.kind === 'ind'); if (!a || !(s.firedAt > (a.firedAt || 0))) continue; a.on = s.on; a.firedAt = s.firedAt; a.firedInfo = s.firedInfo || ''; a.lastBar = Math.max(a.lastBar || 0, s.lastBar || 0); ch = true; } if (ch) { save(); renderAlerts(); } }}; // para push.js (avisos con la app cerrada)
@@ -3225,7 +3241,28 @@ function openTabsMenu(at) {
    La primera pestaña (y el celular, que no tiene pestañas) usa la clave de siempre «BTCUSDT»; las demás «BTCUSDT~idPestaña». */
 const dKey = () => { if (PANE || !Array.isArray(state.tabs)) return state.symbol; const t = state.tabs.find(x => x.id === state.tab); return t && t.dk ? state.symbol + '~' + t.dk : state.symbol; };
 const getDrawings = () => state.drawings[dKey()] || [];
-const setDrawings = arr => { const k = dKey(); if (arr.length) state.drawings[k] = arr; else delete state.drawings[k]; save(); };
+const setDrawings = arr => { const k = dKey(), was = state.drawings[k] || []; if (arr.length) state.drawings[k] = arr; else delete state.drawings[k]; drAlSync(was, arr); save(); };
+/* Las alertas van con su dibujo: si lo mueves se mueven, y si lo borras (o quitas ese nivel) se quitan. was/now: los dibujos antes y después.
+   Se llama antes de guardar, así Deshacer regresa las dos cosas en un solo paso. Devuelve cuántas quitó. */
+function drAlSync(was, now) {
+  let out = 0, ch = 0; if (PANE || !state.alerts.some(a => alSym(a) && CCTDrawCfg.alertOf(a))) return 0;
+  const key = v => v ? JSON.stringify(v.ln || v.p) : '', elsewhere = id => Object.entries(state.drawings).some(([k, arr]) => k !== dKey() && k.split('~')[0] === state.symbol && (arr || []).some(x => x.id === id));
+  state.alerts = state.alerts.filter(a => {
+    const L = alSym(a) && CCTDrawCfg.alertOf(a), o = L && was.find(x => x.id === L.d); if (!o) return true;
+    const d = now.find(x => x.id === L.d); if (!d) { if (elsewhere(L.d)) return true; out++; return false; }
+    const v0 = dAlLevels(o).find(x => x.k === L.k), v = dAlLevels(d).find(x => x.k === L.k); if (!v0) return true; if (!v) { out++; return false; }
+    if (key(v0) !== key(v)) { drAlArm(a, v); ch++; } return true;
+  });
+  if (out || ch) { renderAlerts(); scheduleRender(); } return out;
+}
+const dAlNow = v => v.ln ? (srcOf(state.symbol) === 'yh' && candles.length ? dLineNow(v.ln) : CCTDrawCfg.lineAt(v.ln, Date.now())) : v.p; // precio de ese nivel ahora
+const dLineNow = ln => { const i = idxOfTime(ln.t), j = idxOfTime(ln.t2); return i === j ? NaN : ln.p + (ln.p2 - ln.p) * (candles.length - 1 - i) / (j - i); }; // por velas, no por reloj (bolsa)
+function drAlArm(a, v) { // pone la alerta en el nivel nuevo. Una que ya se disparó se queda apagada
+  const p = +dAlNow(v).toPrecision(8), cur = curPrice(a.symbol); if (!(p > 0)) return; a.price = p; if (!a.on || !Number.isFinite(cur) || p === cur) return;
+  const dir = p > cur ? 'up' : 'down'; delete a.wait; if (!a.cond) a.dir = dir; else if (a.dir !== dir) a.wait = true; // ascendente/descendente: espera a que el precio vuelva del otro lado
+}
+const alFree = a => { if (CCTDrawCfg.alertOf(a)) a.id = newAlId(); }; // deja de seguir a su dibujo
+const newAlId = () => 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 function clearTransient() { drawTool = ''; pending = null; pending2 = null; multi = []; preview = null; selectedId = null; cross = null; priceMan = null; updateAutoBtn(); updateDrawUI(); }
 const two = (first, second) => p => p ? second : first;
 const HINTS = {
@@ -3288,7 +3325,7 @@ function updateDrawUI() {
 }
 $('#cancelDraw').onclick = () => { if (pathReady()) { commitMulti(); return; } drawTool = ''; pending = null; pending2 = null; multi = []; preview = null; updateDrawUI(); scheduleRender(); };
 const snapDraw = () => histMark(); // el historial ahora es de toda la app (ver «Deshacer / Rehacer de TODA la app»): aquí solo se marca que el cambio lo hiciste tú
-function deleteSelected() { if (!selectedId) return; snapDraw(); setDrawings(getDrawings().filter(x => x.id !== selectedId)); selectedId = null; updateDrawUI(); render(); toast('Dibujo eliminado · Ctrl+Z para recuperarlo'); }
+function deleteSelected() { if (!selectedId) return; snapDraw(); const n = state.alerts.length; setDrawings(getDrawings().filter(x => x.id !== selectedId)); selectedId = null; updateDrawUI(); render(); toast(state.alerts.length < n ? 'Dibujo y su alerta eliminados · Ctrl+Z para recuperarlos' : 'Dibujo eliminado · Ctrl+Z para recuperarlo'); }
 $('#undoDraw').onclick = undoDrawing;
 { const rb = $('#redoDraw'); if (rb) rb.onclick = redoDrawing; }
 /* ───────── Barra flotante de propiedades de un dibujo (estilo TradingView) ─────────
@@ -3305,12 +3342,12 @@ const SB_PAL = [
 ];
 const SB_NOSTYLE = new Set(['marker', 'arrowup', 'arrowdown', 'flag', 'check', 'xmark', 'star', 'arrowleft', 'arrowright', 'label', 'emoji']); // solo color
 const SB_TEXT = new Set(['text', 'note', 'callout', 'signbuy', 'signsell', 'num']);       // el texto ES el dibujo
-const SB_ALERT = new Set(['horizontal', 'hray', 'trend', 'ray', 'extended']); // líneas con un precio al que se puede poner alerta
 const SB_LW = [1, 2, 3, 4, 5, 6, 8], SB_BW = [1, 2, 3, 4, 6, 8, 12, 16], SB_TS = [[11, 'S'], [13, 'M'], [16, 'L'], [20, 'XL']];
 const SBI = {
   tpl: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13.5v7M13 17h7"/>',
   pen: '<path d="m4 20 1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="m14.5 6.5 3 3"/>',
   txt: '<path d="M5 6V4.5h14V6M12 4.5V20M9 20h6"/>',
+  fill: '<path d="m11.500 4.500 6.800 6.800a1.600 1.600 0 0 1 0 2.300l-4.700 4.700a2 2 0 0 1-2.800 0l-5-5a2 2 0 0 1 0-2.800z"/><path d="M8.500 2.500l3 3M5.500 12h13"/><path d="M20.500 16.500s1.500 1.800 1.500 2.900a1.500 1.500 0 0 1-3 0c0-1.100 1.500-2.900 1.500-2.900z" fill="currentColor"/>',
   dots: '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
   set: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.6"/>',
   alert: '<circle cx="11" cy="13" r="7"/><path d="M11 9.5V13l2.5 1.5M4 5.5 7 3M18 3l3 2.5M18 17v5M15.5 19.5h5"/>',
@@ -3336,17 +3373,15 @@ function patchD0(props, snap = true) {
   renderSelBar(); render();
 }
 const sbBrushMode = d => (d && d.type === 'brush') || (!d && isBrushTool(drawTool));
-function sbSetColor(c) { const d = curDraw(); if (d) patchD({col: c}); if (sbBrushMode(d)) { state.brush.c = c; save(); } if (!d) updateDrawUI(); }
+/* Línea y fondo son dos colores aparte en las figuras con borde: si el fondo aún tomaba el de la línea, se queda con el que se ve */
+const ownFill = (d, c) => { const F = CCTDrawCfg.fill(d); return F && F.own && !(d.o && d.o[F.c]) && c !== dSeen(d) ? {o: CCTDrawCfg.set(d, F.c, dSeen(d))} : {}; };
+const dSeen = d => { const c = d.col || String(cssVars().draw || '').toLowerCase(); return /^#[0-9a-f]{6}$/.test(c) ? c : d.col || sbDefCol(); }; // color con que se ve ahora (sin color propio, el del tema)
+function sbSetColor(c) { const d = curDraw(); if (d) patchD({col: c, ...ownFill(d, c)}); if (sbBrushMode(d)) { state.brush.c = c; save(); } if (!d) updateDrawUI(); }
 function sbSetWidth(w) {
   const d = curDraw();
   if (d) patchD(d.type === 'brush' ? {w: d.hl ? w * 3 : w} : {lw: w});
   if (sbBrushMode(d)) { state.brush.w = w; save(); }
   if (!d) updateDrawUI();
-}
-function sbPrice(d) { // precio de la línea ahora (nivel de la línea en la última vela)
-  if (d.type === 'horizontal' || d.type === 'hray') return d.a.p;
-  const ia = idxOfTime(d.a.t), ib = idxOfTime(d.b.t); if (ia === ib || !candles.length) return NaN;
-  return d.a.p + (d.b.p - d.a.p) * (candles.length - 1 - ia) / (ib - ia);
 }
 /* Cuenta regresiva del cierre de la vela actual (según la temporalidad) */
 function candleCountdown(c) {
@@ -3361,18 +3396,54 @@ function fmtCountdown(ms, secs) {
   return `${p2(m)}:${p2(sc)}`;
 }
 setInterval(() => { if (document.visibilityState === 'visible' && candles.length) scheduleRender(); }, 1000);
-function sbAlert() {
-  const d = curDraw(); if (!d) return;
-  if (!SB_ALERT.has(d.type)) { toast('Las alertas se ponen en líneas de precio (horizontal, tendencia, rayo…)'); return; }
-  const price = +sbPrice(d).toPrecision(8), last = candles.length ? candles[candles.length - 1].c : NaN, sym = state.symbol;
-  if (!(price > 0) || !Number.isFinite(last)) { toast('No se pudo calcular el precio de la línea'); return; }
-  if (!/^([A-Z0-9][A-Z0-9_-]{1,24}(@[a-z]{2,12})?|\^?[A-Z0-9][A-Z0-9.=&-]{0,19}@yh)$/.test(sym)) { toast('Este activo no admite alertas de precio'); return; }
-  if (state.alerts.length >= 50) { toast('Máximo 50 alertas'); return; }
-  if (!alRoom()) return;
-  if (price === last) { toast('El precio ya está en ese nivel'); return; }
-  rcp('al'); state.alerts.unshift({id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: sym, price, dir: price > last ? 'up' : 'down', on: true, note: ('Línea ' + (d.label || d.text || '')).trim().slice(0, 80), created: Date.now(), firedAt: 0, firedPrice: null});
-  alertPrice[sym] = last; save(); renderAlerts(); toast(`Alerta creada en ${fmt(price)}`);
+/* Panel «Alertas» de un dibujo: un interruptor por nivel (bordes de la caja, líneas del canal, niveles de Fibonacci, entrada/stop/objetivo…) */
+let dAlRep = 'once';
+const dAlOf = (d, k) => state.alerts.find(a => { if (!alSym(a)) return false; const L = CCTDrawCfg.alertOf(a); return L && L.d === d.id && L.k === k; }) || null;
+const dAlAll = d => state.alerts.filter(a => { const L = alSym(a) && CCTDrawCfg.alertOf(a); return L && L.d === d.id; });
+const dAlOn = d => dAlAll(d).some(a => a.on);
+const canAlert = d => !PANE && !!d && /^\w{1,16}$/.test(d.id) && dAlLevels(d).length > 0;
+function dAlSet(d, k) { // enciende o apaga la alerta de un nivel
+  const a = dAlOf(d, k), sym = state.symbol; snapDraw();
+  if (a && a.on) { state.alerts = state.alerts.filter(x => x !== a); save(); renderAlerts(); scheduleRender(); return false; }
+  const v = dAlLevels(d).find(x => x.k === k), cp = curPrice(sym), cur = Number.isFinite(cp) ? cp : !RP.on() && candles.length ? candles[candles.length - 1].c : NaN, price = v ? +dAlNow(v).toPrecision(8) : NaN;
+  if (!(price > 0) || !Number.isFinite(cur)) { toast('No se pudo calcular el precio de la línea'); return false; }
+  if (!/^([A-Z0-9][A-Z0-9_-]{1,24}(@[a-z]{2,12})?|\^?[A-Z0-9][A-Z0-9.=&-]{0,19}@yh)$/.test(sym)) { toast('Este activo no admite alertas de precio'); return false; }
+  if (!a && state.alerts.length >= 50) { toast('Máximo 50 alertas'); return false; }
+  if (!alRoom()) return false;
+  if (price === cur) { toast('El precio ya está en ese nivel'); return false; }
+  const t = toolOf(d.type), name = d.label || (t ? t[1] : 'Dibujo'), n = {id: CCTDrawCfg.alertId(d.id, k, Math.random().toString(36).slice(2, 6)), symbol: sym, price, dir: price > cur ? 'up' : 'down', on: true, note: `${name}${dAlLevels(d).length > 1 ? ' · ' + v.n : ''}`.slice(0, 140), created: Date.now(), firedAt: 0, firedPrice: null};
+  if (dAlRep === 'every') n.repeat = 'every'; if (a) state.alerts = state.alerts.filter(x => x !== a); // la que ya se había disparado se reemplaza
+  rcp('al'); state.alerts.unshift(n); alertPrice[sym] = cur; save(); renderAlerts(); scheduleRender(); toast(`Alerta creada en ${fmt(price)}`);
   try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {}
+  return true;
+}
+function dAlRepSet(d, r) { dAlRep = r; const L = dAlAll(d).filter(a => a.on); if (L.length) { snapDraw(); for (const a of L) { if (r === 'every') a.repeat = 'every'; else { delete a.repeat; delete a.wait; } } save(); renderAlerts(); } }
+function dAlPop(d) {
+  const L = dAlLevels(d), on = dAlAll(d).filter(a => a.on), rep = on.length ? (on[0].repeat === 'every' ? 'every' : 'once') : dAlRep, sl = L.some(v => v.ln), yh = srcOf(state.symbol) === 'yh', push = window.VortexPush;
+  return `<div class="pp-title">Alertas de este dibujo</div><div class="pp-col">${L.map(v => { const a = dAlOf(d, v.k), o = !!(a && a.on); return `<div class="pp-al"><button class="pp-item pp-tg${o ? ' on' : ''}" data-dal="${v.k}" role="switch" aria-checked="${o}"><span>${esc(v.n)}<small>${fmt(dAlNow(v))}</small></span><i class="toggle${o ? ' on' : ''}" aria-hidden="true"></i></button>${o ? `<button class="pp-ale" data-dal-ed="${esc(a.id)}" title="Mensaje, vencimiento y dónde avisar" aria-label="Mensaje, vencimiento y dónde avisar">${sbIc('set', 17)}</button>` : ''}</div>`; }).join('')}</div>`
+    + `<label class="pp-lbl">Avisarme</label><div class="pp-row">${[['once', 'Una vez'], ['every', 'Cada vez']].map(([k, n]) => `<button class="pp-lw${rep === k ? ' on' : ''}" data-dal-rep="${k}"><span>${n}</span></button>`).join('')}</div>`
+    + `<p class="pp-note">Te avisa cuando el precio toca ese nivel. Si mueves el dibujo, la alerta se mueve con él; si lo borras, se quita.</p>`
+    + (sl ? `<p class="pp-note">${yh ? 'En este activo se queda en el precio que tiene la línea ahora.' : 'Sigue la inclinación de la línea, aunque el trazo termine antes.' + (push && push.on && !push.ln ? ' Por ahora avisa con VORTEX abierta.' : '')}</p>` : '');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#selPop [data-dal], #selPop [data-dal-ed], #selPop [data-dal-rep]'); if (!t) return; const d = curDraw(); if (!d) return; const D = t.dataset;
+  if (D.dalEd) { const a = state.alerts.find(x => x.id === D.dalEd); closePop(); if (a) openAlertDialog({edit: a}); return; }
+  if (D.dalRep) dAlRepSet(d, D.dalRep); else dAlSet(d, D.dal);
+  renderSelBar();
+});
+/* Campanita sobre el nivel del dibujo que tiene alerta: lugar en píxeles, o null si ese dibujo no se ve aquí (entonces la alerta sale como línea normal) */
+function alMark(a) {
+  if (!geo || DOPT.hide) return null; const q = alDraw(a); if (!q || !q.here || q.d.hide || q.d.pane) return null; const d = q.d, v = dAlLevels(d).find(x => x.k === q.k); if (!v) return null;
+  const R = geo.w - geo.right, xs = (d.type === 'fibext' ? [d.a, d.c] : d.type === 'pricenote' || d.type === 'label' ? [d.a] : [d.a, d.b]).filter(Boolean).map(p => X(idxOfTime(p.t))), one = ['horizontal', 'hray', 'crossline'].includes(d.type);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs); if (isPos(d)) { const b = posBox(d); x0 = b.x1; x1 = b.x2; } if (d.type === 'horizontal' || d.type === 'crossline' || d.type === 'extended') { x0 = geo.left; x1 = R; } if (one || d.type === 'ray' || dOpt(d, 'xr')) x1 = R; if (dOpt(d, 'xl')) x0 = geo.left;
+  if (x1 < geo.left + 24 || x0 > R - 24) return null; const x = d.type === 'label' || d.type === 'pricenote' ? x1 - 14 : Math.max(Math.min(x1, R) - 16, Math.max(x0, geo.left) + 8);
+  let y = v.ln ? NaN : Y(v.p); if (v.ln) { const A = px({t: v.ln.t, p: v.ln.p}), B = px({t: v.ln.t2, p: v.ln.p2}); y = A.x === B.x ? NaN : A.y + (B.y - A.y) * (x - A.x) / (B.x - A.x); }
+  return y > geo.plotTop + 2 && y < geo.plotTop + geo.plotH - 2 ? {x, y, col: dSeen(d)} : null;
+}
+const BELL = window.Path2D ? [new Path2D('M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z'), new Path2D('M10 20.500a2 2 0 0 0 4 0')] : [];
+function drawBell(m, bg) {
+  g.save(); g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = bg; g.strokeStyle = m.col; g.lineWidth = 1.2; g.beginPath(); g.arc(m.x, m.y, 8.5, 0, 7); g.fill(); g.stroke();
+  g.translate(m.x - 6, m.y - 6.4); g.scale(.5, .5); g.lineWidth = 2.6; g.lineJoin = g.lineCap = 'round'; for (const p of BELL) g.stroke(p); g.restore();
 }
 function shiftPoint(q, dx, dy) { const x = X(idxOfTime(q.t)) + dx, y = Y(q.p) + dy; return {...q, t: Math.round(timeOfIdx(IDX(x))), p: +PRICE(y).toPrecision(8)}; }
 function dupDrawing(d, dx, dy) {
@@ -3432,9 +3503,12 @@ function sbTextBlock(d) {
 }
 function popHtml(kind, d) {
   const brush = sbBrushMode(d), col = d ? d.col || sbDefCol() : state.brush.c, lw = d ? (d.type === 'brush' ? (d.hl ? d.w / 3 : d.w) : d.lw || 2) : state.brush.w;
-  if (kind === 'col') return isPos(d) ? `<div class="pp-title">Colores</div>${posColors(d)}` : `<div class="pp-title">Color</div>${sbPal('data-pc', col)}${sbMainOpa(d, col)}`;
+  if (kind === 'col') return isPos(d) ? `<div class="pp-title">Colores</div>${posColors(d)}` : `<div class="pp-title">${d && d.type !== 'text' && CCTDrawCfg.fill(d) ? 'Color de la línea' : 'Color'}</div>${sbPal('data-pc', col)}${sbMainOpa(d, col)}`;
   if (kind === 'lw') return `<div class="pp-title">Grosor</div>${sbLwRow(brush ? SB_BW : SB_LW, lw)}`;
   if (!d) return '';
+  if (kind === 'fill') { const F = CCTDrawCfg.fill(d); if (!F) return ''; const on = dOpt(d, F.on), cur = dOpt(d, F.c) || col;
+    return `<div class="pp-title">Color de adentro</div><button class="pp-item pp-tg${on ? ' on' : ''}" data-oo="${F.on}" role="switch" aria-checked="${!!on}"><span>Fondo</span><i class="toggle${on ? ' on' : ''}" aria-hidden="true"></i></button><div class="pp-fl${on ? '' : ' off'}">${sbPal('data-opc', on ? cur : '')}${sbOpa(d, F.o, cur, 'Opacidad del fondo')}</div>${F.c === 'fc' ? '<button class="pp-item" data-opc="">↺ Igual que el color de línea</button>' : ''}`; }
+  if (kind === 'alert') return canAlert(d) ? dAlPop(d) : '';
   if (kind === 'ds') return `<div class="pp-title">Estilo de línea</div>${sbDsRow(d.ds)}`;
   if (kind === 'txt') return `<div class="pp-title">Texto</div>${isPos(d) ? posToggles(d) : ''}${sbTextBlock(d)}`;
   if (kind === 'tpl') {
@@ -3530,7 +3604,7 @@ function dCfgHtml(d) {
 }
 function dApplyCol(c) { // color elegido en la paleta desplegada: de un ajuste o de un nivel
   const d = curDraw(); if (!d || !dPpCol) return; const key = dPpCol.slice(2);
-  if (dPpCol[0] === 'o') { patchD({o: CCTDrawCfg.set(d, key, c || null)}); return; }
+  if (dPpCol[0] === 'o') { const F = CCTDrawCfg.fill(d), n = {...d, o: CCTDrawCfg.set(d, key, c || null)}; if (F && F.c === key && !dOpt(d, F.on)) n.o = CCTDrawCfg.set(n, F.on, true); patchD({o: n.o}); return; } // elegir un color de fondo lo enciende
   const lk = {...((d.o && d.o.lk) || {})}; if (c) lk[key] = c; else delete lk[key];
   patchD({o: CCTDrawCfg.set(d, 'lk', Object.keys(lk).length ? lk : null)});
 }
@@ -3740,15 +3814,16 @@ function renderSelBar() {
   const brush = sbBrushMode(d), col = d ? d.col || sbDefCol() : state.brush.c, lw = d ? (d.type === 'brush' ? (d.hl ? d.w / 3 : d.w) : d.lw || 2) : state.brush.w;
   const line = d && !brush && !SB_NOSTYLE.has(d.type) && !SB_TEXT.has(d.type), canText = d && !brush && !SB_NOSTYLE.has(d.type);
   const b = (k, ic, tip, extra = '') => `<button data-sb="${k}" title="${tip}" aria-label="${tip}" class="${selPop === k ? 'open' : ''}">${extra || ic}</button>`;
-  const ul = c => `<i class="sb-ul" style="background:${c}"></i>`;
+  const ul = c => `<i class="sb-ul" style="background:${c}"></i>`, F = d ? CCTDrawCfg.fill(d) : null;
   VXPatch(bar, '<span class="sb-grip" title="Arrastra para mover la barra" aria-label="Mover barra">⋮⋮</span>'
     + (d ? b('tpl', '', 'Plantillas de estilo', sbIc('tpl')) + '<i class="sb-sep"></i>' : '')
-    + (d && d.type === 'emoji' ? `<button data-sb="emo" title="Cambiar emoji" aria-label="Cambiar emoji"><span class="sb-emo">${esc(d.emo || '🚀')}</span></button>` : b('col', '', isPos(d) ? 'Colores del objetivo y del stop' : 'Color', `<span class="sb-st">${sbIc('pen')}${ul(isPos(d) ? (d.gc || '#089981') : col)}</span>`))
+    + (d && d.type === 'emoji' ? `<button data-sb="emo" title="Cambiar emoji" aria-label="Cambiar emoji"><span class="sb-emo">${esc(d.emo || '🚀')}</span></button>` : b('col', '', isPos(d) ? 'Colores del objetivo y del stop' : F && d.type !== 'text' ? 'Color de la línea' : 'Color', `<span class="sb-st">${sbIc('pen')}${ul(isPos(d) ? (d.gc || '#089981') : col)}</span>`))
+    + (F ? b('fill', '', 'Color de adentro (fondo)', `<span class="sb-st">${sbIc('fill')}${dOpt(d, F.on) ? ul(dOpt(d, F.c) || col) : '<i class="sb-ul no"></i>'}</span>`) : '')
     + (canText ? b('txt', '', SB_TEXT.has(d.type) ? 'Editar texto y su color' : 'Añadir texto y cambiar su color', `<span class="sb-st">${sbIc('txt')}${ul(d.tc || (d.type === 'text' && d.col) || '#2962ff')}</span>`) : '')
     + ((line || brush) ? b('lw', '', 'Grosor', `<i class="sb-ln" style="height:${Math.min(8, Math.max(1, lw))}px"></i><b>${lw}px</b>`) : '')
     + (line ? b('ds', '', 'Estilo de línea', `<svg width="30" height="8" viewBox="0 0 30 8"><path d="M1 4h28" stroke="currentColor" stroke-width="2" ${d.ds === 'dash' ? 'stroke-dasharray="6 4"' : d.ds === 'dot' ? 'stroke-dasharray="1.5 4" stroke-linecap="round"' : 'stroke-dasharray="1.5 4" stroke-linecap="round"'}/></svg>`) : '')
     + (d ? '<i class="sb-sep"></i>' + b('set', '', 'Ajustes', sbIc('set')) : '')
-    + (d && SB_ALERT.has(d.type) ? b('alert', '', 'Añadir alerta a esta línea', sbIc('alert')) : '')
+    + (canAlert(d) ? b('alert', '', dAlOn(d) ? 'Alertas de este dibujo (activas)' : 'Añadir alerta a este dibujo', `<span class="sb-al${dAlOn(d) ? ' on' : ''}">${sbIc('alert')}</span>`) : '')
     + (isPos(d) ? b('smart', '', 'Caja inteligente: stop y objetivo sugeridos y gestión automática', `<span class="sb-smart${d.sm && d.sm.on ? ' on' : ''}">${SV('<path d="M12 3 5 6v5.5c0 4.4 3 7.7 7 9.5 4-1.8 7-5.1 7-9.5V6z"/><path d="M12 8.2l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.3-2.3 1.3.5-2.5-1.8-1.7 2.5-.3z"/>', 20)}</span>`) : '')
     + (isPos(d) && window.CCTAITrade && planOk('aiChart') ? b('chk', '', 'Revisión antes de entrar: verde, amarillo o rojo', SV('<rect x="8" y="2.5" width="8" height="19" rx="4"/><circle cx="12" cy="7.2" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="16.8" r="1.5"/>', 20)) : '')
     + (isPos(d) && window.CCTSim && !PANE ? b('sim', '', 'Operar esta idea en el simulador', SV('<circle cx="12" cy="12" r="4.6"/><path d="M7.9 14.6C4.7 16.8 2.7 18.6 3.3 19.5c.9 1.4 7.3-1.4 12.300-5.500 3.900-3.200 6.200-6.700 5.200-8-.700-.900-3.100-.100-6 1.600"/>', 20)) : '')
@@ -3785,7 +3860,8 @@ document.addEventListener('click', e => {
   if (k === 'chkai') { const d = curDraw(), c = d && chkRes[d.id]; if (!c) return; closePop(); if (isDesktop()) setSide('aiView'); else switchView('aiView'); setTimeout(() => { if (window.CCTAIUI && CCTAIUI.ask) CCTAIUI.ask(`Estoy por entrar en ${d.type === 'long' ? 'LONG' : 'SHORT'} de ${baseOnly(state.symbol)}: entrada ${fmt(d.a.p)}, stop ${fmt(posStop(d))}, objetivo ${fmt(d.b.p)}. Explícame esta revisión y qué cambiarías.`, 'REVISIÓN CALCULADA POR LA APP: ' + c.r.t + '\n' + c.r.items.map(x => `- [${{ok: 'a favor', warn: 'cuidado', bad: 'en contra', na: 'sin revisar'}[x.s]}] ${x.t}`).join('\n')); }, 120); return; }
   if (k === 'smex') { const d = curDraw(), R = d && smartReal(d); if (!R) { toast('No encontré tu posición real de esta moneda'); return; } const sp = posStop(d); if (!confirm(`¿Poner el stop loss REAL de ${base(state.symbol)} en ${fmt(sp)} en ${R.name}?`)) return; CCTExchange.setTpSl(R.pos, 'sl', sp).then(() => { toast(`Stop loss puesto en ${R.name}: ${fmt(sp)}`); setTimeout(renderPop, 1500); }, e => toast(String(e && e.message || e).slice(0, 140))); return; }
   if (k === 'smauto') { state.smartAuto = !state.smartAuto; save(); renderPop(); toast(state.smartAuto ? 'Tus cajas nuevas de Long/Short saldrán con la gestión inteligente' : 'Gestión inteligente solo en las cajas que elijas'); return; }
-  if (['tpl', 'col', 'txt', 'lw', 'ds', 'set', 'more', 'smart', 'chk'].includes(k)) { selPop = selPop === k ? '' : k; if (!selPop) closePop(); else renderPop(); return; }
+  if (k === 'alert') { const d = curDraw(), L = d ? dAlLevels(d) : []; if (selPop !== 'alert' && L.length === 1 && !dAlOn(d)) dAlSet(d, L[0].k); } // un solo nivel: el toque ya la crea, y el panel deja ajustarla o quitarla
+  if (['tpl', 'col', 'fill', 'txt', 'lw', 'ds', 'set', 'more', 'smart', 'chk', 'alert'].includes(k)) { selPop = selPop === k ? '' : k; dPpCol = selPop === 'fill' ? 'o:' + CCTDrawCfg.fill(curDraw()).c : ''; if (!selPop) closePop(); else renderPop(); if (k === 'alert') renderSelBar(); return; }
   if (k === 'emo') { const id = selectedId; askEmo().then(c => { if (!c || selectedId !== id) return; setEmo(c); patchD({emo: c}); }); return; }
   if (k === 'txtok') { sbEditText($('#sbTxt').value); return; }
   if (k === 'lvok') { dApplyLevels(); return; }
@@ -3793,7 +3869,7 @@ document.addEventListener('click', e => {
   if (k === 'tplsave') { sbSaveTpl(); return; } if (k === 'tplreset') { sbResetStyle(); return; }
   if (k === 'sim') { closePop(); const d = curDraw(); if (d && isPos(d) && window.CCTSim) { if (CCTSim.plan({side: d.type === 'long' ? 1 : -1, e: d.a.p, sl: posStop(d), tp: d.b.p})) { selectedId = null; updateDrawUI(); scheduleRender(); } } return; }
   if (k === 'risk') { closePop(); openRisk(curDraw()); return; }
-  if (k === 'alert') { sbAlert(); return; } if (k === 'lock') { sbLock(); return; } if (k === 'del') { closePop(); deleteSelected(); return; }
+  if (k === 'lock') { sbLock(); return; } if (k === 'del') { closePop(); deleteSelected(); return; }
   if (k === 'clone') { sbClone(); closePop(); return; } if (k === 'copy') { sbCopy(); closePop(); return; } if (k === 'paste') { sbPaste(); closePop(); return; }
   if (k === 'front') { sbOrder(true); closePop(); return; } if (k === 'back') { sbOrder(false); closePop(); return; } if (k === 'hide') { closePop(); sbHide(); return; }
   if (k === 'undo') undoDrawing(); else if (k === 'redo') redoDrawing();
@@ -4238,8 +4314,9 @@ function handlesOf(d) {
   if (d.type === 'horizontal') return [{key: 'a', x: geo.left + geo.plotW / 2, y: Y(d.a.p)}];
   if (d.type === 'vertical') return [{key: 'a', x: X(idxOfTime(d.a.t)), y: geo.plotTop + geo.plotH / 2}];
   if (ONEPT.includes(d.type)) return [{key: 'a', ...px(d.a)}];
+  if (CCTDrawCfg.BOX.has(d.type)) return CCTDrawCfg.boxHandles(px(d.a), px(d.b)); // cajas: esquinas y los cuatro lados
   const hs = [{key: 'a', ...px(d.a)}, {key: 'b', ...px(d.b)}];
-  if (d.type === 'long' || d.type === 'short') { const q = posBox(d); hs.push({key: 's', x: (q.x1 + q.x2) / 2, y: q.yS}); } // asa del stop loss
+  if (isPos(d)) { const q = posBox(d), m = (q.x1 + q.x2) / 2, far = d.b.t >= d.a.t ? q.x2 : q.x1; hs.push({key: 's', x: m, y: q.yS, cur: 'ns-resize'}, {key: 'e-b', x: m, y: q.yT, side: 1, cur: 'ns-resize', cx: m, cy: q.yE, room: Math.abs(q.yT - q.yE) / 2}, {key: 'eb-', x: far, y: q.yE, side: 1, cur: 'ew-resize', cx: m, cy: q.yE, room: (q.x2 - q.x1) / 3}); } // stop, objetivo y largo, cada uno por su lado
   if (d.c) hs.push({key: 'c', ...px(d.c)});
   return hs;
 }
@@ -5239,9 +5316,10 @@ function renderCore() {
     const tag = (ay, txt, solid) => { g.setLineDash([]); g.globalAlpha = solid ? .95 : .8; g.fillStyle = acol; g.fillRect(w - right + 2, ay - 9, right - 3, 18); g.globalAlpha = 1; g.fillStyle = bg || '#0d1019'; g.font = '11px system-ui'; g.textAlign = 'left'; g.fillText(txt, w - right + 5, ay + 3.5); };
     for (const a of cleanShot ? [] : state.alerts) {
       if (a.kind === 'ind' || !a.on || a.symbol !== state.symbol) continue;
-      const sel = a.id === selAlertId, live = alDrag && alDrag.id === a.id;
-      const ay = ln(a.price, live ? Math.min(A, .18) : sel ? Math.min(1, A + .45) : A, CS.alertW + (sel ? 1 : 0), live ? [4, 5] : dsh);
-      if (ay != null && sel && !live) { tag(ay, fmt(a.price), true); g.setLineDash([]); g.globalAlpha = .9; g.fillStyle = acol; g.beginPath(); g.arc(left + 16, ay, 4.5, 0, 7); g.fill(); g.globalAlpha = 1; }
+      const mk = alMark(a); if (mk) { drawBell(mk, bg || '#0d1019'); continue; } // la de un dibujo a la vista va como campanita sobre su nivel
+      const sel = a.id === selAlertId, live = alDrag && alDrag.id === a.id, aP = alP(a);
+      const ay = ln(aP, live ? Math.min(A, .18) : sel ? Math.min(1, A + .45) : A, CS.alertW + (sel ? 1 : 0), live ? [4, 5] : dsh);
+      if (ay != null && sel && !live) { tag(ay, fmt(aP), true); g.setLineDash([]); g.globalAlpha = .9; g.fillStyle = acol; g.beginPath(); g.arc(left + 16, ay, 4.5, 0, 7); g.fill(); g.globalAlpha = 1; }
       if (live && alDrag.p != null) { const ny = ln(alDrag.p, .95, CS.alertW + 1, [6, 4]); if (ny != null) { const dl = (alDrag.p - lastP) / lastP * 100; tag(ny, fmt(alDrag.p), true); g.setLineDash([]); g.font = '11px system-ui'; g.globalAlpha = .9; g.fillStyle = acol; g.textAlign = 'left'; g.fillText(`${dl >= 0 ? '+' : ''}${dl.toFixed(2)}%`, left + 28, ny - 5); } }
     }
     g.restore(); }
@@ -6321,6 +6399,7 @@ function drawShape0(d, selected, col, textCol) {
     const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = (dOpt(d, 'xr') ? rightX : Math.max(a.x, b.x)) - x, h = Math.abs(b.y - a.y);
     if (dOpt(d, 'fl')) { g.globalAlpha = dOpt(d, 'fo') / 100 / DK; g.fillStyle = dOpt(d, 'fc') || col; g.fillRect(x, y, w, h); g.globalAlpha = 1; g.fillStyle = col; }
     if (dOpt(d, 'bd')) g.strokeRect(x, y, w, h);
+    if (dOpt(d, 'st')) { const hi = Math.max(d.a.p, d.b.p), lo = Math.min(d.a.p, d.b.p); fullA(() => tag(`${Math.abs(Math.round(idxOfTime(d.b.t) - idxOfTime(d.a.t)))} velas · ${d.pane ? +(hi - lo).toPrecision(4) : fmt(hi - lo)}${lo > 0 ? ` (${((hi - lo) / lo * 100).toFixed(2)}%)` : ''}`, x + 2, y + h + 13, '#5b6b83')); g.fillStyle = col; g.strokeStyle = col; g.lineWidth = selected ? 2.2 : 1.5; }
     if (dOpt(d, 'ml')) { g.setLineDash([5, 4]); g.beginPath(); g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2); g.stroke(); g.setLineDash([]); }
   } else if (d.type === 'fib') {
     const sp = dFibSpan(d, a, b); dFibRows(d, dLv(d), lv => dFibPrice(d, lv), sp.x1, sp.x2, rightX, col, .75);
@@ -6331,7 +6410,7 @@ function drawShape0(d, selected, col, textCol) {
   drawShapeNew(d, a, b, rightX, col, selected);
   if (scaled) g.restore();
   unwrap(); fullA(() => drawLabel(d, a, b, col));
-  if (selected) fullA(() => { for (const hnd of handlesOf(d)) { g.fillStyle = '#fff'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(hnd.x, hnd.y, 7, 0, 7); g.fill(); g.stroke(); } });
+  if (selected) fullA(() => { const box = CCTDrawCfg.BOX.has(d.type); for (const hnd of handlesOf(d)) { g.fillStyle = '#fff'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(hnd.x, hnd.y, hnd.side ? 5 : box ? 6 : 7, 0, 7); g.fill(); g.stroke(); } });
 }
 
 /* ───────── Gestos: pan, pellizco, retícula, dibujo ───────── */
@@ -6360,8 +6439,8 @@ area.addEventListener('pointerdown', e => { stopMotion();
   else if (drawTool) { if (!pending && !pending2 && !multi.length) { const dp = PRICE_ONLY.has(drawTool) ? null : dPaneAt(pt); drawPaneKey = dp ? dp.key : null; } gest.start = snapPoint(pt); } // tocar dentro de un panel = dibujar sobre ese panel
   else if (selectedId && gest.mode === 'pending') {
     const d = getDrawings().find(x => x.id === selectedId);
-    const hnd = d && inPaneCtx(d, () => handlesOf(d).find(hh => Math.hypot(hh.x - pt.x, hh.y - pt.y) < 24));
-    if (hnd) { gest.mode = 'handle'; gest.handle = hnd.key; gest.dpk = d.pane || null; }
+    const hnd = handleAt(d, pt, e.pointerType === 'mouse');
+    if (hnd) { gest.mode = 'handle'; gest.handle = hnd.key; gest.dpk = d.pane || null; gest.orig = JSON.parse(JSON.stringify(d)); }
     else if (d && !d.lock && !DOPT.lock && !DOPT.hide && !d.hide && (inPaneCtx(d, () => distToDrawing(d, pt)) ?? 1e9) < 18) { gest.dpk = d.pane || null; inPaneCtx(d, () => startDMove(d, pt)); }
   }
   if (gest.mode === 'pending' && !drawTool && !PANE && trHit.length) { // botones y líneas de las operaciones
@@ -6370,14 +6449,15 @@ area.addEventListener('pointerdown', e => { stopMotion();
     else { const tol = e.pointerType === 'mouse' ? 6 : 14, ln = b ? trHit.find(q => q.line && q.id === b.id && q.kind === b.kind) : trHit.filter(q => q.line).sort((u, v) => Math.abs(u.yy - pt.y) - Math.abs(v.yy - pt.y)).find(q => Math.abs(q.yy - pt.y) <= tol);
       if (ln) { gest.mode = 'trmove'; gest.tr = {id: ln.id, kind: ln.kind, dy: pt.y - ln.yy, sim: ln.sim}; } }
   }
-  if (gest.mode === 'pending' && !drawTool && !PANE && selAlertId) { const al = alertHit(pt, e); if (al && al.id === selAlertId) { gest.mode = 'almove'; gest.al = {id: al.id}; gest.snapY = pt.y - Y(al.price); } } // línea de alerta seleccionada: arrastrarla cambia su precio
+  if (gest.mode === 'pending' && !drawTool && !PANE && selAlertId) { const al = alertHit(pt, e); if (al && al.id === selAlertId) { gest.mode = 'almove'; gest.al = {id: al.id}; gest.snapY = pt.y - Y(alP(al)); } } // línea de alerta seleccionada: arrastrarla cambia su precio
   if (gest.mode === 'pending' && !drawTool)
     gest.timer = setTimeout(() => { if (gest && !gest.moved && gest.mode === 'pending') { gest.mode = 'cross'; cross = pt; navigator.vibrate?.(8); scheduleRender(); } }, 380);
 });
+const handleAt = (d, pt, mouse) => d && !d.hide && !DOPT.hide && !DOPT.lock ? inPaneCtx(d, () => CCTDrawCfg.pickHandle(handlesOf(d), pt, mouse)) : null; // punto de agarre más cercano del dibujo elegido
 function alertHit(pt, e) { // alerta de precio activa del símbolo actual cuya línea está bajo el dedo/cursor
   if (PANE || !geo || !(pt.x >= geo.left && pt.x <= geo.w - geo.right) || pt.y < geo.plotTop || pt.y > geo.plotTop + geo.plotH) return null;
   const tol = e && e.pointerType === 'mouse' ? 7 : 16; let best = null, bd = tol;
-  for (const a of state.alerts) { if (a.kind === 'ind' || !a.on || a.symbol !== state.symbol) continue; const d = Math.abs(Y(a.price) - pt.y); if (d <= bd) { bd = d; best = a; } }
+  for (const a of state.alerts) { if (a.kind === 'ind' || !a.on || a.symbol !== state.symbol || (CCTDrawCfg.alertOf(a) && alMark(a))) continue; const d = Math.abs(Y(alP(a)) - pt.y); if (d <= bd) { bd = d; best = a; } }
   return best;
 }
 function closeAlConfirm(cancel) { if (!alConfirm) return; alConfirm.el.remove(); document.removeEventListener('keydown', alConfirm.key, true); alConfirm = null; if (cancel) { alDrag = null; scheduleRender(); } }
@@ -6385,7 +6465,7 @@ function askMoveAlert(id, p) { // pide confirmación antes de cambiar el precio 
   const a = state.alerts.find(x => x.id === id); closeAlConfirm(); if (!a || !geo) { alDrag = null; scheduleRender(); return; }
   p = +p.toPrecision(8); alDrag = {id, p};
   const box = document.createElement('div'); box.className = 'al-confirm'; box.setAttribute('role', 'dialog');
-  box.innerHTML = `<div class="alc-t">¿Mover la alerta aquí?</div><div class="alc-p"><s>${fmt(a.price)}</s><span>→</span><b>${fmt(p)}</b></div><div class="alc-b"><button type="button" data-k="no">Cancelar</button><button type="button" data-k="ok" class="ok">Mover</button></div>`;
+  box.innerHTML = `<div class="alc-t">¿Mover la alerta aquí?</div><div class="alc-p"><s>${fmt(alP(a))}</s><span>→</span><b>${fmt(p)}</b></div><div class="alc-b"><button type="button" data-k="no">Cancelar</button><button type="button" data-k="ok" class="ok">Mover</button></div>`;
   const cr = $('#priceCanvas').getBoundingClientRect(), ar = area.getBoundingClientRect(), ny = Y(p) + cr.top - ar.top, top = ny > ar.height * .55 ? ny - 104 : ny + 16;
   box.style.top = Math.max(8, Math.min(ar.height - 120, top)) + 'px';
   area.appendChild(box);
@@ -6395,7 +6475,7 @@ function askMoveAlert(id, p) { // pide confirmación antes de cambiar el precio 
     if (Number.isFinite(cur) && p === cur) { toast('El precio ya está en ese nivel'); return closeAlConfirm(true); }
     if (Number.isFinite(cur) && al.cond === 'up' && p < cur) { toast('Es una alerta de cruce ascendente: debe quedar sobre el precio actual'); return closeAlConfirm(true); }
     if (Number.isFinite(cur) && al.cond === 'down' && p > cur) { toast('Es una alerta de cruce descendente: debe quedar bajo el precio actual'); return closeAlConfirm(true); }
-    al.price = p; if (Number.isFinite(cur)) al.dir = p > cur ? 'up' : 'down'; al.wait = false; if (!al.wait) delete al.wait;
+    alFree(al); al.price = p; if (Number.isFinite(cur)) al.dir = p > cur ? 'up' : 'down'; al.wait = false; if (!al.wait) delete al.wait;
     closeAlConfirm(); alDrag = null; save(); renderAlerts(); scheduleRender(); toast('Alerta movida a ' + fmt(p));
   };
   box.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.k === 'ok') ok(); else closeAlConfirm(true); };
@@ -6446,6 +6526,8 @@ area.addEventListener('pointermove', e => {
     const s = d.pane ? inPaneCtx(d, () => { const i = Math.round(IDX(pt.x)); return {t: timeOfIdx(i), p: PRICE(pt.y)}; }) : snapPoint(pt); if (!s) return;
     if (gest.handle === 'z') { const A = d.pane ? inPaneCtx(d, () => px(d.a)) : px(d.a), v = clamp(Math.max(pt.x - A.x, pt.y - A.y) - 6, 9, 120) / 15; d.o = CCTDrawCfg.set(d, 'sz', Math.round(v * 20) / 20) || undefined; if (!d.o) delete d.o; }
     else if (gest.handle === 's' && (d.type === 'long' || d.type === 'short')) { const dir = Math.sign(d.b.p - d.a.p) || 1, p = dir > 0 ? Math.min(s.p, d.a.p - 1e-9 * Math.abs(d.a.p)) : Math.max(s.p, d.a.p + 1e-9 * Math.abs(d.a.p)); d.sp = p; }
+    else if (isPos(d) && gest.handle === 'e-b') { const up = Math.sign(d.b.p - d.a.p) || 1, e9 = 1e-9 * Math.abs(d.a.p); if (!Number.isFinite(d.sp)) d.sp = posStop(d); d.b = {...d.b, p: up > 0 ? Math.max(s.p, d.a.p + e9) : Math.min(s.p, d.a.p - e9)}; } // solo el objetivo: el stop se queda donde está
+    else if (CCTDrawCfg.setEdge(d, gest.handle, s)) {}
     else if (d.type === 'horizontal') d.a = {t: d.a.t, p: s.p}; else if (d.type === 'vertical') d.a = {t: s.t, p: d.a.p}; else if (/^p\d+$/.test(gest.handle) && d.pts) { d.pts[+gest.handle.slice(1)] = s; d.a = d.pts[0]; } else d[gest.handle] = s;
     scheduleRender();
   }
@@ -6483,8 +6565,8 @@ function endPointer(e, cancelled) {
   if (gs.mode === 'trbtn') { const q = gs.tr; if (!gs.moved && window.CCTTrade) { if (q.act === 'more') { const k = q.id + '|' + q.kind; trOpen = trOpen === k ? '' : k; scheduleRender(); return; } trOpen = ''; if (q.act === 'x') CCTTrade.xLine(q.id, q.kind); else if (q.act === 'addtp') CCTTrade.addTpSl(q.id, 'tp'); else if (q.act === 'addsl') CCTTrade.addTpSl(q.id, 'sl'); } return; }
   if (gs.mode === 'trmove') { const d = trDrag; trDrag = null; if (d && d.sim) { if (gs.moved && d.p != null) CCTSim.move(d.id, d.kind, d.p); scheduleRender(); return; } if (gs.moved && d && d.p != null && window.CCTTrade) CCTTrade.moveLine(d.id, d.kind, d.p); else scheduleRender(); return; }
   if (gs.mode === 'almove') { if (gs.moved && gs.al.p != null) askMoveAlert(gs.al.id, gs.al.p); else { alDrag = null; scheduleRender(); } return; }
-  if (gs.mode === 'handle') { save(); render(); return; }
-  if (gs.mode === 'dmove') { if (gs.moved) { save(); updateDrawUI(); render(); return; } selectedId = gs.picked ? gs.dm.id : ((x => x ? inPaneCtx(x, () => distToDrawing(x, local(e))) ?? 1e9 : 1e9)(getDrawings().find(x => x.id === gs.dm.id)) < 13 ? selectedId : null); updateDrawUI(); render(); return; }
+  if (gs.mode === 'handle') { const d = getDrawings().find(x => x.id === selectedId); if (d) drAlSync([gs.orig], [d]); save(); if (selPop) renderPop(); render(); return; }
+  if (gs.mode === 'dmove') { if (gs.moved) { const d = getDrawings().find(x => x.id === gs.dm.id); if (d) drAlSync([gs.dm.orig], [d]); save(); updateDrawUI(); render(); return; } selectedId = gs.picked ? gs.dm.id : ((x => x ? inPaneCtx(x, () => distToDrawing(x, local(e))) ?? 1e9 : 1e9)(getDrawings().find(x => x.id === gs.dm.id)) < 13 ? selectedId : null); updateDrawUI(); render(); return; }
   if (gs.paneMoved) savePaneMan(gs.paneMoved);
   if (gs.mode === 'scaleP') { if (gs.moved) savePaneMan(gs.pane.key); if (!gs.moved) { const now = Date.now(); if (now - lastAxisTap < 320) { lastAxisTap = 0; delete paneMan[gs.pane.key]; savePaneMan(gs.pane.key); render(); } else lastAxisTap = now; } return; } // doble toque = escala automática
   if (gs.mode === 'scaleY' || gs.mode === 'scaleX') {
@@ -6606,7 +6688,7 @@ function doPinch() {
 area.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || !geo) return;
   if (ptrs.has(e.pointerId)) { if (cross && gest && gest.mode !== 'cross') { cross = null; scheduleRender(true); } return; }
-  cross = local(e); { const ah = !drawTool && alertHit(cross, e), th = !drawTool && window.CCTSim && CCTSim.on() && trHit.filter(q => q.sim), tb = th && th.find(q => !q.line && cross.x >= q.x && cross.x <= q.x + q.w && cross.y >= q.y && cross.y <= q.y + q.h), tl = th && !tb && th.find(q => q.line && Math.abs(q.yy - cross.y) <= 6 && cross.x < geo.w - geo.right), cu = tb ? (tb.act === 'drag' ? 'ns-resize' : tb.act === 'sel' ? '' : 'pointer') : tl ? 'ns-resize' : ah ? (ah.id === selAlertId ? 'ns-resize' : 'pointer') : ''; if (area.style.cursor !== cu) area.style.cursor = cu; }
+  cross = local(e); { const hh = selectedId && !drawTool ? handleAt(getDrawings().find(x => x.id === selectedId), cross, true) : null, ah = !drawTool && alertHit(cross, e), th = !drawTool && window.CCTSim && CCTSim.on() && trHit.filter(q => q.sim), tb = th && th.find(q => !q.line && cross.x >= q.x && cross.x <= q.x + q.w && cross.y >= q.y && cross.y <= q.y + q.h), tl = th && !tb && th.find(q => q.line && Math.abs(q.yy - cross.y) <= 6 && cross.x < geo.w - geo.right), cu = hh ? hh.cur || 'pointer' : tb ? (tb.act === 'drag' ? 'ns-resize' : tb.act === 'sel' ? '' : 'pointer') : tl ? 'ns-resize' : ah ? (ah.id === selAlertId ? 'ns-resize' : 'pointer') : ''; if (area.style.cursor !== cu) area.style.cursor = cu; }
   scheduleRender(true);
 });
 area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size && cross) { cross = null; scheduleRender(true); } });
@@ -8382,7 +8464,7 @@ if (isDesktop()) onLayoutChange();
 fetchTicker(); loadCandles(); initCloud(); if (!PANE) refreshPop();
 
 /* Solo para pruebas automáticas: se activa añadiendo ?cct_debug=1 a la dirección */
-if (/[?&]cct_debug=1/.test(location.search)) window.CCT_DEBUG = {addScript, userScripts, selectSymbol, applyKline, syncNorm, applyState, save, setDrawings, pickTool, get FB() { return FB; }, get FAVS() { return FAVS; }, get state() { return state; }, get drawTool() { return drawTool; }, get geo() { return geo; }, toggleFav, handlesOf, cancelTool, select: id => { selectedId = id; updateDrawUI(); render(); }, get view() { return {pan, visible}; }, getDrawings, hitTest, groupOf, TOOL_GROUPS, ONEPT, THREEPT, MULTI, DOPT, addCopy, isCopy, stdName, sp, calcExtra, scheduleRender, sanStdParams, newTab, switchTab, closeSheet, get ind() { return ind; }, setState: o => { state = o; }, setIbCat: c => { ibCat = c; }};
+if (/[?&]cct_debug=1/.test(location.search)) window.CCT_DEBUG = {addScript, userScripts, selectSymbol, applyKline, syncNorm, applyState, save, setDrawings, pickTool, get FB() { return FB; }, get FAVS() { return FAVS; }, get state() { return state; }, get drawTool() { return drawTool; }, get geo() { return geo; }, toggleFav, handlesOf, alMark, alP, checkAlerts, cancelTool, select: id => { selectedId = id; updateDrawUI(); render(); }, get view() { return {pan, visible}; }, getDrawings, hitTest, groupOf, TOOL_GROUPS, ONEPT, THREEPT, MULTI, DOPT, addCopy, isCopy, stdName, sp, calcExtra, scheduleRender, sanStdParams, newTab, switchTab, closeSheet, get ind() { return ind; }, setState: o => { state = o; }, setIbCat: c => { ibCat = c; }};
 
 /* ───────── Puente para el Screener (screener.js) ───────── */
 window.CCT_switchView = id => switchView(id);
@@ -8681,7 +8763,7 @@ window.CCT_pixel = {
     if (!sanAlert(a)) return null; if (!alRoom()) return null; rcp('al'); state.alerts.unshift(a); alertPrice[f.symbol] = f.last; save(); renderAlerts(); scheduleRender(); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {} return a;
   },
   removeAlert(id) { const n = state.alerts.length; state.alerts = state.alerts.filter(a => a.id !== id); if (state.alerts.length !== n) { save(); renderAlerts(); scheduleRender(); return true; } return false; },
-  alerts: () => state.alerts.map(a => ({symbol: a.symbol, price: a.price, dir: a.dir, cond: a.cond, on: a.on, kind: a.kind, label: a.label, note: a.note})),
+  alerts: () => state.alerts.map(a => ({symbol: a.symbol, price: a.kind === 'ind' ? a.price : alP(a), dir: a.dir, cond: a.cond, on: a.on, kind: a.kind, label: a.label, note: a.note})),
     cfg: () => sanPixel(state.pixel), opts: PIX_OPT, intervals: () => INTERVALS.slice(),
   /* Lo que Pixel puede CAMBIAR en la app cuando se lo pides (pixel-cmd.js entiende la frase; aquí se aplica) */
   setTf(v) { if (!INTERVALS.includes(v)) return false; if (state.interval !== v) { state.interval = v; save(); renderFrames(); clearTransient(); loadCandles(); } return true; },

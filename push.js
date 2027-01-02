@@ -23,7 +23,10 @@
     if (!r.ok) throw new Error(j.error || 'El servidor de avisos respondió ' + r.status);
     return j;
   }
-  const priceAlerts = () => (st().alerts || []).filter(a => a.kind !== 'ind').map(a => ({id: a.id, symbol: a.symbol, on: a.on, price: a.price, dir: a.dir, cond: a.cond, repeat: a.repeat, wait: a.wait, exp: a.exp, expired: a.expired, note: a.note, notify: a.notify, firedAt: a.firedAt || 0, firedPrice: a.firedPrice}));
+  /* Alerta puesta a una línea inclinada: viaja la línea (ln: {t, p, m}), porque su precio cambia con el tiempo. Un servidor que aún no la
+     entiende la tomaría como un precio fijo y avisaría donde no es: a ese no se le manda (lo dice su respuesta, j.ln). */
+  const lnOf = a => { try { const l = B.ln && B.ln(a); return l ? {t: l.t, p: l.p, m: l.m} : null; } catch { return null; } };
+  const priceAlerts = () => (st().alerts || []).filter(a => a.kind !== 'ind').map(a => [a, lnOf(a)]).filter(([, l]) => !l || cfg.ln).map(([a, ln]) => ({...(ln ? {ln} : {}), id: a.id, symbol: a.symbol, on: a.on, price: a.price, dir: a.dir, cond: a.cond, repeat: a.repeat, wait: a.wait, exp: a.exp, expired: a.expired, note: a.note, notify: a.notify, firedAt: a.firedAt || 0, firedPrice: a.firedPrice}));
   /* «¿Dónde te avisamos?»: con «En la app» apagado el servidor ya no manda notificaciones a este dispositivo (Discord sigue por su lado).
      Cada tipo de aviso apagado arriba («Qué te avisamos») no llega a ningún lado. */
   const N = () => ((B.prefs() || {}).n) || {}, appOn = () => N().app !== false, kOn = k => N()[k] !== false;
@@ -77,7 +80,7 @@
         if (renews++ > 2) { lastErr = 'No se pudo renovar el registro de avisos: apaga y enciende el interruptor.'; return; }
         try { await sub.unsubscribe(); } catch {} cfg.at = 0; cfg.key = (await api('/vapid')).key; store(cfg); meta(true); again = true; return;
       }
-      if (j.n != null) nDev = j.n; applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); if (!j.hold && (av || (window.CCT_authReady && !(B.uid && B.uid())))) cfg.since = j.now || Date.now(); cfg.at = Date.now(); /* mientras no haya leído tu cuenta, no se da por enterado de lo que ya se disparó: si no, parecería que volviste a encender esas alertas */ store(cfg); srv = j.srv || null; srvNow = j.now || Date.now();
+      if (j.n != null) nDev = j.n; cfg.ln = j.ln === 1; applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); if (!j.hold && (av || (window.CCT_authReady && !(B.uid && B.uid())))) cfg.since = j.now || Date.now(); cfg.at = Date.now(); /* mientras no haya leído tu cuenta, no se da por enterado de lo que ya se disparó: si no, parecería que volviste a encender esas alertas */ store(cfg); srv = j.srv || null; srvNow = j.now || Date.now();
       lastSig = sig; if (av) lastShared = sig; lastErr = ''; // lo que se MANDÓ: si algo cambió mientras tanto, sale en la siguiente
       if (j.linked === false && B.uid && B.uid() && links++ < 12) lastSig = ''; // la sesión aún no estaba lista: se vuelve a mandar para quedar ligado a tu cuenta
     } catch (e) { lastErr = e.message || 'Sin conexión con el servidor de avisos'; }
@@ -90,7 +93,7 @@
   async function share(force) {
     if (busy) { more = true; return; } const av = arev(); if (!av || Date.now() < shareBad) return; const {alerts, ind, move, priceOn, indOn, smartOn, bots, trades, trOk, ex, app} = payload(), p = {alerts, ind, move, priceOn, indOn, smartOn, bots, trades, trOk, ex, app}, sig = JSON.stringify(p);
     if (sig === lastShared && Date.now() - shareAt < (force ? 6e4 : 6 * 3600e3)) return; busy = true;
-    try { const t = await idTok(); if (!t) return; const j = await api('/acct', {since: cfg.since || 0, ...p, arev: av, idToken: t}); nDev = j.n; applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); if (!j.stale) { cfg.since = j.now; store(cfg); } lastShared = sig; shareAt = Date.now(); }
+    try { const t = await idTok(); if (!t) return; const j = await api('/acct', {since: cfg.since || 0, ...p, arev: av, idToken: t}); nDev = j.n; cfg.ln = j.ln === 1; applyBack(j.back); if (j.backInd && j.backInd.length && B.applyInd) B.applyInd(j.backInd); if (!j.stale) { cfg.since = j.now; store(cfg); } lastShared = sig; shareAt = Date.now(); }
     catch { shareBad = Date.now() + 3e5; } finally { busy = false; render(); next(); }
   }
   /* Si el navegador renovó o perdió la suscripción (pasa al salir de la app, al actualizarse o tras días sin uso),
@@ -205,5 +208,5 @@
      Tus alertas de precio e indicador y las cajas inteligentes se quedan hasta que tú las quites. */
   async function sweep() { if (document.hidden || !navigator.serviceWorker) return; try { const r = await navigator.serviceWorker.getRegistration(); if (r && r.getNotifications) for (const n of await r.getNotifications()) if (/^(bot|scr)-/.test(n.tag || '')) n.close(); } catch {} }
   document.addEventListener('visibilitychange', () => setTimeout(sweep, 1200)); setTimeout(sweep, 3000);
-  window.VortexPush = {sync, enable, disable, render, get on() { return !!cfg.on; }, get master() { return master(); }};
+  window.VortexPush = {sync, enable, disable, render, get on() { return !!cfg.on; }, get ln() { return !!cfg.ln; }, get master() { return master(); }};
 })();

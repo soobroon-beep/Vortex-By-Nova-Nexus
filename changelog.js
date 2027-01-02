@@ -3,7 +3,7 @@
    Los arreglos y ajustes pequeños NO se anotan aquí: se suman al último bloque «Mejoras» sin crear versión nueva. */
 /* Versión que se ve en la app. La oficial (main) empezó en 1.0.0 el 29 dic 2026, va en la 1.1.0 (1 ene 2027) y solo cambia al publicar un conjunto grande de mejoras ya aprobadas (1.1.0, 1.2.0…; 1.0.1 si es un arreglo urgente).
    En pruebas (dev) lleva la siguiente con su avance: 1.2.0-dev.1, -dev.2… (máximo 12 letras: lo revisan las reglas de la base de datos). */
-window.CCT_VERSION = '1.1.0';
+window.CCT_VERSION = '1.2.0-dev.1';
 window.CCT_CHANGELOG = [
   {v: '1.1.0', d: '1 ene 2027', t: 'Ecos, compartir tu gráfico y VORTEX en inglés', demo: 'eco', items: [
     'Ecos busca en la historia de un activo los momentos con la misma forma que tu gráfico, pone esas velas encima de las de hoy y te enseña qué pasó después. Incluido en Plus e Infinity. Es historia, no una señal.',
